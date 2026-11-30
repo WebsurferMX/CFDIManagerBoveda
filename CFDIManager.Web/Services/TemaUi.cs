@@ -45,7 +45,7 @@ public sealed class TemaUi
         {
             Primary = "#60a5fa",
             Secondary = "#94a3b8",
-            Background = "#09111f",
+            Background = "#151d29",
             Surface = "#111c2e",
             AppbarBackground = "#121c2b",
             AppbarText = "#e5edf8",

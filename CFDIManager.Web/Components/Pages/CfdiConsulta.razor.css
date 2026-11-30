@@ -508,7 +508,7 @@
 /* ===== MODO OSCURO (generado) ===== */
 
 html[data-theme="dark"] .cfdi-page {
-    background: var(--cfdi-body-bg, #09111f);
+    background: var(--cfdi-body-bg, #151d29);
     color: var(--cfdi-text, #e8ecf7);
 }
 

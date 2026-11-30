@@ -10,7 +10,7 @@
 }
 
 html[data-theme="dark"] .mud-main-content {
-    background: #09111f;
+    background: #151d29;
 }
 
 /* ===== Barra superior ===== */
@@ -57,6 +57,16 @@ html[data-theme="dark"] .barra-superior.mud-appbar {
     /* Franja blanca: el logo conserva sus colores (azul marino y verde). */
     background: #fff;
     border-bottom: 3px solid #7cb342;
+}
+
+/* Tema oscuro: el mismo azul marino, más apagado para no brillar junto al contenido; la franja del logo, blanco suave. */
+html[data-theme="dark"] .menu-lateral.mud-drawer {
+    background: linear-gradient(180deg, #102a43 0%, #0c2236 60%, #08182a 100%);
+}
+
+html[data-theme="dark"] .menu-lateral-encabezado.mud-drawer-header {
+    background: #e4eaf0;
+    border-bottom-color: #5f8f35;
 }
 
 .menu-lateral-marca {
@@ -141,3 +151,23 @@ html[data-theme="dark"] .barra-superior.mud-appbar {
 .menu-lateral.mud-drawer--closed .mud-nav-link-expand-icon {
     display: none;
 }
+
+/* Iconos del menú con color propio (tonos claros para el azul marino); el texto sigue en blanco.
+   Van por la clase del icono de Services\Seguridad\Tareas.cs: si cambia un icono, cambia aquí. */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-grid-1x2-fill { color: #60a5fa; }               /* Resumen */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-file-earmark-arrow-up-fill { color: #4ade80; }  /* CFDI de ingresos */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-file-earmark-arrow-down-fill { color: #f87171; }/* CFDI de egresos */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-folder2-open { color: #fbbf24; }                /* Administración de XML */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-files { color: #fcd34d; }                       /*   Todos */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-person-vcard { color: #a3e635; }                /*   Visor de nóminas */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-cloud-arrow-up-fill { color: #38bdf8; }         /* Importaciones */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-file-earmark-excel-fill { color: #34d399; }     /* Exportaciones */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-send-fill { color: #a78bfa; }                   /* Importación a SINUBE */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-arrow-left-right { color: #c084fc; }            /* Conciliación SINUBE */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-shield-exclamation { color: #fb923c; }          /* EFOS / EDOS */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-file-earmark-zip-fill { color: #f472b6; }       /* XML Azulejeras */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-cloud-arrow-down-fill { color: #22d3ee; }       /* Descargas SAT */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-building { color: #93c5fd; }                    /* Empresas */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-people-fill { color: #fb7185; }                 /* Usuarios */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-envelope-at-fill { color: #facc15; }            /* Correo */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-tools { color: #cbd5e1; }                       /* Herramientas */

@@ -74,13 +74,13 @@ h1:focus {
    ========================================= */
 
 html[data-theme="dark"] body {
-    background: #09111f;
+    background: #151d29;
 }
 
 html[data-theme="dark"] .page,
 html[data-theme="dark"] main,
 html[data-theme="dark"] .content {
-    background: #09111f;
+    background: #151d29;
     color: #e5edf8;
 }
 
@@ -91,7 +91,7 @@ html[data-theme="dark"] .dashboard {
             rgb(37 99 235 / 9%),
             transparent 34%
         ),
-        #09111f !important;
+        #151d29 !important;
 
     color: #e5edf8 !important;
 }
@@ -320,8 +320,8 @@ html[data-theme="dark"] .pdf-action {
    ========================================= */
 
 html[data-bs-theme="dark"] {
-    --bs-body-bg: #09111f;
-    --bs-body-bg-rgb: 9, 17, 31;
+    --bs-body-bg: #151d29;
+    --bs-body-bg-rgb: 21, 29, 41;
     --bs-body-color: #e5edf8;
     --bs-body-color-rgb: 229, 237, 248;
     --bs-secondary-bg: #16263b;
@@ -361,7 +361,7 @@ html[data-theme="dark"] .btn:active:focus,
 html[data-theme="dark"] .btn-link.nav-link:focus,
 html[data-theme="dark"] .form-control:focus,
 html[data-theme="dark"] .form-check-input:focus {
-    box-shadow: 0 0 0 0.1rem #09111f, 0 0 0 0.25rem #258cfb;
+    box-shadow: 0 0 0 0.1rem #151d29, 0 0 0 0.25rem #258cfb;
 }
 
 html[data-theme="dark"] .validation-message {
