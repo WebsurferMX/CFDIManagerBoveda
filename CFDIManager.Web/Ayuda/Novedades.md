@@ -18,6 +18,8 @@ del usuario → **Acerca de**.
 
 - **Verificar CIEC**, opinión de cumplimiento y constancia: cuando el SAT Móvil está caído, el aviso ahora dice que es
   una falla del SAT y no de la CIEC, en lugar de mostrar solo un número de error. La CIEC no se marca como incorrecta.
+  Mientras tanto se puede validar con captcha en **Accesos SAT** → **Validar contraseña**; al regresar a la lista de
+  empresas, la columna CIEC ya muestra el resultado.
 
 ## 26 de noviembre de 2026
 

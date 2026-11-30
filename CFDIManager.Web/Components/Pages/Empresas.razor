@@ -106,7 +106,7 @@
         <div class="empresa-tabs">
             <button type="button"
                     class="tab-button @(TabActiva == "Lista" ? "active" : "")"
-                    @onclick='() => TabActiva = "Lista"'>
+                    @onclick="IrALista">
                 <i class="bi bi-list-ul"></i>
                 Empresas
             </button>
@@ -699,6 +699,13 @@
 
     public void Dispose() => EmpresaContext.OnChange -= EmpresaCambio;
 
+    /// <summary>Vuelve al catálogo con la CIEC al día: pudo validarse con captcha en Accesos SAT.</summary>
+    private void IrALista()
+    {
+        TabActiva = "Lista";
+        Ciecs = ListaEmpresas.ToDictionary(e => e.EmpresaId, e => CalcularCiec(Repo.ObtenerEmpresaSat(e.EmpresaId)));
+    }
+
     private void CargarEmpresas()
     {
         Cargando = true;
@@ -857,6 +864,10 @@
             }
 
             Ciecs[empresa.EmpresaId] = CalcularCiec(Repo.ObtenerEmpresaSat(empresa.EmpresaId));
+        }
+        catch (InvalidOperationException ex) when (ex.Message == SatMovilCliente.NoDisponible)
+        {
+            MensajeError = $"{empresa.NombreParaMostrar}: {ex.Message} Mientras tanto puedes validarla con captcha en Accesos SAT → Validar contraseña.";
         }
         catch (Exception ex)
         {
