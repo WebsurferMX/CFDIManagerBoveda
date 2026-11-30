@@ -417,7 +417,7 @@ public class SinubeService
                 if (string.IsNullOrEmpty(envio.Uuid))
                     envio.Uuid = Path.GetFileNameWithoutExtension(archivo).ToUpperInvariant();
 
-                if (clientes && envio.TipoComprobante == "N")
+                if (envio.TipoComprobante == "N")
                 {
                     envio.Estatus = "NOMINA";
                     envio.Mensaje = "Recibo de nómina: SINUBE no lo importa.";

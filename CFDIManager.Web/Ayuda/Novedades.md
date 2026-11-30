@@ -14,12 +14,19 @@ del usuario → **Acerca de**.
   con una línea verde.
 - **Tema oscuro más suave**: el fondo ya no es casi negro y el menú es más tenue.
 
+### Administración de XML
+
+- Nueva herramienta **Resumen General**: eliges las empresas y genera un Excel con una hoja por empresa (con su RFC como nombre) con la cantidad,
+  subtotal y total de ingresos, nómina, egresos, traslados y pagos del periodo elegido, emitidos y recibidos.
+
 ### Correcciones
 
 - **Verificar CIEC**, opinión de cumplimiento y constancia: cuando el SAT Móvil está caído, el aviso ahora dice que es
   una falla del SAT y no de la CIEC, en lugar de mostrar solo un número de error. La CIEC no se marca como incorrecta.
   Mientras tanto se puede validar con captcha en **Accesos SAT** → **Validar contraseña**; al regresar a la lista de
   empresas, la columna CIEC ya muestra el resultado.
+- **Importación a SINUBE**, facturas de proveedores: los recibos de nómina recibidos se cuentan como **Nómina (no se
+  sube)**, igual que en clientes, en lugar de "Tipo no marcado".
 
 ## 26 de noviembre de 2026
 

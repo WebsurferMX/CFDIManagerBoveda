@@ -804,6 +804,37 @@
                         <img src="data:image/png;base64,@ImagenParaCopiar" alt="Resumen" class="mt-3 border rounded" style="width:100%;height:auto" />
                     }
                     break;
+
+                case "resumengeneral":
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                        <MudTextField T="string" @bind-Value="BuscarEmpresaResumen" Immediate="true" Placeholder="Buscar RFC o nombre"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start"
+                                      AdornmentIcon="@Icons.Material.Filled.Search" Style="max-width:280px" />
+                        <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="() => MarcarEmpresasResumen(true)">Todas</MudButton>
+                        <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="() => MarcarEmpresasResumen(false)">Ninguna</MudButton>
+                    </div>
+                    <div class="empresas-resumen">
+                        @foreach (EmpresaDto e in EmpresasResumenVisibles)
+                        {
+                            <MudCheckBox T="bool" Value="@ElegidasResumen.Contains(e.EmpresaId)" Size="Size.Small" Dense="true" Color="Color.Primary"
+                                         ValueChanged="v => { if (v) ElegidasResumen.Add(e.EmpresaId); else ElegidasResumen.Remove(e.EmpresaId); }">
+                                <b>@e.Rfc</b> · @e.NombreParaMostrar
+                            </MudCheckBox>
+                        }
+                    </div>
+                    <div class="d-flex align-items-center gap-2 mt-3">
+                        <span class="small secundario">@TextoPeriodoImagen()</span>
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="ms-auto" OnClick="ResumenGeneral"
+                                   Disabled="@(GenerandoResumen || ElegidasResumen.Count == 0)"
+                                   StartIcon="@(GenerandoResumen ? null : Icons.Material.Filled.Download)">
+                            @if (GenerandoResumen)
+                            {
+                                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
+                            }
+                            Generar Excel (@ElegidasResumen.Count)
+                        </MudButton>
+                    </div>
+                    break;
             }
             </div>
         </DialogContent>
@@ -828,6 +859,7 @@
     {
         ["xml-exportar-excel"] = ("verde", ExportarReporteElegido),
         ["xml-imagen-resumen"] = ("morado", Sincrona(() => { ImagenParaCopiar = null; AbrirModal("imagen"); })),
+        ["xml-resumen-general"] = ("verde", AbrirResumenGeneral),
         ["xml-enviar-correo"] = ("azul", Sincrona(() => MenuCorreoAbierto = !MenuCorreoAbierto)),
         ["xml-enviar-cfdi"] = ("verde", PrepararEnvioCfdi),
         ["xml-abrir-xml"] = ("azul", Sincrona(AbrirXml)),
@@ -929,6 +961,7 @@
         "complemento" => "bi-braces",
         "red" => "bi-hdd-network",
         "imagen" => "bi-image",
+        "resumengeneral" => "bi-building",
         "enviarcfdi" => "bi-send",
         _ => "bi-window"
     };
@@ -2097,6 +2130,89 @@
         catch (Exception ex)
         {
             Avisar(ex.Message, error: true);
+        }
+    }
+
+    // Resumen General: empresas asignadas al usuario (Administrador: todas las activas); al abrir van todas marcadas.
+    private List<EmpresaDto> EmpresasResumen = [];
+    private HashSet<long> ElegidasResumen = [];
+    private string BuscarEmpresaResumen = "";
+    private bool GenerandoResumen;
+
+    private IEnumerable<EmpresaDto> EmpresasResumenVisibles => string.IsNullOrWhiteSpace(BuscarEmpresaResumen)
+        ? EmpresasResumen
+        : EmpresasResumen.Where(e => e.Rfc.Contains(BuscarEmpresaResumen.Trim(), StringComparison.OrdinalIgnoreCase)
+            || e.NombreParaMostrar.Contains(BuscarEmpresaResumen.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private async Task AbrirResumenGeneral()
+    {
+        if (Anio is null)
+        {
+            Avisar("Elige un año.", error: true);
+            return;
+        }
+
+        EmpresasResumen = (await Acceso.ObtenerEmpresasPermitidasAsync()).OrderBy(e => e.Rfc).ToList();
+        ElegidasResumen = EmpresasResumen.Select(e => e.EmpresaId).ToHashSet();
+        BuscarEmpresaResumen = "";
+        TituloModal = "Resumen General";
+        Modal = "resumengeneral";
+    }
+
+    // Todas / Ninguna: solo las que se ven con la búsqueda.
+    private void MarcarEmpresasResumen(bool marcar)
+    {
+        foreach (EmpresaDto e in EmpresasResumenVisibles)
+        {
+            if (marcar) ElegidasResumen.Add(e.EmpresaId); else ElegidasResumen.Remove(e.EmpresaId);
+        }
+    }
+
+    // Una hoja por empresa elegida (nombre = RFC) con emitidos y recibidos del periodo y "Filtrar" de la pantalla.
+    private async Task ResumenGeneral()
+    {
+        if (Anio is null || ElegidasResumen.Count == 0)
+        {
+            return;
+        }
+
+        GenerandoResumen = true;
+
+        try
+        {
+            AdminXmlFiltroDto f = Filtro();
+            f.Pestana = "";
+            f.Busqueda = "";
+            string periodo = TextoPeriodoImagen();
+            List<EmpresaDto> empresas = EmpresasResumen.Where(e => ElegidasResumen.Contains(e.EmpresaId)).ToList();
+
+            byte[] contenido = await Task.Run(() =>
+            {
+                List<(string, int, decimal, decimal)> Resumen(long empresaId, string clasificacion)
+                {
+                    f.EmpresaId = empresaId;
+                    f.Clasificacion = clasificacion;
+                    return Repo.ObtenerResumenPorTipoAdministracionXml(f);
+                }
+
+                var datos = empresas
+                    .Select(e => new CFDIManager.Web.Services.AdministracionXml.ResumenGeneral.Empresa(
+                        e, Resumen(e.EmpresaId, "EMITIDO"), Resumen(e.EmpresaId, "RECIBIDO")))
+                    .ToList();
+                return CFDIManager.Web.Services.AdministracionXml.ResumenGeneral.Generar(datos, periodo);
+            });
+
+            string meses = MesesElegidos.Count > 0 ? "_" + string.Join("-", MesesElegidos.Order().Select(m => m.ToString("00"))) : "";
+            await JS.InvokeVoidAsync("descargarArchivoBase64", $"Resumen_General_{Anio}{meses}.xlsx",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Convert.ToBase64String(contenido));
+        }
+        catch (Exception ex)
+        {
+            Avisar(ex.Message, error: true);
+        }
+        finally
+        {
+            GenerandoResumen = false;
         }
     }
 

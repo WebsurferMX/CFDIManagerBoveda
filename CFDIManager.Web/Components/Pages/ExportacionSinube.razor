@@ -236,9 +236,9 @@
                             <TarjetaTotal Ancho="kpi-celda" Titulo="Insertados" Valor="@Contar("OK").ToString("N0")" Icono="bi-check2-circle" Color="success" />
                             <TarjetaTotal Ancho="kpi-celda" Titulo="Ya existían" Valor="@Contar("EXISTE").ToString("N0")" Icono="bi-cloud-check" Color="info" />
                             <TarjetaTotal Ancho="kpi-celda" Titulo="Omitidos" Valor="@Contar("OMITIDO").ToString("N0")" Icono="bi-skip-forward" />
+                            <TarjetaTotal Ancho="kpi-celda" Titulo="Nómina (no se sube)" Valor="@Contar("NOMINA").ToString("N0")" Icono="bi-people" Color="primary" />
                             @if (Clientes)
                             {
-                                <TarjetaTotal Ancho="kpi-celda" Titulo="Nómina (no se sube)" Valor="@Contar("NOMINA").ToString("N0")" Icono="bi-people" Color="primary" />
                                 <TarjetaTotal Ancho="kpi-celda" Titulo="IEPS" Valor="@Contar("IEPS").ToString("N0")" Icono="bi-exclamation-triangle" Color="warning" />
                             }
                             <TarjetaTotal Ancho="kpi-celda" Titulo="Errores / inválidos" Valor="@((Contar("ERROR") + Contar("INVALIDO") + Contar("FOLIO")).ToString("N0"))" Icono="bi-x-octagon" Color="danger" />
@@ -773,7 +773,7 @@
                         <tbody>
                             @foreach (var d in r.Desglose)
                             {
-                                bool nominaNoSeSube = Clientes && d.Tipo == "N";
+                                bool nominaNoSeSube = d.Tipo == "N";
                                 <tr>
                                     <td>@d.Nombre</td>
                                     <td class="text-end">@d.Xml.ToString("N0")</td>
@@ -861,8 +861,8 @@
         HashSet<string> yaExisten = Repo.ObtenerUuidsYaExistenSinube(empresa.EmpresaId, clientes ? "C" : "P");
         Dictionary<string, DatosXml> datos = await Task.Run(() => archivos.ToDictionary(a => a, DatosDeArchivo));
 
-        // SINUBE no importa nómina: en clientes se cuenta aparte y no queda por subir.
-        bool EsNomina(string a) => clientes && datos[a].Tipo == "N";
+        // SINUBE no importa nómina (de clientes ni recibida): se cuenta aparte y no queda por subir.
+        bool EsNomina(string a) => datos[a].Tipo == "N";
         List<string> facturas = archivos.Where(a => !EsNomina(a)).ToList();
 
         // Los pagos de clientes viven en DbRecepcionPagosXML y SINUBE valida su serie-folio, no el UUID.

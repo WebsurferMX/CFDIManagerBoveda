@@ -356,6 +356,7 @@ El panel **Herramientas**, a la derecha de la pantalla:
 |---|---|
 | **Exportar a Excel** | El reporte elegido en **Nvo. reporte de** (general, conceptos, agrupado por cliente o proveedor, por mes, Pareto 80-20…) |
 | **Imagen del resumen** | Una imagen con los totales para pegar en un correo o en WhatsApp |
+| **Resumen General** | Eliges cuáles de tus empresas incluir (vienen todas marcadas) y genera un Excel con una hoja por empresa (la hoja lleva su RFC): cantidad, subtotal y total por tipo de comprobante del periodo elegido, con una tabla de emitidos y otra de recibidos |
 | **Enviar por correo** | Manda los reportes en Excel y la imagen del resumen |
 | **Enviar CFDI** | Manda a cada cliente o proveedor el PDF y XML de sus comprobantes (hasta 200 a la vez) |
 | **Abrir XML** / **Generar PDF** | El XML o el PDF del renglón elegido |

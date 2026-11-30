@@ -144,6 +144,39 @@ public partial class PostgreSqlRepository
     }
 
     /// <summary>
+    /// Cantidad, subtotal y total por tipo de comprobante (Resumen general de Administración de XML).
+    /// Usa el periodo, la clasificación y "Filtrar" del filtro; no la pestaña ni los renglones marcados.
+    /// </summary>
+    public List<(string Tipo, int Cantidad, decimal Subtotal, decimal Total)> ObtenerResumenPorTipoAdministracionXml(
+        AdminXmlFiltroDto filtro)
+    {
+        AsegurarTablasAdministracionXml();
+
+        using var conn = new NpgsqlConnection(_connectionString);
+        conn.Open();
+
+        using var cmd = new NpgsqlCommand { Connection = conn };
+        string condiciones = CondicionesAdminXml(cmd, filtro, aplicarPestana: false);
+
+        cmd.CommandText = $@"
+            SELECT c.tipo_cfdi, COUNT(*), COALESCE(SUM(c.subtotal), 0), COALESCE(SUM(c.total), 0)
+            FROM {DesdeAdminXml}
+            WHERE {condiciones}
+            GROUP BY c.tipo_cfdi;";
+
+        var filas = new List<(string, int, decimal, decimal)>();
+        using var dr = cmd.ExecuteReader();
+
+        while (dr.Read())
+        {
+            filas.Add((dr.IsDBNull(0) ? "" : dr.GetString(0).Trim().ToUpperInvariant(),
+                Convert.ToInt32(dr[1]), Convert.ToDecimal(dr[2]), Convert.ToDecimal(dr[3])));
+        }
+
+        return filas;
+    }
+
+    /// <summary>
     /// Días del mes del filtro que tienen comprobantes, con cuántos coinciden con el filtro completo
     /// (pestaña, búsqueda, "Filtrar"). Un día sin coincidencias aparece con 0. Ignora filtro.Dias.
     /// </summary>

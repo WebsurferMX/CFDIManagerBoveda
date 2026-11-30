@@ -50,6 +50,7 @@ Qué hace el script:
 | 0.1.6 | Web con los colores del logo: menú azul marino con encabezado blanco, íconos de color y tema oscuro más tenue |
 | 0.1.7 | Manuales y capturas con la imagen nueva (todo en commit); aviso claro cuando el SAT Móvil no está disponible (verificar CIEC, opinión y constancia) |
 | 0.1.8 | Empresas: la columna CIEC se actualiza al volver a la lista y, con el SAT Móvil caído, el aviso sugiere validar con captcha en Accesos SAT |
+| 0.1.9 | Administración de XML: herramienta **Resumen General** (Excel con una hoja por empresa elegida, emitidos y recibidos). Importación a SINUBE: la nómina recibida cuenta como "Nómina (no se sube)" |
 
 ## Instalar
 

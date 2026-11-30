@@ -67,6 +67,7 @@ public static class Tareas
     [
         new("xml-exportar-excel", "Exportar a Excel", GrupoHerramientasXml, "bi-file-earmark-excel", "", Todos),
         new("xml-imagen-resumen", "Imagen del resumen", GrupoHerramientasXml, "bi-image", "", Todos),
+        new("xml-resumen-general", "Resumen General", GrupoHerramientasXml, "bi-building", "", Todos),
         new("xml-enviar-correo", "Enviar por correo", GrupoHerramientasXml, "bi-envelope-paper", "", Todos),
         new("xml-enviar-cfdi", "Enviar CFDI", GrupoHerramientasXml, "bi-send", "", Todos),
         new("xml-abrir-xml", "Abrir XML", GrupoHerramientasXml, "bi-filetype-xml", "", Todos),
