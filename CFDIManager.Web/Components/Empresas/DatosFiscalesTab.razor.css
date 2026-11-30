@@ -6,7 +6,7 @@
     gap: 0.75rem;
     padding: 0.85rem 1rem;
     border: 1px solid #b9c8e3;
-    border-left: 4px solid #052767;
+    border-left: 4px solid #113859;
     border-radius: 0.65rem;
     background: #e6edf8;
 }
@@ -25,7 +25,7 @@
 .cif-seccion {
     margin-bottom: 0.75rem;
     border: 1px solid #b9c8e3;
-    border-left: 4px solid #052767;
+    border-left: 4px solid #113859;
     border-radius: 0.65rem;
     background: #e6edf8;
     overflow: hidden;

@@ -7,7 +7,7 @@ namespace CFDIManager.Web.Services.Correo;
 // igual en Outlook, Gmail y celulares. Todo el texto recibido se codifica (sin HTML del usuario).
 public static class PlantillaCorreo
 {
-    private const string ColorMarca = "#052767";
+    private const string ColorMarca = "#113859";
     private const string ColorAcento = "#0891b2";
 
     /// <summary>Content-ID del logo del encabezado; CorreoService lo adjunta cuando el HTML lo usa.</summary>

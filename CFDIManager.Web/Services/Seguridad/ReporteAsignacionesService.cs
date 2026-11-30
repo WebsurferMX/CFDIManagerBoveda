@@ -109,7 +109,7 @@ public sealed class ReporteAsignacionesService(PostgreSqlRepository repo)
         IXLRange encabezado = hoja.Range(1, 1, 1, titulos.Length);
         encabezado.Style.Font.Bold = true;
         encabezado.Style.Font.FontColor = XLColor.White;
-        encabezado.Style.Fill.BackgroundColor = XLColor.FromHtml("#052767");
+        encabezado.Style.Fill.BackgroundColor = XLColor.FromHtml("#113859");
     }
 
     private static void Terminar(IXLWorksheet hoja, int ultimaFila, int columnas)

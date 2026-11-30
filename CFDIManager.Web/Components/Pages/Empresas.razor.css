@@ -687,23 +687,23 @@ html[data-theme="dark"] .pageframe .tab-button.active { border-bottom-color: #4d
     border-bottom: 1px solid #e2e8f0;
 }
 
-/* Tinte azul tenue derivado del azul del menú (#052767): solo para distinguir los marcos. */
+/* Tinte azul tenue derivado del azul marino del logo (#113859): solo para distinguir los marcos. */
 .list-card.pageframe {
-    border-color: #b9c8e3;
-    border-top: 4px solid #052767;
-    background: #eef3fb;
+    border-color: #b8cbdb;
+    border-top: 4px solid #113859;
+    background: #eef4f9;
 }
 
 .pf-cabecera,
 .pageframe .empresa-tabs {
-    background: #d9e3f3;
+    background: #dbe6ef;
 }
 
-.pageframe .empresa-tabs { border-bottom-color: #b9c8e3; }
-.pageframe .tab-button { color: #334a70; }
-.pageframe .tab-button.active { border-bottom-color: #052767; background: #eef3fb; color: #052767; }
-.pf-busqueda { border-bottom-color: #c9d6eb; }
-.companies-table th { background: #e2eaf6; color: #2c4166; }
+.pageframe .empresa-tabs { border-bottom-color: #b8cbdb; }
+.pageframe .tab-button { color: #2f4a63; }
+.pageframe .tab-button.active { border-bottom-color: #113859; background: #eef4f9; color: #113859; }
+.pf-busqueda { border-bottom-color: #c9d8e4; }
+.companies-table th { background: #e2ebf2; color: #24405a; }
 .companies-table tbody tr:not(.selected-company-row):not(.active-company-row) td { background: #fff; }
 .companies-table th,
 .companies-table td { border-bottom-color: #dbe3f0; }

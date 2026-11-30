@@ -31,10 +31,13 @@
                Elevation="2" Class="menu-lateral">
         <MudDrawerHeader Class="menu-lateral-encabezado">
             <a href="" class="menu-lateral-marca" title="CFDI Manager">
-                <img src="img/logo-marca.png" class="logo-marca" alt="" />
                 @if (MenuAbierto)
                 {
-                    <span>CFDI Manager</span>
+                    <img src="img/logo-cfdi-manager.png" class="logo-completo" alt="CFDI Manager" />
+                }
+                else
+                {
+                    <img src="img/logo-marca.png" class="logo-marca" alt="CFDI Manager" />
                 }
             </a>
         </MudDrawerHeader>
