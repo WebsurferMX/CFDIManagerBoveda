@@ -382,8 +382,8 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 
 | Tema | Qué se hizo | Commit |
 |---|---|---|
-| Logo e ícono | Logo nuevo (carpeta con `</>` y sello verde) a partir de `CFDIManager.Web\logos\CFDI_Manager.jpg`: fondo blanco a transparente, recorte de la marca y del logo completo en `wwwroot\img` (`logo-marca.png`, `logo-cfdi-manager.png`, `apple-touch-icon.png`), `favicon.png`/`favicon.ico` nuevos y `CFDIManager.Escritorio\app.ico` de 16 a 256 px (ventana, ejecutable, bandeja). Reemplaza la caja fuerte del menú lateral (sobre placa blanca, porque el azul marino no se ve en el menú oscuro), del login y de Cambiar contraseña, y se agrega en Acerca de | — |
-| Logo en los correos | El encabezado de la plantilla (`PlantillaCorreo`) lleva el símbolo sobre placa blanca antes de "CFDI Manager", como imagen en línea `cid:logo-cfdi-manager`. El PNG de 96 px (`Services\Correo\logo-correo.png`, 13 KB) va incrustado en el ensamblado y `CorreoService` lo adjunta solo cuando el HTML lo usa: aplica a bienvenidas, contraseñas, reportes, cierre de mes, envío de CFDI y la prueba de correo | — |
+| Logo e ícono | Logo nuevo (carpeta con `</>` y sello verde) a partir de `CFDIManager.Web\logos\CFDI_Manager.jpg`: fondo blanco a transparente, recorte de la marca y del logo completo en `wwwroot\img` (`logo-marca.png`, `logo-cfdi-manager.png`, `apple-touch-icon.png`), `favicon.png`/`favicon.ico` nuevos y `CFDIManager.Escritorio\app.ico` de 16 a 256 px (ventana, ejecutable, bandeja). Reemplaza la caja fuerte del menú lateral (sobre placa blanca, porque el azul marino no se ve en el menú oscuro), del login y de Cambiar contraseña, y se agrega en Acerca de | `6cb006c` |
+| Logo en los correos | El encabezado de la plantilla (`PlantillaCorreo`) lleva el símbolo sobre placa blanca antes de "CFDI Manager", como imagen en línea `cid:logo-cfdi-manager`. El PNG de 96 px (`Services\Correo\logo-correo.png`, 13 KB) va incrustado en el ensamblado y `CorreoService` lo adjunta solo cuando el HTML lo usa: aplica a bienvenidas, contraseñas, reportes, cierre de mes, envío de CFDI y la prueba de correo | `6cb006c` |
 
 ## Dónde está cada cosa
 
