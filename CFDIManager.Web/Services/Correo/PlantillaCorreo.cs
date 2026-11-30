@@ -10,6 +10,9 @@ public static class PlantillaCorreo
     private const string ColorMarca = "#052767";
     private const string ColorAcento = "#0891b2";
 
+    /// <summary>Content-ID del logo del encabezado; CorreoService lo adjunta cuando el HTML lo usa.</summary>
+    public const string CidLogo = "logo-cfdi-manager";
+
     public sealed class Contenido
     {
         public string Titulo { get; init; } = "";
@@ -80,9 +83,9 @@ public static class PlantillaCorreo
             <tr><td align="center">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:{ancho}px;width:100%;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #dde3ea;">
             <tr><td style="background:{ColorMarca};padding:22px 32px;">
-                <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:{ColorAcento};margin-right:8px;"></span>
-                <span style="color:#ffffff;font-size:17px;font-weight:700;letter-spacing:.3px;">CFDI Manager</span>
-                <span style="color:#9fb3d9;font-size:12px;margin-left:8px;">Bóveda de comprobantes fiscales</span>
+                <img src="cid:{CidLogo}" alt="" width="32" height="32" style="display:inline-block;width:32px;height:32px;padding:3px;background:#ffffff;border-radius:7px;vertical-align:middle;margin-right:10px;border:0;">
+                <span style="color:#ffffff;font-size:17px;font-weight:700;letter-spacing:.3px;vertical-align:middle;">CFDI Manager</span>
+                <span style="color:#9fb3d9;font-size:12px;margin-left:8px;vertical-align:middle;">Bóveda de comprobantes fiscales</span>
             </td></tr>
             <tr><td style="padding:32px 32px 8px;">
                 <h1 style="margin:0 0 16px;font-size:21px;line-height:1.3;color:#0f172a;">{E(c.Titulo)}</h1>

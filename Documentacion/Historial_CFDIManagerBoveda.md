@@ -378,6 +378,13 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | Administración de XML | Columna **Fecha de pago** solo en las pestañas de nómina, entre Fecha emisión y Fecha timbrado (FechaPago del complemento de nómina). Se guarda en `cfdi.fecha_pago_nomina` (ALTER TABLE en `AsegurarTablasAdministracionXml`), se lee del XML la primera vez que se abre una pestaña de nómina, se puede ordenar y la re-sincronización la vuelve a leer | `39947f4` |
 | Manual técnico | Página `/manual-tecnico` (solo Administrador, menú del usuario → Manual técnico) con `CFDIManager.Web\Ayuda\ManualTecnico.md`: componentes, instalaciones, base de datos, Storage, procesos en segundo plano, seguridad, configuración, publicación, herramientas, manuales, **procedimiento de la bitácora** y diagnóstico. Muestra también los `Documentacion\*.md` (esta bitácora y las guías), incrustados tal cual para editarlos en un solo lugar; las ligas entre documentos y a secciones funcionan dentro de la app. La bitácora del 26/11 se reorganizó por temas; la guía de escritorio quedó al día (versiones 0.1.0 a 0.1.4, editor, bandeja, publicar sin token) | `2ecd0dd` |
 
+### 30/11: logo nuevo
+
+| Tema | Qué se hizo | Commit |
+|---|---|---|
+| Logo e ícono | Logo nuevo (carpeta con `</>` y sello verde) a partir de `CFDIManager.Web\logos\CFDI_Manager.jpg`: fondo blanco a transparente, recorte de la marca y del logo completo en `wwwroot\img` (`logo-marca.png`, `logo-cfdi-manager.png`, `apple-touch-icon.png`), `favicon.png`/`favicon.ico` nuevos y `CFDIManager.Escritorio\app.ico` de 16 a 256 px (ventana, ejecutable, bandeja). Reemplaza la caja fuerte del menú lateral (sobre placa blanca, porque el azul marino no se ve en el menú oscuro), del login y de Cambiar contraseña, y se agrega en Acerca de | — |
+| Logo en los correos | El encabezado de la plantilla (`PlantillaCorreo`) lleva el símbolo sobre placa blanca antes de "CFDI Manager", como imagen en línea `cid:logo-cfdi-manager`. El PNG de 96 px (`Services\Correo\logo-correo.png`, 13 KB) va incrustado en el ensamblado y `CorreoService` lo adjunta solo cuando el HTML lo usa: aplica a bienvenidas, contraseñas, reportes, cierre de mes, envío de CFDI y la prueba de correo | — |
+
 ## Dónde está cada cosa
 
 | Qué | Dónde |

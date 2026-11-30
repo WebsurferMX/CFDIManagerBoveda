@@ -67,9 +67,15 @@ html[data-theme="dark"] .barra-superior.mud-appbar {
     white-space: nowrap;
 }
 
-.menu-lateral-marca .bi {
-    font-size: 1.4rem;
-    line-height: 1;
+/* Logo sobre una placa blanca: el azul marino de la carpeta no se ve sobre el menú oscuro. */
+.menu-lateral-marca .logo-marca {
+    flex-shrink: 0;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: .15rem;
+    border-radius: .5rem;
+    background: #fff;
+    object-fit: contain;
 }
 
 .menu-lateral .mud-navmenu {

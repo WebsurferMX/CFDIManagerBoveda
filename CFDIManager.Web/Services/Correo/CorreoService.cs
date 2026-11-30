@@ -157,6 +157,15 @@ public sealed class CorreoService(PostgreSqlRepository repo, IDataProtectionProv
         }
     }
 
+    private static readonly Lazy<byte[]?> LogoCorreo = new(() =>
+    {
+        using Stream? s = typeof(CorreoService).Assembly.GetManifestResourceStream("CFDIManager.Web.Correo.logo-correo.png");
+        if (s is null) return null;
+        using var ms = new MemoryStream();
+        s.CopyTo(ms);
+        return ms.ToArray();
+    });
+
     private static MimeMessage CrearMensaje(ConfiguracionCorreoDto configuracion, MensajeCorreo mensaje)
     {
         var correo = new MimeMessage();
@@ -176,6 +185,13 @@ public sealed class CorreoService(PostgreSqlRepository repo, IDataProtectionProv
         {
             MimeEntity recurso = cuerpo.LinkedResources.Add(imagen.Nombre, imagen.Contenido, ContentType.Parse("image/png"));
             recurso.ContentId = imagen.Cid;
+        }
+
+        // Logo del encabezado de la plantilla (incrustado en el ensamblado).
+        if (mensaje.CuerpoHtml.Contains("cid:" + PlantillaCorreo.CidLogo) && LogoCorreo.Value is { } logo)
+        {
+            MimeEntity recurso = cuerpo.LinkedResources.Add("logo.png", logo, ContentType.Parse("image/png"));
+            recurso.ContentId = PlantillaCorreo.CidLogo;
         }
 
         foreach (AdjuntoCorreo adjunto in mensaje.Adjuntos)
