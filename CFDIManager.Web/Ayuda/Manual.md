@@ -236,7 +236,7 @@ borra.
 
 ## El ícono junto al reloj
 
-Clic derecho en el ícono de CFDI Manager junto al reloj de Windows:
+Clic derecho en el ícono de CFDI Manager (la carpeta con el sello verde) junto al reloj de Windows:
 
 | Opción | Para qué |
 |---|---|
@@ -263,7 +263,10 @@ Arriba de cada pantalla está la barra con lo que usas todo el tiempo:
 | **Actualizar índice** | Lee otra vez la carpeta de XML de la empresa y registra los nuevos. Se hace solo cada 10 minutos; úsalo si acabas de copiar XML a la carpeta |
 | Luna / sol | Cambia entre tema claro y oscuro |
 
-A la izquierda está el menú. Solo ves las opciones que el administrador te asignó; con el botón ☰ lo haces más angosto.
+A la izquierda está el menú. Arriba está el logo de CFDI Manager: un clic en él te regresa al **Resumen**. Cada opción
+tiene un ícono de color para ubicarla rápido (por ejemplo, verde para ingresos y rojo para egresos), y la opción en la
+que estás se marca con una línea verde. Solo ves las opciones que el administrador te asignó; con el botón ☰ lo haces
+más angosto y queda solo el símbolo del logo y los íconos.
 
 ## Resumen
 
@@ -483,3 +486,4 @@ esas facturas según la sucursal, para subirlas a SINUBE. Solo aparece en las em
 | No se enciende la descarga automática | La empresa necesita e.firma en **Empresas** → **Accesos SAT** |
 | Los importes se ven cortados | Aleja la vista con <kbd>Ctrl</kbd> + rueda del mouse o <kbd>Ctrl</kbd> <kbd>-</kbd> |
 | No aparecen los avisos de Windows | Revisa que **No molestar** esté apagado en Configuración de Windows → Sistema → Notificaciones |
+| Sigue apareciendo el logo o el ícono anterior | En el navegador recarga con <kbd>Ctrl</kbd> + <kbd>F5</kbd>. En Windows, si el acceso directo conserva el ícono viejo después de actualizar, cierra sesión de Windows y vuelve a entrar |

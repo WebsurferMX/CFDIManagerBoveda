@@ -46,6 +46,9 @@ Qué hace el script:
 | 0.1.2 | "Buscar actualizaciones" en la bandeja y registro de cada revisión en `actualizaciones.log` |
 | 0.1.3 | Editor "NickSoft Inc" (Panel de Control y propiedades del programa); "Carpeta para localizar XML" en la configuración |
 | 0.1.4 | Zoom automático según el ancho de la pantalla (laptops) y zoom del usuario recordado; versión y modo en **Acerca de** del menú del usuario |
+| 0.1.5 | Ícono nuevo (logo de la carpeta con sello) en el ejecutable, la ventana, la bandeja y el instalador; se genera con `herramientas\Logo\Generar-Logos.ps1` |
+| 0.1.6 | Web con los colores del logo: menú azul marino con encabezado blanco, íconos de color y tema oscuro más tenue |
+| 0.1.7 | Manuales y capturas con la imagen nueva (todo en commit); aviso claro cuando el SAT Móvil no está disponible (verificar CIEC, opinión y constancia) |
 
 ## Instalar
 

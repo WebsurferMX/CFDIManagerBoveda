@@ -3,6 +3,22 @@
 Lo nuevo de CFDI Manager, de lo más reciente a lo más antiguo. La versión que tienes instalada aparece en el menú
 del usuario → **Acerca de**.
 
+## 30 de noviembre de 2026
+
+### Imagen nueva
+
+- **Logo nuevo** de CFDI Manager (la carpeta con el sello verde) en el menú, el inicio de sesión, **Acerca de**, la
+  pestaña del navegador y los correos que envía la aplicación.
+- **Ícono nuevo** de la app de escritorio (versión 0.1.5): en el acceso directo, la ventana y junto al reloj.
+- El menú usa el **azul marino del logo**; cada opción tiene un **ícono de color** y la opción en la que estás se marca
+  con una línea verde.
+- **Tema oscuro más suave**: el fondo ya no es casi negro y el menú es más tenue.
+
+### Correcciones
+
+- **Verificar CIEC**, opinión de cumplimiento y constancia: cuando el SAT Móvil está caído, el aviso ahora dice que es
+  una falla del SAT y no de la CIEC, en lugar de mostrar solo un número de error. La CIEC no se marca como incorrecta.
+
 ## 26 de noviembre de 2026
 
 ### Menú del usuario

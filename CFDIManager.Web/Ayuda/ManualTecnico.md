@@ -128,6 +128,26 @@ escritorio y su modo).
 | `herramientas\Publicar-Escritorio.ps1` | Armar el instalador de la app de escritorio y publicarlo (`-Subir`) |
 | `herramientas\Diagnostico-Equipo.ps1` | Revisar si un equipo está listo (.NET, PostgreSQL, base, Storage); solo lee |
 | `herramientas\Capturas-Manual\Capturas-Manual.ps1` | Volver a tomar las capturas del manual con la empresa de demostración (datos ficticios) |
+| `herramientas\Logo\Generar-Logos.ps1` | Generar logos, favicon e íconos desde la imagen original (correr con `powershell`, no `pwsh`) |
+
+## Logo y colores
+
+El original es `CFDIManager.Web\logos\CFDI_Manager.jpg` (fondo blanco). `Generar-Logos.ps1` vuelve el fondo
+transparente y genera:
+
+| Archivo | Dónde se usa |
+|---|---|
+| `wwwroot\img\logo-cfdi-manager.png` | Encabezado del menú lateral (abierto) |
+| `wwwroot\img\logo-marca.png` | Menú contraído, login, Cambiar contraseña, Acerca de |
+| `wwwroot\favicon.png`, `favicon.ico`, `img\apple-touch-icon.png` | Pestaña del navegador y celulares |
+| `Services\Correo\logo-correo.png` | Encabezado de los correos: recurso incrustado que `CorreoService` adjunta en línea (`cid:logo-cfdi-manager`) cuando el HTML lo usa |
+| `CFDIManager.Escritorio\app.ico` | Ejecutable, ventanas, bandeja e instalador (`vpk --icon`); se ve en los equipos al publicar una versión nueva |
+
+Colores de la marca: azul marino `#113859` (menú, barra de los correos, Empresas, Excel de asignaciones) y verdes
+`#7cb342` / `#8bc34a` (línea del encabezado del menú y opción activa). El menú y los colores de cada ícono están en
+`wwwroot\css\layout.css`; los íconos se colorean por su clase `bi-*` de `Services\Seguridad\Tareas.cs`, así que si
+cambia el ícono de una tarea hay que cambiar su línea en el CSS. Tema oscuro: fondo `#151d29` (`app.css`,
+`layout.css`, `CfdiConsulta.razor.css` y `TemaUi.cs`).
 
 ## Manuales y documentación
 

@@ -14,6 +14,10 @@ public sealed class SatMovilCliente
     public const string Opinion = "opinionc";
     public const string Constancia = "csf";
 
+    /// <summary>El servicio del SAT está caído o no respondió: no dice nada de la CIEC (no se registra como incorrecta).</summary>
+    public const string NoDisponible =
+        "El SAT Móvil no está disponible en este momento. Es una falla del SAT, no de la CIEC; intenta más tarde.";
+
     private readonly IHttpClientFactory _fabrica;
 
     public SatMovilCliente(IHttpClientFactory fabrica)
@@ -34,14 +38,16 @@ public sealed class SatMovilCliente
             using var solicitud = new HttpRequestMessage(HttpMethod.Get, $"{UrlBase}/{documento}/{Uri.EscapeDataString(rfc)}");
             solicitud.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-            using HttpResponseMessage respuesta = await http.SendAsync(solicitud, ct);
+            using HttpResponseMessage respuesta = await EnviarAsync(() => http.SendAsync(solicitud, ct), ct);
             string cuerpo = await respuesta.Content.ReadAsStringAsync(ct);
 
             if (LeerDocumento(cuerpo) is byte[] pdf)
                 return pdf;
 
             if (intento >= 3)
-                throw new InvalidOperationException($"El SAT no entregó el documento ({(int)respuesta.StatusCode}). Intenta más tarde.");
+                throw (int)respuesta.StatusCode >= 500
+                    ? new InvalidOperationException(NoDisponible)
+                    : new InvalidOperationException($"El SAT no entregó el documento ({(int)respuesta.StatusCode}). Intenta más tarde.");
 
             await Task.Delay(1500, ct);
         }
@@ -63,7 +69,7 @@ public sealed class SatMovilCliente
                      $"&password={Uri.EscapeDataString(ciec)}&scope=satmovil&resourceServer=satmovil";
 
         // Sin reintentos: repetir una contraseña equivocada puede bloquear la CIEC.
-        using HttpResponseMessage respuesta = await http.PostAsync(url, null, ct);
+        using HttpResponseMessage respuesta = await EnviarAsync(() => http.PostAsync(url, null, ct), ct);
         string cuerpo = await respuesta.Content.ReadAsStringAsync(ct);
 
         try
@@ -81,7 +87,27 @@ public sealed class SatMovilCliente
         if ((int)respuesta.StatusCode is 400 or 401)
             throw new CiecRechazadaException("El SAT no aceptó el RFC y la contraseña (CIEC). Revísala en Accesos SAT.");
 
+        if ((int)respuesta.StatusCode >= 500)
+            throw new InvalidOperationException(NoDisponible);
+
         throw new InvalidOperationException($"No se pudo acceder al SAT Móvil ({(int)respuesta.StatusCode}). Intenta más tarde.");
+    }
+
+    /// <summary>Sin conexión o sin respuesta a tiempo del SAT: el mismo aviso de servicio no disponible.</summary>
+    private static async Task<HttpResponseMessage> EnviarAsync(Func<Task<HttpResponseMessage>> enviar, CancellationToken ct)
+    {
+        try
+        {
+            return await enviar();
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new InvalidOperationException(NoDisponible, ex);
+        }
+        catch (TaskCanceledException ex) when (!ct.IsCancellationRequested)
+        {
+            throw new InvalidOperationException(NoDisponible, ex);
+        }
     }
 
     /// <summary>{"bodyResponse": {"constancia": "&lt;PDF en base64&gt;", ...}}</summary>
