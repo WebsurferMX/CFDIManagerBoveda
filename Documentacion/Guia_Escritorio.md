@@ -49,6 +49,7 @@ Qué hace el script:
 | 0.1.5 | Ícono nuevo (logo de la carpeta con sello) en el ejecutable, la ventana, la bandeja y el instalador; se genera con `herramientas\Logo\Generar-Logos.ps1` |
 | 0.1.6 | Web con los colores del logo: menú azul marino con encabezado blanco, íconos de color y tema oscuro más tenue |
 | 0.1.7 | Manuales y capturas con la imagen nueva (todo en commit); aviso claro cuando el SAT Móvil no está disponible (verificar CIEC, opinión y constancia) |
+| 0.1.8 | Empresas: la columna CIEC se actualiza al volver a la lista y, con el SAT Móvil caído, el aviso sugiere validar con captcha en Accesos SAT |
 
 ## Instalar
 
