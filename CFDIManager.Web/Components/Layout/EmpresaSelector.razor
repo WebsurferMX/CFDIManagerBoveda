@@ -145,7 +145,12 @@
             EmpresaContext.Seleccionar(empresa);
     }
 
-    private void Refrescar() => InvokeAsync(StateHasChanged);
+    // Se vuelve a leer la lista: el usuario pudo dar de alta una empresa (queda asignada a él).
+    private void Refrescar() => InvokeAsync(async () =>
+    {
+        Empresas = await Acceso.ObtenerEmpresasPermitidasAsync();
+        StateHasChanged();
+    });
 
     public void Dispose() => EmpresaContext.OnChange -= Refrescar;
 }

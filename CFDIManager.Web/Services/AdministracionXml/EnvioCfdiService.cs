@@ -90,7 +90,7 @@ public class EnvioCfdiService(
         };
 
         if (formato is null)
-            return await Task.Run(() => pdf.Generar(c, cliente), ct);
+            return await Task.Run(() => pdf.Generar(c, cliente, ruta), ct);
 
         string html = PlantillaSinube.Llenar(formato.Html, c, System.Xml.Linq.XDocument.Load(ruta), cliente, RepresentacionImpresaService.Qr(c));
         return await htmlPdf.ConvertirAsync(html, ct);

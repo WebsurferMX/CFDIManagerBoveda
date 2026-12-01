@@ -201,6 +201,9 @@ Solo el **Administrador** entra a **Usuarios**. Da clic en **Nuevo usuario**.
 | **Consulta** | Solo consulta y reportes de sus empresas asignadas |
 
 4. **Tareas**: las opciones del menú que verá. Las que desmarques no le aparecerán. **Resumen** siempre está.
+   **Empresas** (grupo Configuración) se puede dar a cualquier rol: quien no es Administrador ve y edita sus empresas
+   asignadas y puede dar de alta nuevas, que se le asignan solas. Al escribir el RFC se avisa si ya existe (en la
+   app de escritorio conectada al servidor, se revisa en el servidor). A Contador y Consulta les llega desmarcada.
 5. **Empresas asignadas**: las empresas que podrá consultar. El Administrador tiene todas.
 6. Da clic en **Crear usuario**. Si generaste una contraseña temporal, se muestra una sola vez: compártela por un
    medio seguro.

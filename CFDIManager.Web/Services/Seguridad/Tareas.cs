@@ -50,7 +50,7 @@ public static class Tareas
         new("efos", "EFOS / EDOS", "Consulta", "bi-shield-exclamation", "efos", Todos, CoincidenciaExacta: true),
         new("xml-azulejeras", "XML Azulejeras (Clientes)","Utilerías", "bi-file-earmark-zip-fill", "utilerias/xmlazulejeras", Todos),
         new("descargas-sat", "Descargas SAT", "Operación", "bi-cloud-arrow-down-fill", "sat-descargas", Operativos),
-        new("empresas", "Empresas", "Configuración", "bi-building", "configuracion/empresas", [Roles.Administrador, Roles.Supervisor]),
+        new("empresas", "Empresas", "Configuración", "bi-building", "configuracion/empresas", Todos),
         new("usuarios", "Usuarios", "Configuración", "bi-people-fill", "configuracion/usuarios", [Roles.Administrador]),
         new("correo", "Correo", "Configuración", "bi-envelope-at-fill", "configuracion/correo", [Roles.Administrador]),
         new("herramientas", "Herramientas", "Configuración", "bi-tools", "configuracion/herramientas", [Roles.Administrador])
@@ -117,10 +117,12 @@ public static class Tareas
     /// Lo que un usuario nuevo (o que cambia a ese rol) empieza sin tener: a Consulta no se le dan de inicio las
     /// herramientas que modifican archivos o datos o envían CFDI a terceros; se le pueden marcar después.
     /// </summary>
-    public static IEnumerable<string> DenegadasPorOmision(string rol) =>
-        rol == Roles.Consulta
-            ? ["xml-importar", "xml-externos", "xml-renombrar", "xml-logos", "xml-validar-sat", "xml-enviar-cfdi"]
-            : [];
+    public static IEnumerable<string> DenegadasPorOmision(string rol) => rol switch
+    {
+        Roles.Consulta => ["empresas", "xml-importar", "xml-externos", "xml-renombrar", "xml-logos", "xml-validar-sat", "xml-enviar-cfdi"],
+        Roles.Contador => ["empresas"],
+        _ => []
+    };
 
     private static readonly Dictionary<string, Tarea> PorClave = Todas.ToDictionary(t => t.Clave);
 

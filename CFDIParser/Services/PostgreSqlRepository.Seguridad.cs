@@ -68,7 +68,22 @@ public partial class PostgreSqlRepository
                 ('Supervisor', 'SUPERVISOR', 'Configura y opera sus empresas asignadas.', md5(random()::text)),
                 ('Contador', 'CONTADOR', 'Importa, descarga y exporta CFDI de sus empresas asignadas.', md5(random()::text)),
                 ('Consulta', 'CONSULTA', 'Solo consulta y reportes de sus empresas asignadas.', md5(random()::text))
-            ON CONFLICT (nombre_normalizado) DO NOTHING;", cn);
+            ON CONFLICT (nombre_normalizado) DO NOTHING;" + CrearConfiguracionApp + @"
+
+            -- Una sola vez (01/12/2026): Empresas pasa a ser asignable a Contador y Consulta; los que ya existían
+            -- empiezan sin ella para que nadie la vea sin que el Administrador la marque.
+            DO $$
+            BEGIN
+                IF NOT EXISTS (SELECT 1 FROM configuracion_app WHERE clave = 'migracion:tarea_empresas') THEN
+                    INSERT INTO usuario_tareas_denegadas (usuario_id, tarea)
+                    SELECT ur.usuario_id, 'empresas'
+                    FROM usuario_roles ur JOIN roles r ON r.rol_id = ur.rol_id
+                    WHERE r.nombre IN ('Contador', 'Consulta')
+                    ON CONFLICT DO NOTHING;
+
+                    INSERT INTO configuracion_app (clave, valor) VALUES ('migracion:tarea_empresas', '1');
+                END IF;
+            END $$;", cn);
 
         cmd.ExecuteNonQuery();
     }
@@ -458,6 +473,20 @@ public partial class PostgreSqlRepository
         cmd.Parameters.AddWithValue("usuario_id", usuarioId);
         cmd.Parameters.AddWithValue("empresa_id", empresaId);
         return Convert.ToBoolean(cmd.ExecuteScalar());
+    }
+
+    /// <summary>Agrega una empresa a las asignadas al usuario (p. ej. la que acaba de dar de alta).</summary>
+    public void AsignarEmpresaAUsuario(long usuarioId, long empresaId)
+    {
+        using var cn = new NpgsqlConnection(_connectionString);
+        cn.Open();
+
+        using var cmd = new NpgsqlCommand(@"
+            INSERT INTO usuario_empresas (usuario_id, empresa_id) VALUES (@usuario_id, @empresa_id)
+            ON CONFLICT DO NOTHING", cn);
+        cmd.Parameters.AddWithValue("usuario_id", usuarioId);
+        cmd.Parameters.AddWithValue("empresa_id", empresaId);
+        cmd.ExecuteNonQuery();
     }
 
     /// <summary>Reemplaza las empresas asignadas al usuario por las indicadas.</summary>

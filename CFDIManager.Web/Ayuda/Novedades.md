@@ -3,6 +3,20 @@
 Lo nuevo de CFDI Manager, de lo más reciente a lo más antiguo. La versión que tienes instalada aparece en el menú
 del usuario → **Acerca de**.
 
+## 1 de diciembre de 2026
+
+### Administración de XML
+
+- **PDF de nómina**: los recibos de nómina se generan con su propio formato (datos del trabajador, periodo de pago,
+  percepciones y deducciones lado a lado, total pagado, sellos y QR) en **Generar PDF**, la vista previa,
+  **Descargar PDF (ZIP)** y **Enviar CFDI**.
+
+### Usuarios
+
+- La tarea **Empresas** ya se puede asignar a los usuarios **Contador** y **Consulta** (grupo Configuración en
+  Configuración → Usuarios). Pueden editar sus empresas asignadas y dar de alta nuevas, que se les asignan solas. Al
+  escribir el RFC se avisa si la empresa ya está registrada. Llega desmarcada: márcala a quien la necesite.
+
 ## 30 de noviembre de 2026
 
 ### Imagen nueva

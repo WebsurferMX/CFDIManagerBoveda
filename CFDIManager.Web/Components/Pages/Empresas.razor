@@ -37,20 +37,20 @@
             <p>Registra y administra los RFC disponibles en CFDI Manager.</p>
         </div>
 
-        @if (PuedeDarDeAlta)
-        {
-            <div class="d-flex flex-wrap gap-2">
+        <div class="d-flex flex-wrap gap-2">
+            @if (EsAdministrador)
+            {
                 <button type="button" class="secondary-button" @onclick="DescargarAsignaciones" disabled="@GenerandoReporte">
                     <i class="bi bi-file-earmark-excel"></i> Empresas por usuario
                 </button>
-                <button type="button"
-                        class="secondary-button"
-                        @onclick="NuevaEmpresa"
-                        disabled="@Guardando">
-                    Nueva empresa
-                </button>
-            </div>
-        }
+            }
+            <button type="button"
+                    class="secondary-button"
+                    @onclick="NuevaEmpresa"
+                    disabled="@Guardando">
+                Nueva empresa
+            </button>
+        </div>
     </header>
 
     @if (!string.IsNullOrWhiteSpace(MensajeError))
@@ -163,7 +163,7 @@
                     <input id="buscar-empresa"
                            @bind="Busqueda"
                            @bind:event="oninput"
-                           placeholder="@(PuedeDarDeAlta ? "RFC, razón social o usuario" : "RFC o razón social")" />
+                           placeholder="@(EsAdministrador ? "RFC, razón social o usuario" : "RFC o razón social")" />
                 </div>
             </div>
 
@@ -197,7 +197,7 @@
                                 <th>FIEL</th>
                                 <th>Vence</th>
                                 <th>CIEC</th>
-                                @if (PuedeDarDeAlta)
+                                @if (EsAdministrador)
                                 {
                                     <th>
                                         <button type="button" class="orden @(OrdenEmpresas == "usuario" ? "activo" : "")" @onclick='() => Ordenar("usuario")'>
@@ -315,7 +315,7 @@
                                         }
                                     </td>
 
-                                    @if (PuedeDarDeAlta)
+                                    @if (EsAdministrador)
                                     {
                                         <td>
                                             @if (UsuariosAsignados.TryGetValue(empresa.EmpresaId, out List<AsignacionEmpresaDto>? usuarios))
@@ -389,7 +389,14 @@
                                     maxlength="13"
                                     placeholder="AAA010101AAA"
                                     autocomplete="off" />
-                                <small>RFC de 12 o 13 caracteres, sin espacios ni guiones.</small>
+                                @if (AvisoRfc is not null)
+                                {
+                                    <small class="text-danger fw-semibold">@AvisoRfc</small>
+                                }
+                                else
+                                {
+                                    <small>RFC de 12 o 13 caracteres, sin espacios ni guiones.</small>
+                                }
                             </div>
 
                             <div class="field active-field">
@@ -462,7 +469,7 @@
                 <div class="form-actions" hidden="@(TabActiva == "Declaraciones")">
                     <button type="submit"
                             class="primary-button"
-                            disabled="@Guardando">
+                            disabled="@(Guardando || AvisoRfc is not null)">
                         @(Guardando ? "Guardando..." : Editando ? "Guardar cambios" : "Registrar empresa")
                     </button>
 
@@ -660,10 +667,19 @@
     private string IconoOrden(string columna) =>
         OrdenEmpresas != columna ? "ti-arrows-sort" : OrdenDescendente ? "ti-sort-descending-letters" : "ti-sort-ascending-letters";
 
-    // El Supervisor solo ve y edita sus empresas asignadas; el alta es del Administrador.
+    // Los que no son Administrador solo ven y editan sus empresas asignadas; las que dan de alta se les asignan.
     private HashSet<long>? EmpresasPermitidas;
 
-    private bool PuedeDarDeAlta => EmpresasPermitidas is null;
+    private bool EsAdministrador => EmpresasPermitidas is null;
+
+    /// <summary>En un alta, el RFC ya existe en la base (la del servidor si la app de escritorio está conectada a él).</summary>
+    private string? AvisoRfc;
+
+    private string MensajeRfcExistente(string rfc) =>
+        Repo.ObtenerEmpresas().FirstOrDefault(e => string.Equals(e.Rfc.Trim(), rfc, StringComparison.OrdinalIgnoreCase)) is EmpresaDto e
+        && (EsAdministrador || EmpresasPermitidas!.Contains(e.EmpresaId))
+            ? $"El RFC {rfc} ya está registrado ({e.NombreParaMostrar}); búscalo en la lista para editarlo."
+            : $"El RFC {rfc} ya está registrado en CFDI Manager. Pide al Administrador que te asigne esa empresa en Configuración → Usuarios.";
 
     protected override async Task OnInitializedAsync()
     {
@@ -722,7 +738,7 @@
                 .Where(empresa => empresa.TieneFiel)
                 .ToDictionary(empresa => empresa.EmpresaId, empresa => LeerRfcFiel(accesos[empresa.EmpresaId]));
             Ciecs = accesos.ToDictionary(a => a.Key, a => CalcularCiec(a.Value));
-            UsuariosAsignados = PuedeDarDeAlta ? ReporteAsignaciones.UsuariosPorEmpresa() : new();
+            UsuariosAsignados = EsAdministrador ? ReporteAsignaciones.UsuariosPorEmpresa() : new();
             CargarArchivosSat();
         }
         catch (Exception ex)
@@ -913,6 +929,11 @@
     {
         Modelo.Rfc = NormalizarRfc(args.Value?.ToString());
         GenerarRuta();
+
+        // En un alta se revisa en cuanto el RFC está completo, antes de capturar lo demás.
+        AvisoRfc = !Editando && PatronRfc.IsMatch(Modelo.Rfc) && Repo.ExisteEmpresaPorRfc(Modelo.Rfc)
+            ? MensajeRfcExistente(Modelo.Rfc)
+            : null;
     }
 
     /// <summary>La ruta ya no se captura: siempre es la ruta XML general más el RFC.</summary>
@@ -934,9 +955,6 @@
 
         try
         {
-            if (!Editando && !PuedeDarDeAlta)
-                throw new InvalidOperationException("Solo el Administrador puede dar de alta empresas.");
-
             NormalizarModelo();
             ValidarModelo();
 
@@ -944,9 +962,12 @@
 
             if (Repo.ExisteEmpresaPorRfc(Modelo.Rfc, excluir))
             {
-                throw new InvalidOperationException(
-                    $"El RFC {Modelo.Rfc} ya está registrado en otra empresa.");
+                throw new InvalidOperationException(Editando
+                    ? $"El RFC {Modelo.Rfc} ya está registrado en otra empresa."
+                    : MensajeRfcExistente(Modelo.Rfc));
             }
+
+            bool esAlta = !Editando;
 
             // Antes de escribir en la base: la e.firma debe ser de este RFC y abrir con su contraseña.
             AccesoSat?.ValidarFiel(Modelo.Rfc);
@@ -958,6 +979,14 @@
                 else
                 {
                     Modelo.EmpresaId = Repo.GuardarEmpresa(Modelo);
+
+                    // Quien no es Administrador se queda con la empresa que dio de alta.
+                    if (!EsAdministrador &&
+                        AccesoEmpresasService.ObtenerUsuarioId(await Acceso.ObtenerUsuarioActualAsync()) is long usuarioId)
+                    {
+                        Repo.AsignarEmpresaAUsuario(usuarioId, Modelo.EmpresaId);
+                        EmpresasPermitidas!.Add(Modelo.EmpresaId);
+                    }
                 }
 
                 if (AccesoSat is not null)
@@ -978,8 +1007,9 @@
             {
                 Modelo = CopiarEmpresa(empresaGuardada);
 
+                // En un alta queda como empresa activa: así aparece también en el selector del encabezado.
                 if (empresaGuardada.Activa &&
-                    (!EmpresaContext.TieneEmpresaActiva ||
+                    (esAlta || !EmpresaContext.TieneEmpresaActiva ||
                      EmpresaContext.EmpresaId == empresaGuardada.EmpresaId))
                 {
                     EmpresaContext.Seleccionar(empresaGuardada);
@@ -987,7 +1017,7 @@
             }
 
             CargarEmpresas();
-            MensajeExito = Editando
+            MensajeExito = !esAlta
                 ? "Los cambios de la empresa se guardaron correctamente."
                 : "La empresa se registró correctamente.";
         }
@@ -1075,6 +1105,7 @@
     {
         MensajeError = null;
         MensajeExito = null;
+        AvisoRfc = null;
     }
 
     private static EmpresaDto CrearModeloVacio() =>

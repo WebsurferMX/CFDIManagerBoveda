@@ -151,6 +151,10 @@
 
     private void ContextChanged()
     {
+        // Al dar de alta su primera empresa deja de mostrarse el aviso de "sin empresas".
+        if (EmpresaContext.TieneEmpresaActiva)
+            SinEmpresas = false;
+
         InvokeAsync(StateHasChanged);
     }
 

@@ -68,12 +68,14 @@ public class AdministracionXmlService
 
     public byte[] GenerarPdf(EmpresaDto empresa, long cfdiId)
     {
-        return _pdf.Generar(_parser.Parse(RutaExistente(Obtener(empresa, cfdiId))));
+        string ruta = RutaExistente(Obtener(empresa, cfdiId));
+        return _pdf.Generar(_parser.Parse(ruta), rutaXml: ruta);
     }
 
     public byte[] GenerarVistaPdf(EmpresaDto empresa, long cfdiId)
     {
-        return _pdf.GenerarImagen(_parser.Parse(RutaExistente(Obtener(empresa, cfdiId))));
+        string ruta = RutaExistente(Obtener(empresa, cfdiId));
+        return _pdf.GenerarImagen(_parser.Parse(ruta), ruta);
     }
 
     public void Localizar(EmpresaDto empresa, long cfdiId)
@@ -628,7 +630,11 @@ public class AdministracionXmlService
         string ruta = Path.Combine(DescargasTemporales.CarpetaTemporal, $"{Guid.NewGuid():N}.zip");
         string nombre = Path.GetFileNameWithoutExtension(NombreReporte(empresa, f, "general")) + "_PDF.zip";
 
-        return ArmarZipAsync(f, ruta, nombre, "", ".pdf", x => _pdf.Generar(_parser.Parse(RutaExistente(x))), progreso, ct);
+        return ArmarZipAsync(f, ruta, nombre, "", ".pdf", x =>
+        {
+            string xml = RutaExistente(x);
+            return _pdf.Generar(_parser.Parse(xml), rutaXml: xml);
+        }, progreso, ct);
     }
 
     /// <summary>
