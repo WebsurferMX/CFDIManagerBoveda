@@ -46,7 +46,7 @@ if (-not $Publicacion) {
             '-Carpeta', "`"$Carpeta`"", '-Puerto', $Puerto, '-Publicacion', "`"$Publicacion`"")
     }
     catch {
-        Write-Host 'No se abrió la ventana de administrador (¿se canceló el UAC?). El servicio no se tocó.' -ForegroundColor Red
+        Write-Host "No se abrió la ventana de administrador (¿se canceló el UAC?): $($_.Exception.Message) El servicio no se tocó." -ForegroundColor Red
         return
     }
 
