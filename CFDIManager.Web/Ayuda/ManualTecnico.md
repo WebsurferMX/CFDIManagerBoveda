@@ -50,6 +50,11 @@ después (como `cfdi.fecha_pago_nomina`) se guarda como `NULL` y se llena leyend
 necesita. Si cambian las tablas básicas, se regenera `esquema_inicial.sql` con
 `pg_dump --schema-only --no-owner --no-privileges` para las instalaciones nuevas del modo Local.
 
+**Periodo de trabajo.** Por empresa, en `configuracion_app` con clave `periodo_trabajo:<empresa_id>` (`yyyy-MM` para
+mes fijo, vacío para automático). Lo lee y guarda `PeriodoTrabajoService` (`De(empresaId)` → `PeriodoEmpresa`, caché de
+1 minuto). La clave general `periodo_trabajo` de antes se copia a las empresas sin periodo propio al primer uso y queda
+vacía.
+
 ## Storage
 
 Carpeta de datos de archivos, fuera de la del programa. En el servidor es `C:\CFDIManagerDatos\Storage` y se define por

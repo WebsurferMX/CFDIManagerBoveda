@@ -106,6 +106,8 @@ Solo el **Administrador** puede dar de alta empresas. Entra a **Empresas** en el
 - **Razón social**: completa, como aparece en la constancia.
 - **Nombre corto**: el nombre que verás en el selector de empresa. Si lo dejas vacío, se usa la razón social.
 - **Estado**: **Activa**.
+- **Periodo de trabajo**: el mes con el que abren las pantallas para esta empresa (ver
+  [Periodo de trabajo](#periodo-de-trabajo)).
 
 Da clic en **Registrar empresa**. Al guardar se crean las carpetas de la empresa para sus XML.
 
@@ -222,6 +224,27 @@ Para enviar CFDI por correo, bienvenidas y contraseñas. Entra a **Correo** (sol
 4. **Correo remitente** y **Nombre del remitente**.
 5. Da clic en **Guardar** y después, en **Enviar correo de prueba**, escribe un correo y da clic en **Probar**. Revisa
    la bandeja de entrada (y la de spam).
+
+## Periodo de trabajo
+
+Cada empresa tiene su propio periodo de trabajo: el mes con el que abren Resumen, Ingresos y egresos, Administración
+de XML, Descargas SAT, Exportaciones, SINUBE, Declaraciones y las demás pantallas con fechas. Al cambiar de empresa en
+la barra de arriba, las fechas se mueven al periodo de esa empresa.
+
+- **Automático**: el mes en curso.
+- **Mes fijo**: un mes y año que tú eliges. Sirve para terminar un mes cuando ya empezó el siguiente.
+
+**Para una empresa**: en **Empresas** → **General**, campo **Periodo de trabajo**, y da clic en **Guardar cambios**.
+
+**Para varias a la vez**: entra a **Herramientas** → **Periodo de trabajo**:
+
+1. Elige **Automático** o **Mes fijo** con su mes y año.
+2. Marca las empresas en la lista. Puedes buscar por RFC o nombre; la casilla del encabezado marca o desmarca todas
+   las que se ven.
+3. Da clic en **Aplicar a … empresas** y confirma.
+
+La columna **Periodo actual** muestra el de cada empresa; cada mes tiene su color (por ejemplo, noviembre azul marino y
+diciembre café) para distinguirlos de un vistazo.
 
 ## Respaldo
 

@@ -5,6 +5,14 @@ del usuario → **Acerca de**.
 
 ## 1 de diciembre de 2026
 
+### Periodo de trabajo por empresa
+
+- Cada empresa tiene su propio **periodo de trabajo** (automático o un mes fijo). Las pantallas abren en el de la
+  empresa activa y se mueven al cambiar de empresa.
+- Se cambia en **Empresas** → **General** para una empresa, o en **Herramientas** → **Periodo de trabajo** para varias a
+  la vez: marcas las empresas y das **Aplicar**. La lista muestra el periodo de cada una con un color por mes.
+- El mes fijo que estaba puesto para toda la app pasó a cada empresa.
+
 ### Administración de XML
 
 - **PDF de nómina**: los recibos de nómina se generan con su propio formato (datos del trabajador, periodo de pago,
