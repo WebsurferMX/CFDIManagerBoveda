@@ -10,6 +10,13 @@ del usuario → **Acerca de**.
 - Ya se puede pedir el año en curso completo: si la fecha final es futura, la solicitud se manda hasta el momento
   actual (el SAT rechaza fechas futuras) y el mensaje de la solicitud lo indica.
 
+### Administración de XML
+
+- **Reporte anual**: nueva opción en **Nvo. reporte de** que junta todo el año elegido (emitidos o recibidos), sin
+  importar los meses marcados. Trae un resumen anual (indicadores, gráfico mes por mes, totales por tipo de CFDI, por
+  trimestre y los 10 principales clientes o proveedores), el análisis de enero a diciembre con totales, promedio,
+  máximo y mínimo, el neto de cada cliente o proveedor por mes y el detalle de los CFDI.
+
 ## 1 de diciembre de 2026
 
 ### Periodo de trabajo por empresa

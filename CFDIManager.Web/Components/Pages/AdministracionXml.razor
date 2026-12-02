@@ -909,10 +909,12 @@
         AjustarTipoReporte();
     }
 
-    // Reportes permitidos que aplican al filtro: emisor en recibidos o receptor en emitidos; por mes con varios meses.
+    // Reportes permitidos que aplican al filtro: emisor en recibidos o receptor en emitidos; por mes con varios meses;
+    // el anual con un año elegido.
     private List<(string Tipo, string Nombre)> ReportesVisibles =>
         ReportesPermitidos
             .Where(r => r.Ruta != "agrupado:mes" || VariosMeses)
+            .Where(r => r.Ruta != "anual" || Anio is not null)
             .Select(r => r.Ruta == "agrupado:contraparte"
                 ? Clasificacion == "RECIBIDO" ? ("agrupado:emisor", "Agrupado por emisor") : ("agrupado:receptor", "Agrupado por receptor")
                 : (r.Ruta, r.Nombre))
@@ -1135,7 +1137,7 @@
                 if (lado == Clasificacion)
                 {
                     // El lado de la pantalla: con su pestaña, búsqueda y renglones marcados.
-                    f = FiltroAccion();
+                    f = reporte == "anual" ? Filtro() : FiltroAccion();
                 }
                 else
                 {
@@ -2123,7 +2125,7 @@
     {
         try
         {
-            AdminXmlFiltroDto f = FiltroAccion();
+            AdminXmlFiltroDto f = reporte == "anual" ? Filtro() : FiltroAccion();
             EmpresaDto empresa = EmpresaContext.EmpresaActiva!;
             (string ruta, byte[] contenido) = await Task.Run(() => Admin.GuardarExcel(empresa, f, reporte));
             await JS.InvokeVoidAsync("descargarArchivoBase64", Path.GetFileName(ruta),

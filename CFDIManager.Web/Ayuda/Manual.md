@@ -380,7 +380,7 @@ El panel **Herramientas**, a la derecha de la pantalla:
 
 | Herramienta | Qué hace |
 |---|---|
-| **Exportar a Excel** | El reporte elegido en **Nvo. reporte de** (general, conceptos, agrupado por cliente o proveedor, por mes, Pareto 80-20…) |
+| **Exportar a Excel** | El reporte elegido en **Nvo. reporte de** (general, conceptos, agrupado por cliente o proveedor, por mes, Pareto 80-20, anual…). El **Reporte anual** toma todo el año elegido aunque hayas marcado meses o renglones: resumen anual con gráfico, análisis por mes (enero a diciembre), neto por cliente o proveedor mes a mes y el detalle |
 | **Imagen del resumen** | Una imagen con los totales para pegar en un correo o en WhatsApp |
 | **Resumen General** | Eliges cuáles de tus empresas incluir (vienen todas marcadas) y genera un Excel con una hoja por empresa (la hoja lleva su RFC): cantidad, subtotal y total por tipo de comprobante del periodo elegido, con una tabla de emitidos y otra de recibidos |
 | **Enviar por correo** | Manda los reportes en Excel y la imagen del resumen |

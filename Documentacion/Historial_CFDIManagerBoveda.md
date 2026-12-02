@@ -415,6 +415,12 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 |---|---|---|
 | Descargas SAT: fecha final futura | Pedir el año en curso completo (01/01–31/12) lo rechazaba el SAT con "301 XML Mal Formado… Fecha final invalida": el Web Service no acepta una `FechaFinal` posterior al momento de la solicitud (no limita el rango). `SatDescargaService.CrearSolicitudAsync` recorta la fecha final a hace un minuto si es futura y lo anota en el mensaje de la solicitud. Aplica a la pantalla, la descarga automática y los metadatos. Servicio publicado | `9e52238` |
 
+### 02/12: reporte anual en Administración de XML
+
+| Tema | Qué se hizo | Commit |
+|---|---|---|
+| Reporte anual | Opción nueva **Reporte anual (análisis por mes y anual)** en "Nvo. reporte de" (tarea `xml-rep-anual`, ruta `anual`; se ve solo con un año elegido). Toma todo el año del lado de la pantalla (emitidos o recibidos) con la búsqueda, sin meses, días, pestaña, filtro ni renglones marcados (también al adjuntarlo en Enviar por correo). `ReporteGeneral.Anual.cs`: hojas **Resumen Anual** (10 KPIs: facturado, NC, neto, promedio mensual, IVA neto, mejor y peor mes, 2º vs 1º semestre, clientes/proveedores, cancelados; gráfico de columnas facturado/NC/neto con línea de neto acumulado; análisis por tipo de CFDI; por trimestre; top 10 contrapartes), **Análisis Mensual** (enero a diciembre: facturas, NC, neto, % del año, vs. mes anterior, acumulado, base, IVA, retenciones, pagos, nómina, traslados, cancelados; total, promedio, máximo y mínimo), **Mensual por Cliente/Proveedor** (neto por mes, con mapa de calor) y **Detalle** (`TblAnual`, de la que leen las fórmulas). Importes en MXN con el tipo de cambio del CFDI; cancelados aparte. Probado con datos sintéticos: validación OpenXML sin errores y recalculado en Excel sin errores | — |
+
 ## Dónde está cada cosa
 
 | Qué | Dónde |

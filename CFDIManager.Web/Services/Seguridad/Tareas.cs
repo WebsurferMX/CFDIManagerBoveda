@@ -103,7 +103,8 @@ public static class Tareas
         new("xml-rep-uso", "Uso CFDI", GrupoReportesXml, "bi-tag", "agrupado:uso", Todos),
         new("xml-rep-metodo", "Método de pago", GrupoReportesXml, "bi-credit-card", "agrupado:metodo", Todos),
         new("xml-rep-tipo", "Tipo", GrupoReportesXml, "bi-collection", "agrupado:tipo", Todos),
-        new("xml-rep-pareto", "Análisis 80-20 (Pareto) con dashboard", GrupoReportesXml, "bi-bar-chart", "pareto", Todos)
+        new("xml-rep-pareto", "Análisis 80-20 (Pareto) con dashboard", GrupoReportesXml, "bi-bar-chart", "pareto", Todos),
+        new("xml-rep-anual", "Reporte anual (análisis por mes y anual)", GrupoReportesXml, "bi-calendar-range", "anual", Todos)
     ];
 
     /// <summary>Grupos de Administración de XML que Configuración → Usuarios muestra aparte del menú.</summary>

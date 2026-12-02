@@ -198,6 +198,21 @@ public class AdministracionXmlService
     /// </summary>
     public (byte[] Bytes, string Nombre) GenerarExcel(EmpresaDto empresa, AdminXmlFiltroDto f, string reporte)
     {
+        // Reporte anual: todo el año del filtro (emitidos o recibidos), sin importar meses, días, pestaña ni renglones
+        // marcados; con su análisis mes por mes y anual.
+        if (reporte == "anual")
+        {
+            if (f.Anio is not int anioReporte)
+                throw new InvalidOperationException("Elige un año para el reporte anual.");
+
+            var delAnio = new AdminXmlFiltroDto
+            {
+                EmpresaId = f.EmpresaId, Clasificacion = f.Clasificacion, Anio = anioReporte, Busqueda = f.Busqueda
+            };
+            return ReporteGeneral.CrearAnual(_repo.ObtenerSeleccionAdministracionXml(delAnio), empresa.Rfc, anioReporte,
+                f.Clasificacion == "RECIBIDO", f.Busqueda);
+        }
+
         if (reporte == "pareto")
         {
             // El 80-20 usa facturas y notas de crédito del filtro sin importar la pestaña abierta.
