@@ -143,7 +143,7 @@
                                     <td class="small">
                                         @if (actual.MesFijo is DateTime fijo)
                                         {
-                                            <span class="badge text-bg-warning">@Mx.TextInfo.ToTitleCase(fijo.ToString("MMMM yyyy", Mx))</span>
+                                            <span class="badge" style="@EstiloMes(fijo.Month)">@Mx.TextInfo.ToTitleCase(fijo.ToString("MMMM yyyy", Mx))</span>
                                         }
                                         else
                                         {
@@ -587,6 +587,26 @@
             e.Rfc.Contains(b, StringComparison.OrdinalIgnoreCase) ||
             e.NombreParaMostrar.Contains(b, StringComparison.OrdinalIgnoreCase) ||
             e.RazonSocial.Contains(b, StringComparison.OrdinalIgnoreCase)));
+
+    // Un color por mes en la cápsula del periodo actual (fondo, texto), para distinguirlos de un vistazo.
+    private static readonly (string Fondo, string Texto)[] ColoresMes =
+    [
+        ("#2563eb", "#fff"),    // enero: azul
+        ("#7c3aed", "#fff"),    // febrero: violeta
+        ("#db2777", "#fff"),    // marzo: rosa
+        ("#dc2626", "#fff"),    // abril: rojo
+        ("#ea580c", "#fff"),    // mayo: naranja
+        ("#facc15", "#1f2937"), // junio: amarillo
+        ("#84cc16", "#1f2937"), // julio: lima
+        ("#16a34a", "#fff"),    // agosto: verde
+        ("#0d9488", "#fff"),    // septiembre: verde azulado
+        ("#22d3ee", "#1f2937"), // octubre: cian
+        ("#4338ca", "#fff"),    // noviembre: índigo
+        ("#92400e", "#fff")     // diciembre: café
+    ];
+
+    private static string EstiloMes(int mes) =>
+        $"background-color: {ColoresMes[mes - 1].Fondo}; color: {ColoresMes[mes - 1].Texto}";
 
     private void MarcarPeriodo(long empresaId, bool marcada)
     {
