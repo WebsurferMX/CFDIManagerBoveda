@@ -413,7 +413,7 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 
 | Tema | Qué se hizo | Commit |
 |---|---|---|
-| Descargas SAT: fecha final futura | Pedir el año en curso completo (01/01–31/12) lo rechazaba el SAT con "301 XML Mal Formado… Fecha final invalida": el Web Service no acepta una `FechaFinal` posterior al momento de la solicitud (no limita el rango). `SatDescargaService.CrearSolicitudAsync` recorta la fecha final a hace un minuto si es futura y lo anota en el mensaje de la solicitud. Aplica a la pantalla, la descarga automática y los metadatos. Pendiente publicar el servicio | — |
+| Descargas SAT: fecha final futura | Pedir el año en curso completo (01/01–31/12) lo rechazaba el SAT con "301 XML Mal Formado… Fecha final invalida": el Web Service no acepta una `FechaFinal` posterior al momento de la solicitud (no limita el rango). `SatDescargaService.CrearSolicitudAsync` recorta la fecha final a hace un minuto si es futura y lo anota en el mensaje de la solicitud. Aplica a la pantalla, la descarga automática y los metadatos. Servicio publicado | `9e52238` |
 
 ## Dónde está cada cosa
 
