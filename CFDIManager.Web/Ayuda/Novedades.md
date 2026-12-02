@@ -24,6 +24,8 @@ del usuario → **Acerca de**.
 - Las pestañas tienen cada una su color.
 - Para modificar una empresa, da clic en su RFC o en su razón social.
 - Clic en la cápsula de **Opinión** abre el PDF de la última opinión de cumplimiento SAT.
+- En **Acciones**, botones nuevos para consultar la Constancia de Situación Fiscal y para descargarla (con la CIEC
+  se baja la vigente del SAT). Los botones de Acciones ahora tienen color.
 
 ## 1 de diciembre de 2026
 

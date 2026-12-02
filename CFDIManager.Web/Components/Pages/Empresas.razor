@@ -23,6 +23,7 @@
 @inject SatMovilCliente SatMovil
 @inject ReporteAsignacionesService ReporteAsignaciones
 @inject PeriodoTrabajoService Periodo
+@inject DescargaArchivosSatService DescargaSat
 @inject IJSRuntime JS
 @implements IDisposable
 
@@ -331,19 +332,41 @@
                                     </td>
 
                                     <td class="text-end text-nowrap" @onclick:stopPropagation="true">
-                                        <div class="btn-group btn-group-sm acciones-empresa">
-                                            <button type="button" class="btn btn-outline-primary" title="Editar empresa"
+                                        @{
+                                            bool tieneCsf = ConCsf.Contains(empresa.EmpresaId);
+                                            bool puedeBajarCsf = Ciecs.TryGetValue(empresa.EmpresaId, out EstadoCiec? ciecCsf) && ciecCsf.Verificable;
+                                        }
+                                        <div class="acciones-empresa">
+                                            <button type="button" class="accion accion-editar" title="Editar empresa"
                                                     @onclick="() => EditarEmpresa(empresa)">
                                                 <i class="ti ti-pencil"></i>
                                             </button>
-                                            <button type="button" class="btn btn-outline-success"
+                                            <button type="button" class="accion accion-sat"
                                                     title="@(empresa.TieneFiel ? "Estado de la e.firma y conexión con el SAT" : "Sin e.firma: cárgala en Accesos SAT")"
                                                     disabled="@(!empresa.TieneFiel)"
                                                     @onclick="() => VerEstadoSat(empresa)">
                                                 <i class="ti ti-certificate"></i>
                                             </button>
+                                            <a class="accion accion-csf @(tieneCsf ? "" : "disabled")"
+                                               href="@(tieneCsf ? UrlCsf(empresa.EmpresaId) : null)" target="_blank"
+                                               title="@(tieneCsf ? "Consultar la Constancia de Situación Fiscal" : "Sin CSF: descárgala del SAT o cárgala en Datos fiscales")">
+                                                <i class="ti ti-file-text"></i>
+                                            </a>
+                                            <button type="button" class="accion accion-csf-bajar"
+                                                    title="@(puedeBajarCsf ? "Descargar la CSF vigente del SAT (con la CIEC) y guardarla" : tieneCsf ? "Descargar la CSF guardada" : "Sin CSF ni CIEC")"
+                                                    disabled="@((!puedeBajarCsf && !tieneCsf) || DescargandoCsfId is not null)"
+                                                    @onclick="() => DescargarCsf(empresa, puedeBajarCsf)">
+                                                @if (DescargandoCsfId == empresa.EmpresaId)
+                                                {
+                                                    <span class="spinner-border spinner-border-sm"></span>
+                                                }
+                                                else
+                                                {
+                                                    <i class="ti ti-download"></i>
+                                                }
+                                            </button>
                                             <button type="button"
-                                                    class="btn @(empresa.Activa ? "btn-outline-danger" : "btn-outline-success")"
+                                                    class="accion @(empresa.Activa ? "accion-apagar" : "accion-encender")"
                                                     title="@(empresa.Activa ? "Desactivar empresa" : "Activar empresa")"
                                                     @onclick="() => CambiarEstado(empresa)">
                                                 <i class="ti @(empresa.Activa ? "ti-power" : "ti-player-play")"></i>
@@ -769,11 +792,15 @@
     {
         Regimenes = new();
         Opiniones = new();
+        ConCsf = new();
 
         foreach (EmpresaDto empresa in ListaEmpresas)
         {
             try
             {
+                if (Constancias.RutaPdf(empresa.EmpresaId) is not null)
+                    ConCsf.Add(empresa.EmpresaId);
+
                 if (Constancias.Obtener(empresa.EmpresaId) is { } cif)
                     Regimenes[empresa.EmpresaId] = cif.Regimenes.Where(r => r.FechaFin == "").ToList();
 
@@ -1174,6 +1201,49 @@
 
     /// <summary>El PDF de la última opinión SAT (mismo endpoint que el botón Ver de General).</summary>
     private static string UrlOpinion(long empresaId) => $"api/empresa/{empresaId}/archivos-sat/opinion-sat";
+
+    private static string UrlCsf(long empresaId) => $"api/empresa/{empresaId}/archivos-sat/cif";
+
+    /// <summary>Empresas con el PDF de la Constancia de Situación Fiscal guardado.</summary>
+    private HashSet<long> ConCsf { get; set; } = new();
+
+    private long? DescargandoCsfId;
+
+    /// <summary>
+    /// Con CIEC baja del SAT la constancia vigente (queda guardada y actualiza regímenes);
+    /// sin CIEC entrega la guardada. En ambos casos el navegador descarga el PDF.
+    /// </summary>
+    private async Task DescargarCsf(EmpresaDto empresa, bool delSat)
+    {
+        if (DescargandoCsfId is not null)
+            return;
+
+        LimpiarMensajes();
+        DescargandoCsfId = empresa.EmpresaId;
+
+        try
+        {
+            if (delSat)
+            {
+                await DescargaSat.DescargarConstanciaAsync(empresa.EmpresaId, empresa.Rfc);
+                CargarArchivosSat();
+                MensajeExito = $"Se descargó del SAT la CSF vigente de {empresa.NombreParaMostrar}.";
+            }
+
+            string ruta = Constancias.RutaPdf(empresa.EmpresaId)
+                ?? throw new InvalidOperationException("no hay constancia guardada.");
+            byte[] pdf = await File.ReadAllBytesAsync(ruta);
+            await JS.InvokeVoidAsync("descargarArchivoBase64", Path.GetFileName(ruta), "application/pdf", Convert.ToBase64String(pdf));
+        }
+        catch (Exception ex)
+        {
+            MensajeError = $"{empresa.NombreParaMostrar}: no se pudo descargar la CSF: {ex.Message}";
+        }
+        finally
+        {
+            DescargandoCsfId = null;
+        }
+    }
 
     /// <summary>Si el periodo cambió para la empresa en edición, General muestra el nuevo.</summary>
     private void PeriodoAplicado(IReadOnlyCollection<long> empresas)

@@ -780,13 +780,59 @@ html[data-theme="dark"] .pf-busqueda { border-bottom-color: #2a3b52; }
     vertical-align: -2px;
 }
 
-.acciones-empresa .btn {
-    padding: .3rem .5rem;
+/* Acciones: botones separados con degradado; cada uno con su color (--a1 claro, --a2 oscuro). */
+.acciones-empresa {
+    display: inline-flex;
+    gap: .35rem;
+}
+
+.acciones-empresa .accion {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--a2) 70%, #000);
+    border-radius: .55rem;
+    background: linear-gradient(180deg, var(--a1) 0%, var(--a2) 100%);
+    color: #fff;
+    box-shadow: 0 2px 4px rgb(0 0 0 / 25%), inset 0 1px 0 rgb(255 255 255 / 30%);
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform .12s ease, box-shadow .12s ease, filter .12s ease;
+}
+
+.acciones-empresa .accion:hover:not(:disabled):not(.disabled) {
+    transform: translateY(-1px);
+    filter: brightness(1.1);
+    box-shadow: 0 4px 8px rgb(0 0 0 / 30%), inset 0 1px 0 rgb(255 255 255 / 35%);
+}
+
+.acciones-empresa .accion:active:not(:disabled):not(.disabled) {
+    transform: translateY(1px);
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 30%);
+}
+
+.acciones-empresa .accion:disabled,
+.acciones-empresa .accion.disabled {
+    opacity: .4;
+    filter: grayscale(.6);
+    box-shadow: none;
+    cursor: not-allowed;
+    pointer-events: none;
 }
 
 .acciones-empresa .ti {
     font-size: 1.05rem;
 }
+
+.accion-editar { --a1: #60a5fa; --a2: #1d4ed8; }
+.accion-sat { --a1: #4ade80; --a2: #15803d; }
+.accion-csf { --a1: #a78bfa; --a2: #6d28d9; }
+.accion-csf-bajar { --a1: #2dd4bf; --a2: #0f766e; }
+.accion-apagar { --a1: #f87171; --a2: #b91c1c; }
+.accion-encender { --a1: #34d399; --a2: #047857; }
 
 /* ---------- Pestañas con color propio (--tab en cada botón) ---------- */
 
