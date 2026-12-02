@@ -6,6 +6,7 @@
 @using CFDIParser.Models
 @using CFDIParser.Services
 @using CFDIManager.Web.Components.Empresas
+@using CFDIManager.Web.Components.Herramientas
 @using CFDIManager.Web.Services.Sat
 @using System.Security.Cryptography.X509Certificates
 
@@ -91,61 +92,33 @@
                         <span class="id-badge">ID @Modelo.EmpresaId</span>
                         @if (Opiniones.TryGetValue(Modelo.EmpresaId, out OpinionCumplimientoDto? opinionSel))
                         {
-                            <span class="opinion-chip opinion-@ArchivosSatPanel.ClaseSentido(opinionSel.Sentido)">
+                            <a class="opinion-chip opinion-link opinion-@ArchivosSatPanel.ClaseSentido(opinionSel.Sentido)"
+                               href="@UrlOpinion(Modelo.EmpresaId)" target="_blank" title="Ver opinión SAT">
                                 Opinión SAT: @opinionSel.Sentido
                                 @if (opinionSel.FechaEmision is DateTime emitida)
                                 {
                                     <small><i class="bi bi-clock"></i> @emitida.ToString("dd/MM/yyyy")</small>
                                 }
-                            </span>
+                                <i class="bi bi-box-arrow-up-right"></i>
+                            </a>
                         }
                     }
                 </div>
             }
         </div>
 
+        @* Cada pestaña con su color (variable --tab en el CSS). *@
         <div class="empresa-tabs">
-            <button type="button"
-                    class="tab-button @(TabActiva == "Lista" ? "active" : "")"
-                    @onclick="IrALista">
-                <i class="bi bi-list-ul"></i>
-                Empresas
-            </button>
-
-            <button type="button"
-                    class="tab-button @(TabActiva == "General" ? "active" : "")"
-                    @onclick='() => TabActiva = "General"'>
-                <i class="bi bi-building"></i>
-                General
-            </button>
-
-            <button type="button"
-                    class="tab-button @(TabActiva == "Fiscales" ? "active" : "")"
-                    @onclick='() => TabActiva = "Fiscales"'>
-                <i class="bi bi-file-earmark-text"></i>
-                Datos fiscales
-            </button>
-
-            <button type="button"
-                    class="tab-button @(TabActiva == "Sat" ? "active" : "")"
-                    @onclick='() => TabActiva = "Sat"'>
-                <i class="bi bi-shield-lock"></i>
-                Accesos SAT
-            </button>
-
-            <button type="button"
-                    class="tab-button @(TabActiva == "Declaraciones" ? "active" : "")"
-                    @onclick='() => TabActiva = "Declaraciones"'>
-                <i class="bi bi-calendar3"></i>
-                Declaraciones
-            </button>
-
-            <button type="button"
-                    class="tab-button @(TabActiva == "Analizar" ? "active" : "")"
-                    @onclick='() => TabActiva = "Analizar"'>
-                <i class="bi bi-clipboard-data"></i>
-                Analizar
-            </button>
+            @foreach ((string clave, string nombre, string icono, string color) in Pestanas)
+            {
+                <button type="button"
+                        class="tab-button @(TabActiva == clave ? "active" : "")"
+                        style="--tab: @color"
+                        @onclick="() => CambiarTab(clave)">
+                    <i class="bi @icono"></i>
+                    @nombre
+                </button>
+            }
         </div>
 
         @* Página "Analizar": barrido de XML del mes contra SINUBE de todas las empresas. *@
@@ -153,6 +126,14 @@
         {
             <div class="p-3">
                 <AnalizarSinubeTab />
+            </div>
+        }
+
+        @* Página "Periodo de trabajo": el mismo panel de Herramientas, con las empresas que el usuario ve. *@
+        @if (TabActiva == "Periodo")
+        {
+            <div class="p-3">
+                <PeriodoTrabajoPanel Empresas="ListaEmpresas" Aplicado="PeriodoAplicado" />
             </div>
         }
 
@@ -213,17 +194,21 @@
                         <tbody>
                             @foreach ((EmpresaDto empresa, int numero) in EmpresasFiltradas.Select((e, i) => (e, i + 1)))
                             {
-                                <tr class="@(EmpresaContext.EmpresaId == empresa.EmpresaId ? "active-company-row" : "") @(Modelo.EmpresaId == empresa.EmpresaId ? "selected-company-row" : "")"
-                                    title="Clic para ver el detalle de la empresa"
-                                    @onclick="() => EditarEmpresa(empresa)">
+                                <tr class="@(EmpresaContext.EmpresaId == empresa.EmpresaId ? "active-company-row" : "") @(Modelo.EmpresaId == empresa.EmpresaId ? "selected-company-row" : "")">
                                     <td class="num-col">@numero</td>
-                                    <td class="rfc-cell">@empresa.Rfc</td>
+                                    <td class="rfc-cell">
+                                        <button type="button" class="abrir-empresa" title="Modificar empresa"
+                                                @onclick="() => EditarEmpresa(empresa)">@empresa.Rfc</button>
+                                    </td>
                                     <td>
-                                        <strong>@empresa.NombreParaMostrar</strong>
-                                        @if (!string.Equals(empresa.NombreParaMostrar, empresa.RazonSocial, StringComparison.OrdinalIgnoreCase))
-                                        {
-                                            <small>@empresa.RazonSocial</small>
-                                        }
+                                        <button type="button" class="abrir-empresa" title="Modificar empresa"
+                                                @onclick="() => EditarEmpresa(empresa)">
+                                            <strong>@empresa.NombreParaMostrar</strong>
+                                            @if (!string.Equals(empresa.NombreParaMostrar, empresa.RazonSocial, StringComparison.OrdinalIgnoreCase))
+                                            {
+                                                <small>@empresa.RazonSocial</small>
+                                            }
+                                        </button>
                                     </td>
 
                                     <td class="regimenes-cell">
@@ -243,10 +228,11 @@
                                     <td>
                                         @if (Opiniones.TryGetValue(empresa.EmpresaId, out OpinionCumplimientoDto? opinion))
                                         {
-                                            <span class="opinion-chip opinion-@ArchivosSatPanel.ClaseSentido(opinion.Sentido)"
-                                                  title="@(opinion.FechaEmision is DateTime f ? $"Opinión SAT del {f:dd/MM/yyyy}" : "Opinión SAT")">
-                                                @opinion.Sentido
-                                            </span>
+                                            <a class="opinion-chip opinion-link opinion-@ArchivosSatPanel.ClaseSentido(opinion.Sentido)"
+                                               href="@UrlOpinion(empresa.EmpresaId)" target="_blank"
+                                               title="@(opinion.FechaEmision is DateTime f ? $"Ver opinión SAT del {f:dd/MM/yyyy}" : "Ver opinión SAT")">
+                                                @opinion.Sentido <i class="bi bi-box-arrow-up-right"></i>
+                                            </a>
                                         }
                                         else
                                         {
@@ -373,7 +359,7 @@
         </div>
 
         @* Páginas de la empresa; ocultas (no desmontadas) para que Accesos SAT conserve lo capturado. *@
-        <div class="detalle-empresa" hidden="@(TabActiva is "Lista" or "Analizar")">
+        <div class="detalle-empresa" hidden="@(TabActiva is "Lista" or "Analizar" or "Periodo")">
 
 
 
@@ -1164,8 +1150,37 @@
             .Replace("-", "")
             .ToUpperInvariant();
 
-    /// <summary>Página del marco: Lista, General, Fiscales, Sat, Declaraciones o Analizar.</summary>
+    /// <summary>Página del marco: Lista, General, Fiscales, Sat, Declaraciones, Periodo o Analizar.</summary>
     private string TabActiva = "Lista";
+
+    private static readonly (string Clave, string Nombre, string Icono, string Color)[] Pestanas =
+    [
+        ("Lista", "Empresas", "bi-list-ul", "#2563eb"),
+        ("General", "General", "bi-building", "#0d9488"),
+        ("Fiscales", "Datos fiscales", "bi-file-earmark-text", "#7c3aed"),
+        ("Sat", "Accesos SAT", "bi-shield-lock", "#16a34a"),
+        ("Declaraciones", "Declaraciones", "bi-calendar3", "#ea580c"),
+        ("Periodo", "Periodo de trabajo", "bi-calendar-check", "#db2777"),
+        ("Analizar", "Analizar", "bi-clipboard-data", "#0891b2")
+    ];
+
+    private void CambiarTab(string clave)
+    {
+        if (clave == "Lista")
+            IrALista();
+        else
+            TabActiva = clave;
+    }
+
+    /// <summary>El PDF de la última opinión SAT (mismo endpoint que el botón Ver de General).</summary>
+    private static string UrlOpinion(long empresaId) => $"api/empresa/{empresaId}/archivos-sat/opinion-sat";
+
+    /// <summary>Si el periodo cambió para la empresa en edición, General muestra el nuevo.</summary>
+    private void PeriodoAplicado(IReadOnlyCollection<long> empresas)
+    {
+        if (Editando && empresas.Contains(Modelo.EmpresaId))
+            CargarPeriodo();
+    }
 
     // ---------- periodo de trabajo (mes con el que abren las pantallas para esta empresa) ----------
 

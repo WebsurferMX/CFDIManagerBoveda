@@ -17,6 +17,14 @@ del usuario → **Acerca de**.
   trimestre y los 10 principales clientes o proveedores), el análisis de enero a diciembre con totales, promedio,
   máximo y mínimo, el neto de cada cliente o proveedor por mes y el detalle de los CFDI.
 
+### Empresas
+
+- Pestaña nueva **Periodo de trabajo**: el mismo panel de Herramientas para fijar el mes con el que abren las
+  pantallas a varias empresas a la vez (sigue también en Herramientas).
+- Las pestañas tienen cada una su color.
+- Para modificar una empresa, da clic en su RFC o en su razón social.
+- Clic en la cápsula de **Opinión** abre el PDF de la última opinión de cumplimiento SAT.
+
 ## 1 de diciembre de 2026
 
 ### Periodo de trabajo por empresa

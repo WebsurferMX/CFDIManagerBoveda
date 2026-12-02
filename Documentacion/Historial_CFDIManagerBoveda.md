@@ -421,6 +421,13 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 |---|---|---|
 | Reporte anual | Opción nueva **Reporte anual (análisis por mes y anual)** en "Nvo. reporte de" (tarea `xml-rep-anual`, ruta `anual`; se ve solo con un año elegido). Toma todo el año del lado de la pantalla (emitidos o recibidos) con la búsqueda, sin meses, días, pestaña, filtro ni renglones marcados (también al adjuntarlo en Enviar por correo). `ReporteGeneral.Anual.cs`: hojas **Resumen Anual** (10 KPIs: facturado, NC, neto, promedio mensual, IVA neto, mejor y peor mes, 2º vs 1º semestre, clientes/proveedores, cancelados; gráfico de columnas facturado/NC/neto con línea de neto acumulado; análisis por tipo de CFDI; por trimestre; top 10 contrapartes), **Análisis Mensual** (enero a diciembre: facturas, NC, neto, % del año, vs. mes anterior, acumulado, base, IVA, retenciones, pagos, nómina, traslados, cancelados; total, promedio, máximo y mínimo), **Mensual por Cliente/Proveedor** (neto por mes, con mapa de calor) y **Detalle** (`TblAnual`, de la que leen las fórmulas). Importes en MXN con el tipo de cambio del CFDI; cancelados aparte. Probado con datos sintéticos: validación OpenXML sin errores y recalculado en Excel sin errores. Servicio publicado | `199a21d` |
 
+### 02/12: Empresas, periodo de trabajo y pestañas de color
+
+| Tema | Qué se hizo | Commit |
+|---|---|---|
+| Periodo de trabajo en Empresas | El panel de Herramientas → Periodo de trabajo pasó a `Components\Herramientas\PeriodoTrabajoPanel.razor` y se usa en las dos pantallas: Herramientas (empresas activas) y una pestaña nueva **Periodo de trabajo** en Empresas (las empresas que el usuario ve). Si cambia el de la empresa abierta, General lo muestra al momento | sin commit |
+| Empresas: lista | Pestañas con color propio (icono, borde y fondo de la activa). La fila ya no abre la empresa: se modifica con clic en el RFC o en la razón social. La cápsula de Opinión (lista y cabecera) abre el PDF de la última opinión SAT en otra pestaña | sin commit |
+
 ## Dónde está cada cosa
 
 | Qué | Dónde |

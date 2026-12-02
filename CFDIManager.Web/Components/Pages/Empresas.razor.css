@@ -550,7 +550,7 @@ html[data-theme="dark"] .empty-state {
 /* ---------- Regímenes, opinión y fila seleccionada ---------- */
 
 .companies-table tbody tr {
-    cursor: pointer;
+    cursor: default;
 }
 
 .selected-company-row td {
@@ -786,4 +786,73 @@ html[data-theme="dark"] .pf-busqueda { border-bottom-color: #2a3b52; }
 
 .acciones-empresa .ti {
     font-size: 1.05rem;
+}
+
+/* ---------- Pestañas con color propio (--tab en cada botón) ---------- */
+
+.pageframe .empresa-tabs .tab-button {
+    border-top: 3px solid transparent;
+}
+
+.pageframe .empresa-tabs .tab-button i {
+    color: var(--tab);
+}
+
+.pageframe .empresa-tabs .tab-button:hover {
+    color: var(--tab);
+    background: color-mix(in srgb, var(--tab) 8%, transparent);
+}
+
+.pageframe .empresa-tabs .tab-button.active {
+    border-top-color: var(--tab);
+    border-bottom-color: var(--tab);
+    background: color-mix(in srgb, var(--tab) 14%, #fff);
+    color: color-mix(in srgb, var(--tab) 80%, #000);
+}
+
+html[data-theme="dark"] .pageframe .empresa-tabs .tab-button.active {
+    border-top-color: var(--tab);
+    border-bottom-color: var(--tab);
+    background: color-mix(in srgb, var(--tab) 22%, #121c2b);
+    color: #f1f5fb;
+}
+
+/* ---------- RFC y razón social abren la empresa; la opinión abre su PDF ---------- */
+
+.abrir-empresa {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.abrir-empresa:hover strong,
+.rfc-cell .abrir-empresa:hover {
+    color: #2563eb;
+    text-decoration: underline;
+}
+
+html[data-theme="dark"] .abrir-empresa:hover strong,
+html[data-theme="dark"] .rfc-cell .abrir-empresa:hover {
+    color: #7aa7f7;
+}
+
+.opinion-link {
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.opinion-link:hover {
+    filter: brightness(0.95);
+    box-shadow: 0 0 0 2px currentColor inset;
+}
+
+.opinion-link i {
+    font-size: 0.65rem;
 }
