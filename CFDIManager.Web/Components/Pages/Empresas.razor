@@ -436,9 +436,9 @@
                             <div class="field field-wide">
                                 <label for="empresa-periodo">Periodo de trabajo</label>
                                 <div class="periodo-trabajo">
-                                    <select id="empresa-periodo" @bind="PeriodoAutomatico">
-                                        <option value="@true">Automático: mes en curso (@DateTime.Today.ToString("MMMM yyyy", Mx))</option>
-                                        <option value="@false">Mes fijo</option>
+                                    <select id="empresa-periodo" @bind="PeriodoModo">
+                                        <option value="auto">Automático: mes en curso (@DateTime.Today.ToString("MMMM yyyy", Mx))</option>
+                                        <option value="fijo">Mes fijo</option>
                                     </select>
                                     @if (!PeriodoAutomatico)
                                     {
@@ -1170,6 +1170,13 @@
     // ---------- periodo de trabajo (mes con el que abren las pantallas para esta empresa) ----------
 
     private bool PeriodoAutomatico = true;
+
+    // Texto para el select: un <option value="@true"> se pinta como atributo booleano (value="") y no se puede leer.
+    private string PeriodoModo
+    {
+        get => PeriodoAutomatico ? "auto" : "fijo";
+        set => PeriodoAutomatico = value != "fijo";
+    }
     private int PeriodoMes;
     private int PeriodoAnio;
 
