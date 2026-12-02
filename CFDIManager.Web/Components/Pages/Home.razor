@@ -329,10 +329,15 @@
 
     protected override void OnInitialized()
     {
-        FechaInicio = Periodo.Inicio;
-        FechaFin = Periodo.Fin;
+        AplicarPeriodo();
         EmpresaContext.OnChange += CambiarEmpresa;
         CargarDashboard();
+    }
+
+    private void AplicarPeriodo()
+    {
+        FechaInicio = Periodo.De(EmpresaContext.EmpresaId).Inicio;
+        FechaFin = Periodo.De(EmpresaContext.EmpresaId).Fin;
     }
 
     private void CargarDashboard()
@@ -364,6 +369,7 @@
     {
         _ = InvokeAsync(() =>
         {
+            AplicarPeriodo();
             CargarDashboard();
             StateHasChanged();
         });

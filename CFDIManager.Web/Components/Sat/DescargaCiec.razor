@@ -218,10 +218,15 @@ else
 
     protected override void OnInitialized()
     {
-        Desde = Periodo.Inicio;
-        Hasta = Periodo.Fin;
+        AplicarPeriodo();
         EmpresaContext.OnChange += EmpresaCambio;
         Cargar();
+    }
+
+    private void AplicarPeriodo()
+    {
+        Desde = Periodo.De(EmpresaContext.EmpresaId).Inicio;
+        Hasta = Periodo.De(EmpresaContext.EmpresaId).Fin;
     }
 
     public void Dispose()
@@ -230,7 +235,7 @@ else
         Cancelacion?.Cancel();
     }
 
-    private void EmpresaCambio() => _ = InvokeAsync(() => { Cargar(); StateHasChanged(); });
+    private void EmpresaCambio() => _ = InvokeAsync(() => { AplicarPeriodo(); Cargar(); StateHasChanged(); });
 
     private void Cargar()
     {

@@ -333,8 +333,8 @@
 
     private void EstablecerPeriodoInicial()
     {
-        FechaInicio = Periodo.Inicio;
-        FechaFin = Periodo.Fin;
+        FechaInicio = Periodo.De(EmpresaContext.EmpresaId).Inicio;
+        FechaFin = Periodo.De(EmpresaContext.EmpresaId).Fin;
     }
 
     private async Task GenerarArchivos()
@@ -429,6 +429,7 @@
             () =>
             {
                 UltimosResultados.Clear();
+                EstablecerPeriodoInicial();
                 LimpiarMensajes();
                 StateHasChanged();
             });

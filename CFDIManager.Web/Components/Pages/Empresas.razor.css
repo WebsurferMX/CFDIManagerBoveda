@@ -106,6 +106,27 @@
     font-weight: 750;
 }
 
+.periodo-trabajo {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.periodo-trabajo select {
+    min-height: 40px;
+    padding: .55rem .7rem;
+    border: 1px solid #cbd5e1;
+    border-radius: .65rem;
+    background: #fff;
+    color: #0f172a;
+}
+
+html[data-theme="dark"] .periodo-trabajo select {
+    border: 1px solid #34465b;
+    background: #121c2b;
+    color: #e8ecf7;
+}
+
 .field input,
 .search-box input {
     width: 100%;

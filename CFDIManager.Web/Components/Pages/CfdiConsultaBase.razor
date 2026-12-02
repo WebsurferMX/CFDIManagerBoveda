@@ -418,7 +418,16 @@
         Filtro = CrearFiltroInicial();
         EmpresaContext.OnChange += CambiarEmpresa;
         await InicializarEmpresaAsync();
+        AplicarPeriodo();
         CargarDatos();
+    }
+
+    /// <summary>Fechas del periodo de trabajo de la empresa activa.</summary>
+    private void AplicarPeriodo()
+    {
+        PeriodoEmpresa periodo = Periodo.De(EmpresaContext.EmpresaId);
+        Filtro.FechaInicio = periodo.Inicio;
+        Filtro.FechaFin = periodo.Fin;
     }
 
     protected override void OnParametersSet() => Filtro.Clasificacion = NormalizarClasificacion(Clasificacion);
@@ -507,6 +516,7 @@
         {
             Filtro.EmpresaId = EmpresaContext.EmpresaId;
             Filtro.Pagina = 1;
+            AplicarPeriodo();
             Seleccionado = null;
             MensajeSat = "";
             CargarDatos();
@@ -694,8 +704,8 @@
 
     private CfdiFiltroDto CrearFiltroInicial() => new()
     {
-        FechaInicio = Periodo.Inicio,
-        FechaFin = Periodo.Fin,
+        FechaInicio = Periodo.De(EmpresaContext.EmpresaId).Inicio,
+        FechaFin = Periodo.De(EmpresaContext.EmpresaId).Fin,
         Pagina = 1,
         RegistrosPorPagina = 25,
         OrdenarPor = "fecha_emision",

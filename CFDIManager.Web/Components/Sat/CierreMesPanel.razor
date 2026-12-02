@@ -137,17 +137,26 @@
 
     protected override void OnInitialized()
     {
-        // Con un mes fijo de trabajo (Herramientas) se cierra ese mes; en automático, el anterior.
-        if (PeriodoTrabajo.MesFijo is DateTime fijo)
-        {
-            Anio = fijo.Year;
-            NumeroMes = fijo.Month;
-        }
-
+        AplicarPeriodo();
         Cierres.Cambio += Refrescar;
-        EmpresaContext.OnChange += Refrescar;
+        EmpresaContext.OnChange += EmpresaCambio;
         Cargar();
     }
+
+    /// <summary>Con un mes fijo de trabajo (Empresas → General) se cierra ese mes; en automático, el anterior.</summary>
+    private void AplicarPeriodo()
+    {
+        DateTime mes = PeriodoTrabajo.De(EmpresaContext.EmpresaId).MesFijo ?? DateTime.Today.AddMonths(-1);
+        Anio = mes.Year;
+        NumeroMes = mes.Month;
+    }
+
+    private void EmpresaCambio() => InvokeAsync(() =>
+    {
+        AplicarPeriodo();
+        Cargar();
+        StateHasChanged();
+    });
 
     private void Cargar() =>
         Historial = EmpresaContext.TieneEmpresaActiva ? Repo.ObtenerCierres(EmpresaContext.EmpresaId, 12) : [];
@@ -183,6 +192,6 @@
     public void Dispose()
     {
         Cierres.Cambio -= Refrescar;
-        EmpresaContext.OnChange -= Refrescar;
+        EmpresaContext.OnChange -= EmpresaCambio;
     }
 }

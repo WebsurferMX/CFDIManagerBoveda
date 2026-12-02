@@ -1496,10 +1496,12 @@
 
         Anios =Repo.ObtenerAniosAdministracionXml(EmpresaContext.EmpresaId, Clasificacion);
 
-        // Por omisión el periodo de trabajo (Herramientas); si no tiene CFDI, el más reciente.
+        // Por omisión el periodo de trabajo de la empresa; si no tiene CFDI, el más reciente.
+        PeriodoEmpresa periodo = Periodo.De(EmpresaContext.EmpresaId);
+
         if (Anio is null || !Anios.Contains(Anio.Value))
         {
-            Anio = Anios.Contains(Periodo.Anio) ? Periodo.Anio
+            Anio = Anios.Contains(periodo.Anio) ? periodo.Anio
                 : Anios.FirstOrDefault() is int a and > 0 ? a : null;
             MesesElegidos.Clear();
             DiasElegidos.Clear();
@@ -1510,7 +1512,7 @@
 
         if (MesesElegidos.Count == 0 && MesesDisponibles.Count > 0)
         {
-            MesesElegidos.Add(Anio == Periodo.Anio && MesesDisponibles.Contains(Periodo.Mes) ? Periodo.Mes : MesesDisponibles[^1]);
+            MesesElegidos.Add(Anio == periodo.Anio && MesesDisponibles.Contains(periodo.Mes) ? periodo.Mes : MesesDisponibles[^1]);
         }
 
         await Consultar();

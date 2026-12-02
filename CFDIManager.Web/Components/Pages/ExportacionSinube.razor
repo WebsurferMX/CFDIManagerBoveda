@@ -629,7 +629,7 @@
     {
         Periodos = EmpresaContext.EmpresaActiva is EmpresaDto empresa ? Sinube.Periodos(empresa, Clientes) : [];
         // Abre en el periodo de trabajo (como las demás pantallas) si tiene carpeta; si no, en el más reciente.
-        DateTime trabajo = Periodo.Inicio;
+        DateTime trabajo = Periodo.De(EmpresaContext.EmpresaId).Inicio;
         PeriodoTexto = Periodos.Count == 0 ? ""
             : (Periodos.Any(p => p.Year == trabajo.Year && p.Month == trabajo.Month) ? trabajo : Periodos[0]).ToString("yyyy-MM");
     }

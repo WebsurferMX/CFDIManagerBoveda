@@ -414,8 +414,7 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        FechaInicial = Periodo.Inicio;
-        FechaFinal = Periodo.Fin;
+        AplicarPeriodo();
         EmpresaContext.OnChange += EmpresaCambio;
 
         await CargarSolicitudes();
@@ -427,10 +426,17 @@ else
             TimeSpan.FromMinutes(1));
     }
 
+    private void AplicarPeriodo()
+    {
+        FechaInicial = Periodo.De(EmpresaContext.EmpresaId).Inicio;
+        FechaFinal = Periodo.De(EmpresaContext.EmpresaId).Fin;
+    }
+
     private void EmpresaCambio()
     {
         _ = InvokeAsync(async () =>
         {
+            AplicarPeriodo();
             Estado = null;
             SolicitudMetadatos = null;
             Resultados = new();

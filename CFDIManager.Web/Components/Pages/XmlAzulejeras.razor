@@ -570,8 +570,7 @@
 
     protected override void OnInitialized()
     {
-        FechaInicio = Periodo.Inicio;
-        FechaFin = Periodo.Fin;
+        AplicarPeriodo();
 
         EmpresaContext.OnChange += EmpresaCambio;
     }
@@ -939,8 +938,7 @@
 
     private void Restablecer()
     {
-        FechaInicio = Periodo.Inicio;
-        FechaFin = Periodo.Fin;
+        AplicarPeriodo();
 
         Error = null;
         Series = null;
@@ -950,10 +948,17 @@
         Revision = null;
     }
 
+    private void AplicarPeriodo()
+    {
+        FechaInicio = Periodo.De(EmpresaContext.EmpresaId).Inicio;
+        FechaFin = Periodo.De(EmpresaContext.EmpresaId).Fin;
+    }
+
     private void EmpresaCambio()
     {
         _ = InvokeAsync(() =>
         {
+            AplicarPeriodo();
             Series = null;
             SeriesElegidas.Clear();
             Resultado = null;

@@ -21,6 +21,7 @@
 @inject CiecProtector Protector
 @inject SatMovilCliente SatMovil
 @inject ReporteAsignacionesService ReporteAsignaciones
+@inject PeriodoTrabajoService Periodo
 @inject IJSRuntime JS
 @implements IDisposable
 
@@ -431,6 +432,31 @@
                                     readonly />
                                 <small>Se toma de la ruta XML general (AppSettings:CarpetaXml) más el RFC. Al guardar se crearán las carpetas Emitidos, Recibidos, Propios y NoIdentificados.</small>
                             </div>
+
+                            <div class="field field-wide">
+                                <label for="empresa-periodo">Periodo de trabajo</label>
+                                <div class="periodo-trabajo">
+                                    <select id="empresa-periodo" @bind="PeriodoAutomatico">
+                                        <option value="@true">Automático: mes en curso (@DateTime.Today.ToString("MMMM yyyy", Mx))</option>
+                                        <option value="@false">Mes fijo</option>
+                                    </select>
+                                    @if (!PeriodoAutomatico)
+                                    {
+                                        <select @bind="PeriodoMes" aria-label="Mes">
+                                            @for (int m = 1; m <= 12; m++)
+                                            {
+                                                <option value="@m">@Mx.TextInfo.ToTitleCase(Mx.DateTimeFormat.GetMonthName(m))</option>
+                                            }
+                                        </select>
+                                        <select @bind="PeriodoAnio" aria-label="Año">
+                                            @for (int a = DateTime.Today.Year; a >= DateTime.Today.Year - 5; a--)
+                                            {
+                                                <option value="@a">@a</option>
+                                            }
+                                        </select>
+                                    }
+                                </div>
+                            </div>
                         </div>
 
                         @if (Editando)
@@ -702,6 +728,7 @@
         {
             LimpiarMensajes();
             Modelo = CopiarEmpresa(activa);
+            CargarPeriodo();
             TieneCiec = !string.IsNullOrEmpty(Repo.ObtenerEmpresaSat(activa.EmpresaId)?.SatPassword);
         }
     }
@@ -901,6 +928,7 @@
         LimpiarMensajes();
 
         Modelo = CrearModeloVacio();
+        CargarPeriodo();
         TabActiva = "General";
     }
 
@@ -914,6 +942,7 @@
         LimpiarMensajes();
 
         Modelo = CopiarEmpresa(empresa);
+        CargarPeriodo();
         TieneCiec = !string.IsNullOrEmpty(Repo.ObtenerEmpresaSat(empresa.EmpresaId)?.SatPassword);
     }
 
@@ -1000,6 +1029,7 @@
                 }
 
             CrearCarpetas(Modelo.RutaXml);
+            GuardarPeriodo();
 
             EmpresaDto? empresaGuardada = Repo.ObtenerEmpresaPorId(Modelo.EmpresaId);
 
@@ -1136,5 +1166,25 @@
 
     /// <summary>Página del marco: Lista, General, Fiscales, Sat, Declaraciones o Analizar.</summary>
     private string TabActiva = "Lista";
+
+    // ---------- periodo de trabajo (mes con el que abren las pantallas para esta empresa) ----------
+
+    private bool PeriodoAutomatico = true;
+    private int PeriodoMes;
+    private int PeriodoAnio;
+
+    /// <summary>Lee el periodo de la empresa en edición; en automático propone el mes anterior para cuando se fije.</summary>
+    private void CargarPeriodo()
+    {
+        PeriodoEmpresa periodo = Periodo.De(Modelo.EmpresaId);
+        DateTime propuesta = periodo.MesFijo ?? DateTime.Today.AddMonths(-1);
+
+        PeriodoAutomatico = periodo.EsAutomatico;
+        PeriodoMes = propuesta.Month;
+        PeriodoAnio = propuesta.Year;
+    }
+
+    private void GuardarPeriodo() =>
+        Periodo.Guardar(Modelo.EmpresaId, PeriodoAutomatico ? null : new DateTime(PeriodoAnio, PeriodoMes, 1));
 
 }

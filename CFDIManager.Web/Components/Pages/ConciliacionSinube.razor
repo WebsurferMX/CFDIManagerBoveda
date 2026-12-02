@@ -342,14 +342,20 @@
 
     protected override void OnInitialized()
     {
-        Anio = Periodo.Anio;
-        Mes = Periodo.Mes;
+        AplicarPeriodo();
         EmpresaContext.OnChange += EmpresaCambio;
         RevisarConfiguracion();
     }
 
+    private void AplicarPeriodo()
+    {
+        Anio = Periodo.De(EmpresaContext.EmpresaId).Anio;
+        Mes = Periodo.De(EmpresaContext.EmpresaId).Mes;
+    }
+
     private void EmpresaCambio() => InvokeAsync(() =>
     {
+        AplicarPeriodo();
         Resultado = null;
         Error = Mensaje = null;
         RevisarConfiguracion();

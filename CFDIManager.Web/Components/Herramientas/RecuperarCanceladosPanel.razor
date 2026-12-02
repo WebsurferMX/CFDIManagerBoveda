@@ -337,8 +337,7 @@
 
     protected override void OnInitialized()
     {
-        Anio = Periodo.Anio;
-        Mes = Periodo.Mes;
+        AplicarPeriodo();
         EmpresaContext.OnChange += EmpresaCambio;
         Cargar();
     }
@@ -361,9 +360,16 @@
         CancelacionSat?.Cancel();
         UltimaCarga = null;
         Mensaje = null;
+        AplicarPeriodo();
         Cargar();
         StateHasChanged();
     });
+
+    private void AplicarPeriodo()
+    {
+        Anio = Periodo.De(EmpresaContext.EmpresaId).Anio;
+        Mes = Periodo.De(EmpresaContext.EmpresaId).Mes;
+    }
 
     /// <summary>
     /// Pide al SAT los metadatos de recibidos del mes y vuelve a calcular la lista: quedan los cancelados que no

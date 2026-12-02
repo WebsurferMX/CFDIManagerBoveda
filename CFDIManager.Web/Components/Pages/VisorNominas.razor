@@ -161,9 +161,10 @@
             return;
 
         Anios = Visor.Anios(EmpresaContext.EmpresaId);
-        if (!Anios.Contains(Periodo.Anio))
-            Anios = Anios.Append(Periodo.Anio).OrderDescending().ToList();
-        Anio = Periodo.Anio;
+        int anioTrabajo = Periodo.De(EmpresaContext.EmpresaId).Anio;
+        if (!Anios.Contains(anioTrabajo))
+            Anios = Anios.Append(anioTrabajo).OrderDescending().ToList();
+        Anio = anioTrabajo;
         await Cargar(false);
     }
 

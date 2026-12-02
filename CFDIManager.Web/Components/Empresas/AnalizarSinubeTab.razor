@@ -223,8 +223,9 @@
 
     protected override async Task OnInitializedAsync()
     {
-        Anio = Periodo.Anio;
-        Mes = Periodo.Mes;
+        // Varias empresas: propone el periodo de la empresa activa del encabezado.
+        Anio = Periodo.De(EmpresaContext.EmpresaId).Anio;
+        Mes = Periodo.De(EmpresaContext.EmpresaId).Mes;
         Empresas = (await Acceso.ObtenerEmpresasPermitidasAsync()).OrderBy(e => e.Rfc).ToList();
         Elegidas = Empresas.Select(e => e.EmpresaId).ToHashSet();
     }

@@ -11,7 +11,6 @@
 @using CFDIParser.Services
 @implements IDisposable
 
-@inject PeriodoTrabajoService Periodo
 @inject ResincronizacionBoveda Resincronizacion
 @inject PostgreSqlRepository Repo
 @inject IJSRuntime JS
@@ -19,7 +18,6 @@
 @inject CFDIManager.Web.Services.Sat.EstadoDescargaAutomaticaSat DescargaSat
 @inject IConfiguration Configuracion
 @inject RespaldoService Respaldos
-@inject NavigationManager Navegacion
 
 <PageTitle>Herramientas</PageTitle>
 
@@ -63,66 +61,6 @@
         </div>
 
         <div class="card-body p-4">
-        @if (Tab == "periodo")
-        {
-            <div class="pestana">
-                <div class="mb-3">
-                    <span class="eyebrow">PERIODO DE TRABAJO</span>
-                    <h2 class="h5 mb-0">Mes con el que abren las pantallas</h2>
-                </div>
-
-                <div>
-
-                    <div class="form-check mb-2">
-                        <input class="form-check-input" type="radio" name="modo" id="automatico"
-                               checked="@Automatico" @onchange="() => Automatico = true" />
-                        <label class="form-check-label" for="automatico">
-                            <strong>Automático:</strong> el mes en curso (@NombreMes(DateTime.Today))
-                        </label>
-                    </div>
-
-                    <div class="form-check mb-3">
-                        <input class="form-check-input" type="radio" name="modo" id="fijo"
-                               checked="@(!Automatico)" @onchange="() => Automatico = false" />
-                        <label class="form-check-label" for="fijo">
-                            <strong>Mes fijo</strong>
-                        </label>
-                    </div>
-
-                    <div class="d-flex flex-wrap gap-2 align-items-end ms-4 mb-3">
-                        <div>
-                            <label class="form-label small mb-1" for="mes">Mes</label>
-                            <select id="mes" class="form-select" disabled="@Automatico" @bind="MesElegido">
-                                @for (int m = 1; m <= 12; m++)
-                                {
-                                    <option value="@m">@Mx.TextInfo.ToTitleCase(Mx.DateTimeFormat.GetMonthName(m))</option>
-                                }
-                            </select>
-                        </div>
-                        <div>
-                            <label class="form-label small mb-1" for="anio">Año</label>
-                            <select id="anio" class="form-select" disabled="@Automatico" @bind="AnioElegido">
-                                @for (int a = DateTime.Today.Year; a >= DateTime.Today.Year - 5; a--)
-                                {
-                                    <option value="@a">@a</option>
-                                }
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="d-flex flex-wrap align-items-center gap-3">
-                        <button class="btn btn-primary" @onclick="Guardar">
-                            <i class="bi bi-check-lg me-1"></i>Guardar
-                        </button>
-                        <span class="small text-body-secondary">
-                            Ahora: <strong>@(Periodo.EsAutomatico ? "automático" : "mes fijo")</strong>,
-                            las pantallas abren del @Periodo.Inicio.ToString("dd/MM/yyyy") al @Periodo.Fin.ToString("dd/MM/yyyy").
-                        </span>
-                    </div>
-                </div>
-            </div>
-        }
-
         @if (Tab == "sat")
         {
             <div>
@@ -513,7 +451,6 @@
 
     private static readonly (string Clave, string Nombre, string Icono)[] Pestanas =
     [
-        ("periodo", "Periodo de trabajo", "bi-calendar3"),
         ("sat", "Descarga SAT", "bi-cloud-arrow-down"),
         ("cancelados", "Recuperar cancelados", "bi-file-earmark-x"),
         ("storage", "Storage", "bi-hdd"),
@@ -528,13 +465,10 @@
 
     private string Tab
     {
-        get => _tab != "" ? _tab : Pestanas.Any(p => p.Clave == TabInicial) ? TabInicial! : "periodo";
+        get => _tab != "" ? _tab : Pestanas.Any(p => p.Clave == TabInicial) ? TabInicial! : "sat";
         set => _tab = value;
     }
 
-    private bool Automatico;
-    private int MesElegido;
-    private int AnioElegido;
     private string? Exito;
     private string? Error;
 
@@ -556,25 +490,7 @@
         CargarCarpeta();
         CargarRespaldo();
         Respaldos.Cambio += RefrescarRespaldo;
-
-        Automatico = Periodo.EsAutomatico;
-
-        // En automático se propone el mes anterior, que es el caso de uso habitual.
-        DateTime propuesta = Periodo.MesFijo ?? DateTime.Today.AddMonths(-1);
-        MesElegido = propuesta.Month;
-        AnioElegido = propuesta.Year;
     }
-
-    private void Guardar()
-    {
-        Periodo.Guardar(Automatico ? null : new DateTime(AnioElegido, MesElegido, 1));
-
-        // Se recarga la app completa: todas las pantallas (y sus filtros) toman el periodo nuevo. Los demás usuarios
-        // lo toman al abrir cada pantalla; no se les recarga para no cortar lo que estén haciendo (p. ej. un envío).
-        Navegacion.NavigateTo(Navegacion.Uri, forceLoad: true);
-    }
-
-    private static string NombreMes(DateTime fecha) => fecha.ToString("MMMM yyyy", Mx);
 
     private async Task IniciarResincronizacion()
     {
