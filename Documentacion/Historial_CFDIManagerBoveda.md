@@ -425,8 +425,8 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 
 | Tema | Qué se hizo | Commit |
 |---|---|---|
-| Periodo de trabajo en Empresas | El panel de Herramientas → Periodo de trabajo pasó a `Components\Herramientas\PeriodoTrabajoPanel.razor` y se usa en las dos pantallas: Herramientas (empresas activas) y una pestaña nueva **Periodo de trabajo** en Empresas (las empresas que el usuario ve). Si cambia el de la empresa abierta, General lo muestra al momento | sin commit |
-| Empresas: lista | Pestañas con color propio (icono, borde y fondo de la activa). La fila ya no abre la empresa: se modifica con clic en el RFC o en la razón social. La cápsula de Opinión (lista y cabecera) abre el PDF de la última opinión SAT en otra pestaña | sin commit |
+| Periodo de trabajo en Empresas | El panel de Herramientas → Periodo de trabajo pasó a `Components\Herramientas\PeriodoTrabajoPanel.razor` y se usa en las dos pantallas: Herramientas (empresas activas) y una pestaña nueva **Periodo de trabajo** en Empresas (las empresas que el usuario ve). Si cambia el de la empresa abierta, General lo muestra al momento | `b8db285` |
+| Empresas: lista | Pestañas con color propio (icono, borde y fondo de la activa). La fila ya no abre la empresa: se modifica con clic en el RFC o en la razón social. La cápsula de Opinión (lista y cabecera) abre el PDF de la última opinión SAT en otra pestaña. Servicio publicado (el primer intento se cortó con el servicio detenido; se volvió a correr `Actualizar-Servicio.ps1`) | `b8db285` |
 
 ## Dónde está cada cosa
 
