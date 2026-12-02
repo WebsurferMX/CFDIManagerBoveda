@@ -3,6 +3,13 @@
 Lo nuevo de CFDI Manager, de lo más reciente a lo más antiguo. La versión que tienes instalada aparece en el menú
 del usuario → **Acerca de**.
 
+## 2 de diciembre de 2026
+
+### Descargas SAT
+
+- Ya se puede pedir el año en curso completo: si la fecha final es futura, la solicitud se manda hasta el momento
+  actual (el SAT rechaza fechas futuras) y el mensaje de la solicitud lo indica.
+
 ## 1 de diciembre de 2026
 
 ### Periodo de trabajo por empresa

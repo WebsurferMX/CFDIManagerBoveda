@@ -137,6 +137,25 @@ public class SatDescargaService : ISatDescargaService
             throw new InvalidOperationException("La fecha inicial no puede ser futura.");
         }
 
+        // El SAT rechaza una fecha final futura ("301 ... Fecha final invalida"): se recorta a ahora.
+        string recorte = "";
+        DateTime ahora = DateTime.Now.AddMinutes(-1);
+        ahora = ahora.AddTicks(-(ahora.Ticks % TimeSpan.TicksPerSecond));
+
+        if (p.FechaFinal > ahora)
+        {
+            recorte = $" (fecha final recortada a {ahora:dd/MM/yyyy HH:mm:ss}; el SAT no acepta fechas futuras)";
+            p = new ParametrosSolicitudSat
+            {
+                FechaInicial = p.FechaInicial,
+                FechaFinal = ahora,
+                Recibidos = p.Recibidos,
+                Metadatos = p.Metadatos,
+                TipoComprobante = p.TipoComprobante,
+                RfcContraparte = p.RfcContraparte
+            };
+        }
+
         using FielSat fiel = AbrirFiel(empresa);
 
         SatDescargaMasivaCliente cliente = CrearCliente(fiel);
@@ -185,7 +204,7 @@ public class SatDescargaService : ISatDescargaService
             TipoComprobante = p.TipoComprobante,
             RfcContraparte = (p.RfcContraparte ?? "").Trim().ToUpperInvariant(),
             Estado = r.Aceptada ? "Aceptada" : "Rechazada",
-            Mensaje = $"{r.CodEstatus} {r.Mensaje}{ajuste}".Trim()
+            Mensaje = $"{r.CodEstatus} {r.Mensaje}{ajuste}{recorte}".Trim()
         };
 
         await GuardarAsync(solicitud);

@@ -409,6 +409,12 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | Manuales: periodo de trabajo | `Manual.md`: sección nueva **Periodo de trabajo** (por empresa, en Empresas → General o masivo en Herramientas, colores por mes) y el campo en General; `Novedades.md`: entrada del 1/12; `ManualTecnico.md`: clave `periodo_trabajo:<empresa_id>`, `PeriodoTrabajoService` y la migración de la clave general. Servicio publicado | `ac951a0` |
 | Apagado del servicio: se caía al detenerlo | Causa (Visor de eventos, 8:23 y 8:43 p. m.): el apagado pasaba de los 30 s de `HostOptions.ShutdownTimeout` y `WindowsServiceLifetime.StopAsync` lanzaba `OperationCanceledException` sin atrapar: el proceso se caía (Application Error 1000) y el servicio quedaba en StopPending ese rato. Coincidió las dos veces con una pasada de la descarga automática del SAT en curso; no se pudo confirmar qué parte tardaba porque el servicio solo registra avisos y errores. Cambios: `ShutdownTimeout` 25 s y `ServicesStopConcurrently`; `app.Run()` atrapa esa excepción y sale limpio; `Services\MedidorApagado.cs` (`IHostedLifecycleService`) anota en el Visor de eventos, si el apagado pasa de 5 s, cada 5 s qué `BackgroundService` sigue sin terminar (o que falta la web) y el total. `Actualizar-Servicio.ps1`: ya no usa `Start-Process -Wait` (con el pwsh de herramienta de .NET regresaba antes de que terminara la ventana de administrador y el servicio quedaba detenido) sino que espera la línea final de `actualizar.log`; detiene con `-NoWait` y, si en 60 s no se detiene, cierra su proceso y sigue. Manual técnico y guía de publicación actualizados. Publicado: el servicio se detuvo en 1 s | `66ccdfe` |
 
+### 02/12: descarga SAT con fecha final futura
+
+| Tema | Qué se hizo | Commit |
+|---|---|---|
+| Descargas SAT: fecha final futura | Pedir el año en curso completo (01/01–31/12) lo rechazaba el SAT con "301 XML Mal Formado… Fecha final invalida": el Web Service no acepta una `FechaFinal` posterior al momento de la solicitud (no limita el rango). `SatDescargaService.CrearSolicitudAsync` recorta la fecha final a hace un minuto si es futura y lo anota en el mensaje de la solicitud. Aplica a la pantalla, la descarga automática y los metadatos. Pendiente publicar el servicio | — |
+
 ## Dónde está cada cosa
 
 | Qué | Dónde |
