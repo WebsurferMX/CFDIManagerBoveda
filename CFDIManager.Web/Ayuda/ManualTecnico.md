@@ -117,7 +117,7 @@ Variables de entorno: `CFDI_CLAVE_MAESTRA` (servidor). Solo para pruebas de la a
 
 | Qué | Cómo | Detalle |
 |---|---|---|
-| Servicio del servidor | `pwsh -File .\herramientas\Actualizar-Servicio.ps1` | Compila, pide UAC, detiene el servicio, copia a `C:\CFDIManager` sin tocar configuración ni datos y lo arranca. Ver [Publicar el servicio](Guia_Publicacion_Servicio.md) |
+| Servicio del servidor | `pwsh -File .\herramientas\Actualizar-Servicio.ps1` | Compila, pide UAC, detiene el servicio (si en 60 s no se detiene, cierra su proceso), copia a `C:\CFDIManager` sin tocar configuración ni datos y lo arranca. Espera el resultado leyendo `actualizar.log`, no con `-Wait`. Ver [Publicar el servicio](Guia_Publicacion_Servicio.md) |
 | Servidor nuevo | `herramientas\Instalar-Servicio.ps1` | Instalación por primera vez |
 | App de escritorio | Subir `<Version>` en `CFDIManager.Escritorio.csproj` y `pwsh -File .\herramientas\Publicar-Escritorio.ps1 -Subir` | GitHub Releases con la etiqueta `escritorio-v<versión>`; las apps instaladas la toman solas. Ver [App de escritorio](Guia_Escritorio.md) |
 
@@ -201,7 +201,7 @@ Todo cambio al sistema queda registrado el mismo día. La bitácora es la secci�
 
 | Dónde | Qué hay |
 |---|---|
-| Visor de eventos de Windows → Aplicación, origen `CFDIManager.Web` | Errores y avisos de la web (el origen `CFDIManager` son los arranques y paros del servicio) |
+| Visor de eventos de Windows → Aplicación, origen `CFDIManager.Web` | Errores y avisos de la web (el origen `CFDIManager` son los arranques y paros del servicio). Si un apagado pasa de 5 s, `MedidorApagado` anota cada 5 s qué servicios en segundo plano siguen sin terminar y cuánto tardó en total (límite `HostOptions.ShutdownTimeout` de 25 s, servicios detenidos en paralelo) |
 | `{datos}\Logs\web.log`, `postgresql.log`, `initdb.log` | App de escritorio en modo Local |
 | `%LocalAppData%\CFDIManagerEscritorio\actualizaciones.log` | Cada búsqueda de actualizaciones de la app de escritorio |
 | `%LocalAppData%\CFDIManagerEscritorio\configuracion.json` | Configuración de la app de escritorio por usuario (borrarlo vuelve a mostrar el asistente; los datos no se tocan) |

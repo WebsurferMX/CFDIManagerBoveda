@@ -119,7 +119,9 @@ La primera vez puede tardar unos minutos en responder porque sincroniza la carpe
 | Síntoma | Qué revisar |
 |---|---|
 | "Cannot open 'CFDIManager' service" al detenerlo | Falta correr como administrador. `Actualizar-Servicio.ps1` ya pide UAC; si lo cancelas, no se actualiza nada |
-| El script dice "No se pudo leer el resultado" | Se canceló el UAC. Vuelve a correrlo |
+| El script dice "No se abrió la ventana de administrador" | Se canceló el UAC; el servicio no se tocó. Vuelve a correrlo |
+| El log dice "El servicio no se detuvo en 60 s; se cerró su proceso" | Algo tardó en cerrar; la actualización siguió igual. En el Visor de eventos (origen `CFDIManager.Web`) las líneas "Apagado: van … s" dicen qué servicio en segundo plano seguía corriendo |
+| El script dice "No hubo resultado en 6 minutos" | Revisa la ventana de administrador y `Get-Service CFDIManager`; si quedó detenido, arráncalo con `Start-Service CFDIManager` (como administrador) |
 | "La publicación falló" | Error de compilación. Corrígelo y vuelve a correr el script; el servicio sigue con la versión anterior |
 | El servicio arranca pero no responde | Visor de eventos → Registros de Windows → Aplicación, origen `CFDIManager` o `.NET Runtime`. Lo más común: contraseña de PostgreSQL equivocada en `appsettings.Production.json` o PostgreSQL detenido |
 | El servicio no alcanza a iniciar (límite de 30 s de Windows) | Algún proceso de arranque tarda demasiado (pasó con el estado SAT de los metadatos antes de agregar su índice). Revisa el Visor de eventos |

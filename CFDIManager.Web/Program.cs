@@ -24,6 +24,15 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 
 builder.Services.AddWindowsService(opciones => opciones.ServiceName = "CFDIManager");
 
+// Apagado: los servicios en segundo plano se detienen todos a la vez y con un límite de 25 s; MedidorApagado anota
+// en el Visor de eventos qué sigue corriendo si tarda. Va primero para que vigile a todos los demás.
+builder.Services.Configure<HostOptions>(opciones =>
+{
+    opciones.ShutdownTimeout = TimeSpan.FromSeconds(25);
+    opciones.ServicesStopConcurrently = true;
+});
+builder.Services.AddHostedService<MedidorApagado>();
+
 // --Modo=Escritorio: la arranca CFDI Manager Escritorio en la PC de un cliente (ver Services\ModoApp.cs).
 ModoApp.Configurar(builder.Configuration);
 
@@ -588,7 +597,26 @@ api.MapGet(
 app.MapRazorComponents<App>()
    .AddInteractiveServerRenderMode();
 
-app.Run();
+double limiteApagado = app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<HostOptions>>().Value.ShutdownTimeout.TotalSeconds;
+ILogger registroApagado = app.Logger;
+
+try
+{
+    app.Run();
+}
+catch (OperationCanceledException) when (app.Lifetime.ApplicationStopping.IsCancellationRequested)
+{
+    // El apagado pasó del límite (HostOptions.ShutdownTimeout) y el servicio de Windows lanza esta excepción: antes
+    // tumbaba el proceso (Application Error en el Visor de eventos). Se sale limpio; MedidorApagado ya anotó qué tardó.
+    try
+    {
+        registroApagado.LogWarning("El apagado pasó de {Segundos} s; se cerró sin esperar lo que faltaba.", limiteApagado);
+    }
+    catch (ObjectDisposedException)
+    {
+        // El registro ya se cerró con la app.
+    }
+}
 
 static string CadenaPostgres(IConfiguration configuration) => ConexionPostgres.Cadena(configuration);
 

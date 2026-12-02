@@ -5,7 +5,8 @@
 .DESCRIPTION
     Para cuando el servicio ya está instalado (ver Instalar-Servicio.ps1). Este script:
       1. Compila y publica CFDIManager.Web en Release a una carpeta temporal.
-      2. Pide permisos de administrador (UAC) para detener el servicio.
+      2. Pide permisos de administrador (UAC) para detener el servicio. Si en 60 s no se detiene,
+         cierra su proceso para no dejarlo a medias.
       3. Copia la publicación a la carpeta del servicio sin tocar appsettings.Production.json
          ni la carpeta Storage (datos del servidor).
       4. Arranca el servicio y comprueba que responde.
@@ -36,13 +37,26 @@ if (-not $Publicacion) {
     if (Test-Path (Join-Path $Publicacion 'Storage')) { throw 'La publicación trae una carpeta Storage; revisa el .csproj.' }
 
     # 2. El resto como administrador, en otra ventana; su salida queda en un log.
+    #    No se usa -Wait: con el pwsh instalado como herramienta de .NET regresaba antes de que la ventana
+    #    terminara. Se espera a que el log tenga su línea final (OK, ATENCIÓN o ERROR).
     $log = Join-Path $Publicacion 'actualizar.log'
-    Start-Process pwsh -Verb RunAs -Wait -ArgumentList @(
-        '-NoProfile', '-File', "`"$PSCommandPath`"",
-        '-Carpeta', "`"$Carpeta`"", '-Puerto', $Puerto, '-Publicacion', "`"$Publicacion`"")
+    try {
+        Start-Process pwsh -Verb RunAs -ArgumentList @(
+            '-NoProfile', '-File', "`"$PSCommandPath`"",
+            '-Carpeta', "`"$Carpeta`"", '-Puerto', $Puerto, '-Publicacion', "`"$Publicacion`"")
+    }
+    catch {
+        Write-Host 'No se abrió la ventana de administrador (¿se canceló el UAC?). El servicio no se tocó.' -ForegroundColor Red
+        return
+    }
+
+    $limite = (Get-Date).AddMinutes(6)
+    while ((Get-Date) -lt $limite -and -not ((Test-Path $log) -and (Select-String -Path $log -Pattern '^(OK|ATENCIÓN|ERROR)' -Quiet))) {
+        Start-Sleep -Seconds 2
+    }
 
     if (Test-Path $log) { Get-Content $log }
-    else { Write-Host 'No se pudo leer el resultado (¿se canceló el UAC?).' -ForegroundColor Red }
+    else { Write-Host 'No hubo resultado en 6 minutos; revisa la ventana de administrador y el estado del servicio.' -ForegroundColor Red }
     return
 }
 
@@ -50,9 +64,25 @@ $log = Join-Path $Publicacion 'actualizar.log'
 function Registrar([string]$texto) { $texto | Out-File $log -Append -Encoding utf8 }
 
 try {
-    # 3. Detener, copiar y arrancar
-    Stop-Service $servicio -Force
-    (Get-Service $servicio).WaitForStatus('Stopped', '00:01:00')
+    # 3. Detener (si en 60 s no se detiene, se cierra su proceso), copiar y arrancar
+    $inicio = Get-Date
+    Stop-Service $servicio -Force -NoWait
+
+    $detenido = $false
+    for ($i = 0; $i -lt 60 -and -not $detenido; $i++) {
+        Start-Sleep -Seconds 1
+        $detenido = (Get-Service $servicio).Status -eq 'Stopped'
+    }
+
+    if (-not $detenido) {
+        $proceso = (Get-CimInstance Win32_Service -Filter "Name='$servicio'").ProcessId
+        if ($proceso) { Stop-Process -Id $proceso -Force }
+        (Get-Service $servicio).WaitForStatus('Stopped', '00:00:30')
+        Registrar "El servicio no se detuvo en 60 s; se cerró su proceso ($proceso)."
+    }
+    else {
+        Registrar "Servicio detenido en $([int]((Get-Date) - $inicio).TotalSeconds) s."
+    }
 
     robocopy $Publicacion $Carpeta /E /XD Storage /XF appsettings.Production.json actualizar.log /NFL /NDL /NJH /NJS /NP | Out-Null
     if ($LASTEXITCODE -ge 8) { throw "robocopy terminó con código $LASTEXITCODE." }
