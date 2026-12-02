@@ -4,8 +4,8 @@ using Microsoft.Extensions.Caching.Memory;
 namespace CFDIManager.Web.Services;
 
 /// <summary>
-/// Mes con el que abren las pantallas para una empresa. Cada empresa lo define en Empresas → General:
-/// automático (mes en curso) o un mes fijo, útil para terminar un mes cuando ya empezó el siguiente.
+/// Mes con el que abren las pantallas para una empresa: automático (mes en curso) o un mes fijo, útil para terminar
+/// un mes cuando ya empezó el siguiente. Se define en Empresas → General (una) o en Herramientas (varias de golpe).
 /// </summary>
 public sealed class PeriodoTrabajoService(IServiceScopeFactory scopes, IMemoryCache cache)
 {

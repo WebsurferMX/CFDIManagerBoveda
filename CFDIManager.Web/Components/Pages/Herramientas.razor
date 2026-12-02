@@ -11,6 +11,7 @@
 @using CFDIParser.Services
 @implements IDisposable
 
+@inject PeriodoTrabajoService Periodo
 @inject ResincronizacionBoveda Resincronizacion
 @inject PostgreSqlRepository Repo
 @inject IJSRuntime JS
@@ -61,6 +62,102 @@
         </div>
 
         <div class="card-body p-4">
+        @if (Tab == "periodo")
+        {
+            <div>
+                <div class="mb-3">
+                    <span class="eyebrow">PERIODO DE TRABAJO</span>
+                    <h2 class="h5 mb-0">Mes con el que abren las pantallas, por empresa</h2>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 align-items-end mb-3">
+                    <div>
+                        <label class="form-label small mb-1" for="periodoModo">Periodo</label>
+                        <select id="periodoModo" class="form-select" @bind="PeriodoModo">
+                            <option value="auto">Automático: mes en curso (@DateTime.Today.ToString("MMMM yyyy", Mx))</option>
+                            <option value="fijo">Mes fijo</option>
+                        </select>
+                    </div>
+                    @if (PeriodoModo == "fijo")
+                    {
+                        <div>
+                            <label class="form-label small mb-1" for="periodoMes">Mes</label>
+                            <select id="periodoMes" class="form-select" @bind="PeriodoMes">
+                                @for (int m = 1; m <= 12; m++)
+                                {
+                                    <option value="@m">@Mx.TextInfo.ToTitleCase(Mx.DateTimeFormat.GetMonthName(m))</option>
+                                }
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label small mb-1" for="periodoAnio">Año</label>
+                            <select id="periodoAnio" class="form-select" @bind="PeriodoAnio">
+                                @for (int a = DateTime.Today.Year; a >= DateTime.Today.Year - 5; a--)
+                                {
+                                    <option value="@a">@a</option>
+                                }
+                            </select>
+                        </div>
+                    }
+                    <button class="btn btn-primary" disabled="@(PeriodoElegidas.Count == 0)" @onclick="AplicarPeriodo">
+                        <i class="bi bi-check-lg me-1"></i>Aplicar a @PeriodoElegidas.Count @(PeriodoElegidas.Count == 1 ? "empresa" : "empresas")
+                    </button>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+                    <div class="input-group input-group-sm" style="max-width: 360px">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="search" class="form-control" placeholder="Buscar por RFC o empresa"
+                               @bind="BusquedaPeriodo" @bind:event="oninput" />
+                    </div>
+                    <span class="small text-body-secondary">@EmpresasPeriodo.Count() de @Empresas.Count empresas</span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th style="width: 2.5rem">
+                                    <input class="form-check-input" type="checkbox" title="Marcar o desmarcar las que se ven"
+                                           checked="@(EmpresasPeriodo.Any() && EmpresasPeriodo.All(e => PeriodoElegidas.Contains(e.EmpresaId)))"
+                                           @onchange="ev => MarcarVisiblesPeriodo(ev.Value is true)" />
+                                </th>
+                                <th>Empresa</th>
+                                <th>RFC</th>
+                                <th>Periodo actual</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (EmpresaDto e in EmpresasPeriodo)
+                            {
+                                PeriodoEmpresa actual = Periodo.De(e.EmpresaId);
+
+                                <tr>
+                                    <td>
+                                        <input class="form-check-input" type="checkbox"
+                                               checked="@PeriodoElegidas.Contains(e.EmpresaId)"
+                                               @onchange="ev => MarcarPeriodo(e.EmpresaId, ev.Value is true)" />
+                                    </td>
+                                    <td><strong>@e.NombreParaMostrar</strong></td>
+                                    <td class="small font-monospace">@e.Rfc</td>
+                                    <td class="small">
+                                        @if (actual.MesFijo is DateTime fijo)
+                                        {
+                                            <span class="badge text-bg-warning">@Mx.TextInfo.ToTitleCase(fijo.ToString("MMMM yyyy", Mx))</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-body-secondary">Automático</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+
         @if (Tab == "sat")
         {
             <div>
@@ -451,6 +548,7 @@
 
     private static readonly (string Clave, string Nombre, string Icono)[] Pestanas =
     [
+        ("periodo", "Periodo de trabajo", "bi-calendar3"),
         ("sat", "Descarga SAT", "bi-cloud-arrow-down"),
         ("cancelados", "Recuperar cancelados", "bi-file-earmark-x"),
         ("storage", "Storage", "bi-hdd"),
@@ -465,7 +563,7 @@
 
     private string Tab
     {
-        get => _tab != "" ? _tab : Pestanas.Any(p => p.Clave == TabInicial) ? TabInicial! : "sat";
+        get => _tab != "" ? _tab : Pestanas.Any(p => p.Clave == TabInicial) ? TabInicial! : "periodo";
         set => _tab = value;
     }
 
@@ -474,6 +572,57 @@
 
     private List<EmpresaDto> Empresas = [];
     private long EmpresaElegida;
+
+    // ---------- periodo de trabajo (se aplica de golpe a las empresas marcadas) ----------
+
+    // Texto y no bool: un <option value="@true"> se pinta como atributo booleano (value="") y no se puede leer.
+    private string PeriodoModo = "fijo";
+    private int PeriodoMes = DateTime.Today.AddMonths(-1).Month;
+    private int PeriodoAnio = DateTime.Today.AddMonths(-1).Year;
+    private HashSet<long> PeriodoElegidas = [];
+    private string BusquedaPeriodo = "";
+
+    private IEnumerable<EmpresaDto> EmpresasPeriodo =>
+        Empresas.Where(e => BusquedaPeriodo.Trim() is var b && (b == "" ||
+            e.Rfc.Contains(b, StringComparison.OrdinalIgnoreCase) ||
+            e.NombreParaMostrar.Contains(b, StringComparison.OrdinalIgnoreCase) ||
+            e.RazonSocial.Contains(b, StringComparison.OrdinalIgnoreCase)));
+
+    private void MarcarPeriodo(long empresaId, bool marcada)
+    {
+        if (marcada) PeriodoElegidas.Add(empresaId); else PeriodoElegidas.Remove(empresaId);
+    }
+
+    private void MarcarVisiblesPeriodo(bool marcar)
+    {
+        if (marcar) PeriodoElegidas.UnionWith(EmpresasPeriodo.Select(e => e.EmpresaId));
+        else PeriodoElegidas.ExceptWith(EmpresasPeriodo.Select(e => e.EmpresaId));
+    }
+
+    private async Task AplicarPeriodo()
+    {
+        Error = null;
+        Exito = null;
+
+        DateTime? mes = PeriodoModo == "fijo" ? new DateTime(PeriodoAnio, PeriodoMes, 1) : null;
+        string texto = mes is DateTime m ? Mx.TextInfo.ToTitleCase(m.ToString("MMMM yyyy", Mx)) : "Automático";
+
+        if (!await JS.InvokeAsync<bool>("confirm", $"¿Poner el periodo de trabajo en {texto} a {PeriodoElegidas.Count} empresa(s)?"))
+            return;
+
+        try
+        {
+            foreach (long empresaId in PeriodoElegidas)
+                Periodo.Guardar(empresaId, mes);
+
+            Exito = $"Periodo de trabajo en {texto} para {PeriodoElegidas.Count} empresa(s). Las pantallas lo toman al abrirlas o al cambiar de empresa.";
+            PeriodoElegidas.Clear();
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+    }
 
     protected override void OnInitialized()
     {
