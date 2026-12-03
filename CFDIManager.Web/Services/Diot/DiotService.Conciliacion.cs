@@ -352,7 +352,8 @@ public partial class DiotService
                 cancelacion)));
         List<FilaSinube> filas = resultados.SelectMany(r => r).ToList();
 
-        // Por póliza: UUID → (RFC, monto). Una póliza puede ligar el mismo UUID en varios renglones: se suma.
+        // Por póliza: UUID → (RFC, monto). Una póliza liga el mismo UUID en varios renglones (cargo y abono) con el mismo
+        // monto: se toma el mayor, no la suma (sumados salían al doble del total de la factura).
         var porPoliza = new Dictionary<(string, int, long), Dictionary<string, (string Rfc, decimal Monto)>>();
         foreach (FilaSinube f in filas)
         {
@@ -366,7 +367,7 @@ public partial class DiotService
 
             string rfc = (f.Texto("rfc") ?? "").Trim().ToUpperInvariant();
             decimal monto = f.Decimal("monto") ?? 0;
-            uuids[uuid] = uuids.TryGetValue(uuid, out var previo) ? (previo.Rfc.Length > 0 ? previo.Rfc : rfc, previo.Monto + monto) : (rfc, monto);
+            uuids[uuid] = uuids.TryGetValue(uuid, out var previo) ? (previo.Rfc.Length > 0 ? previo.Rfc : rfc, Math.Max(previo.Monto, monto)) : (rfc, monto);
         }
 
         var ligados = new List<ComprobanteLigado>();
