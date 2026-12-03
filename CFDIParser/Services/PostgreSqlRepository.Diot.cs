@@ -193,6 +193,42 @@ public partial class PostgreSqlRepository
         return rutas;
     }
 
+    /// <summary>CFDI recibidos por UUID, cancelados incluidos (conciliación DIOT contra las pólizas de SINUBE).</summary>
+    public Dictionary<string, DiotCfdiUuidDto> ObtenerRecibidosPorUuid(long empresaId, IEnumerable<string> uuids)
+    {
+        string[] lista = uuids.Select(u => u.Trim().ToUpperInvariant()).Where(u => u.Length > 0).Distinct().ToArray();
+        var resultado = new Dictionary<string, DiotCfdiUuidDto>(StringComparer.OrdinalIgnoreCase);
+        if (lista.Length == 0)
+            return resultado;
+
+        using var conn = new NpgsqlConnection(_connectionString);
+        conn.Open();
+
+        using var cmd = new NpgsqlCommand(@"
+            SELECT UPPER(uuid), COALESCE(tipo_cfdi, ''), COALESCE(metodo_pago, ''), fecha_emision, COALESCE(total, 0),
+                   COALESCE(estado_sat, '') ILIKE 'cancel%'
+            FROM cfdi
+            WHERE empresa_id = @empresa AND clasificacion = 'RECIBIDO' AND UPPER(uuid) = ANY(@uuids);", conn);
+        cmd.Parameters.AddWithValue("empresa", empresaId);
+        cmd.Parameters.AddWithValue("uuids", lista);
+
+        using var dr = cmd.ExecuteReader();
+        while (dr.Read())
+        {
+            resultado.TryAdd(dr.GetString(0), new DiotCfdiUuidDto
+            {
+                Uuid = dr.GetString(0),
+                Tipo = dr.GetString(1),
+                MetodoPago = dr.GetString(2),
+                FechaEmision = dr.GetDateTime(3),
+                Total = dr.GetDecimal(4),
+                Cancelado = dr.GetBoolean(5)
+            });
+        }
+
+        return resultado;
+    }
+
     /// <summary>CFDI recibidos (de cualquier tipo) emitidos en [desde, hasta): para saber si la bóveda tiene el mes.</summary>
     public int ContarRecibidos(long empresaId, DateTime desde, DateTime hasta)
     {

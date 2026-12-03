@@ -270,7 +270,13 @@
                                             <td><i class="bi @(abierto ? "bi-chevron-down" : "bi-chevron-right") text-body-secondary"></i></td>
                                             <td><span class="badge @ClaseEstado(x.Estado)">@x.Estado</span></td>
                                             <td class="font-monospace">@x.Rfc</td>
-                                            <td class="text-truncate" style="max-width: 22rem;" title="@x.Nombre">@x.Nombre</td>
+                                            <td class="text-truncate" style="max-width: 22rem;" title="@x.Nombre">
+                                                @x.Nombre
+                                                @if (!x.Cuadra && x.Causas.FirstOrDefault() is string causa)
+                                                {
+                                                    <div class="small text-body-secondary text-truncate"><i class="bi bi-search me-1"></i>@string.Join(" · ", x.Causas.Take(2))</div>
+                                                }
+                                            </td>
                                             <td class="text-end">@Importe(x.Sinube16)</td>
                                             <td class="text-end">@Importe(x.Cfdi16)</td>
                                             <td class="text-end fw-semibold @(Math.Abs(x.Diferencia16) > DiotConciliacionRenglon.Tolerancia ? "text-danger" : "")">@Importe(x.Diferencia16)</td>
@@ -320,6 +326,16 @@
                                                                         <td class="text-end">@Importe(m.IvaRetenido)</td>
                                                                         <td class="text-end">@Importe(m.Actos11 + m.Actos8)</td>
                                                                     </tr>
+                                                                    @foreach (DiotComprobantePoliza u in m.Comprobantes)
+                                                                    {
+                                                                        <tr class="text-body-secondary">
+                                                                            <td></td>
+                                                                            <td colspan="2" class="font-monospace text-nowrap" title="@u.Uuid">@u.Uuid[..8]… @Importe(u.Monto)</td>
+                                                                            <td colspan="6">
+                                                                                <span class="badge @(u.EntraAlMes ? "text-bg-success" : "text-bg-warning") me-1">@u.Causa</span>@u.Detalle
+                                                                            </td>
+                                                                        </tr>
+                                                                    }
                                                                 }
                                                             </tbody>
                                                         </table>

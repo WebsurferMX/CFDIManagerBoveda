@@ -26,11 +26,17 @@ public sealed class DiotMovimientoSinube
     public decimal IvaRetenido { get; init; }
     public decimal IvaNoAcreditable16 { get; init; }
 
+    /// <summary>CFDI que la póliza liga a este proveedor (DbPolizaDetComprobantes), con la explicación de la bóveda.</summary>
+    public List<DiotComprobantePoliza> Comprobantes { get; } = [];
+
     public string Poliza => $"{TipoPoliza} {MesPoliza} #{NumPoliza}";
 
     /// <summary>No aplicado: SINUBE lo propone para el periodo pero falta darle Aplicar.</summary>
     public bool Pendiente => !Aplicado;
 }
+
+/// <summary>UUID ligado a una póliza de SINUBE y qué pasa con él en la bóveda.</summary>
+public sealed record DiotComprobantePoliza(string Uuid, decimal Monto, string Causa, string Detalle, bool EntraAlMes);
 
 /// <summary>Un proveedor en la conciliación: lo que suma SINUBE (pólizas) contra lo que suman los CFDI.</summary>
 public sealed class DiotConciliacionRenglon
@@ -61,6 +67,10 @@ public sealed class DiotConciliacionRenglon
     public decimal DiferenciaRetenido => SinubeRetenido - CfdiRetenido;
 
     public int Pendientes => Movimientos.Count(m => m.Pendiente);
+
+    /// <summary>Causas de los comprobantes de sus pólizas que no entran al mes, de la más a la menos frecuente.</summary>
+    public IEnumerable<string> Causas => Movimientos.SelectMany(m => m.Comprobantes).Where(c => !c.EntraAlMes)
+        .GroupBy(c => c.Causa).OrderByDescending(g => g.Count()).Select(g => g.Key);
 
     public string Estado =>
         Movimientos.Count == 0 ? "Solo CFDI"
@@ -115,6 +125,10 @@ public partial class DiotService
 
         (int canceladas, string aviso) = await DescripcionesPolizasAsync(configuracion, emp, movimientos, cancelacion);
         movimientos.RemoveAll(m => m.Descripcion == Cancelada);
+
+        string avisoComprobantes = await ComprobantesPolizasAsync(configuracion, emp, empresa.EmpresaId, movimientos, calculo, cancelacion);
+        if (avisoComprobantes.Length > 0)
+            aviso = $"{aviso} {avisoComprobantes}".Trim();
 
         Dictionary<string, string> nombres = repo.ObtenerProveedoresDiot(empresa.EmpresaId)
             .ToDictionary(p => p.Rfc, p => p.RazonSocial, StringComparer.OrdinalIgnoreCase);
@@ -269,6 +283,113 @@ public partial class DiotService
         }
     }
 
+    private static readonly System.Globalization.CultureInfo Mx = new("es-MX");
+
+    /// <summary>
+    /// Liga a cada movimiento los CFDI de su póliza (DbPolizaDetComprobantes, por tipo, mes y número de póliza y RFC del
+    /// proveedor) y explica cada UUID con la bóveda y el cálculo: si entró al mes y, si no, por qué. Si SINUBE no deja
+    /// leer los comprobantes, la conciliación sigue sin ellos y lo avisa.
+    /// </summary>
+    private async Task<string> ComprobantesPolizasAsync(SinubeConfiguracionDto configuracion, string emp, long empresaId,
+        List<DiotMovimientoSinube> movimientos, DiotCalculo calculo, CancellationToken cancelacion)
+    {
+        if (movimientos.Count == 0)
+            return "";
+
+        List<FilaSinube> filas;
+        try
+        {
+            List<FilaSinube>[] resultados = await Task.WhenAll(movimientos.Select(m => m.MesPoliza).Distinct()
+                .Select(mes => datos.ConsultarAsync(configuracion,
+                    $"SELECT tipoPoliza, mesPoliza, numPoliza, uuid, rfc, monto FROM DbPolizaDetComprobantes WHERE empresa = '{emp}' AND mesPoliza = {mes}",
+                    cancelacion)));
+            filas = resultados.SelectMany(r => r).ToList();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log.LogWarning(ex, "DIOT: no se pudieron leer los comprobantes de las pólizas (DbPolizaDetComprobantes).");
+            return $"No se pudieron leer los CFDI de las pólizas ({ex.Message}).";
+        }
+
+        // Por póliza: UUID → (RFC, monto). Una póliza puede ligar el mismo UUID en varios renglones: se suma.
+        var porPoliza = new Dictionary<(string, int, long), Dictionary<string, (string Rfc, decimal Monto)>>();
+        foreach (FilaSinube f in filas)
+        {
+            string uuid = (f.Texto("uuid") ?? "").Trim().ToUpperInvariant();
+            if (uuid.Length < 32)
+                continue;
+
+            var llave = ((f.Texto("tipoPoliza") ?? "").Trim(), (int)(f.Entero("mesPoliza") ?? 0), f.Entero("numPoliza") ?? 0);
+            if (!porPoliza.TryGetValue(llave, out var uuids))
+                porPoliza[llave] = uuids = new(StringComparer.OrdinalIgnoreCase);
+
+            string rfc = (f.Texto("rfc") ?? "").Trim().ToUpperInvariant();
+            decimal monto = f.Decimal("monto") ?? 0;
+            uuids[uuid] = uuids.TryGetValue(uuid, out var previo) ? (previo.Rfc.Length > 0 ? previo.Rfc : rfc, previo.Monto + monto) : (rfc, monto);
+        }
+
+        var ligados = new List<(DiotMovimientoSinube Movimiento, string Uuid, decimal Monto)>();
+        foreach (DiotMovimientoSinube m in movimientos)
+        {
+            if (!porPoliza.TryGetValue((m.TipoPoliza, m.MesPoliza, m.NumPoliza), out var uuids))
+                continue;
+
+            // Del proveedor del movimiento; si la póliza no trae RFC en sus comprobantes, todos los de la póliza.
+            var delProveedor = uuids.Where(u => u.Value.Rfc == m.Rfc).ToList();
+            if (delProveedor.Count == 0 && uuids.Values.All(v => v.Rfc.Length == 0))
+                delProveedor = uuids.ToList();
+
+            ligados.AddRange(delProveedor.Select(u => (m, u.Key, u.Value.Monto)));
+        }
+
+        Dictionary<string, DiotCfdiUuidDto> boveda = repo.ObtenerRecibidosPorUuid(empresaId, ligados.Select(l => l.Uuid));
+        var periodo = new DateTime(calculo.Anio, calculo.Mes, 1);
+
+        foreach ((DiotMovimientoSinube m, string uuid, decimal monto) in ligados)
+        {
+            (string causa, string detalle, bool entra) = Explicar(uuid, boveda.GetValueOrDefault(uuid), calculo, periodo);
+            m.Comprobantes.Add(new DiotComprobantePoliza(uuid, monto, causa, detalle, entra));
+        }
+
+        log.LogInformation("DIOT: {Comprobantes} CFDI ligados a {Movimientos} movimientos de pólizas; {EnBoveda} en la bóveda.",
+            ligados.Count, movimientos.Count(m => m.Comprobantes.Count > 0), boveda.Count);
+        return "";
+    }
+
+    /// <summary>Por qué un CFDI de una póliza de SINUBE entra o no a la DIOT del mes según los CFDI.</summary>
+    private static (string Causa, string Detalle, bool Entra) Explicar(string uuid, DiotCfdiUuidDto? c, DiotCalculo calculo, DateTime periodo)
+    {
+        if (calculo.UsoUuid.TryGetValue(uuid, out string? uso))
+            return ("Entra al mes", uso, true);
+
+        if (c is null)
+            return ("XML no está en la bóveda", "Descárgalo del SAT o impórtalo para que entre al cálculo.", false);
+
+        string mes = c.FechaEmision.ToString("MMM yyyy", Mx);
+        if (c.Cancelado)
+            return ("CFDI cancelado", $"Emitido el {c.FechaEmision:dd/MM/yyyy}; cancelado en el SAT.", false);
+
+        switch (c.Tipo)
+        {
+            case "I" when c.MetodoPago == "PPD":
+            {
+                List<DateTime> pagos = calculo.FechasPago.GetValueOrDefault(uuid) ?? [];
+                if (pagos.Count == 0)
+                    return ("PPD sin complemento de pago", $"Factura PPD del {c.FechaEmision:dd/MM/yyyy}; no hay complemento de pago en la bóveda con fecha de pago en el mes.", false);
+                return ("PPD pagada en otro mes",
+                    $"Factura PPD del {c.FechaEmision:dd/MM/yyyy}; su complemento trae fecha de pago {string.Join(", ", pagos.Distinct().Select(p => p.ToString("dd/MM/yyyy")))}.", false);
+            }
+            case "I":
+                return c.FechaEmision.Year == periodo.Year && c.FechaEmision.Month == periodo.Month
+                    ? ("Factura del mes que no entró", $"Factura {c.MetodoPago} del {c.FechaEmision:dd/MM/yyyy}; revisa las Revisiones del cálculo.", false)
+                    : ("PUE de otro mes", $"Factura {(c.MetodoPago.Length > 0 ? c.MetodoPago : "sin método de pago")} de {mes}: cuenta en su mes de emisión.", false);
+            case "E":
+                return ("Nota de crédito de otro mes", $"Emitida el {c.FechaEmision:dd/MM/yyyy}.", false);
+            default:
+                return ($"CFDI tipo {c.Tipo}", $"Emitido el {c.FechaEmision:dd/MM/yyyy}.", false);
+        }
+    }
+
     /// <summary>Excel de la conciliación: resumen por proveedor y los movimientos de las pólizas de SINUBE.</summary>
     public static byte[] ExcelConciliacion(DiotConciliacion c)
     {
@@ -336,6 +457,33 @@ public partial class DiotService
         }
 
         Formato(wm, encM.Length, fila - 1, 8, 14);
+
+        var wu = wb.Worksheets.Add("CFDI de pólizas");
+        string[] encU = ["RFC", "Proveedor", "Póliza", "UUID", "Monto en póliza", "Entra al mes", "Causa", "Detalle"];
+        for (int i = 0; i < encU.Length; i++)
+            wu.Cell(1, i + 1).Value = encU[i];
+
+        fila = 2;
+        foreach (DiotConciliacionRenglon r in c.Renglones)
+        {
+            foreach (DiotMovimientoSinube m in r.Movimientos)
+            {
+                foreach (DiotComprobantePoliza u in m.Comprobantes)
+                {
+                    wu.Cell(fila, 1).Value = r.Rfc;
+                    wu.Cell(fila, 2).Value = r.Nombre;
+                    wu.Cell(fila, 3).Value = m.Poliza;
+                    wu.Cell(fila, 4).Value = u.Uuid;
+                    wu.Cell(fila, 5).Value = u.Monto;
+                    wu.Cell(fila, 6).Value = u.EntraAlMes ? "Sí" : "No";
+                    wu.Cell(fila, 7).Value = u.Causa;
+                    wu.Cell(fila, 8).Value = u.Detalle;
+                    fila++;
+                }
+            }
+        }
+
+        Formato(wu, encU.Length, fila - 1, 5, 5);
 
         ws.SetTabActive().Select();
         using var stream = new MemoryStream();

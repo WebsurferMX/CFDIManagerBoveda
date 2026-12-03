@@ -527,7 +527,20 @@ cuentan. Cada proveedor queda en uno de estos estados:
 
 El valor de los CFDI se compara neto de notas de crédito. La columna **Otras dif.** muestra solo las diferencias de
 tasa 0 % (T0), exentos (Ex) e IVA retenido (Ret). Da clic en un proveedor para ver SINUBE contra CFDI por concepto,
-sus pólizas (aplicada, mes de aplicación, descripción, importes) y lo que suman sus CFDI. El reloj de arena marca movimientos que en SINUBE
+sus pólizas (aplicada, mes de aplicación, descripción, importes) y lo que suman sus CFDI.
+
+Debajo de cada póliza aparecen los CFDI que liga en SINUBE, con lo que pasa con cada uno en CFDI Manager:
+
+| Causa | Qué significa |
+|---|---|
+| Entra al mes | Ya se sumó (PUE del mes, factura pagada en el mes o nota de crédito del mes) |
+| XML no está en la bóveda | Hay que descargarlo del SAT o importarlo |
+| PPD sin complemento de pago | Falta el complemento de pago del proveedor con fecha de pago en el mes |
+| PPD pagada en otro mes | El complemento trae otra fecha de pago (se ve cuál) |
+| PUE de otro mes | La factura cuenta en su mes de emisión, no en el del pago |
+| CFDI cancelado | El SAT lo tiene cancelado |
+
+Bajo el nombre del proveedor se ven las dos causas más frecuentes. El Excel trae además la hoja **CFDI de pólizas**. El reloj de arena marca movimientos que en SINUBE
 siguen sin aplicar. **Exportar a Excel** descarga el resumen por proveedor y la hoja de pólizas.
 
 ### Generar TXT

@@ -12,7 +12,8 @@ del usuario → **Acerca de**.
   **Generar TXT** para la carga batch del SAT. El catálogo se vuelve a leer de SINUBE antes de cada cálculo. Ver el
   manual, sección DIOT.
 - **DIOT → Conciliar con SINUBE**: compara por proveedor la DIOT de las pólizas de SINUBE (Generación de DIOT) contra
-  la de los CFDI, con el detalle de pólizas y exportación a Excel.
+  la de los CFDI, con el detalle de pólizas y exportación a Excel. Cada póliza muestra sus CFDI y por qué entran o no al
+  mes (XML que falta, PPD sin complemento, PUE de otro mes…).
 
 ### Descargas SAT
 

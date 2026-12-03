@@ -60,6 +60,12 @@ public sealed class DiotCalculo
     public int NotasCredito { get; init; }
     public int Pagos { get; init; }
 
+    /// <summary>UUID → cómo entró al mes ("PUE del mes", "pagada en el mes", "nota de crédito del mes").</summary>
+    public Dictionary<string, string> UsoUuid { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>UUID de factura → fechas de pago de los complementos leídos (emitidos del mes a 3 meses después).</summary>
+    public Dictionary<string, List<DateTime>> FechasPago { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+
     public IEnumerable<DiotLinea> LineasTxt => Lineas.Where(l => !l.Vacia);
 
     public string NombreTxt => $"DIOT_{Rfc}_{Anio}{Mes:00}.txt";
@@ -318,6 +324,8 @@ public partial class DiotService(PostgreSqlRepository repo, SinubeService sinube
         var lineas = new Dictionary<(string Rfc, string TipoOp), DiotLinea>();
         var notasCredito = new List<(Comprobante Nota, string TipoOp)>();
         int nPue = 0, nPagos = 0;
+        var usoUuid = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var fechasPago = new Dictionary<string, List<DateTime>>(StringComparer.OrdinalIgnoreCase);
 
         DiotLinea Linea(string rfc, string nombre, string tipoOp)
         {
@@ -383,12 +391,16 @@ public partial class DiotService(PostgreSqlRepository repo, SinubeService sinube
                     l.Comprobantes++;
                     Anotar(l, d, revisiones, c);
                     nPue++;
+                    usoUuid[c.Uuid] = "PUE del mes";
                     break;
                 }
                 case "E":
                     notasCredito.Add((c, TipoOperacion(c.EmisorRfc, c)));
                     break;
                 case "P":
+                    foreach (Pago todos in c.Pagos)
+                        foreach (DoctoRel dr in todos.Doctos)
+                            (fechasPago.TryGetValue(dr.Uuid, out var lf) ? lf : fechasPago[dr.Uuid] = []).Add(todos.FechaPago);
                     foreach (Pago pago in c.Pagos.Where(p => p.FechaPago >= desde && p.FechaPago < hasta))
                     {
                         foreach (DoctoRel docto in pago.Doctos)
@@ -406,6 +418,7 @@ public partial class DiotService(PostgreSqlRepository repo, SinubeService sinube
                             }
 
                             DiotLinea l = Linea(c.EmisorRfc, fac?.EmisorNombre ?? c.EmisorNombre, TipoOperacion(c.EmisorRfc, fac));
+                            usoUuid[docto.Uuid] = $"pagada el {pago.FechaPago:dd/MM/yyyy}";
                             l.Comprobantes++;
 
                             if (fac is not null && fac.Total > 0)
@@ -452,6 +465,7 @@ public partial class DiotService(PostgreSqlRepository repo, SinubeService sinube
             l.IvaAcreditable16 -= aplicaIva;
             l.Comprobantes++;
             l.Notas.Add("Nota de crédito neteada contra el valor del mes.");
+            usoUuid[nota.Uuid] = "nota de crédito del mes";
 
             if (b16 - aplicaBase > 0.5m || i16 - aplicaIva > 0.5m)
                 revisiones.Add(new("Devolución pendiente",
@@ -502,7 +516,9 @@ public partial class DiotService(PostgreSqlRepository repo, SinubeService sinube
             Revisiones = revisiones,
             Pue = nPue,
             NotasCredito = notasCredito.Count,
-            Pagos = nPagos
+            Pagos = nPagos,
+            UsoUuid = usoUuid,
+            FechasPago = fechasPago
         };
     }
 

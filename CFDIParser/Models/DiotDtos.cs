@@ -64,3 +64,20 @@ public sealed class DiotProveedorCatalogoDto
 
     public DateTime Actualizado { get; set; }
 }
+
+/// <summary>CFDI recibido buscado por UUID (para explicar los comprobantes de las pólizas de SINUBE en la conciliación DIOT).</summary>
+public sealed class DiotCfdiUuidDto
+{
+    public string Uuid { get; set; } = "";
+
+    /// <summary>I, E o P.</summary>
+    public string Tipo { get; set; } = "";
+
+    public string MetodoPago { get; set; } = "";
+
+    public DateTime FechaEmision { get; set; }
+
+    public decimal Total { get; set; }
+
+    public bool Cancelado { get; set; }
+}
