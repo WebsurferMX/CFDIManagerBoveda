@@ -525,8 +525,9 @@ cuentan. Cada proveedor queda en uno de estos estados:
 | Solo SINUBE | Tiene pólizas con DIOT pero no hay CFDI que entren al mes |
 | Solo CFDI | Tiene CFDI del mes pero ninguna póliza con DIOT en SINUBE |
 
-El valor de los CFDI se compara neto de notas de crédito. Da clic en un proveedor para ver sus pólizas (aplicada, mes
-de aplicación, descripción, importes) y lo que suman sus CFDI. El reloj de arena marca movimientos que en SINUBE
+El valor de los CFDI se compara neto de notas de crédito. La columna **Otras dif.** muestra solo las diferencias de
+tasa 0 % (T0), exentos (Ex) e IVA retenido (Ret). Da clic en un proveedor para ver SINUBE contra CFDI por concepto,
+sus pólizas (aplicada, mes de aplicación, descripción, importes) y lo que suman sus CFDI. El reloj de arena marca movimientos que en SINUBE
 siguen sin aplicar. **Exportar a Excel** descarga el resumen por proveedor y la hoja de pólizas.
 
 ### Generar TXT

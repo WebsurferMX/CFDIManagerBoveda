@@ -254,12 +254,10 @@
                                         <th>Estado</th>
                                         <th>RFC</th>
                                         <th>Proveedor</th>
-                                        <th class="text-end">SINUBE 16 %</th>
-                                        <th class="text-end">CFDI 16 %</th>
+                                        <th class="text-end text-nowrap">SINUBE 16 %</th>
+                                        <th class="text-end text-nowrap">CFDI 16 %</th>
                                         <th class="text-end">Diferencia</th>
-                                        <th class="text-end">Tasa 0 % S / C</th>
-                                        <th class="text-end">Exentos S / C</th>
-                                        <th class="text-end">IVA ret. S / C</th>
+                                        <th class="text-nowrap">Otras dif.</th>
                                         <th class="text-end">Pólizas</th>
                                         <th class="text-end">CFDI</th>
                                     </tr>
@@ -272,13 +270,11 @@
                                             <td><i class="bi @(abierto ? "bi-chevron-down" : "bi-chevron-right") text-body-secondary"></i></td>
                                             <td><span class="badge @ClaseEstado(x.Estado)">@x.Estado</span></td>
                                             <td class="font-monospace">@x.Rfc</td>
-                                            <td>@x.Nombre</td>
+                                            <td class="text-truncate" style="max-width: 22rem;" title="@x.Nombre">@x.Nombre</td>
                                             <td class="text-end">@Importe(x.Sinube16)</td>
                                             <td class="text-end">@Importe(x.Cfdi16)</td>
                                             <td class="text-end fw-semibold @(Math.Abs(x.Diferencia16) > DiotConciliacionRenglon.Tolerancia ? "text-danger" : "")">@Importe(x.Diferencia16)</td>
-                                            <td class="text-end">@Par(x.SinubeTasa0, x.CfdiTasa0)</td>
-                                            <td class="text-end">@Par(x.SinubeExentos, x.CfdiExentos)</td>
-                                            <td class="text-end">@Par(x.SinubeRetenido, x.CfdiRetenido)</td>
+                                            <td class="text-nowrap">@OtrasDiferencias(x)</td>
                                             <td class="text-end">
                                                 @x.Movimientos.Count
                                                 @if (x.Pendientes > 0)
@@ -292,7 +288,8 @@
                                         {
                                             <tr class="table-light">
                                                 <td></td>
-                                                <td colspan="11" class="py-2">
+                                                <td colspan="9" class="py-2">
+                                                    @Comparativo(x)
                                                     @if (x.Movimientos.Count > 0)
                                                     {
                                                         <table class="table table-sm table-borderless small mb-2">
@@ -526,8 +523,56 @@
 
     private static string Importe(decimal v) => v.ToString("N2", Mx);
 
-    private static string Par(decimal sinube, decimal cfdi) =>
-        sinube == 0 && cfdi == 0 ? "" : $"{sinube.ToString("N0", Mx)} / {cfdi.ToString("N0", Mx)}";
+    /// <summary>Conceptos además del 16 %: nombre, SINUBE y CFDI.</summary>
+    private static IEnumerable<(string Corto, string Nombre, decimal Sinube, decimal Cfdi)> Otros(DiotConciliacionRenglon x) =>
+    [
+        ("T0", "Tasa 0 %", x.SinubeTasa0, x.CfdiTasa0),
+        ("Ex", "Exentos y no objeto", x.SinubeExentos, x.CfdiExentos),
+        ("Ret", "IVA retenido", x.SinubeRetenido, x.CfdiRetenido)
+    ];
+
+    /// <summary>Insignias con la diferencia de tasa 0, exentos e IVA retenido que pasan la tolerancia.</summary>
+    private static RenderFragment OtrasDiferencias(DiotConciliacionRenglon x) => __builder =>
+    {
+        foreach (var o in Otros(x).Where(o => Math.Abs(o.Sinube - o.Cfdi) > DiotConciliacionRenglon.Tolerancia))
+        {
+            <span class="badge text-bg-light border text-danger me-1" title="@o.Nombre: SINUBE @Importe(o.Sinube) · CFDI @Importe(o.Cfdi)">
+                @o.Corto @((o.Sinube - o.Cfdi).ToString("N0", Mx))
+            </span>
+        }
+    };
+
+    /// <summary>SINUBE contra CFDI por concepto, al abrir el renglón (solo los conceptos con importe).</summary>
+    private static RenderFragment Comparativo(DiotConciliacionRenglon x) => __builder =>
+    {
+        var conceptos = new List<(string Nombre, decimal Sinube, decimal Cfdi)> { ("Actos 16 %", x.Sinube16, x.Cfdi16) };
+        conceptos.AddRange(Otros(x).Where(o => o.Sinube != 0 || o.Cfdi != 0).Select(o => (o.Nombre, o.Sinube, o.Cfdi)));
+        if (x.SinubeOtrasTasas != 0)
+            conceptos.Add(("Otras tasas (11 % y 8 %)", x.SinubeOtrasTasas, 0));
+
+        <table class="table table-sm table-borderless small mb-2 w-auto">
+            <thead>
+                <tr class="text-body-secondary">
+                    <th></th>
+                    <th class="text-end">SINUBE</th>
+                    <th class="text-end">CFDI</th>
+                    <th class="text-end">Diferencia</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var k in conceptos)
+                {
+                    decimal d = k.Sinube - k.Cfdi;
+                    <tr>
+                        <td class="pe-4">@k.Nombre</td>
+                        <td class="text-end">@Importe(k.Sinube)</td>
+                        <td class="text-end">@Importe(k.Cfdi)</td>
+                        <td class="text-end @(Math.Abs(d) > DiotConciliacionRenglon.Tolerancia ? "text-danger fw-semibold" : "")">@Importe(d)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    };
 
     private async Task DescargarExcel()
     {
