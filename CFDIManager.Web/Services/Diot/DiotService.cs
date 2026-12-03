@@ -96,10 +96,9 @@ public class DiotService(PostgreSqlRepository repo, SinubeService sinube, Sinube
 
     /// <summary>
     /// Lee el catálogo de proveedores de SINUBE y reemplaza la copia local. Regresa cuántos proveedores quedaron.
-    /// En DbProveedor, tipoOperacion y tipoTerceros son la clave de los catálogos de la empresa DbTipoOperacion y
-    /// DbTipoTerceros (la pestaña Cuentas → DIOT del proveedor muestra su descripción, p. ej. "OTROS" y "PROVEEDOR
-    /// NACIONAL"); el código SAT sale de esa descripción. Los campos se piden por nombre: con SELECT * SINUBE solo
-    /// regresa los que trae el primer registro.
+    /// tipoOperacion y tipoTerceros (pestaña Cuentas → DIOT del proveedor) son la clave de los catálogos de la empresa
+    /// DbTipoOperacion y DbTipoTerceros, que muestran su descripción ("OTROS", "PROVEEDOR NACIONAL"); el código SAT sale
+    /// de esa descripción. No están en DbProveedor: se buscan por número de proveedor en <see cref="EntidadesDiot"/>.
     /// </summary>
     public async Task<int> ActualizarCatalogoAsync(EmpresaDto empresa, CancellationToken cancelacion = default)
     {
@@ -107,7 +106,7 @@ public class DiotService(PostgreSqlRepository repo, SinubeService sinube, Sinube
         string emp = configuracion.Empresa.Replace("'", "");
 
         Task<List<FilaSinube>> tareaProveedores = datos.ConsultarAsync(configuracion,
-            $"SELECT rfcProveedor, razonSocial, tipoOperacion, tipoTerceros FROM DbProveedor WHERE empresa = '{emp}'", cancelacion);
+            $"SELECT proveedor, rfcProveedor, razonSocial FROM DbProveedor WHERE empresa = '{emp}'", cancelacion);
         Task<Dictionary<string, string>> tareaOperaciones = DescripcionesAsync(configuracion,
             $"SELECT tipoOperacion, descripcion FROM DbTipoOperacion WHERE empresa = '{emp}'", "tipoOperacion", cancelacion);
         Task<Dictionary<string, string>> tareaTerceros = DescripcionesAsync(configuracion,
@@ -116,6 +115,7 @@ public class DiotService(PostgreSqlRepository repo, SinubeService sinube, Sinube
         List<FilaSinube> filas = await tareaProveedores;
         Dictionary<string, string> operaciones = await tareaOperaciones;
         Dictionary<string, string> terceros = await tareaTerceros;
+        Dictionary<string, (string Operacion, string Terceros)> diot = await DiotPorProveedorAsync(configuracion, emp, cancelacion);
 
         var proveedores = new Dictionary<string, DiotProveedorCatalogoDto>(StringComparer.OrdinalIgnoreCase);
         foreach (FilaSinube f in filas)
@@ -124,8 +124,9 @@ public class DiotService(PostgreSqlRepository repo, SinubeService sinube, Sinube
             if (rfc.Length < 12)
                 continue;
 
-            (string operacion, string operacionSinube) = Resolver((f.Texto("tipoOperacion") ?? "").Trim(), operaciones, CodigoOperacion);
-            (string tercero, string terceroSinube) = Resolver((f.Texto("tipoTerceros") ?? "").Trim(), terceros, CodigoTercero);
+            (string claveOperacion, string claveTerceros) = diot.GetValueOrDefault((f.Texto("proveedor") ?? "").Trim(), ("", ""));
+            (string operacion, string operacionSinube) = Resolver(claveOperacion, operaciones, CodigoOperacion);
+            (string tercero, string terceroSinube) = Resolver(claveTerceros, terceros, CodigoTercero);
 
             proveedores.TryAdd(rfc, new DiotProveedorCatalogoDto
             {
@@ -143,6 +144,65 @@ public class DiotService(PostgreSqlRepository repo, SinubeService sinube, Sinube
     }
 
     public List<DiotProveedorCatalogoDto> Catalogo(long empresaId) => repo.ObtenerProveedoresDiot(empresaId);
+
+    // Entidades donde puede estar la pestaña Cuentas → DIOT del proveedor: no está en DbProveedor ("No puede usar el
+    // campo '.tipoOperacion' pues no existe en 'DbProveedor'"); el portal la arma en el servidor (SerProveedor).
+    private static readonly string[] EntidadesDiot = ["DbProveedorSucursal", "DbProveedorBlob", "DbProveedor_A"];
+
+    /// <summary>
+    /// Número de proveedor → (clave de tipo de operación, clave de tipo de terceros), de la primera entidad que tenga
+    /// esos campos. Si hay un renglón por sucursal, gana el de la sucursal configurada. Si ninguna los tiene, el error
+    /// lista los nombres de campo de cada una (nunca valores) para saber dónde están.
+    /// </summary>
+    private async Task<Dictionary<string, (string Operacion, string Terceros)>> DiotPorProveedorAsync(
+        SinubeConfiguracionDto configuracion, string emp, CancellationToken cancelacion)
+    {
+        var diagnostico = new List<string>();
+        foreach (string entidad in EntidadesDiot)
+        {
+            List<FilaSinube> filas;
+            try
+            {
+                filas = await datos.ConsultarAsync(configuracion, $"SELECT * FROM {entidad} WHERE empresa = '{emp}'", cancelacion);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                diagnostico.Add($"{entidad}: {ex.Message}");
+                continue;
+            }
+
+            string[] campos = filas.FirstOrDefault()?.Campos.ToArray() ?? [];
+            string? Campo(string nombre) => campos.FirstOrDefault(c => c.Equals(nombre, StringComparison.OrdinalIgnoreCase));
+            if (Campo("proveedor") is not string cProveedor || Campo("tipoOperacion") is not string cOperacion ||
+                (Campo("tipoTerceros") ?? Campo("tipoTercero")) is not string cTerceros)
+            {
+                diagnostico.Add($"{entidad}: " + (campos.Length == 0 ? "sin registros" : string.Join(", ", campos.Order(StringComparer.OrdinalIgnoreCase))));
+                continue;
+            }
+
+            string? cSucursal = Campo("sucursal");
+            var resultado = new Dictionary<string, (string, string)>(StringComparer.OrdinalIgnoreCase);
+            foreach (FilaSinube f in filas)
+            {
+                string proveedor = (f.Texto(cProveedor) ?? "").Trim();
+                var valor = ((f.Texto(cOperacion) ?? "").Trim(), (f.Texto(cTerceros) ?? "").Trim());
+                if (proveedor.Length == 0 || valor is ("", ""))
+                    continue;
+
+                bool deLaSucursal = cSucursal is not null &&
+                                    string.Equals((f.Texto(cSucursal) ?? "").Trim(), configuracion.Sucursal, StringComparison.OrdinalIgnoreCase);
+                if (deLaSucursal || !resultado.ContainsKey(proveedor))
+                    resultado[proveedor] = valor;
+            }
+
+            log.LogInformation("DIOT: tipo de operación y de tercero leídos de {Entidad} ({Proveedores} proveedores).", entidad, resultado.Count);
+            return resultado;
+        }
+
+        throw new InvalidOperationException(
+            "No se encontró en SINUBE dónde guarda el tipo de operación y de tercero del proveedor. Campos de cada entidad revisada: " +
+            string.Join(" | ", diagnostico));
+    }
 
     /// <summary>Clave → descripción de un catálogo de SINUBE; vacío si no se pudo leer (se usa la clave sola).</summary>
     private async Task<Dictionary<string, string>> DescripcionesAsync(

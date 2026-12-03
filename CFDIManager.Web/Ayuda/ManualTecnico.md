@@ -162,13 +162,15 @@ cambia el ícono de una tarea hay que cambiar su línea en el CSS. Tema oscuro: 
 `diot/txt`; tarea `diot`).
 
 - **Catálogo**: por `SinubeDatosService.ConsultarAsync` (getpost tipo 3, POST paginado, el acceso de Importación a
-  SINUBE), las mismas consultas que el portal de SINUBE: `SELECT rfcProveedor, razonSocial, tipoOperacion,
-  tipoTerceros FROM DbProveedor`, `SELECT tipoOperacion, descripcion FROM DbTipoOperacion` y `SELECT tipoTerceros,
-  descripcion FROM DbTipoTerceros` (de la empresa). En el proveedor, `tipoOperacion` y `tipoTerceros` son la clave de
-  esos catálogos; el código SAT sale de la descripción ("OTROS" → 85, "PROVEEDOR NACIONAL" → 04) o, si no se reconoce,
-  de la clave. Los campos se piden por nombre: con `SELECT *` SINUBE solo regresa los que trae el primer registro.
-  Se guarda en `diot_proveedores` (código y "clave · descripción" de SINUBE), reemplazando todo el catálogo de la
-  empresa.
+  SINUBE): `SELECT proveedor, rfcProveedor, razonSocial FROM DbProveedor`, y los catálogos de la empresa
+  `SELECT tipoOperacion, descripcion FROM DbTipoOperacion` y `SELECT tipoTerceros, descripcion FROM DbTipoTerceros`
+  (las mismas consultas del portal de SINUBE). El tipo de operación y de tercero del proveedor (pestaña Cuentas →
+  DIOT) **no está en `DbProveedor`** (SINUBE: "No puede usar el campo '.tipoOperacion' pues no existe en
+  'DbProveedor'"): se busca por número de `proveedor` en `DbProveedorSucursal`, `DbProveedorBlob` o `DbProveedor_A`
+  (la primera que tenga `tipoOperacion` y `tipoTerceros`; si hay renglón por sucursal gana la configurada). Si ninguna
+  los tiene, el error lista los campos de cada una. Los valores son la clave de los catálogos; el código SAT sale de la
+  descripción ("OTROS" → 85, "PROVEEDOR NACIONAL" → 04) o, si no se reconoce, de la clave. Se guarda en
+  `diot_proveedores` (código y "clave · descripción" de SINUBE), reemplazando todo el catálogo de la empresa.
 - **Cálculo** (`CalcularAsync`): primero relee el catálogo; si falla, usa `diot_proveedores` y lo avisa. Los
   comprobantes salen de `ObtenerComprobantesDiot` (recibidos no cancelados: I no PPD y E del mes, P emitidos hasta
   3 meses después) y se lee su XML. Pagos con `FechaPago` en el mes: proporción `ImpPagado / Total` del desglose de la
