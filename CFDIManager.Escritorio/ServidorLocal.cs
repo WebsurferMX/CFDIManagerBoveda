@@ -339,7 +339,7 @@ public sealed class ServidorLocal
         throw new InvalidOperationException($"CFDI Manager no respondió en 5 minutos. Revisa {LogWeb}.");
     }
 
-    private void DetenerWeb()
+    public void DetenerWeb()
     {
         try
         {

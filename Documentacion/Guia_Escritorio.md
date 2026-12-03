@@ -80,7 +80,8 @@ Qué hace el script:
 | Iniciar con Windows | Arranca en la bandeja con el servidor local corriendo |
 | Logs | `{datos}\Logs\web.log`, `postgresql.log` (e `initdb.log` si falló la creación) |
 | Desinstalar | Detiene PostgreSQL y borra el programa; **la carpeta de datos se conserva** |
-| Respaldo | El de Herramientas usa el `pg_dump` del paquete |
+| Respaldo | El de Herramientas usa el `pg_dump` del paquete; el diario corre mientras la app está abierta o en la bandeja |
+| Restaurar | Herramientas → Respaldo → Restaurar (Administrador): `pg_restore` del paquete a `cfdi_manager_restaurando`, rutas `ruta…`/`xml_path` cambiadas a la carpeta de datos de esta PC, Storage actual apartado en `Storage_antes_de_restaurar_…`, cambio de base y llaves de `llaves.cifradas` protegidas con DPAPI de la PC. Al final la web pide `reiniciar` al puente y la app la vuelve a arrancar |
 
 ## Configuración por usuario
 
@@ -111,6 +112,7 @@ la 0.1.1 arranca sobre los mismos datos). El 26/11 pasaron las 14 en una laptop 
 | 12 | Modo Servidor | En una PC de la oficina: servidor de la red y de Tailscale; Localizar en carpeta baja el XML a `Documentos\CFDI Manager\XML` |
 | 13 | Actualización | Publicar una versión mayor con `-Subir`; Salir y abrir la app (o "Buscar actualizaciones" en la bandeja, desde 0.1.2): la baja sola y la instala al salir |
 | 14 | Desinstalar | Desde Configuración de Windows → Aplicaciones; la carpeta de datos se conserva |
+| 15 | Restaurar en otra PC | Respaldo con contraseña en la PC A; en la PC B recién instalada, Herramientas → Respaldo → Restaurar: entra con un usuario de A, abre un XML y una empresa con CIEC/SINUBE sin volver a capturarlas |
 
 Una PC limpia puede ser Windows Sandbox (Windows 10/11 Pro: "Características de Windows" → "Espacio aislado de
 Windows", requiere administrador y reiniciar; no activarlo en el servidor).

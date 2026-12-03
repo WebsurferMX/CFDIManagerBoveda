@@ -19,14 +19,26 @@ public sealed class Puente
     private readonly Configuracion _configuracion;
     private readonly Bandeja _bandeja;
     private readonly Func<Uri?> _servidor;
+    private readonly Action _reiniciar;
 
-    public Puente(CoreWebView2 core, Configuracion configuracion, Bandeja bandeja, Func<Uri?> servidor)
+    public Puente(CoreWebView2 core, Configuracion configuracion, Bandeja bandeja, Func<Uri?> servidor, Action reiniciar)
     {
         _core = core;
         _configuracion = configuracion;
         _bandeja = bandeja;
         _servidor = servidor;
+        _reiniciar = reiniciar;
         _core.WebMessageReceived += Recibido;
+    }
+
+    /// <summary>Después de restaurar un respaldo (modo Local): se responde y, ya fuera del mensaje, se reinicia la web.</summary>
+    private bool PedirReinicio()
+    {
+        if (!_configuracion.EsLocal)
+            throw new InvalidOperationException("Solo en la instalación propia.");
+
+        Application.Current.Dispatcher.BeginInvoke(_reiniciar, System.Windows.Threading.DispatcherPriority.Background);
+        return true;
     }
 
     private void Recibido(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
@@ -53,6 +65,7 @@ public sealed class Puente
                 "guardarYMostrar" => GuardarYMostrar(Texto(m, "ruta"), Texto(m, "base64")),
                 "notificar" => Notificar(Texto(m, "titulo"), Texto(m, "mensaje")),
                 "informacion" => new { version = Actualizaciones.VersionActual, modo = _configuracion.EsLocal ? "Local" : "Servidor" },
+                "reiniciar" => PedirReinicio(),
                 var tipo => throw new InvalidOperationException($"Pedido desconocido: {tipo}.")
             };
 

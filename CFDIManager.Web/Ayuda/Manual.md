@@ -255,10 +255,31 @@ Entra a **Herramientas** → **Respaldo** (solo Administrador):
    respaldo quede fuera de la PC.
 2. **Hora (lunes a viernes)**: por omisión 02:00. La PC debe estar encendida y CFDI Manager abierto o en la bandeja.
 3. **Diarios a conservar**: por omisión 5.
-4. Da clic en **Guardar**. Con **Respaldar ahora** haces uno en ese momento.
+4. **Contraseña del respaldo** (mínimo 8 caracteres): con ella el respaldo lleva también las contraseñas guardadas
+   (CIEC, SINUBE, correo, e.firma) protegidas. **Anótala**: sin ella, al restaurar en otra PC hay que volver a
+   capturarlas. Se escribe una vez; después aparece como **definida**.
+5. Da clic en **Guardar**. Con **Respaldar ahora** haces uno en ese momento.
 
 Cada respaldo es un ZIP con la base de datos y los archivos. Además de los diarios, se guarda uno por mes que no se
 borra.
+
+### Restaurar un respaldo (por ejemplo, en una PC nueva)
+
+1. Instala CFDI Manager en la PC nueva en **instalación propia** y entra con el administrador que creaste al
+   instalar.
+2. Copia el ZIP del respaldo a esa PC, o deja que OneDrive o Google Drive sincronice la carpeta de respaldos.
+3. Entra a **Herramientas** → **Respaldo** → **Restaurar un respaldo en esta PC**. Elige la carpeta con **Examinar…**:
+   aparecen los respaldos que hay en ella y en sus carpetas Diarios y Mensuales, con su fecha, el equipo de donde
+   salieron y si traen las contraseñas.
+4. Da clic en el respaldo, escribe su **contraseña**, marca **Reemplazar toda la información de esta PC…** y da clic
+   en **Restaurar**.
+5. Al terminar, CFDI Manager se reinicia solo. Entra con un usuario **del respaldo**: el administrador que creaste
+   al instalar ya no existe.
+
+Se reemplazan la base de datos y los archivos de esta PC. Lo que había se aparta en una carpeta
+`Storage_antes_de_restaurar_…` junto a Storage; bórrala cuando ya no la necesites. Si la contraseña no es correcta o
+algo falla antes de terminar, la PC queda como estaba. Las rutas de los XML se ajustan solas a la carpeta de datos de
+esta PC.
 
 ## El ícono junto al reloj
 

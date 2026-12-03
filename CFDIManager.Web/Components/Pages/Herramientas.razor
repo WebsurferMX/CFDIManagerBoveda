@@ -18,6 +18,7 @@
 @inject CFDIManager.Web.Services.Sat.EstadoDescargaAutomaticaSat DescargaSat
 @inject IConfiguration Configuracion
 @inject RespaldoService Respaldos
+@inject RestauracionService Restauraciones
 
 <PageTitle>Herramientas</PageTitle>
 
@@ -281,6 +282,21 @@
                             <label class="form-label small mb-1" for="diarios">Diarios a conservar</label>
                             <input id="diarios" type="number" min="1" max="60" class="form-control" style="width: 8rem" @bind="RespaldoDiarios" />
                         </div>
+                        <div>
+                            <label class="form-label small mb-1" for="contrasenaRespaldo">
+                                Contraseña del respaldo
+                                @if (RespaldoConContrasena)
+                                {
+                                    <span class="badge text-bg-success ms-1" title="El respaldo lleva las llaves de cifrado">definida</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-warning ms-1" title="Sin contraseña, al restaurar en otra PC hay que volver a capturar CIEC, SINUBE, correo y e.firma">sin definir</span>
+                                }
+                            </label>
+                            <input id="contrasenaRespaldo" type="password" class="form-control" style="width: 14rem" autocomplete="new-password"
+                                   placeholder="@(RespaldoConContrasena ? "•••••••• (sin cambio)" : "")" @bind="RespaldoContrasena" />
+                        </div>
                         <button class="btn btn-primary" @onclick="GuardarRespaldo">
                             <i class="bi bi-check-lg me-1"></i>Guardar
                         </button>
@@ -327,6 +343,104 @@
                         </div>
                     }
                 </div>
+
+                @if (ModoApp.Escritorio)
+                {
+                    <AuthorizeView Roles="@CFDIManager.Web.Services.Seguridad.Roles.Administrador">
+                        <hr class="my-4" />
+                        <div class="mb-3">
+                            <span class="eyebrow">RESTAURAR</span>
+                            <h2 class="h5 mb-0">Restaurar un respaldo en esta PC</h2>
+                        </div>
+
+                        <div class="input-group mb-2">
+                            <span class="input-group-text"><i class="bi bi-folder2"></i></span>
+                            <input class="form-control font-monospace" @bind="RestaurarCarpeta" @bind:event="oninput"
+                                   placeholder="Carpeta con los respaldos (CFDIManager_….zip)" />
+                            <button class="btn btn-outline-secondary" @onclick='() => Explorando = "restaurar"'>
+                                <i class="bi bi-folder2-open me-1"></i>Examinar…
+                            </button>
+                            <button class="btn btn-outline-primary" @onclick="BuscarRespaldos">
+                                <i class="bi bi-search me-1"></i>Buscar respaldos
+                            </button>
+                        </div>
+
+                        @if (Explorando == "restaurar")
+                        {
+                            <ExploradorCarpetas Inicial="@(RestaurarCarpeta != "" ? RestaurarCarpeta : CarpetaOneDrive)"
+                                                OnElegir="c => { RestaurarCarpeta = c; Explorando = null; BuscarRespaldos(); }"
+                                                OnCerrar="() => Explorando = null" />
+                        }
+
+                        @if (RespaldosEncontrados is { Count: 0 })
+                        {
+                            <div class="text-body-secondary small">No hay respaldos de CFDI Manager en esa carpeta (ni en Diarios o Mensuales).</div>
+                        }
+                        else if (RespaldosEncontrados is not null)
+                        {
+                            <div class="table-responsive mb-3">
+                                <table class="table table-sm table-hover align-middle mb-0 small">
+                                    <thead>
+                                        <tr><th></th><th>Fecha</th><th>Equipo</th><th>Versión</th><th class="text-end">Tamaño</th><th>Contraseñas</th><th>Archivo</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (InfoRespaldo r in RespaldosEncontrados)
+                                        {
+                                            <tr class="cursor-pointer" @onclick="() => ElegirRespaldo(r)">
+                                                <td><input type="radio" class="form-check-input" checked="@(RespaldoElegido == r)" /></td>
+                                                <td class="text-nowrap">@((r.Manifiesto?.Fecha ?? r.Modificado).ToString("dd/MM/yyyy HH:mm"))</td>
+                                                <td>@(r.Manifiesto?.Equipo ?? "—")</td>
+                                                <td>@(r.Manifiesto?.Version ?? "—")</td>
+                                                <td class="text-end text-nowrap">@($"{r.Tamano / 1_048_576.0:N0} MB")</td>
+                                                <td>
+                                                    @if (r.TieneLlaves)
+                                                    {
+                                                        <span class="badge text-bg-success">incluidas</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge text-bg-secondary" title="Hay que volver a capturar CIEC, SINUBE, correo y e.firma">no incluidas</span>
+                                                    }
+                                                </td>
+                                                <td class="font-monospace text-break">@Path.GetFileName(r.Archivo)</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+
+                        @if (RespaldoElegido is InfoRespaldo elegido)
+                        {
+                            <div class="d-flex flex-wrap gap-3 align-items-end">
+                                @if (elegido.TieneLlaves)
+                                {
+                                    <div>
+                                        <label class="form-label small mb-1" for="contrasenaRestaurar">Contraseña del respaldo</label>
+                                        <input id="contrasenaRestaurar" type="password" class="form-control" style="width: 14rem"
+                                               autocomplete="off" @bind="RestaurarContrasena" @bind:event="oninput" />
+                                    </div>
+                                }
+                                <div class="form-check mb-2">
+                                    <input id="confirmarRestaurar" type="checkbox" class="form-check-input" @bind="RestaurarConfirmado" />
+                                    <label class="form-check-label" for="confirmarRestaurar">
+                                        Reemplazar toda la información de esta PC con la del respaldo
+                                    </label>
+                                </div>
+                                <button class="btn btn-danger" disabled="@(!RestaurarConfirmado || Restauraciones.EnCurso)" @onclick="Restaurar">
+                                    @if (Restauraciones.EnCurso)
+                                    {
+                                        <span class="spinner-border spinner-border-sm me-1"></span>@Restauraciones.Paso
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-arrow-counterclockwise me-1"></i><span>Restaurar</span>
+                                    }
+                                </button>
+                            </div>
+                        }
+                    </AuthorizeView>
+                }
             </div>
         }
 
@@ -496,6 +610,7 @@
         CargarCarpeta();
         CargarRespaldo();
         Respaldos.Cambio += RefrescarRespaldo;
+        Restauraciones.Cambio += RefrescarRestauracion;
     }
 
     private async Task IniciarResincronizacion()
@@ -625,6 +740,8 @@
     private string RespaldoGuardado = "";
     private TimeOnly RespaldoHora = new(2, 0);
     private int RespaldoDiarios = 5;
+    private bool RespaldoConContrasena;
+    private string RespaldoContrasena = "";
     private List<RespaldoDto> HistorialRespaldos = [];
 
     // OneDrive del usuario de Windows (el servicio corre como sistema y no tiene la variable).
@@ -639,7 +756,12 @@
         RespaldoCarpeta = RespaldoGuardado = c.Carpeta;
         RespaldoHora = TimeOnly.FromTimeSpan(c.Hora);
         RespaldoDiarios = c.Diarios;
+        RespaldoConContrasena = c.ConContrasena;
+        RespaldoContrasena = "";
         HistorialRespaldos = Respaldos.Historial();
+
+        if (RestaurarCarpeta == "")
+            RestaurarCarpeta = c.Carpeta;
     }
 
     private void GuardarRespaldo()
@@ -665,12 +787,19 @@
                 File.Delete(prueba);
             }
 
+            if (RespaldoContrasena.Length is > 0 and < 8)
+                throw new InvalidOperationException("La contraseña del respaldo debe tener al menos 8 caracteres.");
+
             Respaldos.Guardar(new ConfiguracionRespaldo(carpeta, RespaldoHora.ToTimeSpan(), Math.Clamp(RespaldoDiarios, 1, 60)));
+            bool contrasenaNueva = RespaldoContrasena.Length > 0;
+            if (contrasenaNueva)
+                Respaldos.GuardarContrasena(RespaldoContrasena);
             CargarRespaldo();
 
-            Exito = carpeta == ""
+            Exito = (carpeta == ""
                 ? "Respaldo automático desactivado (sin carpeta)."
-                : $"Respaldo guardado: de lunes a viernes a las {RespaldoHora:HH\\:mm}, conservando {RespaldoDiarios} diarios.";
+                : $"Respaldo guardado: de lunes a viernes a las {RespaldoHora:HH\\:mm}, conservando {RespaldoDiarios} diarios.") +
+                (contrasenaNueva ? " Contraseña guardada: los respaldos llevan las llaves de cifrado. Anótala; sin ella no se pueden restaurar las contraseñas en otra PC." : "");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or NotSupportedException)
         {
@@ -690,6 +819,77 @@
         HistorialRespaldos = Respaldos.Historial();
         StateHasChanged();
     });
+
+    // ---------- restaurar (app de escritorio) ----------
+
+    private string RestaurarCarpeta = "";
+    private List<InfoRespaldo>? RespaldosEncontrados;
+    private InfoRespaldo? RespaldoElegido;
+    private string RestaurarContrasena = "";
+    private bool RestaurarConfirmado;
+
+    private void BuscarRespaldos()
+    {
+        Error = null;
+        RespaldoElegido = null;
+        RestaurarConfirmado = false;
+        string carpeta = RestaurarCarpeta.Trim();
+
+        if (!Directory.Exists(carpeta))
+        {
+            RespaldosEncontrados = null;
+            Error = "No existe esa carpeta.";
+            return;
+        }
+
+        RespaldosEncontrados = Restauraciones.Buscar(carpeta);
+    }
+
+    private void ElegirRespaldo(InfoRespaldo r)
+    {
+        RespaldoElegido = r;
+        RestaurarContrasena = "";
+        RestaurarConfirmado = false;
+    }
+
+    private async Task Restaurar()
+    {
+        Error = null;
+        Exito = null;
+
+        if (RespaldoElegido is not InfoRespaldo r)
+            return;
+
+        if (r.TieneLlaves && RestaurarContrasena == "" &&
+            !await JS.InvokeAsync<bool>("confirm",
+                "No escribiste la contraseña del respaldo: se restaura sin las contraseñas guardadas (CIEC, SINUBE, correo, e.firma) y habrá que volver a capturarlas.\n\n¿Continuar?"))
+            return;
+
+        string origen = r.Manifiesto is null ? Path.GetFileName(r.Archivo) : $"{r.Manifiesto.Equipo} del {r.Manifiesto.Fecha:dd/MM/yyyy HH:mm}";
+        if (!await JS.InvokeAsync<bool>("confirm",
+                $"¿Restaurar el respaldo de {origen}?\n\nSe reemplazan la base de datos (empresas, CFDI, usuarios…) y los archivos de esta PC. " +
+                "Los archivos actuales se apartan en una carpeta junto a Storage. Al terminar, CFDI Manager se reinicia y entras con los usuarios del respaldo."))
+            return;
+
+        try
+        {
+            ResultadoRestauracion resultado = await Task.Run(() => Restauraciones.RestaurarAsync(r.Archivo, RestaurarContrasena, CancellationToken.None));
+            RestaurarContrasena = "";
+            RespaldoElegido = null;
+            RestaurarConfirmado = false;
+
+            bool reinicia = await JS.InvokeAsync<bool>("cfdiEscritorio.reiniciar");
+            Exito = resultado.Detalle +
+                (resultado.CarpetaAnterior is null ? "" : $" Los archivos anteriores quedaron en {resultado.CarpetaAnterior}.") +
+                (reinicia ? " Reiniciando CFDI Manager…" : " Cierra y vuelve a abrir CFDI Manager.");
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+    }
+
+    private void RefrescarRestauracion() => InvokeAsync(StateHasChanged);
 
     // ---------- descarga automática ----------
 
@@ -791,5 +991,6 @@
         Resincronizacion.Cambio -= Refrescar;
         DescargaSat.Cambio -= Refrescar;
         Respaldos.Cambio -= RefrescarRespaldo;
+        Restauraciones.Cambio -= RefrescarRestauracion;
     }
 }

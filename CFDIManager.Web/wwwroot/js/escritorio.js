@@ -57,6 +57,10 @@ window.cfdiEscritorio = (() => {
 
         notificar: (titulo, mensaje) => pedir("notificar", { titulo, mensaje }),
 
+        // Después de restaurar un respaldo: la app reinicia la web y vuelve a abrirla. false si no se pudo (navegador
+        // o app anterior a 0.1.15): hay que cerrar y abrir CFDI Manager.
+        reiniciar: () => webview ? pedir("reiniciar", {}).then(() => true, () => false) : Promise.resolve(false),
+
         // Para "Acerca de": { version, modo } de la app; {} en una app anterior a 0.1.4; null en el navegador.
         informacion: () => webview ? pedir("informacion", {}).catch(() => ({})) : Promise.resolve(null)
     };

@@ -172,6 +172,7 @@ builder.Services.AddSingleton<CFDIManager.Web.Services.Sat.SatMovilCliente>();
 // Respaldo diario (base + Storage) a la carpeta de Herramientas, p. ej. dentro de OneDrive.
 builder.Services.AddSingleton<CFDIManager.Web.Services.Respaldo.RespaldoService>();
 builder.Services.AddHostedService<CFDIManager.Web.Services.Respaldo.RespaldoHostedService>();
+builder.Services.AddSingleton<CFDIManager.Web.Services.Respaldo.RestauracionService>();
 
 // Reporte "Empresas asignadas por usuario" (Empresas y Usuarios).
 builder.Services.AddScoped<CFDIManager.Web.Services.Seguridad.ReporteAsignacionesService>();

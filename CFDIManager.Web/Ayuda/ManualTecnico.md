@@ -81,7 +81,7 @@ cambiados de la carpeta de la empresa; clasifica emitido o recibido por el RFC d
 |---|---|---|
 | Sincronización de Storage (`SincronizacionStorageHostedService`) | 10 s después de arrancar y cada `SincronizacionStorage:Minutos` (10) | Lee las carpetas de XML y registra lo nuevo |
 | Descarga automática del SAT (`DescargaAutomaticaSatHostedService`) | Cada 30 min; ventanas en `DescargaAutomaticaSat:Horarios`; cierre de mes los días 1 a `DiasCierre` | Verifica solicitudes, descarga paquetes y pide los periodos que faltan (se pausa en Herramientas) |
-| Respaldo (`RespaldoHostedService`) | Lunes a viernes a la hora de Herramientas → Respaldo | ZIP con `pg_dump` y Storage; diarios y uno mensual |
+| Respaldo (`RespaldoHostedService`) | Lunes a viernes a la hora de Herramientas → Respaldo (servicio y app de escritorio) | ZIP con `respaldo.json`, `pg_dump`, `llaves.cifradas` (si hay contraseña) y Storage; diarios y uno mensual. Restaurar: `RestauracionService` (solo escritorio) |
 | Adendas de SINUBE (`AdendasSinubeHostedService`) | Periódico | Baja de SINUBE los XML con adenda |
 | Validación SAT (`ValidacionSatSegundoPlano`) | Al pedirla | Valida estado SAT por lotes sin bloquear la pantalla |
 

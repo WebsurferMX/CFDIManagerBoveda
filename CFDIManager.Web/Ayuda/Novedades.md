@@ -5,6 +5,15 @@ del usuario → **Acerca de**.
 
 ## 3 de diciembre de 2026
 
+### Respaldo y restauración (app de escritorio)
+
+- **Herramientas → Respaldo**: nueva **Contraseña del respaldo**. Con ella, el respaldo lleva también las contraseñas
+  guardadas (CIEC, SINUBE, correo, e.firma), protegidas.
+- **Restaurar un respaldo en esta PC**: eliges la carpeta, el respaldo y su contraseña; se reemplazan la base y los
+  archivos, se ajustan las rutas de los XML y CFDI Manager se reinicia solo. Sirve para pasar la información a una PC
+  nueva.
+- El respaldo diario ahora también corre en la app de escritorio mientras está abierta o en la bandeja.
+
 ### DIOT
 
 - Las facturas PPD sin complemento de pago entran como en SINUBE: en el mes de la póliza de pago que las liga, por

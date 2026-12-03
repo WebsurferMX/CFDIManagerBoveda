@@ -129,7 +129,7 @@ public partial class MainWindow : Window
 
         AplicarZoom();
 
-        _ = new Puente(core, _configuracion, _bandeja, () => _servidor);
+        _ = new Puente(core, _configuracion, _bandeja, () => _servidor, ReiniciarLocal);
 
         await ConectarAsync();
     }
@@ -224,6 +224,19 @@ public partial class MainWindow : Window
         {
             _bandeja.Avisar("No se pudo iniciar CFDI Manager", ex.Message, Mostrar);
         }
+    }
+
+    /// <summary>Después de restaurar un respaldo: reinicia la web (PostgreSQL sigue) y vuelve a abrirla.</summary>
+    private async void ReiniciarLocal()
+    {
+        if (!_configuracion.EsLocal)
+            return;
+
+        // Unos segundos para que la página muestre el resultado de la restauración.
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        _local?.DetenerWeb();
+        _arranqueLocal = null;
+        await ConectarLocalAsync();
     }
 
     /// <summary>Detiene la web y PostgreSQL de esta PC (al salir, al cerrar la sesión o al cambiar de modo).</summary>
