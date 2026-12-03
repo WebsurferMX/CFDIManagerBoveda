@@ -35,6 +35,12 @@ public sealed class DiotMovimientoSinube
     public bool Pendiente => !Aplicado;
 }
 
+/// <summary>Pago que una póliza de SINUBE del mes registra para un CFDI (Poliza es "tipo mes #número").</summary>
+public sealed record PagoPoliza(string Poliza, string Rfc, string Uuid, decimal Monto);
+
+/// <summary>Pagos de las pólizas de SINUBE del mes; Aviso si no se pudieron leer.</summary>
+public sealed record PagosPolizas(List<PagoPoliza> Pagos, string Aviso);
+
 /// <summary>UUID ligado a una póliza de SINUBE y qué pasa con él en la bóveda.</summary>
 public sealed record DiotComprobantePoliza(string Uuid, decimal Monto, string Causa, string Detalle, bool EntraAlMes);
 
@@ -118,17 +124,31 @@ public partial class DiotService
         string emp = configuracion.Empresa.Replace("'", "");
         int periodo = anio * 100 + mes;
 
-        Task<(List<DiotMovimientoSinube> Movimientos, int OtroMes)> tareaSinube =
-            MovimientosSinubeAsync(configuracion, emp, anio, mes, incluirAnteriores, cancelacion);
-        DiotCalculo calculo = await CalcularAsync(empresa, anio, mes, cancelacion);
-        (List<DiotMovimientoSinube> movimientos, int otroMes) = await tareaSinube;
+        (List<DiotMovimientoSinube> movimientos, int otroMes) =
+            await MovimientosSinubeAsync(configuracion, emp, anio, mes, incluirAnteriores, cancelacion);
 
         (int canceladas, string aviso) = await DescripcionesPolizasAsync(configuracion, emp, movimientos, cancelacion);
         movimientos.RemoveAll(m => m.Descripcion == Cancelada);
 
-        string avisoComprobantes = await ComprobantesPolizasAsync(configuracion, emp, empresa.EmpresaId, movimientos, calculo, cancelacion);
-        if (avisoComprobantes.Length > 0)
+        List<ComprobanteLigado> ligados;
+        string avisoComprobantes = "";
+        try
+        {
+            ligados = await LigarComprobantesAsync(configuracion, emp, movimientos, cancelacion);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log.LogWarning(ex, "DIOT: no se pudieron leer los comprobantes de las pólizas (DbPolizaDetComprobantes).");
+            ligados = [];
+            avisoComprobantes = $"No se pudieron leer los CFDI de las pólizas ({ex.Message}).";
             aviso = $"{aviso} {avisoComprobantes}".Trim();
+        }
+
+        PagosPolizas pagos = avisoComprobantes.Length > 0
+            ? new([], $"{avisoComprobantes} Las facturas PPD sin complemento no entraron.")
+            : new(PagosDelMes(ligados, periodo), "");
+        DiotCalculo calculo = await CalcularAsync(empresa, anio, mes, pagos, cancelacion);
+        ExplicarComprobantes(empresa.EmpresaId, ligados, calculo);
 
         Dictionary<string, string> nombres = repo.ObtenerProveedoresDiot(empresa.EmpresaId)
             .ToDictionary(p => p.Rfc, p => p.RazonSocial, StringComparer.OrdinalIgnoreCase);
@@ -285,31 +305,52 @@ public partial class DiotService
 
     private static readonly System.Globalization.CultureInfo Mx = new("es-MX");
 
-    /// <summary>
-    /// Liga a cada movimiento los CFDI de su póliza (DbPolizaDetComprobantes, por tipo, mes y número de póliza y RFC del
-    /// proveedor) y explica cada UUID con la bóveda y el cálculo: si entró al mes y, si no, por qué. Si SINUBE no deja
-    /// leer los comprobantes, la conciliación sigue sin ellos y lo avisa.
-    /// </summary>
-    private async Task<string> ComprobantesPolizasAsync(SinubeConfiguracionDto configuracion, string emp, long empresaId,
-        List<DiotMovimientoSinube> movimientos, DiotCalculo calculo, CancellationToken cancelacion)
-    {
-        if (movimientos.Count == 0)
-            return "";
+    /// <summary>UUID que una póliza de SINUBE liga a uno de sus movimientos DIOT, con su monto.</summary>
+    private sealed record ComprobanteLigado(DiotMovimientoSinube Movimiento, string Uuid, decimal Monto);
 
-        List<FilaSinube> filas;
+    /// <summary>
+    /// Pagos de las pólizas de SINUBE que cuentan para la DIOT del mes (movimientos aplicados al mes y no aplicados con
+    /// póliza del mes, sin canceladas), con los CFDI que ligan. Si SINUBE no responde, regresa vacío con el aviso.
+    /// </summary>
+    private async Task<PagosPolizas> PagosPolizasAsync(EmpresaDto empresa, int anio, int mes, CancellationToken cancelacion)
+    {
         try
         {
-            List<FilaSinube>[] resultados = await Task.WhenAll(movimientos.Select(m => m.MesPoliza).Distinct()
-                .Select(mes => datos.ConsultarAsync(configuracion,
-                    $"SELECT tipoPoliza, mesPoliza, numPoliza, uuid, rfc, monto FROM DbPolizaDetComprobantes WHERE empresa = '{emp}' AND mesPoliza = {mes}",
-                    cancelacion)));
-            filas = resultados.SelectMany(r => r).ToList();
+            SinubeConfiguracionDto configuracion = sinube.ObtenerConfiguracion(empresa);
+            string emp = configuracion.Empresa.Replace("'", "");
+            (List<DiotMovimientoSinube> movimientos, _) = await MovimientosSinubeAsync(configuracion, emp, anio, mes, false, cancelacion);
+            await DescripcionesPolizasAsync(configuracion, emp, movimientos, cancelacion);
+            movimientos.RemoveAll(m => m.Descripcion == Cancelada);
+            List<ComprobanteLigado> ligados = await LigarComprobantesAsync(configuracion, emp, movimientos, cancelacion);
+            return new(PagosDelMes(ligados, anio * 100 + mes), "");
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            log.LogWarning(ex, "DIOT: no se pudieron leer los comprobantes de las pólizas (DbPolizaDetComprobantes).");
-            return $"No se pudieron leer los CFDI de las pólizas ({ex.Message}).";
+            log.LogWarning(ex, "DIOT: no se pudieron leer las pólizas de pago de SINUBE para {Rfc}.", empresa.Rfc);
+            return new([], $"No se pudieron leer las pólizas de pago de SINUBE ({ex.Message}): las facturas PPD sin complemento no entraron.");
         }
+    }
+
+    private static List<PagoPoliza> PagosDelMes(List<ComprobanteLigado> ligados, int periodo) => ligados
+        .Where(l => l.Movimiento.Aplicado ? l.Movimiento.MesAplicacion == periodo : l.Movimiento.MesPoliza == periodo)
+        .Select(l => new PagoPoliza(l.Movimiento.Poliza, l.Movimiento.Rfc, l.Uuid, l.Monto))
+        .ToList();
+
+    /// <summary>
+    /// Liga a cada movimiento los CFDI de su póliza (DbPolizaDetComprobantes, por tipo, mes y número de póliza y RFC del
+    /// proveedor). Lanza si SINUBE no deja leer los comprobantes.
+    /// </summary>
+    private async Task<List<ComprobanteLigado>> LigarComprobantesAsync(SinubeConfiguracionDto configuracion, string emp,
+        List<DiotMovimientoSinube> movimientos, CancellationToken cancelacion)
+    {
+        if (movimientos.Count == 0)
+            return [];
+
+        List<FilaSinube>[] resultados = await Task.WhenAll(movimientos.Select(m => m.MesPoliza).Distinct()
+            .Select(mes => datos.ConsultarAsync(configuracion,
+                $"SELECT tipoPoliza, mesPoliza, numPoliza, uuid, rfc, monto FROM DbPolizaDetComprobantes WHERE empresa = '{emp}' AND mesPoliza = {mes}",
+                cancelacion)));
+        List<FilaSinube> filas = resultados.SelectMany(r => r).ToList();
 
         // Por póliza: UUID → (RFC, monto). Una póliza puede ligar el mismo UUID en varios renglones: se suma.
         var porPoliza = new Dictionary<(string, int, long), Dictionary<string, (string Rfc, decimal Monto)>>();
@@ -328,7 +369,7 @@ public partial class DiotService
             uuids[uuid] = uuids.TryGetValue(uuid, out var previo) ? (previo.Rfc.Length > 0 ? previo.Rfc : rfc, previo.Monto + monto) : (rfc, monto);
         }
 
-        var ligados = new List<(DiotMovimientoSinube Movimiento, string Uuid, decimal Monto)>();
+        var ligados = new List<ComprobanteLigado>();
         foreach (DiotMovimientoSinube m in movimientos)
         {
             if (!porPoliza.TryGetValue((m.TipoPoliza, m.MesPoliza, m.NumPoliza), out var uuids))
@@ -339,9 +380,15 @@ public partial class DiotService
             if (delProveedor.Count == 0 && uuids.Values.All(v => v.Rfc.Length == 0))
                 delProveedor = uuids.ToList();
 
-            ligados.AddRange(delProveedor.Select(u => (m, u.Key, u.Value.Monto)));
+            ligados.AddRange(delProveedor.Select(u => new ComprobanteLigado(m, u.Key, u.Value.Monto)));
         }
 
+        return ligados;
+    }
+
+    /// <summary>Explica cada UUID ligado con la bóveda y el cálculo: si entró al mes y, si no, por qué.</summary>
+    private void ExplicarComprobantes(long empresaId, List<ComprobanteLigado> ligados, DiotCalculo calculo)
+    {
         Dictionary<string, DiotCfdiUuidDto> boveda = repo.ObtenerRecibidosPorUuid(empresaId, ligados.Select(l => l.Uuid));
         var periodo = new DateTime(calculo.Anio, calculo.Mes, 1);
 
@@ -352,8 +399,7 @@ public partial class DiotService
         }
 
         log.LogInformation("DIOT: {Comprobantes} CFDI ligados a {Movimientos} movimientos de pólizas; {EnBoveda} en la bóveda.",
-            ligados.Count, movimientos.Count(m => m.Comprobantes.Count > 0), boveda.Count);
-        return "";
+            ligados.Count, ligados.Select(l => l.Movimiento).Distinct().Count(), boveda.Count);
     }
 
     /// <summary>Por qué un CFDI de una póliza de SINUBE entra o no a la DIOT del mes según los CFDI.</summary>

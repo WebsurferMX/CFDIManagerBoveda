@@ -502,6 +502,7 @@ Cómo se calcula (base de lo pagado):
 |---|---|
 | Factura PUE | En el mes de su fecha de emisión |
 | Factura PPD | En el mes en que se paga, según la fecha de pago de su complemento y en proporción a lo pagado |
+| Factura PPD sin complemento de pago | Como en SINUBE: en el mes de la póliza de pago que la liga, por el monto de la póliza. Aparece en **Revisiones** para pedir el complemento al proveedor |
 | Nota de crédito | En el mes de su emisión; se resta del valor y del IVA del proveedor |
 | Conceptos "no objeto de impuesto" | Como actos no objeto |
 | Factura sin IVA trasladado | Como actos exentos |
@@ -533,9 +534,9 @@ Debajo de cada póliza aparecen los CFDI que liga en SINUBE, con lo que pasa con
 
 | Causa | Qué significa |
 |---|---|
-| Entra al mes | Ya se sumó (PUE del mes, factura pagada en el mes o nota de crédito del mes) |
+| Entra al mes | Ya se sumó (PUE del mes, factura pagada en el mes, PPD sin complemento pagada con una póliza del mes o nota de crédito del mes) |
 | XML no está en la bóveda | Hay que descargarlo del SAT o importarlo |
-| PPD sin complemento de pago | Falta el complemento de pago del proveedor con fecha de pago en el mes |
+| PPD sin complemento de pago | No hay complemento de pago con fecha en el mes y la póliza no es un pago del mes |
 | PPD pagada en otro mes | El complemento trae otra fecha de pago (se ve cuál) |
 | PUE de otro mes | La factura cuenta en su mes de emisión, no en el del pago |
 | CFDI cancelado | El SAT lo tiene cancelado |

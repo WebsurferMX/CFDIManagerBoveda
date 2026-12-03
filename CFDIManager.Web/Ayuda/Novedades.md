@@ -3,6 +3,13 @@
 Lo nuevo de CFDI Manager, de lo más reciente a lo más antiguo. La versión que tienes instalada aparece en el menú
 del usuario → **Acerca de**.
 
+## 3 de diciembre de 2026
+
+### DIOT
+
+- Las facturas PPD sin complemento de pago entran como en SINUBE: en el mes de la póliza de pago que las liga, por
+  el monto de la póliza. Salen en **Revisiones** como "PPD sin complemento", para pedir el complemento al proveedor.
+
 ## 2 de diciembre de 2026
 
 ### Menú

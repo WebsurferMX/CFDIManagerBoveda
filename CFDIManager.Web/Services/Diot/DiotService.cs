@@ -60,6 +60,9 @@ public sealed class DiotCalculo
     public int NotasCredito { get; init; }
     public int Pagos { get; init; }
 
+    /// <summary>Facturas PPD sin complemento de pago que entraron por una póliza de pago de SINUBE del mes.</summary>
+    public int PpdPorPoliza { get; init; }
+
     /// <summary>UUID → cómo entró al mes ("PUE del mes", "pagada en el mes", "nota de crédito del mes").</summary>
     public Dictionary<string, string> UsoUuid { get; init; } = new(StringComparer.OrdinalIgnoreCase);
 
@@ -75,7 +78,8 @@ public sealed class DiotCalculo
 /// DIOT con el layout del SAT vigente desde 2025 (54 campos separados por "|", UTF-8 sin BOM, pesos enteros), calculada
 /// con los CFDI recibidos de la bóveda y el catálogo de proveedores de SINUBE, que se lee en vivo antes de cada cálculo.
 /// Base de flujo (lo pagado): PUE y notas de crédito por fecha de emisión; PPD por la fecha de pago del complemento,
-/// proporcional a lo pagado. Notas de crédito neteadas contra el valor del mes, como SINUBE. Conceptos con ObjetoImp 01
+/// proporcional a lo pagado; PPD sin complemento, si una póliza de pago de SINUBE del mes la da por pagada (como SINUBE),
+/// proporcional al monto de la póliza. Notas de crédito neteadas contra el valor del mes, como SINUBE. Conceptos con ObjetoImp 01
 /// van a no objeto (campo 52). Solo IVA (el IEPS y el ISR retenido no van en la DIOT).
 /// </summary>
 public partial class DiotService(PostgreSqlRepository repo, SinubeService sinube, SinubeDatosService datos, ILogger<DiotService> log)
@@ -288,8 +292,13 @@ public partial class DiotService(PostgreSqlRepository repo, SinubeService sinube
     /// Actualiza el catálogo de SINUBE y calcula la DIOT del mes. Si SINUBE no responde, calcula con la última copia
     /// del catálogo y lo avisa.
     /// </summary>
-    public async Task<DiotCalculo> CalcularAsync(EmpresaDto empresa, int anio, int mes, CancellationToken cancelacion = default)
+    public Task<DiotCalculo> CalcularAsync(EmpresaDto empresa, int anio, int mes, CancellationToken cancelacion = default) =>
+        CalcularAsync(empresa, anio, mes, null, cancelacion);
+
+    /// <summary>Igual, con los pagos de las pólizas de SINUBE ya leídos (la conciliación los lee una vez para todo).</summary>
+    private async Task<DiotCalculo> CalcularAsync(EmpresaDto empresa, int anio, int mes, PagosPolizas? pagos, CancellationToken cancelacion)
     {
+        Task<PagosPolizas> tareaPagos = pagos is not null ? Task.FromResult(pagos) : PagosPolizasAsync(empresa, anio, mes, cancelacion);
         bool enVivo;
         string mensajeCatalogo;
         try
@@ -311,11 +320,11 @@ public partial class DiotService(PostgreSqlRepository repo, SinubeService sinube
         Dictionary<string, DiotProveedorCatalogoDto> catalogo = repo.ObtenerProveedoresDiot(empresa.EmpresaId)
             .ToDictionary(p => p.Rfc, StringComparer.OrdinalIgnoreCase);
 
-        return Calcular(empresa, anio, mes, catalogo, enVivo, mensajeCatalogo);
+        return Calcular(empresa, anio, mes, catalogo, enVivo, mensajeCatalogo, await tareaPagos);
     }
 
     private DiotCalculo Calcular(EmpresaDto empresa, int anio, int mes, Dictionary<string, DiotProveedorCatalogoDto> catalogo,
-        bool catalogoEnVivo, string mensajeCatalogo)
+        bool catalogoEnVivo, string mensajeCatalogo, PagosPolizas pagosPolizas)
     {
         var desde = new DateTime(anio, mes, 1);
         var hasta = desde.AddMonths(1);
@@ -323,7 +332,7 @@ public partial class DiotService(PostgreSqlRepository repo, SinubeService sinube
         var revisiones = new List<DiotRevision>();
         var lineas = new Dictionary<(string Rfc, string TipoOp), DiotLinea>();
         var notasCredito = new List<(Comprobante Nota, string TipoOp)>();
-        int nPue = 0, nPagos = 0;
+        int nPue = 0, nPagos = 0, nPpdPoliza = 0;
         var usoUuid = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var fechasPago = new Dictionary<string, List<DateTime>>(StringComparer.OrdinalIgnoreCase);
 
@@ -454,6 +463,43 @@ public partial class DiotService(PostgreSqlRepository repo, SinubeService sinube
             }
         }
 
+        // Facturas PPD sin complemento de pago que una póliza de pago de SINUBE del mes da por pagadas: hay proveedores que
+        // no emiten el complemento y el contador registra el pago con la póliza. Entran como en SINUBE, proporcional al
+        // monto de la póliza, y quedan en Revisiones para pedir el complemento.
+        if (pagosPolizas.Aviso.Length > 0)
+            revisiones.Add(new("Pólizas de SINUBE", pagosPolizas.Aviso));
+
+        var sinComplemento = pagosPolizas.Pagos
+            .Where(p => !usoUuid.ContainsKey(p.Uuid) && !fechasPago.ContainsKey(p.Uuid))
+            .GroupBy(p => p.Uuid, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        Dictionary<string, string> rutasPoliza = repo.ObtenerRutasRecibidosPorUuid(empresa.EmpresaId, sinComplemento.Select(g => g.Key));
+
+        foreach (IGrouping<string, PagoPoliza> g in sinComplemento)
+        {
+            if (!rutasPoliza.TryGetValue(g.Key, out string? ruta) || Leer(ruta) is not Comprobante fac ||
+                fac.Tipo != "I" || fac.MetodoPago != "PPD" || fac.Total <= 0 ||
+                !g.Any(p => p.Rfc.Equals(fac.EmisorRfc, StringComparison.OrdinalIgnoreCase)))
+                continue;
+
+            decimal totalPesos = fac.Total * fac.TipoCambio;
+            decimal monto = g.Sum(p => p.Monto);
+            decimal proporcion = monto > 0 ? Math.Min(1m, monto / totalPesos) : 1m;
+            string polizas = string.Join(", ", g.Select(p => p.Poliza).Distinct());
+
+            Desglose d = Desglosar(fac);
+            DiotLinea l = Linea(fac.EmisorRfc, fac.EmisorNombre, TipoOperacion(fac.EmisorRfc, fac));
+            Sumar(l, d, proporcion * fac.TipoCambio);
+            Anotar(l, d, revisiones, fac);
+            l.Comprobantes++;
+            l.Notas.Add("PPD sin complemento de pago: entró con la póliza de pago de SINUBE.");
+            usoUuid[g.Key] = $"PPD sin complemento, pagada según la póliza {polizas}";
+            nPpdPoliza++;
+            revisiones.Add(new("PPD sin complemento",
+                $"{fac.EmisorNombre}: la factura {g.Key} no tiene complemento de pago en la bóveda; entró por {totalPesos * proporcion:N2} " +
+                $"con la póliza {polizas} de SINUBE. Pide el complemento al proveedor."));
+        }
+
         // Notas de crédito: se netean contra el valor del mes (como SINUBE); el SAT no acepta devoluciones mayores al valor.
         foreach ((Comprobante nota, string tipoOp) in notasCredito)
         {
@@ -517,6 +563,7 @@ public partial class DiotService(PostgreSqlRepository repo, SinubeService sinube
             Pue = nPue,
             NotasCredito = notasCredito.Count,
             Pagos = nPagos,
+            PpdPorPoliza = nPpdPoliza,
             UsoUuid = usoUuid,
             FechasPago = fechasPago
         };

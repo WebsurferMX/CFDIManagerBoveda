@@ -381,7 +381,7 @@
                 {
                     <div class="card shadow-sm">
                         <div class="card-header small text-body-secondary">
-                            PUE: @r.Pue · Notas de crédito: @r.NotasCredito · Documentos pagados: @r.Pagos · Catálogo: @r.ProveedoresCatalogo proveedores
+                            PUE: @r.Pue · Notas de crédito: @r.NotasCredito · Documentos pagados: @r.Pagos@(r.PpdPorPoliza > 0 ? $" · PPD sin complemento (por póliza): {r.PpdPorPoliza}" : "") ·Catálogo: @r.ProveedoresCatalogo proveedores
                         </div>
                         <div class="table-responsive">
                             <table class="table table-sm table-hover align-middle mb-0">

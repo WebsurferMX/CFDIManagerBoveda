@@ -177,7 +177,12 @@ cambia el ícono de una tarea hay que cambiar su línea en el CSS. Tema oscuro: 
   comprobantes salen de `ObtenerComprobantesDiot` (recibidos no cancelados: I no PPD y E del mes, P emitidos hasta
   3 meses después) y se lee su XML. Pagos con `FechaPago` en el mes: proporción `ImpPagado / Total` del desglose de la
   factura (buscada por UUID en toda la bóveda con `ObtenerRutasRecibidosPorUuid`); si no está, `ImpuestosDR`; si
-  tampoco, estimado al 16 %. Montos a pesos con `TipoCambio` o `TipoCambioP / EquivalenciaDR`. Notas de crédito
+  tampoco, estimado al 16 %. Montos a pesos con `TipoCambio` o `TipoCambioP / EquivalenciaDR`. PPD sin complemento
+  (`PagosPolizasAsync`): movimientos de `DbPolizaDiot` del mes (aplicados al mes y no aplicados con póliza del mes, sin
+  canceladas) y sus UUID de `DbPolizaDetComprobantes` del mismo RFC; si el UUID es una factura PPD de la bóveda, no
+  entró ya y ningún complemento leído la paga, se suma su desglose × `min(1, monto / (Total × TipoCambio))` y va a
+  Revisiones ("PPD sin complemento"). Si SINUBE no responde, el cálculo sigue sin ellas y lo avisa. La conciliación
+  lee las pólizas una vez y se las pasa al cálculo. Notas de crédito
   neteadas contra valor e IVA al 16 % del proveedor. Tipo de operación sin catálogo: 02 si la clave principal empieza
   con 1510, 03 con 8011, si no 85. Tipo de tercero sin catálogo: 05 para `XEXX…`, si no 04.
 - **Conciliación** (`DiotService.Conciliacion.cs`, ruta `diot/conciliar`): replica lo que carga la pantalla de SINUBE
