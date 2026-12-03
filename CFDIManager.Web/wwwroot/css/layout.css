@@ -171,3 +171,20 @@ html[data-theme="dark"] .menu-lateral-encabezado.mud-drawer-header {
 .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-people-fill { color: #fb7185; }                 /* Usuarios */
 .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-envelope-at-fill { color: #facc15; }            /* Correo */
 .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-tools { color: #cbd5e1; }                       /* Herramientas */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-journal-text { color: #2dd4bf; }                /* DIOT */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-person-lines-fill { color: #5eead4; }           /*   Catálogo de proveedores */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-calculator { color: #fde047; }                  /*   Calcular DIOT */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-filetype-txt { color: #e2e8f0; }                /*   Generar TXT */
+
+/* Línea divisoria entre bloques del menú: tenue y transparente sobre el azul marino. */
+.menu-lateral hr.menu-divisor {
+    margin: .35rem 1rem;
+    border: 0;
+    border-top: 1px solid rgb(255 255 255 / 14%);
+    opacity: 1;
+}
+
+/* Contraído (solo iconos): la línea más corta. */
+.menu-lateral.mud-drawer--closed hr.menu-divisor {
+    margin: .35rem .5rem;
+}

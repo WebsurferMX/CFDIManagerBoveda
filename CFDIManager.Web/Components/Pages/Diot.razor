@@ -1,0 +1,41 @@
+@page "/diot"
+@page "/diot/{Seccion}"
+@attribute [Authorize(Policy = "Tarea:diot")]
+
+@using CFDIManager.Web.Services
+
+@inject EmpresaContext EmpresaContext
+
+@* DIOT: catálogo de proveedores, cálculo y archivo TXT. Las opciones salen del submenú (Tareas.cs). *@
+
+<PageTitle>@Titulo</PageTitle>
+
+<div class="export-page">
+
+    <header class="page-heading">
+        <div>
+            <span class="eyebrow">DIOT</span>
+            <h1>@Titulo</h1>
+        </div>
+    </header>
+
+    @if (!EmpresaContext.TieneEmpresaActiva)
+    {
+        <section class="message error-message">
+            <strong>No hay empresa seleccionada.</strong>
+            <span>Selecciona una empresa antes de continuar.</span>
+        </section>
+    }
+
+</div>
+
+@code {
+    [Parameter] public string? Seccion { get; set; }
+
+    private string Titulo => Seccion?.ToLowerInvariant() switch
+    {
+        "calcular" => "Calcular DIOT",
+        "txt" => "Generar TXT",
+        _ => "Catálogo de proveedores"
+    };
+}

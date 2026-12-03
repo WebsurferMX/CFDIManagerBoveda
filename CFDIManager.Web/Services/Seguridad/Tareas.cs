@@ -16,6 +16,9 @@ public sealed record Tarea(
 
     /// <summary>Submenú: opciones con el mismo permiso que la tarea (vacío = la tarea es una opción directa).</summary>
     public IReadOnlyList<OpcionMenu> Opciones { get; init; } = [];
+
+    /// <summary>Línea divisoria en el menú lateral antes de esta opción.</summary>
+    public bool DivisorAntes { get; init; }
 }
 
 /// <summary>Opción de un submenú del menú lateral.</summary>
@@ -37,19 +40,29 @@ public static class Tareas
         new("cfdi-egresos", "CFDI de egresos", "Consulta", "bi-file-earmark-arrow-down-fill", "cfdi/recibidos", Todos),
         new("administracion-xml", "Administración de XML", "Operación", "bi-folder2-open", "administracion-xml", Todos)
         {
+            DivisorAntes = true,
             Opciones =
             [
                 new("Todos", "bi-files", "administracion-xml", CoincidenciaExacta: true),
                 new("Visor de nóminas", "bi-person-vcard", "administracion-xml/nominas")
             ]
         },
-        new("importaciones", "Importaciones", "Operación", "bi-cloud-arrow-up-fill", "importaciones", Operativos),
+        new("descargas-sat", "Descargas SAT", "Operación", "bi-cloud-arrow-down-fill", "sat-descargas", Operativos),
+        new("importaciones", "Importaciones", "Operación", "bi-cloud-arrow-up-fill", "importaciones", Operativos) { DivisorAntes = true },
         new("exportaciones", "Exportaciones", "Consulta", "bi-file-earmark-excel-fill", "exportaciones", Todos),
         new("exportacion-sinube", "Importación a SINUBE", "SINUBE", "bi-send-fill", "exportacion-sinube", Operativos),
         new("conciliacion-sinube", "Conciliación SINUBE", "SINUBE", "bi-arrow-left-right", "conciliacion-sinube", Operativos),
-        new("efos", "EFOS / EDOS", "Consulta", "bi-shield-exclamation", "efos", Todos, CoincidenciaExacta: true),
         new("xml-azulejeras", "XML Azulejeras (Clientes)","Utilerías", "bi-file-earmark-zip-fill", "utilerias/xmlazulejeras", Todos),
-        new("descargas-sat", "Descargas SAT", "Operación", "bi-cloud-arrow-down-fill", "sat-descargas", Operativos),
+        new("efos", "EFOS / EDOS", "Consulta", "bi-shield-exclamation", "efos", Todos, CoincidenciaExacta: true) { DivisorAntes = true },
+        new("diot", "DIOT", "DIOT", "bi-journal-text", "diot", Operativos)
+        {
+            Opciones =
+            [
+                new("Catálogo de proveedores", "bi-person-lines-fill", "diot/proveedores"),
+                new("Calcular DIOT", "bi-calculator", "diot/calcular"),
+                new("Generar TXT", "bi-filetype-txt", "diot/txt")
+            ]
+        },
         new("empresas", "Empresas", "Configuración", "bi-building", "configuracion/empresas", Todos),
         new("usuarios", "Usuarios", "Configuración", "bi-people-fill", "configuracion/usuarios", [Roles.Administrador]),
         new("correo", "Correo", "Configuración", "bi-envelope-at-fill", "configuracion/correo", [Roles.Administrador]),

@@ -8,6 +8,10 @@
     @foreach (Tarea tarea in Tareas.Catalogo)
     {
         <AuthorizeView Policy="@tarea.Politica" Context="permiso">
+            @if (tarea.DivisorAntes)
+            {
+                <hr class="menu-divisor" />
+            }
             @if (tarea.Opciones.Count > 0)
             {
                 @* Submenú; abierto cuando la ruta actual es de alguna de sus opciones. *@
