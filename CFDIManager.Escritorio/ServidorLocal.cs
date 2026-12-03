@@ -172,16 +172,32 @@ public sealed class ServidorLocal
         if (Directory.Exists(CarpetaPgData))
             Directory.Delete(CarpetaPgData, recursive: true);
 
-        string archivoPassword = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        if (!EsAscii(_datos))
+            throw new InvalidOperationException(
+                $"La carpeta de datos ({_datos}) lleva acentos o ñ y PostgreSQL no la acepta. Elige otra en Configuración, por ejemplo C:\\CFDIManagerDatos.");
+
+        // initdb mete la ruta de su carpeta share en un COPY (sql_features.txt) y PostgreSQL la lee como UTF-8: con un
+        // usuario de Windows con acento (C:\Users\Hernández\AppData\Local\…\pgsql\share) falla con "secuencia de bytes no
+        // válida para codificación UTF8". En ese caso initdb usa (-L) una copia de share en la carpeta de datos.
+        string share = Path.Combine(CarpetaPgsql, "share");
+        string? copiaShare = EsAscii(share) ? null : Path.Combine(_datos, "pgsql-share");
+        if (copiaShare is not null)
+            CopiarCarpeta(share, copiaShare);
+
+        string archivoPassword = Path.Combine(_datos, Path.GetRandomFileName());
         await File.WriteAllTextAsync(archivoPassword, password);
 
         try
         {
-            (int codigo, string salida) = await EjecutarCapturandoAsync(Bin("initdb.exe"),
+            List<string> argumentos =
             [
                 "-D", CarpetaPgData, "-U", "postgres", "-A", "scram-sha-256", "--pwfile", archivoPassword,
                 "-E", "UTF8", "--locale", Locale
-            ]);
+            ];
+            if (copiaShare is not null)
+                argumentos.AddRange(["-L", copiaShare]);
+
+            (int codigo, string salida) = await EjecutarCapturandoAsync(Bin("initdb.exe"), argumentos);
 
             if (codigo != 0)
             {
@@ -192,7 +208,28 @@ public sealed class ServidorLocal
         finally
         {
             File.Delete(archivoPassword);
+            if (copiaShare is not null)
+            {
+                try { Directory.Delete(copiaShare, recursive: true); }
+                catch (IOException) { }
+            }
         }
+    }
+
+    /// <summary>Solo caracteres ASCII: PostgreSQL en Windows no acepta acentos ni ñ en las rutas que usa initdb.</summary>
+    public static bool EsAscii(string texto) => texto.All(c => c < 128);
+
+    private static void CopiarCarpeta(string origen, string destino)
+    {
+        if (Directory.Exists(destino))
+            Directory.Delete(destino, recursive: true);
+
+        foreach (string carpeta in Directory.EnumerateDirectories(origen, "*", SearchOption.AllDirectories))
+            Directory.CreateDirectory(Path.Combine(destino, Path.GetRelativePath(origen, carpeta)));
+        Directory.CreateDirectory(destino);
+
+        foreach (string archivo in Directory.EnumerateFiles(origen, "*", SearchOption.AllDirectories))
+            File.Copy(archivo, Path.Combine(destino, Path.GetRelativePath(origen, archivo)));
     }
 
     private async Task IniciarPostgresAsync(Instalacion instalacion)

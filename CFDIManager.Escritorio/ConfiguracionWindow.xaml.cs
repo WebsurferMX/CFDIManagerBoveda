@@ -182,6 +182,8 @@ public partial class ConfiguracionWindow : Window
 
         if (!Path.IsPathFullyQualified(carpeta))
             return "La carpeta de datos debe ser una ruta completa, por ejemplo C:\\CFDIManagerDatos.";
+        if (!ServidorLocal.EsAscii(carpeta))
+            return "La carpeta de datos no puede llevar acentos ni ñ (PostgreSQL no la acepta). Por ejemplo C:\\CFDIManagerDatos.";
         if (EsCarpetaDelServicio(carpeta))
             return "Esa carpeta es la del servicio CFDIManager de este equipo. Elige otra.";
 
