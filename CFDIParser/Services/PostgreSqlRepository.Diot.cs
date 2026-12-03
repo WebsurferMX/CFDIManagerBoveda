@@ -65,6 +65,121 @@ public partial class PostgreSqlRepository
         return lista;
     }
 
+    /// <summary>Tabla del catálogo de proveedores de SINUBE para la DIOT (copia local de la última lectura).</summary>
+    public void AsegurarDiot()
+    {
+        using var conn = new NpgsqlConnection(_connectionString);
+        conn.Open();
+
+        using var cmd = new NpgsqlCommand(@"
+            CREATE TABLE IF NOT EXISTS diot_proveedores (
+                empresa_id BIGINT NOT NULL,
+                rfc TEXT NOT NULL,
+                razon_social TEXT NOT NULL DEFAULT '',
+                tipo_tercero TEXT NOT NULL DEFAULT '',
+                tipo_operacion TEXT NOT NULL DEFAULT '',
+                tipo_tercero_sinube TEXT NOT NULL DEFAULT '',
+                tipo_operacion_sinube TEXT NOT NULL DEFAULT '',
+                actualizado TIMESTAMP NOT NULL DEFAULT NOW(),
+                PRIMARY KEY (empresa_id, rfc)
+            );", conn);
+        cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>Reemplaza el catálogo de la empresa con lo leído de SINUBE (todo o nada).</summary>
+    public void ReemplazarProveedoresDiot(long empresaId, IEnumerable<DiotProveedorCatalogoDto> proveedores)
+    {
+        using var conn = new NpgsqlConnection(_connectionString);
+        conn.Open();
+        using var tx = conn.BeginTransaction();
+
+        using (var borrar = new NpgsqlCommand("DELETE FROM diot_proveedores WHERE empresa_id = @empresa;", conn, tx))
+        {
+            borrar.Parameters.AddWithValue("empresa", empresaId);
+            borrar.ExecuteNonQuery();
+        }
+
+        using var insertar = new NpgsqlCommand(@"
+            INSERT INTO diot_proveedores (empresa_id, rfc, razon_social, tipo_tercero, tipo_operacion,
+                                          tipo_tercero_sinube, tipo_operacion_sinube, actualizado)
+            VALUES (@empresa, @rfc, @razon, @tercero, @operacion, @tercero_sinube, @operacion_sinube, NOW())
+            ON CONFLICT (empresa_id, rfc) DO NOTHING;", conn, tx);
+        var pRfc = insertar.Parameters.Add("rfc", NpgsqlTypes.NpgsqlDbType.Text);
+        var pRazon = insertar.Parameters.Add("razon", NpgsqlTypes.NpgsqlDbType.Text);
+        var pTercero = insertar.Parameters.Add("tercero", NpgsqlTypes.NpgsqlDbType.Text);
+        var pOperacion = insertar.Parameters.Add("operacion", NpgsqlTypes.NpgsqlDbType.Text);
+        var pTerceroSinube = insertar.Parameters.Add("tercero_sinube", NpgsqlTypes.NpgsqlDbType.Text);
+        var pOperacionSinube = insertar.Parameters.Add("operacion_sinube", NpgsqlTypes.NpgsqlDbType.Text);
+        insertar.Parameters.AddWithValue("empresa", empresaId);
+
+        foreach (DiotProveedorCatalogoDto p in proveedores)
+        {
+            pRfc.Value = p.Rfc;
+            pRazon.Value = p.RazonSocial;
+            pTercero.Value = p.TipoTercero;
+            pOperacion.Value = p.TipoOperacion;
+            pTerceroSinube.Value = p.TipoTerceroSinube;
+            pOperacionSinube.Value = p.TipoOperacionSinube;
+            insertar.ExecuteNonQuery();
+        }
+
+        tx.Commit();
+    }
+
+    public List<DiotProveedorCatalogoDto> ObtenerProveedoresDiot(long empresaId)
+    {
+        using var conn = new NpgsqlConnection(_connectionString);
+        conn.Open();
+
+        using var cmd = new NpgsqlCommand(@"
+            SELECT rfc, razon_social, tipo_tercero, tipo_operacion, tipo_tercero_sinube, tipo_operacion_sinube, actualizado
+            FROM diot_proveedores WHERE empresa_id = @empresa ORDER BY razon_social, rfc;", conn);
+        cmd.Parameters.AddWithValue("empresa", empresaId);
+
+        var lista = new List<DiotProveedorCatalogoDto>();
+        using var dr = cmd.ExecuteReader();
+        while (dr.Read())
+        {
+            lista.Add(new DiotProveedorCatalogoDto
+            {
+                Rfc = dr.GetString(0),
+                RazonSocial = dr.GetString(1),
+                TipoTercero = dr.GetString(2),
+                TipoOperacion = dr.GetString(3),
+                TipoTerceroSinube = dr.GetString(4),
+                TipoOperacionSinube = dr.GetString(5),
+                Actualizado = dr.GetDateTime(6)
+            });
+        }
+
+        return lista;
+    }
+
+    /// <summary>Ruta del XML de facturas recibidas no canceladas, por UUID (las que pagan los complementos del mes).</summary>
+    public Dictionary<string, string> ObtenerRutasRecibidosPorUuid(long empresaId, IEnumerable<string> uuids)
+    {
+        string[] lista = uuids.Select(u => u.Trim().ToUpperInvariant()).Where(u => u.Length > 0).Distinct().ToArray();
+        var rutas = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (lista.Length == 0)
+            return rutas;
+
+        using var conn = new NpgsqlConnection(_connectionString);
+        conn.Open();
+
+        using var cmd = new NpgsqlCommand(@"
+            SELECT UPPER(uuid), COALESCE(ruta_xml, '') FROM cfdi
+            WHERE empresa_id = @empresa AND clasificacion = 'RECIBIDO' AND UPPER(uuid) = ANY(@uuids)
+              AND COALESCE(estado_sat, '') NOT ILIKE 'cancel%';", conn);
+        cmd.Parameters.AddWithValue("empresa", empresaId);
+        cmd.Parameters.AddWithValue("uuids", lista);
+
+        using var dr = cmd.ExecuteReader();
+        while (dr.Read())
+            rutas.TryAdd(dr.GetString(0), dr.GetString(1));
+
+        return rutas;
+    }
+
     /// <summary>CFDI recibidos (de cualquier tipo) emitidos en [desde, hasta): para saber si la bóveda tiene el mes.</summary>
     public int ContarRecibidos(long empresaId, DateTime desde, DateTime hasta)
     {

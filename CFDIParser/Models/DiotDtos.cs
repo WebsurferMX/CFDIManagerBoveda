@@ -36,3 +36,24 @@ public sealed class DiotComprobanteDto
 
     public string RutaXml { get; set; } = "";
 }
+
+/// <summary>
+/// Proveedor del catálogo de SINUBE (DbProveedor) con su tipo de tercero y de operación para la DIOT. Los códigos son
+/// los del SAT ya normalizados (vacío si SINUBE no trae uno válido); los valores originales quedan para revisarlos.
+/// </summary>
+public sealed class DiotProveedorCatalogoDto
+{
+    public string Rfc { get; set; } = "";
+
+    public string RazonSocial { get; set; } = "";
+
+    public string TipoTercero { get; set; } = "";
+
+    public string TipoOperacion { get; set; } = "";
+
+    public string TipoTerceroSinube { get; set; } = "";
+
+    public string TipoOperacionSinube { get; set; } = "";
+
+    public DateTime Actualizado { get; set; }
+}

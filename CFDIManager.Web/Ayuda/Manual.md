@@ -291,7 +291,8 @@ Arriba de cada pantalla está la barra con lo que usas todo el tiempo:
 
 A la izquierda está el menú. Arriba está el logo de CFDI Manager: un clic en él te regresa al **Resumen**. Cada opción
 tiene un ícono de color para ubicarla rápido (por ejemplo, verde para ingresos y rojo para egresos), y la opción en la
-que estás se marca con una línea verde. Solo ves las opciones que el administrador te asignó; con el botón ☰ lo haces
+que estás se marca con una línea verde. Unas líneas tenues separan los bloques del menú: consulta (Resumen y CFDI),
+XML y descargas, importaciones y SINUBE, y revisiones y configuración. Solo ves las opciones que el administrador te asignó; con el botón ☰ lo haces
 más angosto y queda solo el símbolo del logo y los íconos.
 
 ## Resumen
@@ -465,6 +466,56 @@ simuladas).
 
 > Un proveedor en situación **Definitivo** es el caso grave: sus CFDI no tienen efectos fiscales. Revísalo con tu
 > contador.
+
+## DIOT
+
+Calcula la Declaración Informativa de Operaciones con Terceros del mes con los CFDI recibidos de CFDI Manager y genera
+el archivo TXT para la carga batch del SAT. El tipo de tercero y el tipo de operación de cada proveedor salen del
+catálogo de proveedores de SINUBE, así que la empresa necesita el acceso a SINUBE capturado (ver [SINUBE](#sinube)).
+
+### Catálogo de proveedores
+
+Da clic en **Actualizar de SINUBE** para traer el catálogo: RFC, razón social, **Tipo de tercero** (04 nacional,
+05 extranjero, 15 global) y **Tipo de operación** (02 enajenación de bienes, 03 servicios profesionales, 06 uso o
+goce temporal de bienes, 07 y 08 importación, 85 otros, 87 operaciones globales). Arriba se ve cuántos proveedores
+hay y cuándo se actualizó; con el buscador encuentras uno por RFC o nombre.
+
+Si un proveedor sale con ⚠, su dato en SINUBE no es un código válido: corrígelo en el catálogo de proveedores de
+SINUBE ("Tipo de Tercero y Tipo de operación DIOT") y vuelve a actualizar.
+
+### Calcular DIOT
+
+1. Elige el **Año** y el **Mes** y da clic en **Calcular**. Antes de calcular se vuelve a leer el catálogo de SINUBE,
+   para que entren los proveedores nuevos. Si SINUBE no responde, se calcula con la última copia y un aviso amarillo
+   lo dice.
+2. Las tarjetas dan los totales en pesos enteros, como van al SAT: proveedores, valor de los actos al 16 %, IVA
+   acreditable, IVA retenido, tasa 0 %, exentos y no objeto.
+3. La tabla trae un renglón por proveedor. Si el tipo de operación tiene ⚠, no venía en el catálogo y se dedujo de
+   los conceptos de sus facturas. Con ⓘ ves notas del renglón (por ejemplo, notas de crédito restadas).
+4. **Revisiones** lista lo que hay que ver antes de presentar: proveedores sin catálogo, notas de crédito mayores al
+   valor del mes, pagos de facturas que no son PPD, proveedores extranjeros, etc.
+5. **Descargar TXT** baja el archivo del mes.
+
+Cómo se calcula (base de lo pagado):
+
+| Comprobante | Cuándo entra |
+|---|---|
+| Factura PUE | En el mes de su fecha de emisión |
+| Factura PPD | En el mes en que se paga, según la fecha de pago de su complemento y en proporción a lo pagado |
+| Nota de crédito | En el mes de su emisión; se resta del valor y del IVA del proveedor |
+| Conceptos "no objeto de impuesto" | Como actos no objeto |
+| Factura sin IVA trasladado | Como actos exentos |
+
+No entran los CFDI cancelados, la nómina ni el IEPS. El ISR retenido tampoco: la DIOT solo lleva IVA.
+
+### Generar TXT
+
+Elige el **Año** y el **Mes** y da clic en **Generar TXT**: calcula (con el catálogo al día), descarga
+`DIOT_<RFC>_<AAAAMM>.txt` y muestra su contenido. Si ya calculaste ese mes en **Calcular DIOT**, el archivo se ve de
+inmediato.
+
+> Revisa las **Revisiones** con tu contador antes de subir el archivo al portal del SAT. A los proveedores extranjeros
+> hay que capturarles a mano su identificación fiscal, nombre y país.
 
 ## SINUBE
 

@@ -1,41 +1,467 @@
 @page "/diot"
 @page "/diot/{Seccion}"
 @attribute [Authorize(Policy = "Tarea:diot")]
+@implements IDisposable
 
+@using System.Globalization
 @using CFDIManager.Web.Services
+@using CFDIManager.Web.Services.Diot
+@using CFDIManager.Web.Services.Sinube
+@using CFDIParser.Models
 
 @inject EmpresaContext EmpresaContext
+@inject DiotService Servicio
+@inject SinubeService Sinube
+@inject PeriodoTrabajoService Periodo
+@inject IJSRuntime JS
 
-@* DIOT: catálogo de proveedores, cálculo y archivo TXT. Las opciones salen del submenú (Tareas.cs). *@
+@* DIOT: catálogo de proveedores de SINUBE, cálculo y TXT. Las opciones salen del submenú (Tareas.cs); las tres rutas
+   usan este mismo componente, así el cálculo sigue a la mano al pasar de Calcular a Generar TXT. *@
 
 <PageTitle>@Titulo</PageTitle>
 
-<div class="export-page">
-
-    <header class="page-heading">
-        <div>
-            <span class="eyebrow">DIOT</span>
-            <h1>@Titulo</h1>
-        </div>
+<div class="d-flex flex-column gap-3 pb-4">
+    <header>
+        <span class="eyebrow">DIOT</span>
+        <h1 class="h2 mb-1">@Titulo</h1>
     </header>
 
     @if (!EmpresaContext.TieneEmpresaActiva)
     {
-        <section class="message error-message">
-            <strong>No hay empresa seleccionada.</strong>
-            <span>Selecciona una empresa antes de continuar.</span>
-        </section>
+        <div class="alert alert-warning mb-0">Selecciona una empresa activa.</div>
     }
+    else
+    {
+        @if (FaltaConfiguracion is not null)
+        {
+            <div class="alert alert-warning d-flex align-items-center gap-2 mb-0">
+                <i class="bi bi-plug fs-5"></i>
+                <span>@FaltaConfiguracion Configúralo en <a href="exportacion-sinube" class="alert-link">Importación a SINUBE</a>.</span>
+            </div>
+        }
 
+        @if (!string.IsNullOrEmpty(Error))
+        {
+            <div class="alert alert-danger alert-dismissible d-flex align-items-center gap-2 mb-0" role="alert">
+                <i class="bi bi-exclamation-octagon-fill fs-5"></i>
+                <span>@Error</span>
+                <button type="button" class="btn-close" @onclick="() => Error = null"></button>
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(Mensaje))
+        {
+            <div class="alert alert-success alert-dismissible d-flex align-items-center gap-2 mb-0" role="status">
+                <i class="bi bi-check-circle-fill fs-5"></i>
+                <span>@Mensaje</span>
+                <button type="button" class="btn-close" @onclick="() => Mensaje = null"></button>
+            </div>
+        }
+
+        @if (Vista == Vistas.Proveedores)
+        {
+            <div class="card shadow-sm">
+                <div class="card-body d-flex flex-wrap align-items-end gap-3">
+                    <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" @onclick="ActualizarCatalogo"
+                            disabled="@(Procesando || FaltaConfiguracion is not null)">
+                        @if (Procesando)
+                        {
+                            <span class="spinner-border spinner-border-sm"></span>
+                            <span>Leyendo SINUBE…</span>
+                        }
+                        else
+                        {
+                            <i class="bi bi-arrow-repeat"></i>
+                            <span>Actualizar de SINUBE</span>
+                        }
+                    </button>
+
+                    <div class="small text-body-secondary">
+                        @if (Catalogo.Count > 0)
+                        {
+                            <span>@Catalogo.Count proveedores · actualizado @Catalogo.Max(p => p.Actualizado).ToString("dd/MM/yyyy HH:mm")</span>
+                            @if (CatalogoIncompleto > 0)
+                            {
+                                <span class="text-warning-emphasis ms-2"><i class="bi bi-exclamation-triangle-fill"></i> @CatalogoIncompleto sin tipo válido</span>
+                            }
+                        }
+                        else
+                        {
+                            <span>Sin catálogo</span>
+                        }
+                    </div>
+
+                    <div class="ms-auto">
+                        <input type="search" class="form-control" placeholder="Buscar RFC o razón social" @bind="Busqueda" @bind:event="oninput" />
+                    </div>
+                </div>
+            </div>
+
+            @if (Catalogo.Count > 0)
+            {
+                <div class="card shadow-sm">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>RFC</th>
+                                    <th>Razón social</th>
+                                    <th>Tipo de tercero</th>
+                                    <th>Tipo de operación</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (DiotProveedorCatalogoDto p in CatalogoVisible.Take(Limite))
+                                {
+                                    <tr>
+                                        <td class="font-monospace">@p.Rfc</td>
+                                        <td>@p.RazonSocial</td>
+                                        <td>@Codigo(p.TipoTercero, p.TipoTerceroSinube, DiotService.TiposTercero)</td>
+                                        <td>@Codigo(p.TipoOperacion, p.TipoOperacionSinube, DiotService.TiposOperacion)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    @if (CatalogoVisible.Count() > Limite)
+                    {
+                        <div class="card-footer text-center">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => Limite += 500">Mostrar más</button>
+                        </div>
+                    }
+                </div>
+            }
+        }
+        else
+        {
+            <div class="card shadow-sm">
+                <div class="card-body d-flex flex-wrap align-items-end gap-3">
+                    <div>
+                        <label class="form-label small fw-semibold mb-1" for="anio">Año</label>
+                        <select id="anio" class="form-select" @bind="Anio">
+                            @for (int a = DateTime.Today.Year; a >= DateTime.Today.Year - 6; a--)
+                            {
+                                <option value="@a">@a</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="form-label small fw-semibold mb-1" for="mes">Mes</label>
+                        <select id="mes" class="form-select" @bind="Mes">
+                            @for (int m = 1; m <= 12; m++)
+                            {
+                                <option value="@m">@m.ToString("00") · @Mx.DateTimeFormat.GetMonthName(m)</option>
+                            }
+                        </select>
+                    </div>
+
+                    <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" @onclick="Ejecutar" disabled="@Procesando">
+                        @if (Procesando)
+                        {
+                            <span class="spinner-border spinner-border-sm"></span>
+                            <span>@Paso</span>
+                        }
+                        else if (Vista == Vistas.Txt)
+                        {
+                            <i class="bi bi-filetype-txt"></i>
+                            <span>Generar TXT</span>
+                        }
+                        else
+                        {
+                            <i class="bi bi-calculator"></i>
+                            <span>Calcular</span>
+                        }
+                    </button>
+
+                    @if (ResultadoDelPeriodo is not null && Vista == Vistas.Calcular)
+                    {
+                        <button type="button" class="btn btn-outline-secondary ms-auto" @onclick="DescargarTxt">
+                            <i class="bi bi-download me-1"></i>Descargar TXT
+                        </button>
+                    }
+                </div>
+            </div>
+
+            @if (ResultadoDelPeriodo is DiotCalculo r)
+            {
+                <div class="alert @(r.CatalogoEnVivo ? "alert-info" : "alert-warning") d-flex align-items-center gap-2 mb-0 py-2">
+                    <i class="bi @(r.CatalogoEnVivo ? "bi-cloud-check" : "bi-cloud-slash") fs-5"></i>
+                    <span>@r.MensajeCatalogo</span>
+                </div>
+
+                <div class="row row-cols-2 row-cols-md-4 row-cols-xl-7 g-2">
+                    @Kpi("Proveedores", r.LineasTxt.Count().ToString("N0"), "bi-people")
+                    @Kpi("Valor actos 16 %", Pesos(r.LineasTxt.Sum(l => l.Valor16)), "bi-receipt")
+                    @Kpi("IVA acreditable", Pesos(r.LineasTxt.Sum(l => l.IvaAcreditable16)), "bi-cash-coin")
+                    @Kpi("IVA retenido", Pesos(r.LineasTxt.Sum(l => l.IvaRetenido)), "bi-arrow-return-left")
+                    @Kpi("Tasa 0 %", Pesos(r.LineasTxt.Sum(l => l.Tasa0)), "bi-0-circle")
+                    @Kpi("Exentos", Pesos(r.LineasTxt.Sum(l => l.Exentos)), "bi-slash-circle")
+                    @Kpi("No objeto", Pesos(r.LineasTxt.Sum(l => l.NoObjeto)), "bi-dash-circle")
+                </div>
+
+                @if (Vista == Vistas.Calcular)
+                {
+                    <div class="card shadow-sm">
+                        <div class="card-header small text-body-secondary">
+                            PUE: @r.Pue · Notas de crédito: @r.NotasCredito · Documentos pagados: @r.Pagos · Catálogo: @r.ProveedoresCatalogo proveedores
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Tercero</th>
+                                        <th>Operación</th>
+                                        <th>RFC</th>
+                                        <th>Proveedor</th>
+                                        <th class="text-end">Valor 16 %</th>
+                                        <th class="text-end">IVA acreditable</th>
+                                        <th class="text-end">IVA retenido</th>
+                                        <th class="text-end">Tasa 0 %</th>
+                                        <th class="text-end">Exentos</th>
+                                        <th class="text-end">No objeto</th>
+                                        <th class="text-end">CFDI</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (DiotLinea l in r.LineasTxt)
+                                    {
+                                        <tr>
+                                            <td title="@DiotService.TiposTercero.GetValueOrDefault(l.TipoTercero)">@l.TipoTercero</td>
+                                            <td title="@DiotService.TiposOperacion.GetValueOrDefault(l.TipoOperacion)">
+                                                @l.TipoOperacion
+                                                @if (!l.DelCatalogo)
+                                                {
+                                                    <i class="bi bi-exclamation-triangle-fill text-warning ms-1" title="No viene del catálogo de SINUBE: se infirió"></i>
+                                                }
+                                            </td>
+                                            <td class="font-monospace">@l.Rfc</td>
+                                            <td>@l.Nombre</td>
+                                            <td class="text-end">@Pesos(l.Valor16)</td>
+                                            <td class="text-end">@Pesos(l.IvaAcreditable16)</td>
+                                            <td class="text-end">@Pesos(l.IvaRetenido)</td>
+                                            <td class="text-end">@Pesos(l.Tasa0)</td>
+                                            <td class="text-end">@Pesos(l.Exentos)</td>
+                                            <td class="text-end">@Pesos(l.NoObjeto)</td>
+                                            <td class="text-end">@l.Comprobantes</td>
+                                            <td>
+                                                @if (l.Notas.Count > 0)
+                                                {
+                                                    <i class="bi bi-info-circle text-primary" title="@string.Join("\n", l.Notas)"></i>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="card shadow-sm">
+                        <div class="card-header d-flex align-items-center gap-2">
+                            <span class="fw-semibold">@r.NombreTxt</span>
+                            <span class="small text-body-secondary">@r.LineasTxt.Count() renglones</span>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" @onclick="DescargarTxt">
+                                <i class="bi bi-download me-1"></i>Descargar
+                            </button>
+                        </div>
+                        <pre class="mb-0 p-3 small" style="max-height: 420px; overflow: auto;">@string.Join("\n", r.LineasTxt.Select(DiotService.RenglonTxt))</pre>
+                    </div>
+                }
+
+                @if (r.Revisiones.Count > 0)
+                {
+                    <div class="card shadow-sm border-warning">
+                        <div class="card-header bg-warning-subtle fw-semibold">
+                            <i class="bi bi-exclamation-triangle me-1"></i>Revisiones (@r.Revisiones.Count)
+                        </div>
+                        <ul class="list-group list-group-flush small">
+                            @foreach (var grupo in r.Revisiones.GroupBy(x => x.Tipo))
+                            {
+                                @foreach (DiotRevision rev in grupo)
+                                {
+                                    <li class="list-group-item"><span class="badge text-bg-warning me-2">@grupo.Key</span>@rev.Texto</li>
+                                }
+                            }
+                        </ul>
+                    </div>
+                }
+            }
+        }
+    }
 </div>
 
 @code {
     [Parameter] public string? Seccion { get; set; }
 
-    private string Titulo => Seccion?.ToLowerInvariant() switch
+    private enum Vistas { Proveedores, Calcular, Txt }
+
+    private static readonly CultureInfo Mx = new("es-MX");
+
+    private Vistas Vista => Seccion?.ToLowerInvariant() switch
     {
-        "calcular" => "Calcular DIOT",
-        "txt" => "Generar TXT",
+        "calcular" => Vistas.Calcular,
+        "txt" => Vistas.Txt,
+        _ => Vistas.Proveedores
+    };
+
+    private string Titulo => Vista switch
+    {
+        Vistas.Calcular => "Calcular DIOT",
+        Vistas.Txt => "Generar TXT",
         _ => "Catálogo de proveedores"
+    };
+
+    private int Anio;
+    private int Mes;
+    private bool Procesando;
+    private string Paso = "";
+    private string? Error;
+    private string? Mensaje;
+    private string? FaltaConfiguracion;
+    private DiotCalculo? Resultado;
+
+    private List<DiotProveedorCatalogoDto> Catalogo = [];
+    private string Busqueda = "";
+    private int Limite = 500;
+
+    /// <summary>El cálculo guardado, solo si es del periodo elegido.</summary>
+    private DiotCalculo? ResultadoDelPeriodo => Resultado is { } r && r.Anio == Anio && r.Mes == Mes ? r : null;
+
+    private int CatalogoIncompleto => Catalogo.Count(p => p.TipoTercero == "" || p.TipoOperacion == "");
+
+    private IEnumerable<DiotProveedorCatalogoDto> CatalogoVisible =>
+        string.IsNullOrWhiteSpace(Busqueda)
+            ? Catalogo
+            : Catalogo.Where(p => p.Rfc.Contains(Busqueda.Trim(), StringComparison.OrdinalIgnoreCase) ||
+                                  p.RazonSocial.Contains(Busqueda.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    protected override void OnInitialized()
+    {
+        EmpresaContext.OnChange += EmpresaCambio;
+        Preparar();
+    }
+
+    protected override void OnParametersSet()
+    {
+        Error = Mensaje = null;
+        if (Vista == Vistas.Proveedores)
+            CargarCatalogo();
+    }
+
+    private void Preparar()
+    {
+        Resultado = null;
+        Catalogo = [];
+        if (!EmpresaContext.TieneEmpresaActiva)
+            return;
+
+        PeriodoEmpresa periodo = Periodo.De(EmpresaContext.EmpresaId);
+        Anio = periodo.Anio;
+        Mes = periodo.Mes;
+
+        SinubeConfiguracionDto c = Sinube.ObtenerConfiguracion(EmpresaContext.EmpresaActiva!);
+        FaltaConfiguracion = SinubeService.FaltanDatos(c, requierePassword: true) is string falta
+            ? falta.Replace("Herramientas → Acceso a SINUBE", "Importación a SINUBE")
+            : string.IsNullOrWhiteSpace(c.Usuario) ? "Falta el usuario de SINUBE." : null;
+
+        if (Vista == Vistas.Proveedores)
+            CargarCatalogo();
+    }
+
+    private void CargarCatalogo()
+    {
+        if (EmpresaContext.TieneEmpresaActiva)
+            Catalogo = Servicio.Catalogo(EmpresaContext.EmpresaId);
+    }
+
+    private void EmpresaCambio() => InvokeAsync(() =>
+    {
+        Error = Mensaje = null;
+        Preparar();
+        StateHasChanged();
+    });
+
+    public void Dispose() => EmpresaContext.OnChange -= EmpresaCambio;
+
+    private async Task ActualizarCatalogo()
+    {
+        Error = Mensaje = null;
+        Procesando = true;
+        try
+        {
+            int n = await Servicio.ActualizarCatalogoAsync(EmpresaContext.EmpresaActiva!);
+            CargarCatalogo();
+            Mensaje = $"Catálogo actualizado: {n} proveedores.";
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+        finally
+        {
+            Procesando = false;
+        }
+    }
+
+    private async Task Ejecutar()
+    {
+        Error = Mensaje = null;
+        Procesando = true;
+        Paso = "Actualizando catálogo y calculando…";
+        try
+        {
+            Resultado = await Servicio.CalcularAsync(EmpresaContext.EmpresaActiva!, Anio, Mes);
+            if (Vista == Vistas.Txt)
+                await DescargarTxt();
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+        finally
+        {
+            Procesando = false;
+        }
+    }
+
+    private async Task DescargarTxt()
+    {
+        if (ResultadoDelPeriodo is not DiotCalculo r)
+            return;
+
+        await JS.InvokeVoidAsync("descargarArchivoBase64", r.NombreTxt, "text/plain", Convert.ToBase64String(DiotService.GenerarTxt(r)));
+    }
+
+    /// <summary>Importe como va al TXT: pesos enteros con el redondeo del art. 20 del CFF.</summary>
+    private static string Pesos(decimal v) => DiotService.RedondeoCff(v).ToString("N0", Mx);
+
+    private static RenderFragment Codigo(string codigo, string sinube, IReadOnlyDictionary<string, string> nombres) => __builder =>
+    {
+        if (codigo.Length > 0)
+        {
+            <span><span class="badge text-bg-light border me-1">@codigo</span>@nombres[codigo]</span>
+        }
+        else
+        {
+            <span class="text-warning-emphasis" title="Valor en SINUBE">
+                <i class="bi bi-exclamation-triangle-fill me-1"></i>@(sinube.Length > 0 ? sinube : "Sin dato")
+            </span>
+        }
+    };
+
+    private static RenderFragment Kpi(string etiqueta, string valor, string icono) => __builder =>
+    {
+        <div class="col">
+            <div class="card shadow-sm h-100">
+                <div class="card-body py-2">
+                    <div class="small text-body-secondary"><i class="bi @icono me-1"></i>@etiqueta</div>
+                    <div class="fs-5 fw-semibold">@valor</div>
+                </div>
+            </div>
+        </div>
     };
 }

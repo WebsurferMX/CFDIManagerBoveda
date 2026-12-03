@@ -41,7 +41,7 @@ PostgreSQL, base `cfdi_manager`. Tablas principales:
 | Empresas | `empresas`, `empresas_sat` (e.firma, CIEC, descarga automática), `empresa_certificados`, `empresas_sinube` |
 | SAT | `sat_solicitudes`, `sat_paquetes`, `sat_descargas`, `sat_metadatos`, `sat_metadatos_periodos`, `sat_cierres`, `efos_sat`, `efos_sat_cargas` |
 | Usuarios | `usuarios`, `roles`, `usuario_roles`, `usuario_empresas`, `usuario_tareas_denegadas` |
-| Otros | `configuracion_app` (ajustes clave–valor), `configuracion_correo`, `correos_enviados`, `sinube_envios`, `respaldos`, `proteccion_llaves` |
+| Otros | `configuracion_app` (ajustes clave–valor), `configuracion_correo`, `correos_enviados`, `sinube_envios`, `respaldos`, `proteccion_llaves`, `diot_proveedores` (copia del catálogo de proveedores de SINUBE para la DIOT) |
 
 **Cambios a la base sin migraciones destructivas.** Las tablas y columnas nuevas se crean solas al arrancar o al usar
 la pantalla, con `CREATE TABLE IF NOT EXISTS` y `ALTER TABLE … ADD COLUMN IF NOT EXISTS` en los métodos
@@ -92,7 +92,9 @@ cambiados de la carpeta de la empresa; clasifica emitido o recibido por el RFC d
 - **Roles**: Administrador, Supervisor, Contador, Consulta (`Services\Seguridad\Permisos.cs`).
 - **Tareas**: cada opción del menú, cada herramienta y cada reporte de Administración de XML es una tarea
   (`Services\Seguridad\Tareas.cs`); el rol es el tope y al usuario se le pueden quitar (`usuario_tareas_denegadas`).
-  Las páginas usan la política `Tarea:<clave>`; el Manual técnico, el rol Administrador.
+  Las páginas usan la política `Tarea:<clave>`; el Manual técnico, el rol Administrador. El orden de `Tareas.Catalogo`
+  es el del menú lateral; `DivisorAntes = true` dibuja una línea antes de la opción (solo si el usuario la ve) y
+  `Opciones` la vuelve submenú con el mismo permiso (Administración de XML, DIOT).
 - **Empresas por usuario**: `usuario_empresas` (el Administrador ve todas).
 - **Contraseñas guardadas** (CIEC, e.firma, SMTP, SINUBE): cifradas con Data Protection. Con la variable
   `CFDI_CLAVE_MAESTRA` las llaves van cifradas en `proteccion_llaves` (la misma clave en todos los equipos); sin ella,
@@ -153,6 +155,28 @@ Colores de la marca: azul marino `#113859` (menú, barra de los correos, Empresa
 `wwwroot\css\layout.css`; los íconos se colorean por su clase `bi-*` de `Services\Seguridad\Tareas.cs`, así que si
 cambia el ícono de una tarea hay que cambiar su línea en el CSS. Tema oscuro: fondo `#151d29` (`app.css`,
 `layout.css`, `CfdiConsulta.razor.css` y `TemaUi.cs`).
+
+## DIOT
+
+`Services\Diot\DiotService.cs` y `Components\Pages\Diot.razor` (rutas `diot/proveedores`, `diot/calcular`,
+`diot/txt`; tarea `diot`).
+
+- **Catálogo**: `SELECT * FROM DbProveedor WHERE empresa = …` por `SinubeDatosService.ConsultarAsync` (getpost tipo 3,
+  POST paginado, el acceso de Importación a SINUBE). Campos `rfcProveedor`, `razonSocial`, `tipoOperacion`,
+  `tipoTerceros`; si SINUBE los nombra distinto se toma el único campo que contenga "operacion" o "tercero", y si no,
+  el error lista los nombres de campo recibidos. Los valores se normalizan a códigos SAT (también desde texto) y se
+  guardan en `diot_proveedores` (código y valor original de SINUBE), reemplazando todo el catálogo de la empresa.
+- **Cálculo** (`CalcularAsync`): primero relee el catálogo; si falla, usa `diot_proveedores` y lo avisa. Los
+  comprobantes salen de `ObtenerComprobantesDiot` (recibidos no cancelados: I no PPD y E del mes, P emitidos hasta
+  3 meses después) y se lee su XML. Pagos con `FechaPago` en el mes: proporción `ImpPagado / Total` del desglose de la
+  factura (buscada por UUID en toda la bóveda con `ObtenerRutasRecibidosPorUuid`); si no está, `ImpuestosDR`; si
+  tampoco, estimado al 16 %. Montos a pesos con `TipoCambio` o `TipoCambioP / EquivalenciaDR`. Notas de crédito
+  neteadas contra valor e IVA al 16 % del proveedor. Tipo de operación sin catálogo: 02 si la clave principal empieza
+  con 1510, 03 con 8011, si no 85. Tipo de tercero sin catálogo: 05 para `XEXX…`, si no 04.
+- **TXT**: 54 campos con "|", UTF-8 sin BOM, CRLF, redondeo art. 20 CFF; campos 12 valor 16 %, 13 devoluciones,
+  22 IVA acreditable, 48 IVA retenido, 50 exentos, 51 tasa 0 %, 52 no objeto, 54 = `01`. Renglones en cero no van.
+- `Services\Cif\DiotBovedaService.cs` es otro cálculo (solo IVA 16 % con `ImpuestosP`) que usa Empresas →
+  Declaraciones para comparar contra el acuse; no se usa para el TXT.
 
 ## Manuales y documentación
 

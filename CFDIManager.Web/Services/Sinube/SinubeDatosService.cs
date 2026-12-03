@@ -327,6 +327,9 @@ public sealed record PagoSinube(string Uuid, string Serie, long Folio)
 /// <summary>Una fila de una consulta a SINUBE; los valores se leen por nombre de campo.</summary>
 public sealed class FilaSinube(IReadOnlyDictionary<string, int> campos, string[] valores)
 {
+    /// <summary>Nombres de los campos que trajo la consulta.</summary>
+    public IEnumerable<string> Campos => campos.Keys;
+
     public string? Texto(string campo) =>
         campos.TryGetValue(campo, out int i) && i < valores.Length ? SinubeDatosService.Decodificar(valores[i]) : null;
 

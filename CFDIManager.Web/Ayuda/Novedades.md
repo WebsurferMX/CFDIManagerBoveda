@@ -5,6 +5,13 @@ del usuario → **Acerca de**.
 
 ## 2 de diciembre de 2026
 
+### Menú
+
+- Nuevo orden del menú, con líneas que separan los bloques.
+- Opción nueva **DIOT**: **Catálogo de proveedores** (se trae de SINUBE), **Calcular DIOT** con los CFDI recibidos y
+  **Generar TXT** para la carga batch del SAT. El catálogo se vuelve a leer de SINUBE antes de cada cálculo. Ver el
+  manual, sección DIOT.
+
 ### Descargas SAT
 
 - Ya se puede pedir el año en curso completo: si la fecha final es futura, la solicitud se manda hasta el momento

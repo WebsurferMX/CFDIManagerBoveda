@@ -156,6 +156,8 @@ builder.Services.AddSingleton<CFDIManager.Web.Services.Cif.ConstanciaFiscalServi
 // Opiniones de cumplimiento y acuses de declaraciones de cada empresa (Empresas → General / Declaraciones).
 builder.Services.AddSingleton<CFDIManager.Web.Services.Cif.ArchivosSatService>();
 builder.Services.AddScoped<CFDIManager.Web.Services.Cif.DiotBovedaService>();
+// DIOT: catálogo de proveedores de SINUBE, cálculo y TXT.
+builder.Services.AddScoped<CFDIManager.Web.Services.Diot.DiotService>();
 builder.Services.AddScoped<CFDIManager.Web.Services.AdministracionXml.VisorNominaService>();
 builder.Services.AddScoped<CFDIManager.Web.Services.AdministracionXml.EnvioCfdiService>();
 
@@ -411,6 +413,15 @@ using (IServiceScope scope = app.Services.CreateScope())
     catch (Exception ex)
     {
         app.Logger.LogError(ex, "No se pudieron crear las tablas de Importación a SINUBE.");
+    }
+
+    try
+    {
+        scope.ServiceProvider.GetRequiredService<PostgreSqlRepository>().AsegurarDiot();
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogError(ex, "No se pudo crear la tabla del catálogo de proveedores de la DIOT.");
     }
 
     try
