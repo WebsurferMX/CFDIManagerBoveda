@@ -82,7 +82,10 @@ public partial class PostgreSqlRepository
                 tipo_operacion_sinube TEXT NOT NULL DEFAULT '',
                 actualizado TIMESTAMP NOT NULL DEFAULT NOW(),
                 PRIMARY KEY (empresa_id, rfc)
-            );", conn);
+            );
+            ALTER TABLE diot_proveedores ADD COLUMN IF NOT EXISTS id_fiscal TEXT NOT NULL DEFAULT '';
+            ALTER TABLE diot_proveedores ADD COLUMN IF NOT EXISTS nombre_extranjero TEXT NOT NULL DEFAULT '';
+            ALTER TABLE diot_proveedores ADD COLUMN IF NOT EXISTS pais_residencia TEXT NOT NULL DEFAULT '';", conn);
         cmd.ExecuteNonQuery();
     }
 
@@ -101,8 +104,8 @@ public partial class PostgreSqlRepository
 
         using var insertar = new NpgsqlCommand(@"
             INSERT INTO diot_proveedores (empresa_id, rfc, razon_social, tipo_tercero, tipo_operacion,
-                                          tipo_tercero_sinube, tipo_operacion_sinube, actualizado)
-            VALUES (@empresa, @rfc, @razon, @tercero, @operacion, @tercero_sinube, @operacion_sinube, NOW())
+                                          tipo_tercero_sinube, tipo_operacion_sinube, id_fiscal, nombre_extranjero, pais_residencia, actualizado)
+            VALUES (@empresa, @rfc, @razon, @tercero, @operacion, @tercero_sinube, @operacion_sinube, @id_fiscal, @nombre_ext, @pais, NOW())
             ON CONFLICT (empresa_id, rfc) DO NOTHING;", conn, tx);
         var pRfc = insertar.Parameters.Add("rfc", NpgsqlTypes.NpgsqlDbType.Text);
         var pRazon = insertar.Parameters.Add("razon", NpgsqlTypes.NpgsqlDbType.Text);
@@ -110,6 +113,9 @@ public partial class PostgreSqlRepository
         var pOperacion = insertar.Parameters.Add("operacion", NpgsqlTypes.NpgsqlDbType.Text);
         var pTerceroSinube = insertar.Parameters.Add("tercero_sinube", NpgsqlTypes.NpgsqlDbType.Text);
         var pOperacionSinube = insertar.Parameters.Add("operacion_sinube", NpgsqlTypes.NpgsqlDbType.Text);
+        var pIdFiscal = insertar.Parameters.Add("id_fiscal", NpgsqlTypes.NpgsqlDbType.Text);
+        var pNombreExt = insertar.Parameters.Add("nombre_ext", NpgsqlTypes.NpgsqlDbType.Text);
+        var pPais = insertar.Parameters.Add("pais", NpgsqlTypes.NpgsqlDbType.Text);
         insertar.Parameters.AddWithValue("empresa", empresaId);
 
         foreach (DiotProveedorCatalogoDto p in proveedores)
@@ -120,6 +126,9 @@ public partial class PostgreSqlRepository
             pOperacion.Value = p.TipoOperacion;
             pTerceroSinube.Value = p.TipoTerceroSinube;
             pOperacionSinube.Value = p.TipoOperacionSinube;
+            pIdFiscal.Value = p.IdFiscal;
+            pNombreExt.Value = p.NombreExtranjero;
+            pPais.Value = p.PaisResidencia;
             insertar.ExecuteNonQuery();
         }
 
@@ -132,7 +141,8 @@ public partial class PostgreSqlRepository
         conn.Open();
 
         using var cmd = new NpgsqlCommand(@"
-            SELECT rfc, razon_social, tipo_tercero, tipo_operacion, tipo_tercero_sinube, tipo_operacion_sinube, actualizado
+            SELECT rfc, razon_social, tipo_tercero, tipo_operacion, tipo_tercero_sinube, tipo_operacion_sinube, actualizado,
+                   id_fiscal, nombre_extranjero, pais_residencia
             FROM diot_proveedores WHERE empresa_id = @empresa ORDER BY razon_social, rfc;", conn);
         cmd.Parameters.AddWithValue("empresa", empresaId);
 
@@ -148,7 +158,10 @@ public partial class PostgreSqlRepository
                 TipoOperacion = dr.GetString(3),
                 TipoTerceroSinube = dr.GetString(4),
                 TipoOperacionSinube = dr.GetString(5),
-                Actualizado = dr.GetDateTime(6)
+                Actualizado = dr.GetDateTime(6),
+                IdFiscal = dr.GetString(7),
+                NombreExtranjero = dr.GetString(8),
+                PaisResidencia = dr.GetString(9)
             });
         }
 

@@ -166,11 +166,13 @@ cambia el ícono de una tarea hay que cambiar su línea en el CSS. Tema oscuro: 
   `SELECT tipoOperacion, descripcion FROM DbTipoOperacion` y `SELECT tipoTerceros, descripcion FROM DbTipoTerceros`
   (las mismas consultas del portal de SINUBE). El tipo de operación y de tercero del proveedor (pestaña Cuentas →
   DIOT) **no está en `DbProveedor`** (SINUBE: "No puede usar el campo '.tipoOperacion' pues no existe en
-  'DbProveedor'"): se busca por número de `proveedor` en `DbProveedorSucursal`, `DbProveedorBlob` o `DbProveedor_A`
-  (la primera que tenga `tipoOperacion` y `tipoTerceros`; si hay renglón por sucursal gana la configurada). Si ninguna
-  los tiene, el error lista los campos de cada una. Los valores son la clave de los catálogos; el código SAT sale de la
-  descripción ("OTROS" → 85, "PROVEEDOR NACIONAL" → 04) o, si no se reconoce, de la clave. Se guarda en
-  `diot_proveedores` (código y "clave · descripción" de SINUBE), reemplazando todo el catálogo de la empresa.
+  'DbProveedor'"): está en la extensión **`DbProveedor_A`**, cuya llave se llama `cliente` y es el número de
+  `proveedor`: `SELECT cliente, tipoOperacion, tipoTerceros, numeroIdFiscal, nombreExtranjero, paisResidencia FROM
+  DbProveedor_A`. Si hay registros y ninguno cruza con un proveedor, se marca error en vez de guardar todo vacío.
+  Los valores son la clave de los catálogos; el código SAT sale de la descripción ("OTROS" → 85, "PROVEEDOR
+  NACIONAL" → 04) o, si no se reconoce, de la clave. Se guarda en `diot_proveedores` (código, "clave · descripción" de
+  SINUBE y, para extranjeros, `id_fiscal`, `nombre_extranjero`, `pais_residencia`), reemplazando todo el catálogo de la
+  empresa. Los datos del extranjero van a los campos 4 a 6 del TXT.
 - **Cálculo** (`CalcularAsync`): primero relee el catálogo; si falla, usa `diot_proveedores` y lo avisa. Los
   comprobantes salen de `ObtenerComprobantesDiot` (recibidos no cancelados: I no PPD y E del mes, P emitidos hasta
   3 meses después) y se lee su XML. Pagos con `FechaPago` en el mes: proporción `ImpPagado / Total` del desglose de la

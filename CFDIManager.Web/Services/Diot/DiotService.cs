@@ -18,6 +18,11 @@ public sealed class DiotLinea
     /// <summary>El tipo de operación salió del catálogo de SINUBE (si no, se infirió de los conceptos).</summary>
     public bool DelCatalogo { get; set; }
 
+    /// <summary>Proveedor extranjero (de SINUBE): campos 4 a 6 del TXT.</summary>
+    public string IdFiscal { get; set; } = "";
+    public string NombreExtranjero { get; set; } = "";
+    public string PaisResidencia { get; set; } = "";
+
     public decimal Valor16 { get; set; }
     public decimal Devoluciones16 { get; set; }
     public decimal IvaAcreditable16 { get; set; }
@@ -98,7 +103,7 @@ public class DiotService(PostgreSqlRepository repo, SinubeService sinube, Sinube
     /// Lee el catálogo de proveedores de SINUBE y reemplaza la copia local. Regresa cuántos proveedores quedaron.
     /// tipoOperacion y tipoTerceros (pestaña Cuentas → DIOT del proveedor) son la clave de los catálogos de la empresa
     /// DbTipoOperacion y DbTipoTerceros, que muestran su descripción ("OTROS", "PROVEEDOR NACIONAL"); el código SAT sale
-    /// de esa descripción. No están en DbProveedor: se buscan por número de proveedor en <see cref="EntidadesDiot"/>.
+    /// de esa descripción. No están en DbProveedor sino en DbProveedor_A, por número de proveedor.
     /// </summary>
     public async Task<int> ActualizarCatalogoAsync(EmpresaDto empresa, CancellationToken cancelacion = default)
     {
@@ -115,18 +120,20 @@ public class DiotService(PostgreSqlRepository repo, SinubeService sinube, Sinube
         List<FilaSinube> filas = await tareaProveedores;
         Dictionary<string, string> operaciones = await tareaOperaciones;
         Dictionary<string, string> terceros = await tareaTerceros;
-        Dictionary<string, (string Operacion, string Terceros)> diot = await DiotPorProveedorAsync(configuracion, emp, cancelacion);
+        Dictionary<string, DiotSinube> diot = await DiotPorProveedorAsync(configuracion, emp, cancelacion);
 
         var proveedores = new Dictionary<string, DiotProveedorCatalogoDto>(StringComparer.OrdinalIgnoreCase);
+        int cruzados = 0;
         foreach (FilaSinube f in filas)
         {
             string rfc = (f.Texto("rfcProveedor") ?? "").Trim().ToUpperInvariant();
             if (rfc.Length < 12)
                 continue;
 
-            (string claveOperacion, string claveTerceros) = diot.GetValueOrDefault((f.Texto("proveedor") ?? "").Trim(), ("", ""));
-            (string operacion, string operacionSinube) = Resolver(claveOperacion, operaciones, CodigoOperacion);
-            (string tercero, string terceroSinube) = Resolver(claveTerceros, terceros, CodigoTercero);
+            DiotSinube? d = diot.GetValueOrDefault((f.Texto("proveedor") ?? "").Trim());
+            if (d is not null) cruzados++;
+            (string operacion, string operacionSinube) = Resolver(d?.Operacion ?? "", operaciones, CodigoOperacion);
+            (string tercero, string terceroSinube) = Resolver(d?.Terceros ?? "", terceros, CodigoTercero);
 
             proveedores.TryAdd(rfc, new DiotProveedorCatalogoDto
             {
@@ -135,9 +142,20 @@ public class DiotService(PostgreSqlRepository repo, SinubeService sinube, Sinube
                 TipoOperacion = operacion,
                 TipoTercero = tercero,
                 TipoOperacionSinube = operacionSinube,
-                TipoTerceroSinube = terceroSinube
+                TipoTerceroSinube = terceroSinube,
+                IdFiscal = d?.IdFiscal ?? "",
+                NombreExtranjero = d?.NombreExtranjero ?? "",
+                PaisResidencia = d?.Pais ?? ""
             });
         }
+
+        // Si la llave de DbProveedor_A no fuera el número de proveedor, nada cruzaría: mejor avisar que guardar todo vacío.
+        if (diot.Count > 0 && cruzados == 0)
+            throw new InvalidOperationException(
+                $"SINUBE trajo {diot.Count} registros DIOT de proveedores (DbProveedor_A), pero ninguno cruzó con los {filas.Count} proveedores por su número.");
+
+        log.LogInformation("DIOT: catálogo de SINUBE con {Proveedores} proveedores, {Cruzados} con datos DIOT de {Registros} registros de DbProveedor_A.",
+            proveedores.Count, cruzados, diot.Count);
 
         repo.ReemplazarProveedoresDiot(empresa.EmpresaId, proveedores.Values);
         return proveedores.Count;
@@ -145,63 +163,32 @@ public class DiotService(PostgreSqlRepository repo, SinubeService sinube, Sinube
 
     public List<DiotProveedorCatalogoDto> Catalogo(long empresaId) => repo.ObtenerProveedoresDiot(empresaId);
 
-    // Entidades donde puede estar la pestaña Cuentas → DIOT del proveedor: no está en DbProveedor ("No puede usar el
-    // campo '.tipoOperacion' pues no existe en 'DbProveedor'"); el portal la arma en el servidor (SerProveedor).
-    private static readonly string[] EntidadesDiot = ["DbProveedorSucursal", "DbProveedorBlob", "DbProveedor_A"];
+    /// <summary>Lo que DbProveedor_A guarda de la pestaña Cuentas → DIOT del proveedor (claves y datos del extranjero).</summary>
+    private sealed record DiotSinube(string Operacion, string Terceros, string IdFiscal, string NombreExtranjero, string Pais);
 
     /// <summary>
-    /// Número de proveedor → (clave de tipo de operación, clave de tipo de terceros), de la primera entidad que tenga
-    /// esos campos. Si hay un renglón por sucursal, gana el de la sucursal configurada. Si ninguna los tiene, el error
-    /// lista los nombres de campo de cada una (nunca valores) para saber dónde están.
+    /// Número de proveedor → datos DIOT de DbProveedor_A (la extensión de DbProveedor; su llave se llama "cliente").
+    /// tipoOperacion no está en DbProveedor ("No puede usar el campo '.tipoOperacion' pues no existe en 'DbProveedor'").
     /// </summary>
-    private async Task<Dictionary<string, (string Operacion, string Terceros)>> DiotPorProveedorAsync(
+    private async Task<Dictionary<string, DiotSinube>> DiotPorProveedorAsync(
         SinubeConfiguracionDto configuracion, string emp, CancellationToken cancelacion)
     {
-        var diagnostico = new List<string>();
-        foreach (string entidad in EntidadesDiot)
+        List<FilaSinube> filas = await datos.ConsultarAsync(configuracion,
+            "SELECT cliente, tipoOperacion, tipoTerceros, numeroIdFiscal, nombreExtranjero, paisResidencia " +
+            $"FROM DbProveedor_A WHERE empresa = '{emp}'", cancelacion);
+
+        var resultado = new Dictionary<string, DiotSinube>(StringComparer.OrdinalIgnoreCase);
+        foreach (FilaSinube f in filas)
         {
-            List<FilaSinube> filas;
-            try
+            string clave = (f.Texto("cliente") ?? "").Trim();
+            if (clave.Length > 0)
             {
-                filas = await datos.ConsultarAsync(configuracion, $"SELECT * FROM {entidad} WHERE empresa = '{emp}'", cancelacion);
+                resultado.TryAdd(clave, new DiotSinube((f.Texto("tipoOperacion") ?? "").Trim(), (f.Texto("tipoTerceros") ?? "").Trim(),
+                    (f.Texto("numeroIdFiscal") ?? "").Trim(), (f.Texto("nombreExtranjero") ?? "").Trim(), (f.Texto("paisResidencia") ?? "").Trim()));
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                diagnostico.Add($"{entidad}: {ex.Message}");
-                continue;
-            }
-
-            string[] campos = filas.FirstOrDefault()?.Campos.ToArray() ?? [];
-            string? Campo(string nombre) => campos.FirstOrDefault(c => c.Equals(nombre, StringComparison.OrdinalIgnoreCase));
-            if (Campo("proveedor") is not string cProveedor || Campo("tipoOperacion") is not string cOperacion ||
-                (Campo("tipoTerceros") ?? Campo("tipoTercero")) is not string cTerceros)
-            {
-                diagnostico.Add($"{entidad}: " + (campos.Length == 0 ? "sin registros" : string.Join(", ", campos.Order(StringComparer.OrdinalIgnoreCase))));
-                continue;
-            }
-
-            string? cSucursal = Campo("sucursal");
-            var resultado = new Dictionary<string, (string, string)>(StringComparer.OrdinalIgnoreCase);
-            foreach (FilaSinube f in filas)
-            {
-                string proveedor = (f.Texto(cProveedor) ?? "").Trim();
-                var valor = ((f.Texto(cOperacion) ?? "").Trim(), (f.Texto(cTerceros) ?? "").Trim());
-                if (proveedor.Length == 0 || valor is ("", ""))
-                    continue;
-
-                bool deLaSucursal = cSucursal is not null &&
-                                    string.Equals((f.Texto(cSucursal) ?? "").Trim(), configuracion.Sucursal, StringComparison.OrdinalIgnoreCase);
-                if (deLaSucursal || !resultado.ContainsKey(proveedor))
-                    resultado[proveedor] = valor;
-            }
-
-            log.LogInformation("DIOT: tipo de operación y de tercero leídos de {Entidad} ({Proveedores} proveedores).", entidad, resultado.Count);
-            return resultado;
         }
 
-        throw new InvalidOperationException(
-            "No se encontró en SINUBE dónde guarda el tipo de operación y de tercero del proveedor. Campos de cada entidad revisada: " +
-            string.Join(" | ", diagnostico));
+        return resultado;
     }
 
     /// <summary>Clave → descripción de un catálogo de SINUBE; vacío si no se pudo leer (se usa la clave sola).</summary>
@@ -481,6 +468,9 @@ public class DiotService(PostgreSqlRepository repo, SinubeService sinube, Sinube
             l.DelCatalogo = p is { TipoOperacion.Length: > 0 };
             l.TipoTercero = p is { TipoTercero.Length: > 0 } ? p.TipoTercero
                 : l.Rfc.StartsWith("XEXX", StringComparison.OrdinalIgnoreCase) ? "05" : "04";
+            l.IdFiscal = p?.IdFiscal ?? "";
+            l.NombreExtranjero = p?.NombreExtranjero ?? "";
+            l.PaisResidencia = p?.PaisResidencia ?? "";
 
             if (l.Vacia)
                 continue;
@@ -495,7 +485,9 @@ public class DiotService(PostgreSqlRepository repo, SinubeService sinube, Sinube
             if (l.TipoTercero == "15" && l.TipoOperacion != "87")
                 revisiones.Add(new("Tipo de operación", $"{l.Rfc} es proveedor global (15) y su tipo de operación es {l.TipoOperacion}; para global debe ser 87."));
             if (l.TipoTercero == "05")
-                revisiones.Add(new("Extranjero", $"{l.Rfc} ({l.Nombre}) es proveedor extranjero: los campos 4 a 7 del TXT hay que llenarlos a mano."));
+                revisiones.Add(new("Extranjero", l.IdFiscal.Length == 0 || l.PaisResidencia.Length == 0
+                    ? $"{l.Rfc} ({l.Nombre}) es proveedor extranjero y en SINUBE le falta el número de identificación fiscal o el país de residencia: complétalo en SINUBE o en el TXT."
+                    : $"{l.Rfc} ({l.Nombre}) es proveedor extranjero: revisa en el TXT su identificación fiscal ({l.IdFiscal}), nombre y país ({l.PaisResidencia})."));
         }
 
         return new DiotCalculo
@@ -548,12 +540,17 @@ public class DiotService(PostgreSqlRepository repo, SinubeService sinube, Sinube
     public static string RenglonTxt(DiotLinea l)
     {
         static string N(decimal v) => RedondeoCff(v).ToString(Inv);
+        static string Limpio(string v) => new string(v.Select(c => c == '|' || char.IsControl(c) ? ' ' : c).ToArray()).Trim();
 
         var campos = Enumerable.Repeat("0", 54).ToArray();
         campos[0] = l.TipoTercero;
         campos[1] = l.TipoOperacion;
         campos[2] = l.Rfc;
-        campos[3] = campos[4] = campos[5] = campos[6] = ""; // solo extranjeros
+        bool extranjero = l.TipoTercero == "05";
+        campos[3] = extranjero ? Limpio(l.IdFiscal) : "";          // número de identificación fiscal
+        campos[4] = extranjero ? Limpio(l.NombreExtranjero) : "";  // nombre del extranjero
+        campos[5] = extranjero ? Limpio(l.PaisResidencia) : "";    // país o jurisdicción de residencia fiscal
+        campos[6] = "";                                             // lugar de jurisdicción (solo si el país es "otro")
         campos[11] = N(l.Valor16);            // valor de actos al 16 %
         campos[12] = N(l.Devoluciones16);     // devoluciones al 16 %
         campos[21] = N(l.IvaAcreditable16);   // IVA acreditable al 16 % (exclusivo de gravados)

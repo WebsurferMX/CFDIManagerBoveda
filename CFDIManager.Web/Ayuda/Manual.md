@@ -514,8 +514,9 @@ Elige el **Año** y el **Mes** y da clic en **Generar TXT**: calcula (con el cat
 `DIOT_<RFC>_<AAAAMM>.txt` y muestra su contenido. Si ya calculaste ese mes en **Calcular DIOT**, el archivo se ve de
 inmediato.
 
-> Revisa las **Revisiones** con tu contador antes de subir el archivo al portal del SAT. A los proveedores extranjeros
-> hay que capturarles a mano su identificación fiscal, nombre y país.
+> Revisa las **Revisiones** con tu contador antes de subir el archivo al portal del SAT. De los proveedores extranjeros
+> se toman de SINUBE su número de identificación fiscal, nombre y país de residencia; si falta alguno, aparece en
+> Revisiones.
 
 ## SINUBE
 

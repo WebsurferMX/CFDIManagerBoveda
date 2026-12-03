@@ -55,5 +55,12 @@ public sealed class DiotProveedorCatalogoDto
 
     public string TipoOperacionSinube { get; set; } = "";
 
+    /// <summary>Proveedor extranjero: número de identificación fiscal, nombre y país de residencia (campos 4 a 6 del TXT).</summary>
+    public string IdFiscal { get; set; } = "";
+
+    public string NombreExtranjero { get; set; } = "";
+
+    public string PaisResidencia { get; set; } = "";
+
     public DateTime Actualizado { get; set; }
 }
