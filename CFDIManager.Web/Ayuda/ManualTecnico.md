@@ -161,11 +161,14 @@ cambia el ícono de una tarea hay que cambiar su línea en el CSS. Tema oscuro: 
 `Services\Diot\DiotService.cs` y `Components\Pages\Diot.razor` (rutas `diot/proveedores`, `diot/calcular`,
 `diot/txt`; tarea `diot`).
 
-- **Catálogo**: `SELECT * FROM DbProveedor WHERE empresa = …` por `SinubeDatosService.ConsultarAsync` (getpost tipo 3,
-  POST paginado, el acceso de Importación a SINUBE). Campos `rfcProveedor`, `razonSocial`, `tipoOperacion`,
-  `tipoTerceros`; si SINUBE los nombra distinto se toma el único campo que contenga "operacion" o "tercero", y si no,
-  el error lista los nombres de campo recibidos. Los valores se normalizan a códigos SAT (también desde texto) y se
-  guardan en `diot_proveedores` (código y valor original de SINUBE), reemplazando todo el catálogo de la empresa.
+- **Catálogo**: por `SinubeDatosService.ConsultarAsync` (getpost tipo 3, POST paginado, el acceso de Importación a
+  SINUBE), las mismas consultas que el portal de SINUBE: `SELECT rfcProveedor, razonSocial, tipoOperacion,
+  tipoTerceros FROM DbProveedor`, `SELECT tipoOperacion, descripcion FROM DbTipoOperacion` y `SELECT tipoTerceros,
+  descripcion FROM DbTipoTerceros` (de la empresa). En el proveedor, `tipoOperacion` y `tipoTerceros` son la clave de
+  esos catálogos; el código SAT sale de la descripción ("OTROS" → 85, "PROVEEDOR NACIONAL" → 04) o, si no se reconoce,
+  de la clave. Los campos se piden por nombre: con `SELECT *` SINUBE solo regresa los que trae el primer registro.
+  Se guarda en `diot_proveedores` (código y "clave · descripción" de SINUBE), reemplazando todo el catálogo de la
+  empresa.
 - **Cálculo** (`CalcularAsync`): primero relee el catálogo; si falla, usa `diot_proveedores` y lo avisa. Los
   comprobantes salen de `ObtenerComprobantesDiot` (recibidos no cancelados: I no PPD y E del mes, P emitidos hasta
   3 meses después) y se lee su XML. Pagos con `FechaPago` en el mes: proporción `ImpPagado / Total` del desglose de la

@@ -94,49 +94,45 @@ public class DiotService(PostgreSqlRepository repo, SinubeService sinube, Sinube
 
     // ───────────── Catálogo de proveedores (SINUBE) ─────────────
 
-    /// <summary>Lee DbProveedor de SINUBE y reemplaza la copia local. Regresa cuántos proveedores quedaron.</summary>
+    /// <summary>
+    /// Lee el catálogo de proveedores de SINUBE y reemplaza la copia local. Regresa cuántos proveedores quedaron.
+    /// En DbProveedor, tipoOperacion y tipoTerceros son la clave de los catálogos de la empresa DbTipoOperacion y
+    /// DbTipoTerceros (la pestaña Cuentas → DIOT del proveedor muestra su descripción, p. ej. "OTROS" y "PROVEEDOR
+    /// NACIONAL"); el código SAT sale de esa descripción. Los campos se piden por nombre: con SELECT * SINUBE solo
+    /// regresa los que trae el primer registro.
+    /// </summary>
     public async Task<int> ActualizarCatalogoAsync(EmpresaDto empresa, CancellationToken cancelacion = default)
     {
         SinubeConfiguracionDto configuracion = sinube.ObtenerConfiguracion(empresa);
-        List<FilaSinube> filas = await datos.ConsultarAsync(configuracion,
-            $"SELECT * FROM DbProveedor WHERE empresa = '{configuracion.Empresa.Replace("'", "")}'", cancelacion);
+        string emp = configuracion.Empresa.Replace("'", "");
+
+        Task<List<FilaSinube>> tareaProveedores = datos.ConsultarAsync(configuracion,
+            $"SELECT rfcProveedor, razonSocial, tipoOperacion, tipoTerceros FROM DbProveedor WHERE empresa = '{emp}'", cancelacion);
+        Task<Dictionary<string, string>> tareaOperaciones = DescripcionesAsync(configuracion,
+            $"SELECT tipoOperacion, descripcion FROM DbTipoOperacion WHERE empresa = '{emp}'", "tipoOperacion", cancelacion);
+        Task<Dictionary<string, string>> tareaTerceros = DescripcionesAsync(configuracion,
+            $"SELECT tipoTerceros, descripcion FROM DbTipoTerceros WHERE empresa = '{emp}'", "tipoTerceros", cancelacion);
+
+        List<FilaSinube> filas = await tareaProveedores;
+        Dictionary<string, string> operaciones = await tareaOperaciones;
+        Dictionary<string, string> terceros = await tareaTerceros;
 
         var proveedores = new Dictionary<string, DiotProveedorCatalogoDto>(StringComparer.OrdinalIgnoreCase);
-        if (filas.Count == 0)
-        {
-            repo.ReemplazarProveedoresDiot(empresa.EmpresaId, []);
-            return 0;
-        }
-
-        string[] campos = filas[0].Campos.ToArray();
-        string? campoRfc = Campo(campos, ["rfcProveedor", "rfc"], "rfc");
-        string? campoNombre = Campo(campos, ["razonSocial", "razonSocialProveedor", "nombre"], "razon");
-        string? campoOperacion = Campo(campos, ["tipoOperacion", "tipoOperacionDiot", "tipoOperacionDIOT"], "operacion");
-        string? campoTercero = Campo(campos, ["tipoTerceros", "tipoTercero", "tipoTerceroDiot", "tipoTerceroDIOT"], "tercero");
-
-        if (campoRfc is null || campoOperacion is null || campoTercero is null)
-        {
-            // Solo nombres de campos (nunca valores) para saber cómo los llama SINUBE.
-            throw new InvalidOperationException(
-                "SINUBE no trajo los campos esperados del catálogo de proveedores (RFC, tipo de operación y tipo de tercero). " +
-                "Campos recibidos: " + string.Join(", ", campos.Order(StringComparer.OrdinalIgnoreCase)));
-        }
-
         foreach (FilaSinube f in filas)
         {
-            string rfc = (f.Texto(campoRfc) ?? "").Trim().ToUpperInvariant();
+            string rfc = (f.Texto("rfcProveedor") ?? "").Trim().ToUpperInvariant();
             if (rfc.Length < 12)
                 continue;
 
-            string operacionSinube = (f.Texto(campoOperacion) ?? "").Trim();
-            string terceroSinube = (f.Texto(campoTercero) ?? "").Trim();
+            (string operacion, string operacionSinube) = Resolver((f.Texto("tipoOperacion") ?? "").Trim(), operaciones, CodigoOperacion);
+            (string tercero, string terceroSinube) = Resolver((f.Texto("tipoTerceros") ?? "").Trim(), terceros, CodigoTercero);
 
             proveedores.TryAdd(rfc, new DiotProveedorCatalogoDto
             {
                 Rfc = rfc,
-                RazonSocial = campoNombre is null ? "" : (f.Texto(campoNombre) ?? "").Trim(),
-                TipoOperacion = CodigoOperacion(operacionSinube),
-                TipoTercero = CodigoTercero(terceroSinube),
+                RazonSocial = (f.Texto("razonSocial") ?? "").Trim(),
+                TipoOperacion = operacion,
+                TipoTercero = tercero,
                 TipoOperacionSinube = operacionSinube,
                 TipoTerceroSinube = terceroSinube
             });
@@ -148,17 +144,40 @@ public class DiotService(PostgreSqlRepository repo, SinubeService sinube, Sinube
 
     public List<DiotProveedorCatalogoDto> Catalogo(long empresaId) => repo.ObtenerProveedoresDiot(empresaId);
 
-    /// <summary>El primer nombre exacto que exista; si ninguno, el único campo que contenga la palabra.</summary>
-    private static string? Campo(string[] campos, string[] nombres, string palabra)
+    /// <summary>Clave → descripción de un catálogo de SINUBE; vacío si no se pudo leer (se usa la clave sola).</summary>
+    private async Task<Dictionary<string, string>> DescripcionesAsync(
+        SinubeConfiguracionDto configuracion, string consulta, string campoClave, CancellationToken cancelacion)
     {
-        foreach (string n in nombres)
+        var descripciones = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        try
         {
-            if (campos.FirstOrDefault(c => c.Equals(n, StringComparison.OrdinalIgnoreCase)) is string exacto)
-                return exacto;
+            foreach (FilaSinube f in await datos.ConsultarAsync(configuracion, consulta, cancelacion))
+            {
+                if (f.Texto(campoClave) is { Length: > 0 } clave)
+                    descripciones[clave.Trim()] = (f.Texto("descripcion") ?? "").Trim();
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log.LogWarning(ex, "DIOT: no se pudo leer el catálogo de SINUBE ({Consulta}).", consulta);
         }
 
-        string[] parecidos = campos.Where(c => c.Contains(palabra, StringComparison.OrdinalIgnoreCase)).ToArray();
-        return parecidos.Length == 1 ? parecidos[0] : null;
+        return descripciones;
+    }
+
+    /// <summary>
+    /// Código SAT de la clave del proveedor: primero por la descripción del catálogo de SINUBE ("OTROS" → 85) y, si no
+    /// se reconoce, por la clave misma si ya es un código SAT. Regresa también lo que dice SINUBE, para mostrarlo.
+    /// </summary>
+    private static (string Codigo, string Sinube) Resolver(string clave, Dictionary<string, string> descripciones, Func<string, string> codigo)
+    {
+        if (clave.Length == 0)
+            return ("", "");
+
+        string descripcion = descripciones.GetValueOrDefault(clave, "");
+        string sinube = descripcion.Length > 0 ? $"{clave} · {descripcion}" : clave;
+        string porDescripcion = descripcion.Length > 0 ? codigo(descripcion) : "";
+        return (porDescripcion.Length > 0 ? porDescripcion : codigo(clave), sinube);
     }
 
     /// <summary>Código SAT de tipo de operación (02, 03, 06, 07, 08, 85, 87) a partir del valor de SINUBE; vacío si no se reconoce.</summary>
