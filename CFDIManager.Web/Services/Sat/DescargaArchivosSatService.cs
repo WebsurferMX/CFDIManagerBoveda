@@ -31,6 +31,7 @@ public sealed class DescargaArchivosSatService : IDisposable
     private readonly ArchivosSatService _archivos;
     private readonly ConstanciaFiscalService _constancias;
     private readonly PortalSatDeclaraciones _portal;
+    private readonly PortalSatDocumentos _documentos;
 
     public DescargaArchivosSatService(
         PostgreSqlRepository repo,
@@ -46,6 +47,7 @@ public sealed class DescargaArchivosSatService : IDisposable
         _archivos = archivos;
         _constancias = constancias;
         _portal = new PortalSatDeclaraciones(CarpetaStorage.Ruta("Diagnostico", "SatDeclaraciones"));
+        _documentos = new PortalSatDocumentos(CarpetaStorage.Ruta("Diagnostico", "SatDocumentos"));
     }
 
     private long? _empresaSesion;
@@ -66,6 +68,24 @@ public sealed class DescargaArchivosSatService : IDisposable
     public async Task<ConstanciaFiscalDto> DescargarConstanciaAsync(long empresaId, string rfc, CancellationToken ct = default)
     {
         byte[] pdf = await _satMovil.DescargarAsync(rfc, Ciec(empresaId), SatMovilCliente.Constancia, ct);
+        return _constancias.Cargar(empresaId, rfc, pdf, $"{rfc}-constancia-{DateTime.Today:yyyyMMdd}.pdf");
+    }
+
+    // ---------- Portal del SAT con captcha (segunda opción si el SAT Móvil no responde) ----------
+
+    /// <summary>Captcha para bajar la constancia u opinión (<see cref="PortalSatDocumentos.Constancia"/> u <see cref="PortalSatDocumentos.Opinion"/>).</summary>
+    public Task<string> ObtenerCaptchaDocumentoAsync(string documento, CancellationToken ct = default) =>
+        _documentos.ObtenerCaptchaAsync(documento, ct);
+
+    public async Task<OpinionCumplimientoDto> DescargarOpinionConCaptchaAsync(long empresaId, string rfc, string captcha, CancellationToken ct = default)
+    {
+        byte[] pdf = await _documentos.DescargarAsync(rfc, Ciec(empresaId), captcha, ct);
+        return _archivos.CargarOpinion(empresaId, rfc, "SAT", pdf, $"{rfc}-opinion-cumplimiento-{DateTime.Today:yyyyMMdd}.pdf");
+    }
+
+    public async Task<ConstanciaFiscalDto> DescargarConstanciaConCaptchaAsync(long empresaId, string rfc, string captcha, CancellationToken ct = default)
+    {
+        byte[] pdf = await _documentos.DescargarAsync(rfc, Ciec(empresaId), captcha, ct);
         return _constancias.Cargar(empresaId, rfc, pdf, $"{rfc}-constancia-{DateTime.Today:yyyyMMdd}.pdf");
     }
 
@@ -143,5 +163,9 @@ public sealed class DescargaArchivosSatService : IDisposable
         return resultado;
     }
 
-    public void Dispose() => _portal.Dispose();
+    public void Dispose()
+    {
+        _portal.Dispose();
+        _documentos.Dispose();
+    }
 }

@@ -5,6 +5,13 @@ del usuario → **Acerca de**.
 
 ## 3 de diciembre de 2026
 
+### Constancia y opinión con captcha
+
+- **Empresas → General → Archivos SAT**: si el SAT Móvil no funciona, la constancia (**CSF con captcha**) y la
+  opinión de cumplimiento (**Con captcha**) se bajan del portal del SAT con la CIEC y el captcha. Cuando el SAT Móvil
+  falla, el captcha se abre solo.
+- El texto del captcha se escribe en mayúsculas automáticamente.
+
 ### Respaldo y restauración (app de escritorio)
 
 - **Herramientas → Respaldo**: nueva **Contraseña del respaldo**. Con ella, el respaldo lleva también las contraseñas

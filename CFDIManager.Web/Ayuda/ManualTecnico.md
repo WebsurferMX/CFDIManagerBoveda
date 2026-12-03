@@ -159,6 +159,27 @@ Colores de la marca: azul marino `#113859` (menú, barra de los correos, Empresa
 cambia el ícono de una tarea hay que cambiar su línea en el CSS. Tema oscuro: fondo `#151d29` (`app.css`,
 `layout.css`, `CfdiConsulta.razor.css` y `TemaUi.cs`).
 
+## Constancia y opinión del SAT
+
+`Services\Sat\DescargaArchivosSatService.cs` baja la constancia de situación fiscal y la opinión de cumplimiento con
+la CIEC guardada de la empresa, por dos caminos:
+
+- **SAT Móvil** (`SatMovilCliente`, sin captcha): API de la app del SAT; botones **Descargar CSF del SAT** y
+  **Descargar del SAT** de Empresas → General y **Descargar CSF** de la lista.
+- **Portal del SAT con captcha** (`PortalSatDocumentos`, segunda opción cuando el SAT Móvil no responde): botones
+  **CSF con captcha** y **Con captcha**; el panel se abre solo si falla el SAT Móvil. Constancia: entra por
+  `rfcampc.siat.sat.gob.mx/app/seg/cont/accesoC?url=/PTSC/IdcSiat/IdcGeneraConstancia.jsf` (login
+  `login.siat.sat.gob.mx`, `id=mat-ptsc-totp`); opinión: `ptsc32d.clouda.sat.gob.mx/?/reporteOpinion32DContribuyente`
+  (login `loginda.siat.sat.gob.mx`, `id=ciec`, OAuth). El formulario del login (`Ecom_User_ID`, `Ecom_Password`,
+  `userCaptcha`) es el mismo de declaraciones; el primer GET al login a veces regresa vacío y se repite. Tras el login
+  se envían los formularios automáticos y se busca el PDF: respuesta PDF, base64 `JVBERi0` en la página, iframe, embed
+  o liga, o el botón "Generar…/Descargar…" del formulario (JSF). Cada paso se guarda en
+  `Storage\Diagnostico\SatDocumentos` (`constancia-*`, `opinion-*`).
+
+El componente `Components\Sat\CaptchaSat.razor` sirve a los dos portales: sin parámetros usa el de facturas
+(`DescargaCiecService`); con `PedirCaptcha` y `Enviar`, cualquier otro. El texto del captcha se pasa a mayúsculas al
+teclear (también en Declaraciones).
+
 ## DIOT
 
 `Services\Diot\DiotService.cs` y `Components\Pages\Diot.razor` (rutas `diot/proveedores`, `diot/calcular`, `diot/conciliar`,

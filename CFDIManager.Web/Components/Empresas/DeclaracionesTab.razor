@@ -103,7 +103,7 @@
                         @* form apunta a un formulario inexistente: dentro de Empresas, Enter no debe guardar la empresa. *@
                         <input class="form-control form-control-sm dc-captcha-texto" placeholder="Texto del captcha" maxlength="10" autocomplete="off"
                                form="captcha-declaraciones-sin-formulario"
-                               @bind="TextoCaptcha" @bind:event="oninput" @onkeydown="TeclaCaptcha" disabled="@(Trabajando || Captcha == "")" />
+                               value="@TextoCaptcha" @oninput="EscribirCaptcha" @onkeydown="TeclaCaptcha" disabled="@(Trabajando || Captcha == "")" />
                         <button type="button" class="btn btn-sm btn-primary text-nowrap" disabled="@(Trabajando || Captcha == "" || TextoCaptcha.Trim() == "")" @onclick="Entrar">
                             <i class="bi bi-box-arrow-in-right me-1"></i>Entrar y descargar @Ejercicio
                         </button>
@@ -448,6 +448,9 @@
             Trabajando = false;
         }
     }
+
+    // El captcha del SAT va en mayúsculas: se convierte al teclear.
+    private void EscribirCaptcha(ChangeEventArgs e) => TextoCaptcha = (e.Value?.ToString() ?? "").ToUpperInvariant();
 
     private async Task TeclaCaptcha(KeyboardEventArgs e)
     {

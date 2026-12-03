@@ -1,5 +1,7 @@
 @using Microsoft.AspNetCore.Components.Forms
 @using CFDIManager.Web.Services.Cif
+@using CFDIManager.Web.Services.Sat
+@using CFDIManager.Web.Components.Sat
 
 @inject ArchivosSatService Archivos
 @inject ConstanciaFiscalService Constancias
@@ -56,11 +58,19 @@
                         title="Baja la constancia vigente del SAT con la CIEC (SAT Móvil, sin captcha)">
                     @(Cargando == "CSF" ? "Descargando…" : "Descargar CSF del SAT") <i class="bi bi-cloud-arrow-down"></i>
                 </button>
+                <button type="button" class="as-boton" disabled="@(Cargando != "")" @onclick="() => AbrirCaptcha(PortalSatDocumentos.Constancia)"
+                        title="Baja la constancia del portal del SAT con la CIEC y captcha">
+                    CSF con captcha <i class="bi bi-shield-lock"></i>
+                </button>
             }
             <button type="button" class="as-boton" @onclick='() => IrATab.InvokeAsync("Fiscales")'>
                 @(TieneCif ? "Ver datos fiscales" : "Cargar CSF (PDF)") <i class="bi bi-arrow-right"></i>
             </button>
         </div>
+        @if (CaptchaDocumento == PortalSatDocumentos.Constancia)
+        {
+            @PanelCaptcha
+        }
 
         <div class="as-subtitulo"><i class="bi bi-patch-check-fill"></i> Opiniones de cumplimiento</div>
         <div class="as-opiniones">
@@ -95,6 +105,10 @@
                                     title="Pide una opinión nueva al SAT con la CIEC (SAT Móvil, sin captcha)">
                                 @(Cargando == "SAT-DESCARGA" ? "Descargando…" : "Descargar del SAT") <i class="bi bi-cloud-arrow-down"></i>
                             </button>
+                            <button type="button" class="as-boton" disabled="@(Cargando != "")" @onclick="() => AbrirCaptcha(PortalSatDocumentos.Opinion)"
+                                    title="Baja la opinión del portal del SAT con la CIEC y captcha">
+                                Con captcha <i class="bi bi-shield-lock"></i>
+                            </button>
                         }
                         <label class="as-boton @(Cargando == tipo ? "disabled" : "")">
                             @(Cargando == tipo ? "Leyendo…" : "Cargar PDF")
@@ -105,6 +119,10 @@
                 </div>
             }
         </div>
+        @if (CaptchaDocumento == PortalSatDocumentos.Opinion)
+        {
+            @PanelCaptcha
+        }
 
         <div class="as-subtitulo"><i class="bi bi-calendar3"></i> Declaraciones</div>
         <div class="as-botones">
@@ -140,6 +158,46 @@
     private string Cargando = "";
     private string Error = "";
     private long? EmpresaCargada;
+
+    /// <summary>Documento que se baja del portal del SAT con captcha (Constancia u Opinion), o "".</summary>
+    private string CaptchaDocumento = "";
+
+    private RenderFragment PanelCaptcha => @<div class="as-captcha">
+        <div class="as-captcha-titulo">
+            <span><i class="bi bi-shield-lock me-1"></i>@(CaptchaDocumento == PortalSatDocumentos.Opinion ? "Opinión de cumplimiento" : "Constancia de situación fiscal") desde el portal del SAT</span>
+            <button type="button" class="btn-close btn-sm" title="Cerrar" @onclick='() => CaptchaDocumento = ""'></button>
+        </div>
+        <CaptchaSat @key="CaptchaDocumento"
+                    PedirCaptcha="() => Descarga.ObtenerCaptchaDocumentoAsync(CaptchaDocumento)"
+                    Enviar="DescargarConCaptcha"
+                    TextoBoton="Descargar" TextoEnviando="Descargando…" Icono="bi-cloud-arrow-down" />
+    </div>;
+
+    private void AbrirCaptcha(string documento)
+    {
+        Error = "";
+        CaptchaDocumento = documento;
+    }
+
+    private async Task DescargarConCaptcha(string captcha)
+    {
+        if (CaptchaDocumento == PortalSatDocumentos.Opinion)
+        {
+            OpinionSat = await Descarga.DescargarOpinionConCaptchaAsync(EmpresaId, Rfc, captcha);
+        }
+        else
+        {
+            await Descarga.DescargarConstanciaConCaptchaAsync(EmpresaId, Rfc, captcha);
+            TieneCif = true;
+        }
+
+        CaptchaDocumento = "";
+        Error = "";
+        await OpinionCambio.InvokeAsync();
+
+        // El clic fue en el captcha (otro componente): este panel se vuelve a pintar para cerrarlo.
+        StateHasChanged();
+    }
 
     private int? DiasFiel => FechaVencimientoFiel is DateTime f ? (f.Date - DateTime.Today).Days : null;
 
@@ -184,7 +242,8 @@
         }
         catch (Exception ex)
         {
-            Error = $"No se pudo descargar la opinión: {ex.Message}";
+            Error = $"No se pudo descargar la opinión: {ex.Message} Puedes bajarla con captcha.";
+            CaptchaDocumento = PortalSatDocumentos.Opinion;
         }
         finally
         {
@@ -207,7 +266,8 @@
         }
         catch (Exception ex)
         {
-            Error = $"No se pudo descargar la constancia: {ex.Message}";
+            Error = $"No se pudo descargar la constancia: {ex.Message} Puedes bajarla con captcha.";
+            CaptchaDocumento = PortalSatDocumentos.Constancia;
         }
         finally
         {

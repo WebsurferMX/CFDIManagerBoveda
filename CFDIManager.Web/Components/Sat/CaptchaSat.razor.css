@@ -16,3 +16,7 @@
 html[data-theme="dark"] .captcha-imagen {
     border-color: #34465b;
 }
+
+.captcha-texto {
+    text-transform: uppercase;
+}

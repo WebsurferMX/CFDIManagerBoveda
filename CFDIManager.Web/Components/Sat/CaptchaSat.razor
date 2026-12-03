@@ -3,7 +3,8 @@
 
 @inject DescargaCiecService Ciec
 
-@* Inicio de sesión en el portal del SAT con CIEC: muestra el captcha y lo manda con la contraseña. *@
+@* Inicio de sesión en el portal del SAT con CIEC: muestra el captcha y lo manda con la contraseña.
+   Sin PedirCaptcha/Enviar usa el portal de facturas; con ellos sirve para cualquier portal del SAT. *@
 <div class="captcha-sat">
     <div class="d-flex flex-wrap align-items-center gap-3">
         <div class="captcha-imagen">
@@ -23,11 +24,11 @@
 
         <div class="d-flex gap-2 flex-grow-1">
             @* form apunta a un formulario inexistente: dentro de Empresas, Enter no debe guardar la empresa. *@
-            <input class="form-control" style="max-width: 180px" placeholder="Texto del captcha" maxlength="10" form="captcha-sat-sin-formulario"
-                   autocomplete="off" @bind="Texto" @bind:event="oninput" @onkeydown="Tecla" disabled="@(Cargando || Imagen == "")" />
+            <input class="form-control captcha-texto" style="max-width: 180px" placeholder="Texto del captcha" maxlength="10" form="captcha-sat-sin-formulario"
+                   autocomplete="off" value="@Texto" @oninput="Escribir" @onkeydown="Tecla" disabled="@(Cargando || Imagen == "")" />
 
             <button type="button" class="btn btn-primary text-nowrap" disabled="@(Cargando || Imagen == "" || Texto.Trim() == "")" @onclick="Entrar">
-                <i class="bi bi-box-arrow-in-right me-1"></i>@(Cargando && Imagen != "" ? "Entrando…" : "Iniciar sesión")
+                <i class="bi @Icono me-1"></i>@(Cargando && Imagen != "" ? TextoEnviando : TextoBoton)
             </button>
         </div>
     </div>
@@ -39,8 +40,9 @@
 </div>
 
 @code {
-    [Parameter, EditorRequired]
-    public EmpresaDto Empresa { get; set; } = default!;
+    /// <summary>Empresa del portal de facturas; no se usa si llegan <see cref="PedirCaptcha"/> y <see cref="Enviar"/>.</summary>
+    [Parameter]
+    public EmpresaDto? Empresa { get; set; }
 
     /// <summary>CIEC recién capturada (aún sin guardar); vacía para usar la guardada.</summary>
     [Parameter]
@@ -49,12 +51,32 @@
     [Parameter]
     public EventCallback OnSesionIniciada { get; set; }
 
+    /// <summary>Pide el captcha a otro portal del SAT (regresa la imagen como data URI).</summary>
+    [Parameter]
+    public Func<Task<string>>? PedirCaptcha { get; set; }
+
+    /// <summary>Manda el texto del captcha a otro portal del SAT; lanza con el motivo si falla.</summary>
+    [Parameter]
+    public Func<string, Task>? Enviar { get; set; }
+
+    [Parameter]
+    public string TextoBoton { get; set; } = "Iniciar sesión";
+
+    [Parameter]
+    public string TextoEnviando { get; set; } = "Entrando…";
+
+    [Parameter]
+    public string Icono { get; set; } = "bi-box-arrow-in-right";
+
     private string Imagen = "";
     private string Texto = "";
     private string Error = "";
     private bool Cargando;
 
     protected override Task OnInitializedAsync() => CargarCaptcha();
+
+    // El captcha del SAT va en mayúsculas: se convierte al teclear.
+    private void Escribir(ChangeEventArgs e) => Texto = (e.Value?.ToString() ?? "").ToUpperInvariant();
 
     private async Task CargarCaptcha()
     {
@@ -64,7 +86,7 @@
 
         try
         {
-            Imagen = await Ciec.ObtenerCaptchaAsync();
+            Imagen = PedirCaptcha is not null ? await PedirCaptcha() : await Ciec.ObtenerCaptchaAsync();
             Error = "";
         }
         catch (Exception ex)
@@ -90,7 +112,11 @@
 
         try
         {
-            await Ciec.IniciarSesionAsync(Empresa, CiecCapturada, Texto);
+            if (Enviar is not null)
+                await Enviar(Texto.Trim());
+            else
+                await Ciec.IniciarSesionAsync(Empresa!, CiecCapturada, Texto);
+
             await OnSesionIniciada.InvokeAsync();
         }
         catch (Exception ex)

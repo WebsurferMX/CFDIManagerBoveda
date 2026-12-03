@@ -179,3 +179,30 @@ html[data-theme="dark"] .as-badge.mal { background: #381313; color: #f09999; }
 html[data-theme="dark"] .as-badge.aviso { background: #2e2410; color: #f5d68a; }
 html[data-theme="dark"] .as-badge.neutro { background: #1c1f4a; color: #b4bcf5; }
 html[data-theme="dark"] .as-badge.ninguno { background: #17253a; color: #c5cdd8; }
+
+.as-captcha {
+    margin-top: 0.6rem;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid #dbe3f0;
+    border-radius: 0.65rem;
+    background: #fff;
+}
+
+.as-captcha-titulo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.55rem;
+    color: #334155;
+    font-size: 0.82rem;
+    font-weight: 650;
+}
+
+html[data-theme="dark"] .as-captcha {
+    border-color: #2a3b52;
+    background: #121c2b;
+}
+
+html[data-theme="dark"] .as-captcha-titulo { color: #c5cdd8; }
+html[data-theme="dark"] .as-captcha .btn-close { filter: invert(1) grayscale(100%) brightness(200%); }

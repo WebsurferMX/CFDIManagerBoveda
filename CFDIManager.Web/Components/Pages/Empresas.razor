@@ -1237,7 +1237,9 @@
         }
         catch (Exception ex)
         {
-            MensajeError = $"{empresa.NombreParaMostrar}: no se pudo descargar la CSF: {ex.Message}";
+            MensajeError = delSat
+                ? $"{empresa.NombreParaMostrar}: no se pudo descargar la CSF: {ex.Message} Puedes bajarla con captcha en General → CSF con captcha."
+                : $"{empresa.NombreParaMostrar}: no se pudo descargar la CSF: {ex.Message}";
         }
         finally
         {

@@ -136,7 +136,13 @@ digital (CSD) en lugar de la e.firma.
 
 1. **Agregar contraseña** y escríbela. El usuario es el RFC de la empresa.
 2. **Validar contraseña**: aparece una imagen del SAT; escribe su texto en **Texto del captcha** y da clic en
-   **Iniciar sesión**. Si todo está bien, la última prueba queda como **Correcta**.
+   **Iniciar sesión**. Si todo está bien, la última prueba queda como **Correcta**. El texto del captcha se pasa solo
+   a mayúsculas.
+
+Con la CIEC guardada, en **General** → **Archivos SAT** bajas del SAT la constancia (**Descargar CSF del SAT**) y la
+opinión de cumplimiento (**Descargar del SAT**) sin captcha, por el SAT Móvil. Si el SAT Móvil no responde, usa
+**CSF con captcha** o **Con captcha** (se abre solo cuando falla): escribe el texto de la imagen y da clic en
+**Descargar**.
 
 **Descarga automática**:
 
