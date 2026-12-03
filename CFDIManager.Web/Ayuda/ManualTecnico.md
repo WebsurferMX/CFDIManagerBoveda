@@ -29,7 +29,10 @@ HtmlAgilityPack, Markdig (manuales).
 | **Escritorio, modo Local** | La app arranca `web\CFDIManager.Web.exe --Modo=Escritorio` y PostgreSQL portátil (`pgsql`) | Web en 127.0.0.1:5180; PostgreSQL en 127.0.0.1:5433 o el siguiente libre | Carpeta de datos elegida en el asistente (por omisión `C:\CFDIManagerDatos`): `PostgreSQL`, `Storage`, `Logs` |
 
 `--Modo=Escritorio` (`Services\ModoApp.cs`) quita HTTPS y HSTS, protege las llaves con DPAPI del equipo y, si la base
-no existe, la crea con `Services\Esquema\esquema_inicial.sql`.
+no existe, la crea con `Services\Esquema\esquema_inicial.sql`. Como las llaves con DPAPI solo sirven en esa PC, el
+respaldo con contraseña las lleva en `llaves.cifradas` y la restauración las vuelve a proteger en la PC destino (ver
+[Guía de escritorio](Guia_Escritorio.md)). La carpeta de datos no puede llevar acentos ni ñ; con un usuario de Windows
+con acento, `ServidorLocal.CrearClusterAsync` corre `initdb` con `-L` a una copia de `pgsql\share` en ruta sin acentos.
 
 ## Base de datos
 
@@ -195,7 +198,8 @@ cambia el ícono de una tarea hay que cambiar su línea en el CSS. Tema oscuro: 
   sigue sin descripciones). Cruza por RFC contra `CalcularAsync`: actos 16 % contra `Valor16 − Devoluciones16`,
   tasa 0, exentos contra `Exentos + NoObjeto`, IVA retenido; tolerancia $1. Excel con ClosedXML. Los
   CFDI de cada póliza salen de `SELECT tipoPoliza, mesPoliza, numPoliza, uuid, rfc, monto FROM DbPolizaDetComprobantes`
-  (por `mesPoliza`), se ligan al movimiento por póliza y RFC, y se explican con `ObtenerRecibidosPorUuid` (bóveda,
+  (por `mesPoliza`), se ligan al movimiento por póliza y RFC (la póliza liga el mismo UUID en el cargo y el abono:
+  se toma el monto mayor, no la suma), y se explican con `ObtenerRecibidosPorUuid` (bóveda,
   cancelados incluidos), con `ObtenerMetadatosRecibidosPorUuid` (`sat_metadatos`, para los que no tienen XML: estatus
   y fecha de cancelación) y con `DiotCalculo.UsoUuid` / `FechasPago` (cómo entró cada UUID y fechas de pago de los
   complementos leídos).

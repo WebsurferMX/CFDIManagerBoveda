@@ -51,6 +51,12 @@ Qué hace el script:
 | 0.1.7 | Manuales y capturas con la imagen nueva (todo en commit); aviso claro cuando el SAT Móvil no está disponible (verificar CIEC, opinión y constancia) |
 | 0.1.8 | Empresas: la columna CIEC se actualiza al volver a la lista y, con el SAT Móvil caído, el aviso sugiere validar con captcha en Accesos SAT |
 | 0.1.9 | Administración de XML: herramienta **Resumen General** (Excel con una hoja por empresa elegida, emitidos y recibidos). Importación a SINUBE: la nómina recibida cuenta como "Nómina (no se sube)" |
+| 0.1.10 | PDF de nómina y alta de empresas por perfil |
+| 0.1.11 | Periodo de trabajo por empresa (Empresas → General) y masivo en Herramientas; Descargas SAT recorta la fecha final futura; **Reporte anual** en Administración de XML |
+| 0.1.12 | Empresas: pestaña Periodo de trabajo, pestañas de color, opinión clicable y **Consultar / Descargar CSF** en Acciones |
+| 0.1.13 | Menú reordenado y opción **DIOT**: catálogo de proveedores de SINUBE, Calcular DIOT, TXT y Conciliar con SINUBE (causa de cada CFDI de las pólizas, PPD sin complemento por póliza, cancelados sin XML) |
+| 0.1.14 | La base se crea aunque el usuario de Windows lleve acento (p. ej. Hernández); la carpeta de datos no acepta acentos ni ñ |
+| 0.1.15 | **Respaldo** con contraseña (lleva las llaves de cifrado) y **Restaurar** en Herramientas → Respaldo, para pasar la información a otra PC; el respaldo diario corre en la app |
 
 ## Instalar
 
@@ -60,8 +66,10 @@ Qué hace el script:
 - El primer arranque pide el modo:
   - **Servidor**: direcciones en orden (la de la red y la de Tailscale); usa la primera que responde.
   - **Instalación propia**: carpeta de datos y usuario administrador. La base se crea sola (≈ 15 s) y el cliente
-    empieza de cero dando de alta sus empresas. En un equipo con el servicio `CFDIManager` no deja usar la carpeta
-    del servicio.
+    empieza de cero dando de alta sus empresas, o restaura el respaldo de otra PC (Herramientas → Respaldo →
+    Restaurar, desde 0.1.15). En un equipo con el servicio `CFDIManager` no deja usar la carpeta del servicio. La
+    carpeta de datos no puede llevar acentos ni ñ (PostgreSQL no la acepta); si el usuario de Windows tiene acento,
+    `initdb` usa una copia de `pgsql\share` en `{datos}\pgsql-share` (`-L`) que se borra al terminar (desde 0.1.14).
 - Las opciones del menú de cada usuario se controlan con la Asignación de tareas (Configuración → Usuarios).
 - En Panel de Control → Programas aparece como **CFDI Manager**, editor **NickSoft Inc**. La versión instalada se ve
   en el menú del usuario → **Acerca de** y al pasar el mouse sobre el ícono de la bandeja.

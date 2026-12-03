@@ -21,6 +21,13 @@ del usuario → **Acerca de**.
 - **Conciliar con SINUBE**: los CFDI de cada póliza muestran el UUID completo. Si el XML no está en la bóveda, se
   busca en los metadatos del SAT: si está cancelado aparece como **Cancelado (sin XML)** con su fecha de cancelación,
   porque ya no se puede descargar.
+- **Conciliar con SINUBE**: el monto de cada CFDI de la póliza ya no sale al doble (SINUBE lo liga en el cargo y en el
+  abono), y las notas del proveedor se leen en el tema oscuro.
+
+### App de escritorio
+
+- La instalación propia ya crea la base aunque el usuario de Windows lleve acento (por ejemplo, Hernández). La carpeta
+  de datos no puede llevar acentos ni ñ.
 
 ## 2 de diciembre de 2026
 

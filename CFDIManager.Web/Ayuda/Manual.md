@@ -39,7 +39,7 @@ La primera vez aparece la ventana **Configuración de CFDI Manager**. En **Modo*
 
 ### Instalación propia en esta PC
 
-1. **Carpeta de datos**: dónde se guardará todo. Puedes dejar la que propone (`C:\CFDIManagerDatos`) o elegir otra
+1. **Carpeta de datos**: dónde se guardará todo; sin acentos ni ñ en la ruta. Puedes dejar la que propone (`C:\CFDIManagerDatos`) o elegir otra
    con el botón **…**. Abajo dice si es una **Instalación nueva** o una **Instalación existente** (por ejemplo,
    después de reinstalar).
 2. **Usuario administrador**: el usuario con el que vas a entrar (por omisión `admin`).
@@ -50,6 +50,9 @@ CFDI Manager prepara la base de datos ("Creando la base de datos…", "Iniciando
 15 segundos la primera vez; después abre la pantalla para iniciar sesión.
 
 > Guarda la contraseña del administrador en un lugar seguro. Con ella se crean los demás usuarios.
+
+¿Vienes de otra PC? Después de instalar, restaura su respaldo en **Herramientas** → **Respaldo** (ver
+[Restaurar un respaldo](#restaurar-un-respaldo-por-ejemplo-en-una-pc-nueva)).
 
 ### Conectar a un servidor
 
