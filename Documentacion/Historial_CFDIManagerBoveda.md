@@ -429,6 +429,13 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | Empresas: lista | Pestañas con color propio (icono, borde y fondo de la activa). La fila ya no abre la empresa: se modifica con clic en el RFC o en la razón social. La cápsula de Opinión (lista y cabecera) abre el PDF de la última opinión SAT en otra pestaña. Servicio publicado (el primer intento se cortó con el servicio detenido; se volvió a correr `Actualizar-Servicio.ps1`) | `b8db285` |
 | Empresas: CSF y botones de acciones | Dos acciones nuevas: **Consultar CSF** (abre el PDF guardado; apagado si no hay) y **Descargar CSF** (con CIEC baja la vigente del SAT, la guarda y actualiza regímenes; sin CIEC entrega la guardada; el PDF se descarga con `descargarArchivoBase64`). Los botones de Acciones ya no son un grupo con contorno: van separados, con degradado de color (editar azul, e.firma verde, CSF violeta y verde azulado, desactivar rojo, activar verde), sombra y efecto al pasar el mouse; mismos iconos. Servicio publicado | `4ea13ee` |
 
+### 02/12: menú reordenado y DIOT
+
+| Tema | Qué se hizo | Commit |
+|---|---|---|
+| Orden del menú | Resumen, CFDI de ingresos, CFDI de egresos · Administración de XML, Descargas SAT · Importaciones, Exportaciones, Importación a SINUBE, Conciliación SINUBE, XML Azulejeras · EFOS / EDOS, DIOT, Empresas, Usuarios, Correo, Herramientas. Cada "·" es una línea divisoria tenue (`Tarea.DivisorAntes`, `hr.menu-divisor` en `layout.css`); va dentro del permiso de la opción que la lleva | `12f4ab2` |
+| DIOT | Tarea nueva `diot` (Administrador, Supervisor, Contador) con submenú **Catálogo de proveedores** (`diot/proveedores`), **Calcular DIOT** (`diot/calcular`) y **Generar TXT** (`diot/txt`). `Pages\Diot.razor` atiende las tres rutas; por ahora solo el encabezado, el contenido falta. Servicio publicado | `12f4ab2` |
+
 ## Dónde está cada cosa
 
 | Qué | Dónde |
