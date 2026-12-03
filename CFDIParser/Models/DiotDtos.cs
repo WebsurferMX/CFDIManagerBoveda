@@ -81,3 +81,19 @@ public sealed class DiotCfdiUuidDto
 
     public bool Cancelado { get; set; }
 }
+
+/// <summary>Metadato del SAT de un CFDI recibido (sat_metadatos), para los UUID sin XML en la bóveda.</summary>
+public sealed class DiotMetadatoUuidDto
+{
+    public string Uuid { get; set; } = "";
+
+    public string NombreEmisor { get; set; } = "";
+
+    public DateTime FechaEmision { get; set; }
+
+    public decimal Monto { get; set; }
+
+    public bool Cancelado { get; set; }
+
+    public DateTime? FechaCancelacion { get; set; }
+}

@@ -329,11 +329,12 @@
                                                                     @foreach (DiotComprobantePoliza u in m.Comprobantes)
                                                                     {
                                                                         <tr class="text-body-secondary">
-                                                                            <td></td>
-                                                                            <td colspan="2" class="font-monospace text-nowrap" title="@u.Uuid">@u.Uuid[..8]… @Importe(u.Monto)</td>
-                                                                            <td colspan="6">
-                                                                                <span class="badge @(u.EntraAlMes ? "text-bg-success" : "text-bg-warning") me-1">@u.Causa</span>@u.Detalle
+                                                                            <td colspan="3" class="font-monospace text-nowrap ps-4"><span class="user-select-all">@u.Uuid</span></td>
+                                                                            <td>
+                                                                                <span class="badge @(u.Causa.Contains("cancelado", StringComparison.OrdinalIgnoreCase) ? "text-bg-danger" : u.EntraAlMes ? "text-bg-success" : "text-bg-warning") me-1">@u.Causa</span>@u.Detalle
                                                                             </td>
+                                                                            <td class="text-end">@Importe(u.Monto)</td>
+                                                                            <td colspan="4"></td>
                                                                         </tr>
                                                                     }
                                                                 }

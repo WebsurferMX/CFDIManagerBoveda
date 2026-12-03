@@ -535,7 +535,8 @@ Debajo de cada póliza aparecen los CFDI que liga en SINUBE, con lo que pasa con
 | Causa | Qué significa |
 |---|---|
 | Entra al mes | Ya se sumó (PUE del mes, factura pagada en el mes, PPD sin complemento pagada con una póliza del mes o nota de crédito del mes) |
-| XML no está en la bóveda | Hay que descargarlo del SAT o importarlo |
+| XML no está en la bóveda | Hay que descargarlo del SAT o importarlo. Si está en los metadatos del SAT se ven emisor, fecha y monto; si tampoco está ahí, descarga los metadatos del mes en que se emitió para saber si está cancelado |
+| Cancelado (sin XML) | Los metadatos del SAT lo tienen cancelado (con la fecha): el SAT ya no entrega su XML y no debe ir en la DIOT; hay que quitarlo de la póliza en SINUBE |
 | PPD sin complemento de pago | No hay complemento de pago con fecha en el mes y la póliza no es un pago del mes |
 | PPD pagada en otro mes | El complemento trae otra fecha de pago (se ve cuál) |
 | PUE de otro mes | La factura cuenta en su mes de emisión, no en el del pago |

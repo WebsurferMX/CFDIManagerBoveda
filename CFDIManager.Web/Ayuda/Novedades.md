@@ -9,6 +9,9 @@ del usuario → **Acerca de**.
 
 - Las facturas PPD sin complemento de pago entran como en SINUBE: en el mes de la póliza de pago que las liga, por
   el monto de la póliza. Salen en **Revisiones** como "PPD sin complemento", para pedir el complemento al proveedor.
+- **Conciliar con SINUBE**: los CFDI de cada póliza muestran el UUID completo. Si el XML no está en la bóveda, se
+  busca en los metadatos del SAT: si está cancelado aparece como **Cancelado (sin XML)** con su fecha de cancelación,
+  porque ya no se puede descargar.
 
 ## 2 de diciembre de 2026
 

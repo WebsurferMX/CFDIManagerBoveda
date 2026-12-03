@@ -229,6 +229,41 @@ public partial class PostgreSqlRepository
         return resultado;
     }
 
+    /// <summary>Metadatos del SAT de CFDI recibidos, por UUID (para los que no tienen XML en la bóveda).</summary>
+    public Dictionary<string, DiotMetadatoUuidDto> ObtenerMetadatosRecibidosPorUuid(long empresaId, IEnumerable<string> uuids)
+    {
+        string[] lista = uuids.Select(u => u.Trim().ToUpperInvariant()).Where(u => u.Length > 0).Distinct().ToArray();
+        var resultado = new Dictionary<string, DiotMetadatoUuidDto>(StringComparer.OrdinalIgnoreCase);
+        if (lista.Length == 0)
+            return resultado;
+
+        using var conn = new NpgsqlConnection(_connectionString);
+        conn.Open();
+
+        using var cmd = new NpgsqlCommand(@"
+            SELECT UPPER(uuid), nombre_emisor, fecha_emision, monto, estatus ILIKE 'cancel%', fecha_cancelacion
+            FROM sat_metadatos
+            WHERE empresa_id = @empresa AND recibido AND UPPER(uuid) = ANY(@uuids);", conn);
+        cmd.Parameters.AddWithValue("empresa", empresaId);
+        cmd.Parameters.AddWithValue("uuids", lista);
+
+        using var dr = cmd.ExecuteReader();
+        while (dr.Read())
+        {
+            resultado.TryAdd(dr.GetString(0), new DiotMetadatoUuidDto
+            {
+                Uuid = dr.GetString(0),
+                NombreEmisor = dr.GetString(1),
+                FechaEmision = dr.GetDateTime(2),
+                Monto = dr.GetDecimal(3),
+                Cancelado = dr.GetBoolean(4),
+                FechaCancelacion = dr.IsDBNull(5) ? null : dr.GetDateTime(5)
+            });
+        }
+
+        return resultado;
+    }
+
     /// <summary>CFDI recibidos (de cualquier tipo) emitidos en [desde, hasta): para saber si la bóveda tiene el mes.</summary>
     public int ContarRecibidos(long empresaId, DateTime desde, DateTime hasta)
     {

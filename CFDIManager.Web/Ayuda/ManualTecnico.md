@@ -196,7 +196,8 @@ cambia el ícono de una tarea hay que cambiar su línea en el CSS. Tema oscuro: 
   tasa 0, exentos contra `Exentos + NoObjeto`, IVA retenido; tolerancia $1. Excel con ClosedXML. Los
   CFDI de cada póliza salen de `SELECT tipoPoliza, mesPoliza, numPoliza, uuid, rfc, monto FROM DbPolizaDetComprobantes`
   (por `mesPoliza`), se ligan al movimiento por póliza y RFC, y se explican con `ObtenerRecibidosPorUuid` (bóveda,
-  cancelados incluidos) y con `DiotCalculo.UsoUuid` / `FechasPago` (cómo entró cada UUID y fechas de pago de los
+  cancelados incluidos), con `ObtenerMetadatosRecibidosPorUuid` (`sat_metadatos`, para los que no tienen XML: estatus
+  y fecha de cancelación) y con `DiotCalculo.UsoUuid` / `FechasPago` (cómo entró cada UUID y fechas de pago de los
   complementos leídos).
 - **TXT**: 54 campos con "|", UTF-8 sin BOM, CRLF, redondeo art. 20 CFF; campos 12 valor 16 %, 13 devoluciones,
   22 IVA acreditable, 48 IVA retenido, 50 exentos, 51 tasa 0 %, 52 no objeto, 54 = `01`. Renglones en cero no van.

@@ -390,11 +390,13 @@ public partial class DiotService
     private void ExplicarComprobantes(long empresaId, List<ComprobanteLigado> ligados, DiotCalculo calculo)
     {
         Dictionary<string, DiotCfdiUuidDto> boveda = repo.ObtenerRecibidosPorUuid(empresaId, ligados.Select(l => l.Uuid));
+        Dictionary<string, DiotMetadatoUuidDto> metadatos = repo.ObtenerMetadatosRecibidosPorUuid(empresaId,
+            ligados.Select(l => l.Uuid).Where(u => !boveda.ContainsKey(u)));
         var periodo = new DateTime(calculo.Anio, calculo.Mes, 1);
 
         foreach ((DiotMovimientoSinube m, string uuid, decimal monto) in ligados)
         {
-            (string causa, string detalle, bool entra) = Explicar(uuid, boveda.GetValueOrDefault(uuid), calculo, periodo);
+            (string causa, string detalle, bool entra) = Explicar(uuid, boveda.GetValueOrDefault(uuid), metadatos.GetValueOrDefault(uuid), calculo, periodo);
             m.Comprobantes.Add(new DiotComprobantePoliza(uuid, monto, causa, detalle, entra));
         }
 
@@ -403,13 +405,26 @@ public partial class DiotService
     }
 
     /// <summary>Por qué un CFDI de una póliza de SINUBE entra o no a la DIOT del mes según los CFDI.</summary>
-    private static (string Causa, string Detalle, bool Entra) Explicar(string uuid, DiotCfdiUuidDto? c, DiotCalculo calculo, DateTime periodo)
+    private static (string Causa, string Detalle, bool Entra) Explicar(string uuid, DiotCfdiUuidDto? c, DiotMetadatoUuidDto? meta,
+        DiotCalculo calculo, DateTime periodo)
     {
         if (calculo.UsoUuid.TryGetValue(uuid, out string? uso))
             return ("Entra al mes", uso, true);
 
         if (c is null)
-            return ("XML no está en la bóveda", "Descárgalo del SAT o impórtalo para que entre al cálculo.", false);
+        {
+            // Sin XML: los metadatos del SAT dicen si está cancelado (el SAT ya no entrega el XML de un cancelado).
+            if (meta is { Cancelado: true })
+                return ("Cancelado (sin XML)",
+                    $"{meta.NombreEmisor}, emitido el {meta.FechaEmision:dd/MM/yyyy} por {meta.Monto:N2}; cancelado en el SAT" +
+                    (meta.FechaCancelacion is DateTime fc ? $" el {fc:dd/MM/yyyy}" : "") +
+                    ". No se puede descargar y no debe ir en la DIOT: quítalo de la póliza en SINUBE.", false);
+            if (meta is not null)
+                return ("XML no está en la bóveda",
+                    $"{meta.NombreEmisor}, emitido el {meta.FechaEmision:dd/MM/yyyy} por {meta.Monto:N2}; vigente según los metadatos del SAT: descárgalo o impórtalo.", false);
+            return ("XML no está en la bóveda",
+                "Tampoco está en los metadatos del SAT descargados: descarga los metadatos del mes en que se emitió para saber si está cancelado, o impórtalo.", false);
+        }
 
         string mes = c.FechaEmision.ToString("MMM yyyy", Mx);
         if (c.Cancelado)
