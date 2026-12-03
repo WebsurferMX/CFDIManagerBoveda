@@ -60,6 +60,7 @@ public static class Tareas
             [
                 new("Catálogo de proveedores", "bi-person-lines-fill", "diot/proveedores"),
                 new("Calcular DIOT", "bi-calculator", "diot/calcular"),
+                new("Conciliar con SINUBE", "bi-intersect", "diot/conciliar"),
                 new("Generar TXT", "bi-filetype-txt", "diot/txt")
             ]
         },

@@ -508,6 +508,27 @@ Cómo se calcula (base de lo pagado):
 
 No entran los CFDI cancelados, la nómina ni el IEPS. El ISR retenido tampoco: la DIOT solo lleva IVA.
 
+### Conciliar con SINUBE
+
+Compara la DIOT que arma SINUBE con sus pólizas (Contabilidad → Declaraciones → DIOT → **Generación de DIOT**) contra
+la que se calcula con los CFDI, proveedor por proveedor. Elige el **Año** y el **Mes** y da clic en **Conciliar**.
+Marca **Incluir movimientos anteriores no aplicados** para sumar, como en SINUBE, los movimientos de pólizas de los
+11 meses anteriores que aún no se aplican.
+
+De SINUBE entran los movimientos aplicados al mes y los no aplicados de pólizas del mes; las pólizas canceladas no
+cuentan. Cada proveedor queda en uno de estos estados:
+
+| Estado | Qué significa |
+|---|---|
+| Cuadra | Actos al 16 %, tasa 0 %, exentos e IVA retenido iguales (diferencia de hasta $1) |
+| Diferencia | Está en los dos lados pero algún importe no coincide |
+| Solo SINUBE | Tiene pólizas con DIOT pero no hay CFDI que entren al mes |
+| Solo CFDI | Tiene CFDI del mes pero ninguna póliza con DIOT en SINUBE |
+
+El valor de los CFDI se compara neto de notas de crédito. Da clic en un proveedor para ver sus pólizas (aplicada, mes
+de aplicación, descripción, importes) y lo que suman sus CFDI. El reloj de arena marca movimientos que en SINUBE
+siguen sin aplicar. **Exportar a Excel** descarga el resumen por proveedor y la hoja de pólizas.
+
 ### Generar TXT
 
 Elige el **Año** y el **Mes** y da clic en **Generar TXT**: calcula (con el catálogo al día), descarga

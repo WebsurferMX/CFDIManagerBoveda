@@ -72,7 +72,7 @@ public sealed class DiotCalculo
 /// proporcional a lo pagado. Notas de crédito neteadas contra el valor del mes, como SINUBE. Conceptos con ObjetoImp 01
 /// van a no objeto (campo 52). Solo IVA (el IEPS y el ISR retenido no van en la DIOT).
 /// </summary>
-public class DiotService(PostgreSqlRepository repo, SinubeService sinube, SinubeDatosService datos, ILogger<DiotService> log)
+public partial class DiotService(PostgreSqlRepository repo, SinubeService sinube, SinubeDatosService datos, ILogger<DiotService> log)
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 

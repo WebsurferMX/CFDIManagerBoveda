@@ -11,6 +11,8 @@ del usuario → **Acerca de**.
 - Opción nueva **DIOT**: **Catálogo de proveedores** (se trae de SINUBE), **Calcular DIOT** con los CFDI recibidos y
   **Generar TXT** para la carga batch del SAT. El catálogo se vuelve a leer de SINUBE antes de cada cálculo. Ver el
   manual, sección DIOT.
+- **DIOT → Conciliar con SINUBE**: compara por proveedor la DIOT de las pólizas de SINUBE (Generación de DIOT) contra
+  la de los CFDI, con el detalle de pólizas y exportación a Excel.
 
 ### Descargas SAT
 

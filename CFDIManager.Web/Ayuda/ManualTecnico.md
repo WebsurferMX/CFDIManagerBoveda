@@ -158,7 +158,7 @@ cambia el ícono de una tarea hay que cambiar su línea en el CSS. Tema oscuro: 
 
 ## DIOT
 
-`Services\Diot\DiotService.cs` y `Components\Pages\Diot.razor` (rutas `diot/proveedores`, `diot/calcular`,
+`Services\Diot\DiotService.cs` y `Components\Pages\Diot.razor` (rutas `diot/proveedores`, `diot/calcular`, `diot/conciliar`,
 `diot/txt`; tarea `diot`).
 
 - **Catálogo**: por `SinubeDatosService.ConsultarAsync` (getpost tipo 3, POST paginado, el acceso de Importación a
@@ -180,6 +180,15 @@ cambia el ícono de una tarea hay que cambiar su línea en el CSS. Tema oscuro: 
   tampoco, estimado al 16 %. Montos a pesos con `TipoCambio` o `TipoCambioP / EquivalenciaDR`. Notas de crédito
   neteadas contra valor e IVA al 16 % del proveedor. Tipo de operación sin catálogo: 02 si la clave principal empieza
   con 1510, 03 con 8011, si no 85. Tipo de tercero sin catálogo: 05 para `XEXX…`, si no 04.
+- **Conciliación** (`DiotService.Conciliacion.cs`, ruta `diot/conciliar`): replica lo que carga la pantalla de SINUBE
+  Generación de DIOT (`CpsGenerarDIOT`; su botón Cargar datos llama al RPC GWT `getDiotParaDeclaracion`, que no se
+  usa). Lee `DbPolizaDiot` por getpost: `SELECT tipoPoliza, mesPoliza, numPoliza, rfcProveedor, aplicado,
+  mesAplicacion, actos16, actos11, actos8EstimuloFrontera, actosTasaCero, actosTasaExcento, ivaRetenido,
+  ivaNoAcreditable16 FROM DbPolizaDiot WHERE empresa = … AND mesPoliza = AAAAMM` (el mes, o los 12 meses con
+  "anteriores") y `… AND mesAplicacion = AAAAMM`. Entran aplicados con `mesAplicacion` del periodo y no aplicados de
+  los meses consultados. Descripción y `cancelada` de `DbPoliza` por `tipoPoliza, mesPoliza, numPoliza` (si falla,
+  sigue sin descripciones). Cruza por RFC contra `CalcularAsync`: actos 16 % contra `Valor16 − Devoluciones16`,
+  tasa 0, exentos contra `Exentos + NoObjeto`, IVA retenido; tolerancia $1. Excel con ClosedXML.
 - **TXT**: 54 campos con "|", UTF-8 sin BOM, CRLF, redondeo art. 20 CFF; campos 12 valor 16 %, 13 devoluciones,
   22 IVA acreditable, 48 IVA retenido, 50 exentos, 51 tasa 0 %, 52 no objeto, 54 = `01`. Renglones en cero no van.
 - `Services\Cif\DiotBovedaService.cs` es otro cálculo (solo IVA 16 % con `ImpuestosP`) que usa Empresas →

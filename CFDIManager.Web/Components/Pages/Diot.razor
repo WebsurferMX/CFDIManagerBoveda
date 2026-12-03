@@ -156,11 +156,25 @@
                         </select>
                     </div>
 
-                    <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" @onclick="Ejecutar" disabled="@Procesando">
+                    @if (Vista == Vistas.Conciliar)
+                    {
+                        <div class="form-check mb-2">
+                            <input id="anteriores" type="checkbox" class="form-check-input" @bind="IncluirAnteriores" />
+                            <label class="form-check-label" for="anteriores">Incluir movimientos anteriores no aplicados</label>
+                        </div>
+                    }
+
+                    <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" @onclick="Ejecutar"
+                            disabled="@(Procesando || (Vista == Vistas.Conciliar && FaltaConfiguracion is not null))">
                         @if (Procesando)
                         {
                             <span class="spinner-border spinner-border-sm"></span>
                             <span>@Paso</span>
+                        }
+                        else if (Vista == Vistas.Conciliar)
+                        {
+                            <i class="bi bi-intersect"></i>
+                            <span>Conciliar</span>
                         }
                         else if (Vista == Vistas.Txt)
                         {
@@ -180,10 +194,160 @@
                             <i class="bi bi-download me-1"></i>Descargar TXT
                         </button>
                     }
+
+                    @if (ConciliacionDelPeriodo is not null && Vista == Vistas.Conciliar)
+                    {
+                        <button type="button" class="btn btn-outline-success ms-auto" @onclick="DescargarExcel">
+                            <i class="bi bi-file-earmark-excel me-1"></i>Exportar a Excel
+                        </button>
+                    }
                 </div>
             </div>
 
-            @if (ResultadoDelPeriodo is DiotCalculo r)
+            @if (Vista == Vistas.Conciliar)
+            {
+                @if (ConciliacionDelPeriodo is DiotConciliacion c)
+                {
+                    @if (c.Aviso.Length > 0 || !c.Calculo.CatalogoEnVivo)
+                    {
+                        <div class="alert alert-warning d-flex align-items-center gap-2 mb-0 py-2">
+                            <i class="bi bi-exclamation-triangle fs-5"></i>
+                            <span>@(c.Calculo.CatalogoEnVivo ? "" : c.Calculo.MensajeCatalogo) @c.Aviso</span>
+                        </div>
+                    }
+
+                    <div class="row row-cols-2 row-cols-md-4 row-cols-xl-6 g-2">
+                        @Kpi("Actos 16 % SINUBE", Pesos(c.Renglones.Sum(x => x.Sinube16)), "bi-journal-text")
+                        @Kpi("Actos 16 % CFDI", Pesos(c.Renglones.Sum(x => x.Cfdi16)), "bi-receipt")
+                        @Kpi("Diferencia", Pesos(c.Renglones.Sum(x => x.Diferencia16)), "bi-plus-slash-minus")
+                        @Kpi("Cuadran", $"{c.Renglones.Count(x => x.Cuadra):N0} de {c.Renglones.Count:N0}", "bi-check2-circle")
+                        @Kpi("Movimientos SINUBE", c.Renglones.Sum(x => x.Movimientos.Count).ToString("N0"), "bi-list-ol")
+                        @Kpi("No aplicados", c.Renglones.Sum(x => x.Pendientes).ToString("N0"), "bi-hourglass-split")
+                    </div>
+
+                    <div class="card shadow-sm">
+                        <div class="card-header d-flex flex-wrap align-items-center gap-3">
+                            <div class="btn-group btn-group-sm" role="group">
+                                @foreach (string estado in Estados)
+                                {
+                                    <button type="button" class="btn @(FiltroEstado == estado ? "btn-primary" : "btn-outline-primary")" @onclick="() => FiltroEstado = estado">
+                                        @estado <span class="badge text-bg-light ms-1">@(estado == "Todos" ? c.Renglones.Count : c.Renglones.Count(x => x.Estado == estado))</span>
+                                    </button>
+                                }
+                            </div>
+                            @if (c.AplicadosEnOtroMes > 0 || c.PolizasCanceladas > 0)
+                            {
+                                <span class="small text-body-secondary">
+                                    @if (c.AplicadosEnOtroMes > 0) { <span>@c.AplicadosEnOtroMes movimientos de pólizas del mes aplicados a otro periodo. </span> }
+                                    @if (c.PolizasCanceladas > 0) { <span>@c.PolizasCanceladas de pólizas canceladas, fuera.</span> }
+                                </span>
+                            }
+                            <div class="ms-auto">
+                                <input type="search" class="form-control form-control-sm" placeholder="Buscar RFC o proveedor" @bind="Busqueda" @bind:event="oninput" />
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th></th>
+                                        <th>Estado</th>
+                                        <th>RFC</th>
+                                        <th>Proveedor</th>
+                                        <th class="text-end">SINUBE 16 %</th>
+                                        <th class="text-end">CFDI 16 %</th>
+                                        <th class="text-end">Diferencia</th>
+                                        <th class="text-end">Tasa 0 % S / C</th>
+                                        <th class="text-end">Exentos S / C</th>
+                                        <th class="text-end">IVA ret. S / C</th>
+                                        <th class="text-end">Pólizas</th>
+                                        <th class="text-end">CFDI</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (DiotConciliacionRenglon x in RenglonesVisibles(c))
+                                    {
+                                        bool abierto = Abiertos.Contains(x.Rfc);
+                                        <tr role="button" @onclick="() => Alternar(x.Rfc)">
+                                            <td><i class="bi @(abierto ? "bi-chevron-down" : "bi-chevron-right") text-body-secondary"></i></td>
+                                            <td><span class="badge @ClaseEstado(x.Estado)">@x.Estado</span></td>
+                                            <td class="font-monospace">@x.Rfc</td>
+                                            <td>@x.Nombre</td>
+                                            <td class="text-end">@Importe(x.Sinube16)</td>
+                                            <td class="text-end">@Importe(x.Cfdi16)</td>
+                                            <td class="text-end fw-semibold @(Math.Abs(x.Diferencia16) > DiotConciliacionRenglon.Tolerancia ? "text-danger" : "")">@Importe(x.Diferencia16)</td>
+                                            <td class="text-end">@Par(x.SinubeTasa0, x.CfdiTasa0)</td>
+                                            <td class="text-end">@Par(x.SinubeExentos, x.CfdiExentos)</td>
+                                            <td class="text-end">@Par(x.SinubeRetenido, x.CfdiRetenido)</td>
+                                            <td class="text-end">
+                                                @x.Movimientos.Count
+                                                @if (x.Pendientes > 0)
+                                                {
+                                                    <i class="bi bi-hourglass-split text-warning ms-1" title="@x.Pendientes sin aplicar en SINUBE"></i>
+                                                }
+                                            </td>
+                                            <td class="text-end">@x.Comprobantes</td>
+                                        </tr>
+                                        @if (abierto)
+                                        {
+                                            <tr class="table-light">
+                                                <td></td>
+                                                <td colspan="11" class="py-2">
+                                                    @if (x.Movimientos.Count > 0)
+                                                    {
+                                                        <table class="table table-sm table-borderless small mb-2">
+                                                            <thead>
+                                                                <tr class="text-body-secondary">
+                                                                    <th>Aplicado</th>
+                                                                    <th>Mes aplicación</th>
+                                                                    <th>Póliza</th>
+                                                                    <th>Descripción</th>
+                                                                    <th class="text-end">Actos 16 %</th>
+                                                                    <th class="text-end">Tasa 0 %</th>
+                                                                    <th class="text-end">Exentos</th>
+                                                                    <th class="text-end">IVA retenido</th>
+                                                                    <th class="text-end">Otras tasas</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                @foreach (DiotMovimientoSinube m in x.Movimientos.OrderBy(m => m.MesPoliza).ThenBy(m => m.TipoPoliza).ThenBy(m => m.NumPoliza))
+                                                                {
+                                                                    <tr>
+                                                                        <td>@(m.Aplicado ? "Sí" : "No")</td>
+                                                                        <td>@m.MesAplicacion</td>
+                                                                        <td class="text-nowrap">@m.Poliza</td>
+                                                                        <td>@m.Descripcion</td>
+                                                                        <td class="text-end">@Importe(m.Actos16)</td>
+                                                                        <td class="text-end">@Importe(m.Tasa0)</td>
+                                                                        <td class="text-end">@Importe(m.Exentos)</td>
+                                                                        <td class="text-end">@Importe(m.IvaRetenido)</td>
+                                                                        <td class="text-end">@Importe(m.Actos11 + m.Actos8)</td>
+                                                                    </tr>
+                                                                }
+                                                            </tbody>
+                                                        </table>
+                                                    }
+                                                    @foreach (DiotLinea l in x.Lineas)
+                                                    {
+                                                        <div class="small">
+                                                            <span class="badge text-bg-light border me-1">CFDI</span>
+                                                            Operación @l.TipoOperacion · @l.Comprobantes comprobantes · valor 16 % @Importe(l.Valor16)
+                                                            @if (l.Devoluciones16 != 0) { <span> · devoluciones @Importe(l.Devoluciones16)</span> }
+                                                            · IVA @Importe(l.IvaAcreditable16)
+                                                            @foreach (string nota in l.Notas) { <div class="text-body-secondary ms-4">@nota</div> }
+                                                        </div>
+                                                    }
+                                                </td>
+                                            </tr>
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                }
+            }
+            else if (ResultadoDelPeriodo is DiotCalculo r)
             {
                 <div class="alert @(r.CatalogoEnVivo ? "alert-info" : "alert-warning") d-flex align-items-center gap-2 mb-0 py-2">
                     <i class="bi @(r.CatalogoEnVivo ? "bi-cloud-check" : "bi-cloud-slash") fs-5"></i>
@@ -297,13 +461,14 @@
 @code {
     [Parameter] public string? Seccion { get; set; }
 
-    private enum Vistas { Proveedores, Calcular, Txt }
+    private enum Vistas { Proveedores, Calcular, Conciliar, Txt }
 
     private static readonly CultureInfo Mx = new("es-MX");
 
     private Vistas Vista => Seccion?.ToLowerInvariant() switch
     {
         "calcular" => Vistas.Calcular,
+        "conciliar" => Vistas.Conciliar,
         "txt" => Vistas.Txt,
         _ => Vistas.Proveedores
     };
@@ -311,6 +476,7 @@
     private string Titulo => Vista switch
     {
         Vistas.Calcular => "Calcular DIOT",
+        Vistas.Conciliar => "Conciliar con SINUBE",
         Vistas.Txt => "Generar TXT",
         _ => "Catálogo de proveedores"
     };
@@ -327,6 +493,50 @@
     private List<DiotProveedorCatalogoDto> Catalogo = [];
     private string Busqueda = "";
     private int Limite = 500;
+
+    private DiotConciliacion? Conciliacion;
+    private bool IncluirAnteriores;
+    private string FiltroEstado = "Todos";
+    private readonly HashSet<string> Abiertos = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly string[] Estados = ["Todos", "Diferencia", "Solo SINUBE", "Solo CFDI", "Cuadra"];
+
+    private DiotConciliacion? ConciliacionDelPeriodo =>
+        Conciliacion is { } c && c.Anio == Anio && c.Mes == Mes && c.IncluyeAnteriores == IncluirAnteriores ? c : null;
+
+    private IEnumerable<DiotConciliacionRenglon> RenglonesVisibles(DiotConciliacion c)
+    {
+        string b = Busqueda.Trim();
+        return c.Renglones.Where(x =>
+            (FiltroEstado == "Todos" || x.Estado == FiltroEstado) &&
+            (b.Length == 0 || x.Rfc.Contains(b, StringComparison.OrdinalIgnoreCase) || x.Nombre.Contains(b, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    private void Alternar(string rfc)
+    {
+        if (!Abiertos.Remove(rfc))
+            Abiertos.Add(rfc);
+    }
+
+    private static string ClaseEstado(string estado) => estado switch
+    {
+        "Cuadra" => "text-bg-success",
+        "Diferencia" => "text-bg-danger",
+        _ => "text-bg-warning"
+    };
+
+    private static string Importe(decimal v) => v.ToString("N2", Mx);
+
+    private static string Par(decimal sinube, decimal cfdi) =>
+        sinube == 0 && cfdi == 0 ? "" : $"{sinube.ToString("N0", Mx)} / {cfdi.ToString("N0", Mx)}";
+
+    private async Task DescargarExcel()
+    {
+        if (ConciliacionDelPeriodo is not DiotConciliacion c)
+            return;
+
+        await JS.InvokeVoidAsync("descargarArchivoBase64", c.NombreExcel,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Convert.ToBase64String(DiotService.ExcelConciliacion(c)));
+    }
 
     /// <summary>El cálculo guardado, solo si es del periodo elegido.</summary>
     private DiotCalculo? ResultadoDelPeriodo => Resultado is { } r && r.Anio == Anio && r.Mes == Mes ? r : null;
@@ -355,6 +565,7 @@
     private void Preparar()
     {
         Resultado = null;
+        Conciliacion = null;
         Catalogo = [];
         if (!EmpresaContext.TieneEmpresaActiva)
             return;
@@ -411,9 +622,17 @@
     {
         Error = Mensaje = null;
         Procesando = true;
-        Paso = "Actualizando catálogo y calculando…";
+        Paso = Vista == Vistas.Conciliar ? "Leyendo pólizas de SINUBE y calculando…" : "Actualizando catálogo y calculando…";
         try
         {
+            if (Vista == Vistas.Conciliar)
+            {
+                Conciliacion = await Servicio.ConciliarAsync(EmpresaContext.EmpresaActiva!, Anio, Mes, IncluirAnteriores);
+                Resultado = Conciliacion.Calculo;
+                Abiertos.Clear();
+                return;
+            }
+
             Resultado = await Servicio.CalcularAsync(EmpresaContext.EmpresaActiva!, Anio, Mes);
             if (Vista == Vistas.Txt)
                 await DescargarTxt();
