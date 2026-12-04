@@ -459,6 +459,12 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | Escritorio 0.1.15 publicada | Publicada por el usuario en GitHub Releases (`escritorio-v0.1.15`). Trae el respaldo con contraseña y Restaurar en Herramientas → Respaldo, y el respaldo diario en la app. Falta la prueba 15 de la Guía de escritorio | `3f693ca` |
 | Constancia y opinión con captcha | Pedido por el usuario: el SAT Móvil lleva muchos días sin funcionar ("El SAT Móvil no está disponible en este momento…"). Segunda opción por el portal del SAT con CIEC y captcha: `PortalSatDocumentos` (constancia por `rfcampc.siat.sat.gob.mx/app/seg/cont/accesoC?url=/PTSC/IdcSiat/IdcGeneraConstancia.jsf`, login `login.siat` `id=mat-ptsc-totp`; opinión por `ptsc32d.clouda.sat.gob.mx/?/reporteOpinion32DContribuyente`, login `loginda.siat` `id=ciec` con OAuth). Revisado sin sesión: los dos llegan al formulario de CIEC (`Ecom_User_ID`, `Ecom_Password`, `userCaptcha`) y el captcha se obtiene (el primer GET al login de la constancia regresa vacío: se repite). Lo de después del login (buscar el PDF: respuesta PDF, base64, iframe/liga o botón "Generar…") **no está probado**: deja cada paso en `Storage\Diagnostico\SatDocumentos`. En Empresas → General → Archivos SAT: botones **CSF con captcha** y **Con captcha**; el panel se abre solo si falla el SAT Móvil. `CaptchaSat` acepta `PedirCaptcha`/`Enviar` para otros portales. El captcha se convierte a mayúsculas al teclear (CaptchaSat y Declaraciones). Manual, Manual técnico y Novedades actualizados. Servicio sin publicar | `f89b9b6` |
 
+### 04/12: Importación a SINUBE con columna Bóveda
+
+| Tema | Qué se hizo | Commit |
+|---|---|---|
+| SINUBE: columna Bóveda en el desglose | Pedido por el usuario con captura: el desglose por tipo de "Revisar en SINUBE" (clientes y proveedores) trae una columna **Bóveda** antes de XML con los CFDI de la base del mismo mes (`ContarBovedaPorTipo`: emitidos o recibidos por `tipo_cfdi` y `fecha_emision`). Se resalta si no cuadra con los XML de la carpeta; un tipo que solo está en la bóveda también sale. Servicio sin publicar | sin commit |
+
 ## Dónde está cada cosa
 
 | Qué | Dónde |

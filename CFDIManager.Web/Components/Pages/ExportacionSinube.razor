@@ -669,8 +669,8 @@
         /// <summary>Subidos por la app que SINUBE ya no tiene (los borraron allá): están en PorSubir para volver a subirlos.</summary>
         public List<(string Uuid, string Serie, string Folio)> Borrados { get; init; } = [];
 
-        /// <summary>Por tipo de comprobante: XML del periodo, ya en SINUBE y por subir.</summary>
-        public List<(string Tipo, string Nombre, int Xml, int EnSinube, int PorSubir)> Desglose { get; init; } = [];
+        /// <summary>Por tipo de comprobante: CFDI en la bóveda, XML del periodo, ya en SINUBE y por subir.</summary>
+        public List<(string Tipo, string Nombre, int Boveda, int Xml, int EnSinube, int PorSubir)> Desglose { get; init; } = [];
 
         /// <summary>Pagos de clientes en SINUBE (DbRecepcionPagosXML) por "SERIE|FOLIO" → UUID, para el envío.</summary>
         public Dictionary<string, string>? PagosEnSinube { get; init; }
@@ -765,6 +765,7 @@
                         <thead>
                             <tr>
                                 <th>Tipo</th>
+                                <th class="text-end">Bóveda</th>
                                 <th class="text-end">XML</th>
                                 <th class="text-end">Ya en SINUBE</th>
                                 <th class="text-end">Por subir</th>
@@ -776,6 +777,7 @@
                                 bool nominaNoSeSube = d.Tipo == "N";
                                 <tr>
                                     <td>@d.Nombre</td>
+                                    <td class="text-end @(d.Boveda != d.Xml ? "text-warning-emphasis fw-semibold" : "")">@d.Boveda.ToString("N0")</td>
                                     <td class="text-end">@d.Xml.ToString("N0")</td>
                                     @if (nominaNoSeSube)
                                     {
@@ -911,6 +913,10 @@
         (string Tipo, string Nombre)[] porTipo =
             [("I", "Facturas"), ("E", "Notas de crédito"), ("N", "Nómina"), ("P", "Pagos"), ("T", "Traslados")];
 
+        // Lo que tiene la bóveda (base de datos) del mismo mes, para comparar contra la carpeta de XML.
+        Dictionary<string, int> boveda = await Task.Run(() =>
+            Repo.ContarBovedaPorTipo(empresa.EmpresaId, clientes, periodo, periodo.AddMonths(1)));
+
         return new RevisionSinube
         {
             // Los pagos de clientes no siempre se pueden consultar por UUID en SINUBE: no se avisan.
@@ -920,10 +926,11 @@
                 .ToList(),
             Desglose = porTipo
                 .Select(t => (t.Tipo, t.Nombre,
+                    boveda.GetValueOrDefault(t.Tipo),
                     archivos.Count(a => datos[a].Tipo == t.Tipo),
                     facturas.Count(a => datos[a].Tipo == t.Tipo && Arriba(a)),
                     porSubir.Count(a => datos[a].Tipo == t.Tipo)))
-                .Where(x => x.Item3 > 0)
+                .Where(x => x.Item3 > 0 || x.Item4 > 0)
                 .ToList(),
             Archivos = archivos.Count,
             YaEnSinube = enSinube,

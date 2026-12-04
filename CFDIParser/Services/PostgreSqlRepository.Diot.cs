@@ -278,4 +278,31 @@ public partial class PostgreSqlRepository
         cmd.Parameters.AddWithValue("hasta", hasta);
         return Convert.ToInt32(cmd.ExecuteScalar());
     }
+
+    /// <summary>CFDI de la bóveda por tipo de comprobante (I, E, N, P, T), emitidos o recibidos, en [desde, hasta).</summary>
+    public Dictionary<string, int> ContarBovedaPorTipo(long empresaId, bool emitidos, DateTime desde, DateTime hasta)
+    {
+        using var conn = new NpgsqlConnection(_connectionString);
+        conn.Open();
+
+        using var cmd = new NpgsqlCommand(@"
+            SELECT UPPER(TRIM(COALESCE(tipo_cfdi, ''))), COUNT(*) FROM cfdi
+            WHERE empresa_id = @empresa AND clasificacion = @clasificacion
+              AND fecha_emision >= @desde AND fecha_emision < @hasta
+            GROUP BY 1;", conn);
+        cmd.Parameters.AddWithValue("empresa", empresaId);
+        cmd.Parameters.AddWithValue("clasificacion", emitidos ? "EMITIDO" : "RECIBIDO");
+        cmd.Parameters.AddWithValue("desde", desde);
+        cmd.Parameters.AddWithValue("hasta", hasta);
+
+        var conteo = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        using var dr = cmd.ExecuteReader();
+
+        while (dr.Read())
+        {
+            conteo[dr.GetString(0)] = Convert.ToInt32(dr[1]);
+        }
+
+        return conteo;
+    }
 }
