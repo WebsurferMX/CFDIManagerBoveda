@@ -463,7 +463,7 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 
 | Tema | Qué se hizo | Commit |
 |---|---|---|
-| SINUBE: columna Bóveda en el desglose | Pedido por el usuario con captura: el desglose por tipo de "Revisar en SINUBE" (clientes y proveedores) trae una columna **Bóveda** antes de XML con los CFDI de la base del mismo mes (`ContarBovedaPorTipo`: emitidos o recibidos por `tipo_cfdi` y `fecha_emision`). Se resalta si no cuadra con los XML de la carpeta; un tipo que solo está en la bóveda también sale. Servicio sin publicar | sin commit |
+| SINUBE: columna Bóveda en el desglose | Pedido por el usuario con captura: el desglose por tipo de "Revisar en SINUBE" (clientes y proveedores) trae una columna **Bóveda** antes de XML con los CFDI de la base del mismo mes (`ContarBovedaPorTipo`: emitidos o recibidos por `tipo_cfdi` y `fecha_emision`). se resalta si no cuadra con los XML de la carpeta; un tipo que solo está en la bóveda también sale. Servicio publicado | `1160768` |
 
 ## Dónde está cada cosa
 
