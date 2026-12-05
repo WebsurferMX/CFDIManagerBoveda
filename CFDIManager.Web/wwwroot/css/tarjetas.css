@@ -1,3 +1,5 @@
+/* Tarjetas de color con relieve (Descarga XML SAT: e.firma y CIEC). Globales para usarlas en varios componentes;
+   los tonos solo aplican dentro de .tarjeta-3d para no chocar con los tono-* de otras pantallas. */
 /* Tarjetas con color propio y relieve: degradado del tono desde la esquina, borde izquierdo del tono,
    brillo arriba y sombra en capas; al pasar el mouse se levantan un poco. */
 .tarjeta-3d {
@@ -44,10 +46,11 @@
     box-shadow: 0 3px 8px -2px color-mix(in srgb, var(--tono) 70%, transparent), inset 0 -2px 0 rgb(0 0 0 / 18%);
 }
 
-.tono-ambar { --tono: #f59e0b; }
-.tono-azul { --tono: #3b82f6; }
-.tono-cian { --tono: #06b6d4; }
-.tono-morado { --tono: #a855f7; }
+.tarjeta-3d.tono-ambar { --tono: #f59e0b; }
+.tarjeta-3d.tono-azul { --tono: #3b82f6; }
+.tarjeta-3d.tono-cian { --tono: #06b6d4; }
+.tarjeta-3d.tono-morado { --tono: #a855f7; }
+.tarjeta-3d.tono-verde { --tono: #22c55e; }
 
 /* Tablas: encabezado en una línea, en mayúsculas pequeñas; números alineados. */
 .tabla-3d thead th {

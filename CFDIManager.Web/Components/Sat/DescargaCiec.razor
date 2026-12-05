@@ -20,11 +20,13 @@
 }
 else if (!Ciec.SesionActiva(EmpresaContext.EmpresaId))
 {
-    <div class="card p-3 mb-3">
-        <h5 class="mb-1"><i class="bi bi-shield-lock me-1"></i>Iniciar sesión en el SAT</h5>
-        <div class="small text-body-secondary mb-3">
-            Se entra al portal de facturas del SAT con el RFC <b>@EmpresaContext.Rfc</b> y la CIEC guardada.
-            Escribe el texto de la imagen; la sesión dura mientras esta pestaña esté abierta y el SAT no la cierre.
+    <div class="card p-3 mb-3 tarjeta-3d tono-ambar">
+        <div class="tarjeta-encabezado">
+            <span class="ic"><i class="bi bi-shield-lock-fill"></i></span>
+            <h5 class="mb-0">Iniciar sesión en el SAT</h5>
+            <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal">@EmpresaContext.Rfc</span>
+            <i class="bi bi-info-circle text-body-secondary"
+               title="Se entra al portal de facturas del SAT con el RFC y la CIEC guardada. Escribe el texto de la imagen; la sesión dura mientras esta pestaña esté abierta y el SAT no la cierre."></i>
         </div>
 
         <CaptchaSat Empresa="EmpresaContext.EmpresaActiva!" OnSesionIniciada="SesionIniciada" />
@@ -32,9 +34,14 @@ else if (!Ciec.SesionActiva(EmpresaContext.EmpresaId))
 }
 else
 {
-    <div class="card p-3 mb-3">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h5 class="mb-0">Consulta en el portal del SAT</h5>
+    <div class="card p-3 mb-3 tarjeta-3d tono-azul">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div class="tarjeta-encabezado mb-0">
+                <span class="ic"><i class="bi bi-search"></i></span>
+                <h5 class="mb-0">Consulta en el portal del SAT</h5>
+                <i class="bi bi-info-circle text-body-secondary"
+                   title="El portal muestra máximo 500 CFDI por consulta; se consulta día por día y, en días con más, por horas. Para periodos largos o muchos CFDI conviene la descarga con e.firma."></i>
+            </div>
             <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Sesión SAT activa · @EmpresaContext.Rfc</span>
         </div>
 
@@ -76,11 +83,6 @@ else
                     <i class="bi bi-search me-1"></i>Buscar en el SAT
                 </button>
             </div>
-
-            <div class="col-12 small text-body-secondary">
-                El portal muestra máximo 500 CFDI por consulta; se consulta día por día y, en días con más, por horas.
-                Para periodos largos o muchos CFDI conviene la descarga con e.firma.
-            </div>
         </div>
     </div>
 
@@ -115,9 +117,10 @@ else
 
     @if (Resultados.Count > 0)
     {
-        <div class="card p-3">
+        <div class="card p-3 tarjeta-3d tono-cian">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                <div>
+                <div class="tarjeta-encabezado mb-0">
+                    <span class="ic"><i class="bi bi-list-check"></i></span>
                     <b>@Resultados.Count CFDI</b> ·
                     @Resultados.Count(r => !r.YaImportado) sin importar ·
                     @Resultados.Count(r => r.UrlXml == "") sin XML disponible
@@ -133,7 +136,7 @@ else
             </div>
 
             <div class="table-responsive" style="max-height: 55vh">
-                <table class="table table-sm table-striped align-middle mb-0">
+                <table class="table table-sm table-striped table-hover align-middle mb-0 tabla-3d">
                     <thead class="sticky-top">
                         <tr>
                             <th>UUID</th>
