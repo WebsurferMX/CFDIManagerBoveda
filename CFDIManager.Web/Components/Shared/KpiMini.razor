@@ -1,0 +1,24 @@
+@* KPI compacto con relieve (como los totales de Administración de XML): ícono en círculo del tono, título en
+   mayúsculas pequeñas y valor. Clases globales en tarjetas.css (.kpis-mini, .kpi-mini, .k-tono), para usarlo también
+   como HTML suelto: <div class="kpi-mini k-azul"><span class="kpi-mini-ic"><i class="bi bi-…"></i></span>
+   <span class="kpi-mini-texto"><span class="kpi-mini-titulo">…</span><span class="kpi-mini-valor">…</span></span></div> *@
+
+<div class="kpi-mini k-@Tono" title="@(Ayuda ?? $"{Titulo}: {Valor}")">
+    <span class="kpi-mini-ic"><i class="bi @Icono"></i></span>
+    <span class="kpi-mini-texto">
+        <span class="kpi-mini-titulo">@Titulo</span>
+        <span class="kpi-mini-valor">@Valor</span>
+    </span>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Titulo { get; set; } = "";
+    [Parameter, EditorRequired] public string Valor { get; set; } = "";
+    [Parameter] public string Icono { get; set; } = "bi-hash";
+
+    /// <summary>indigo, azul, cian, teal, verde, ambar, rojo, violeta o gris.</summary>
+    [Parameter] public string Tono { get; set; } = "gris";
+
+    /// <summary>Tooltip; por omisión "Título: valor".</summary>
+    [Parameter] public string? Ayuda { get; set; }
+}

@@ -1,213 +1,51 @@
-.util-page {
-    padding: 2rem;
+/* XML Azulejeras (Clientes) con aspecto de fichas (5 dic 2026), como Importación a SINUBE, DIOT y el Visor de nóminas.
+   Encabezado, chips y botones vienen de .pagina-fichas (tarjetas.css); --acento es el color de la pantalla. */
+
+/* Tarjetas: borde fino, esquinas de .6rem y sin sombra */
+.azulejeras-page .card {
+    border: 1px solid #d6e0ea;
+    border-radius: .6rem;
+    box-shadow: none !important;
 }
 
-.tool-card {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    max-width: 900px;
-    padding: 1.5rem;
-
-    border: 1px solid #e2e8f0;
-    border-radius: 16px;
-
-    background: white;
-}
-
-.field {
-    display: flex;
-    flex-direction: column;
-    gap: .35rem;
-}
-
-.field label {
-    font-weight: 700;
-}
-
-.field input,
-.field select {
+.azulejeras-page .card-header {
     min-height: 42px;
-    padding: .5rem .75rem;
-
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
+    padding: .45rem .85rem;
+    border-bottom-color: #e4ebf2;
+    background: transparent;
+    font-size: .85rem;
 }
 
+.azulejeras-page .card-body { padding: .75rem .85rem; }
 
+/* Barra del periodo: franja del color de la pantalla, fechas y botones en una línea */
+.az-barra { border-top: 3px solid var(--acento) !important; }
 
-.primary-button {
-    background: linear-gradient(135deg, #2563eb, #1d4ed8);
-    color: white;
-    border: none;
-    border-radius: 12px;
-    padding: 0.85rem 1.5rem;
-    font-weight: 600;
-    letter-spacing: .3px;
-    box-shadow: 0 4px 12px rgba(37,99,235,.25);
-    transition: .2s ease;
-}
-
-.primary-button:hover:not(:disabled) {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(37,99,235,.35);
-}
-
-.secondary-button {
-    background: white;
-    color: #374151;
-    border: 1px solid #d1d5db;
-    border-radius: 12px;
-    padding: 0.85rem 1.5rem;
-    font-weight: 600;
-    transition: .2s ease;
-}
-
-.secondary-button:hover:not(:disabled) {
-    background: #f3f4f6;
-    transform: translateY(-2px);
-}
-
-.primary-button:disabled,
-.secondary-button:disabled {
-    opacity: .5;
-    cursor: not-allowed;
-}
-
-.export-actions {
+.az-barra .card-body {
     display: flex;
-    gap: 12px;
-    justify-content: flex-end;
-    margin-top: 1rem;
-}
-
-background: linear-gradient(
-    135deg,
-    #059669,
-    #047857);
-
-
-
-.date-range-card {
-    display: flex;
-    align-items: end;
-    gap: 1rem;
-    margin-top: 1rem;
-}
-
-.date-field {
-    min-width: 220px;
-}
-
-.date-field label {
-    display: flex;
-    gap: .5rem;
-    align-items: center;
-    font-weight: 600;
-    margin-bottom: .35rem;
-}
-
-.date-input {
-    border-radius: 12px;
-    height: 48px;
-}
-
-.date-separator {
-    font-size: 1.25rem;
-    color: #64748b;
-    margin-bottom: .7rem;
-}
-
-.date-range-card {
-    display: flex;
+    flex-wrap: wrap;
     align-items: flex-end;
-    gap: 1rem;
-    margin-top: 1rem;
+    gap: .75rem;
+    padding: .6rem .85rem;
 }
 
-.date-field {
-    display: flex;
-    flex-direction: column;
+.az-campo { display: flex; flex-direction: column; gap: .2rem; }
+
+.az-campo label {
+    color: #5b6b7f;
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
 }
 
-.date-input {
-    width: 180px;
-    height: 42px;
-    border-radius: 10px;
-}
+.az-campo ::deep .form-control,
+.az-campo ::deep .btn { height: 34px; font-size: .84rem; }
 
-.date-arrow {
-    font-size: 1.2rem;
-    margin-bottom: .6rem;
-    color: #2563eb;
-}
+.az-flecha { margin-bottom: .5rem; color: var(--acento); }
+.az-barra .boton { height: 34px; }
 
-.date-range-card {
-    display: flex;
-    align-items: flex-end;
-    gap: 16px;
-    margin-top: 12px;
-    margin-bottom: 20px;
-}
-
-.date-field {
-    display: flex;
-    flex-direction: column;
-}
-
-.date-field label {
-    font-weight: 600;
-    margin-bottom: 6px;
-}
-
-.date-input {
-    width: 190px;
-    height: 42px;
-    border-radius: 10px;
-}
-
-.date-arrow {
-    font-size: 22px;
-    color: #2563eb;
-    margin-bottom: 8px;
-}
-
-/* ===== MODO OSCURO (generado) ===== */
-
-html[data-theme="dark"] .tool-card {
-    border: 1px solid #2a3b52;
-    background: #121c2b;
-}
-
-html[data-theme="dark"] .field input,
-html[data-theme="dark"] .field select {
-    border: 1px solid #34465b;
-}
-
-html[data-theme="dark"] .secondary-button {
-    background: #121c2b;
-    color: #d2d8e1;
-    border: 1px solid #30445f;
-}
-
-html[data-theme="dark"] .secondary-button:hover:not(:disabled) {
-    background: #142032;
-}
-
-html[data-theme="dark"] .date-separator {
-    color: #b3bbc8;
-}
-
-html[data-theme="dark"] .date-arrow {
-    color: #7ca1f3;
-}
-
-html[data-theme="dark"] .date-arrow {
-    color: #7ca1f3;
-}
-/* ===== FIN MODO OSCURO ===== */
-
-/* Tarjetas en una sola línea (igual que Importación a SINUBE). */
+/* Tarjetas de totales en una sola línea (igual que Importación a SINUBE). */
 .kpis-fila {
     display: flex;
     flex-wrap: nowrap;
@@ -218,7 +56,7 @@ html[data-theme="dark"] .date-arrow {
 
 .kpis-fila ::deep .kpi-celda {
     flex: 1 1 0;
-    min-width: 9.5rem;
+    min-width: 7rem;
 }
 
 .kpis-fila ::deep .kpi-celda .text-uppercase {
@@ -226,3 +64,82 @@ html[data-theme="dark"] .date-arrow {
     white-space: nowrap;
     text-overflow: ellipsis;
 }
+
+/* Tablas: encabezado gris claro en mayúsculas y renglones bajos */
+.azulejeras-page .table { font-size: .8rem; }
+.azulejeras-page .table > :not(caption) > * > * { padding: .3rem .55rem; border-bottom-color: #edf1f6; }
+
+.azulejeras-page .table > thead.table-light > tr > th {
+    --bs-table-bg: #f4f7fb;
+    background: #f4f7fb;
+    color: #5b6b7f;
+    font-size: .66rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.azulejeras-page .table > tfoot.table-light > tr > * { --bs-table-bg: #eef4fd; background: #eef4fd; }
+
+/* Filtro de la bitácora */
+.azulejeras-page .btn-group .btn { font-size: .76rem; font-weight: 600; }
+.azulejeras-page .btn-group .btn-primary { background: #113859; border-color: #113859; }
+.azulejeras-page .btn-group .btn-outline-secondary { border-color: #cbd5e1; color: #1e3a5f; }
+
+/* Tema oscuro */
+html[data-theme="dark"] .azulejeras-page .card { border-color: #2a3b52; }
+html[data-theme="dark"] .azulejeras-page .card-header { border-bottom-color: #2a3b52; }
+html[data-theme="dark"] .az-campo label { color: #9aa6b8; }
+html[data-theme="dark"] .azulejeras-page .table > :not(caption) > * > * { border-bottom-color: #22324a; }
+html[data-theme="dark"] .azulejeras-page .table > thead.table-light > tr > th { --bs-table-bg: #14212e; background: #14212e; color: #b3bbc8; }
+html[data-theme="dark"] .azulejeras-page .table > tfoot.table-light > tr > * { --bs-table-bg: #1b2d4a; background: #1b2d4a; color: #e8ecf7; }
+html[data-theme="dark"] .azulejeras-page .btn-group .btn-primary { background: #2c5cc5; border-color: #3b6fd8; }
+html[data-theme="dark"] .azulejeras-page .btn-group .btn-outline-secondary { border-color: #34465b; color: #c9d8ee; }
+
+/* KPI de color con relieve (3D): degradado del tono, borde izquierdo, sombra y brillo arriba; más compactos.
+   Las clases de Bootstrap de TarjetaTotal llevan !important, por eso aquí también. */
+.kpis-fila { gap: .4rem; padding: 2px 2px .3rem; }
+
+/* Tonos k-*: globales en tarjetas.css. */
+
+.kpis-fila ::deep .kpi-celda > .card {
+    border: 1px solid color-mix(in srgb, var(--k) 40%, #fff) !important;
+    border-left: 4px solid var(--k) !important;
+    border-radius: .55rem;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--k) 24%, #fff) 0%, color-mix(in srgb, var(--k) 6%, #fff) 100%) !important;
+    box-shadow: 0 .35rem .75rem color-mix(in srgb, var(--k) 22%, transparent), 0 .1rem .2rem rgb(0 0 0 / 12%), inset 0 1px 0 rgb(255 255 255 / 75%) !important;
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.kpis-fila ::deep .kpi-celda > .card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 .55rem 1rem color-mix(in srgb, var(--k) 30%, transparent), 0 .15rem .3rem rgb(0 0 0 / 14%), inset 0 1px 0 rgb(255 255 255 / 75%) !important;
+}
+
+.kpis-fila ::deep .kpi-celda .card-body { gap: .4rem !important; padding: .2rem .5rem .2rem .4rem !important; }
+
+/* Ícono en círculo del tono con su propio relieve */
+.kpis-fila ::deep .kpi-celda .rounded-circle {
+    width: 1.4rem !important;
+    height: 1.4rem !important;
+    border: 0 !important;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--k) 70%, #fff) 0%, var(--k) 100%) !important;
+    color: #fff !important;
+    box-shadow: 0 2px 4px color-mix(in srgb, var(--k) 45%, transparent), inset 0 1px 0 rgb(255 255 255 / 35%);
+    font-size: .7rem;
+}
+
+.kpis-fila ::deep .kpi-celda .text-uppercase { color: color-mix(in srgb, var(--k) 75%, #000) !important; font-size: .58rem !important; letter-spacing: .03em; }
+.kpis-fila ::deep .kpi-celda .fw-bold { color: #0f172a !important; font-size: .84rem; font-variant-numeric: tabular-nums; }
+.kpis-fila ::deep .kpi-celda .text-body-secondary { font-size: .68rem; }
+
+html[data-theme="dark"] .kpis-fila ::deep .kpi-celda > .card {
+    border-color: color-mix(in srgb, var(--k) 45%, #121c2b) !important;
+    border-left-color: var(--k) !important;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--k) 34%, #121c2b) 0%, color-mix(in srgb, var(--k) 10%, #121c2b) 100%) !important;
+    box-shadow: 0 .35rem .8rem rgb(0 0 0 / 45%), inset 0 1px 0 rgb(255 255 255 / 8%) !important;
+}
+
+html[data-theme="dark"] .kpis-fila ::deep .kpi-celda .text-uppercase { color: color-mix(in srgb, var(--k) 45%, #fff) !important; }
+html[data-theme="dark"] .kpis-fila ::deep .kpi-celda .fw-bold { color: #f1f5fb !important; }

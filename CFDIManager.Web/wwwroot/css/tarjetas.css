@@ -615,3 +615,75 @@ html[data-theme="dark"] .pagina-fichas .pie-tabla { border-top-color: #2a3b52; c
 
 /* Chip que se alinea a la derecha del renglón de chips (bajo los botones de la cabecera). */
 .pagina-fichas .chips .chip-conexion { max-width: 100%; margin-left: auto; overflow: hidden; text-overflow: ellipsis; }
+
+/* ==========================================================================
+   KPI compacto con relieve (componente KpiMini): como los totales de Administración de XML.
+   <div class="kpis-mini"> agrupa varios en una línea; el tono va en la clase k-<tono> (variable --k).
+   ========================================================================== */
+.k-indigo  { --k: #6366f1; }
+.k-azul    { --k: #2563eb; }
+.k-cian    { --k: #0891b2; }
+.k-teal    { --k: #0d9488; }
+.k-verde   { --k: #16a34a; }
+.k-ambar   { --k: #d97706; }
+.k-rojo    { --k: #dc2626; }
+.k-violeta { --k: #7c3aed; }
+.k-gris    { --k: #64748b; }
+
+.kpis-mini { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+
+.kpi-mini {
+    --k: #64748b;
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .18rem .55rem .18rem .3rem;
+    border: 1px solid color-mix(in srgb, var(--k) 35%, var(--bs-border-color));
+    border-left: 3px solid var(--k);
+    border-radius: .5rem;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--k) 22%, var(--bs-body-bg)) 0%, var(--bs-body-bg) 80%);
+    box-shadow: 0 .15rem .4rem color-mix(in srgb, var(--k) 20%, transparent), inset 0 1px 0 rgb(255 255 255 / 55%);
+    line-height: 1.1;
+    white-space: nowrap;
+}
+
+/* Ícono en círculo del tono con relieve */
+.kpi-mini-ic {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 1.3rem;
+    height: 1.3rem;
+    border-radius: 50%;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--k) 65%, #fff) 0%, var(--k) 100%);
+    color: #fff;
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--k) 45%, transparent), inset 0 1px 0 rgb(255 255 255 / 35%);
+    font-size: .68rem;
+}
+
+.kpi-mini-texto { display: flex; flex-direction: column; min-width: 0; }
+
+.kpi-mini-titulo {
+    color: color-mix(in srgb, var(--k) 75%, #000);
+    font-size: .58rem;
+    font-weight: 700;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+}
+
+.kpi-mini-valor {
+    color: var(--bs-emphasis-color);
+    font-size: .78rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+html[data-theme="dark"] .kpi-mini {
+    border-color: color-mix(in srgb, var(--k) 45%, #121c2b);
+    border-left-color: var(--k);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--k) 32%, #121c2b) 0%, #121c2b 80%);
+    box-shadow: 0 .2rem .45rem rgb(0 0 0 / 40%), inset 0 1px 0 rgb(255 255 255 / 6%);
+}
+
+html[data-theme="dark"] .kpi-mini-titulo { color: color-mix(in srgb, var(--k) 45%, #fff); }
