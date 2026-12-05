@@ -658,7 +658,7 @@ html[data-theme="dark"] .results-table th {
 
 .kpis-fila ::deep .kpi-celda {
     flex: 1 1 0;
-    min-width: 9.5rem;
+    min-width: 7rem;
 }
 
 .kpis-fila ::deep .kpi-celda .text-uppercase {
@@ -667,18 +667,79 @@ html[data-theme="dark"] .results-table th {
     text-overflow: ellipsis;
 }
 
-/* Desglose por tipo de la revisión en SINUBE. */
+/* Desglose por tipo de la revisión en SINUBE: tabla con relieve, encabezado de color por columna y
+   cantidades en pastillas del tono (k-* globales en tarjetas.css). */
 .desglose-revision {
-    max-width: 34rem;
-    font-size: .82rem;
+    max-width: 36rem;
+    margin-top: .25rem;
+    overflow: hidden;
+    border: 1px solid #d6e0ea;
+    border-radius: .6rem;
+    box-shadow: 0 .35rem .8rem rgb(15 23 42 / 10%), 0 .1rem .2rem rgb(15 23 42 / 8%), inset 0 1px 0 rgb(255 255 255 / 70%);
+    background: linear-gradient(180deg, #fff 0%, #f8fafc 100%);
 }
 
-.desglose-revision th {
-    color: var(--bs-secondary-color);
-    font-size: .68rem;
+.desglose-tabla { width: 100%; border-collapse: collapse; font-size: .8rem; }
+
+.desglose-tabla thead th {
+    padding: .4rem .7rem;
+    border-bottom: 2px solid var(--k, #94a3b8);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--k, #64748b) 18%, #fff) 0%, color-mix(in srgb, var(--k, #64748b) 6%, #fff) 100%);
+    color: color-mix(in srgb, var(--k, #475569) 75%, #000);
+    font-size: .64rem;
     font-weight: 700;
+    letter-spacing: .04em;
+    text-align: left;
     text-transform: uppercase;
+    white-space: nowrap;
 }
+
+.desglose-tabla td { padding: .3rem .7rem; border-bottom: 1px solid #edf1f6; }
+.desglose-tabla tbody tr:hover { background: #f1f6fd; }
+.desglose-tabla .num { text-align: right; font-variant-numeric: tabular-nums; }
+.desglose-tabla .tipo { font-weight: 600; white-space: nowrap; }
+
+.desglose-tabla .punto {
+    display: inline-block;
+    width: .45rem;
+    height: .45rem;
+    margin-right: .45rem;
+    border-radius: 50%;
+    background: #2563eb;
+    box-shadow: 0 0 0 2px rgb(37 99 235 / 18%);
+    vertical-align: middle;
+}
+
+.desglose-tabla .difiere { color: #b45309; font-weight: 700; }
+
+/* Cantidad en pastilla del tono con brillo arriba */
+.desglose-tabla .pastilla {
+    display: inline-block;
+    min-width: 2.6rem;
+    padding: .05rem .5rem;
+    border: 1px solid color-mix(in srgb, var(--k) 40%, transparent);
+    border-radius: 999px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--k) 20%, #fff) 0%, color-mix(in srgb, var(--k) 10%, #fff) 100%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%), 0 1px 2px color-mix(in srgb, var(--k) 25%, transparent);
+    color: color-mix(in srgb, var(--k) 80%, #000);
+    font-weight: 700;
+    text-align: center;
+}
+
+.desglose-tabla tfoot td {
+    padding: .35rem .7rem;
+    border-top: 2px solid #d6e0ea;
+    background: #eef4fd;
+    font-weight: 700;
+}
+
+html[data-theme="dark"] .desglose-revision { border-color: #2a3b52; background: linear-gradient(180deg, #152133 0%, #121c2b 100%); box-shadow: 0 .35rem .8rem rgb(0 0 0 / 45%), inset 0 1px 0 rgb(255 255 255 / 5%); }
+html[data-theme="dark"] .desglose-tabla thead th { background: linear-gradient(180deg, color-mix(in srgb, var(--k, #64748b) 32%, #121c2b) 0%, color-mix(in srgb, var(--k, #64748b) 12%, #121c2b) 100%); color: color-mix(in srgb, var(--k, #94a3b8) 45%, #fff); }
+html[data-theme="dark"] .desglose-tabla td { border-bottom-color: #22324a; }
+html[data-theme="dark"] .desglose-tabla tbody tr:hover { background: #16243a; }
+html[data-theme="dark"] .desglose-tabla .pastilla { background: linear-gradient(180deg, color-mix(in srgb, var(--k) 38%, #121c2b) 0%, color-mix(in srgb, var(--k) 20%, #121c2b) 100%); color: color-mix(in srgb, var(--k) 40%, #fff); box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%); }
+html[data-theme="dark"] .desglose-tabla .difiere { color: #fbbf24; }
+html[data-theme="dark"] .desglose-tabla tfoot td { border-top-color: #2a3b52; background: #1b2d4a; }
 
 /* ==========================================================================
    Vista compacta (04/12): encabezado en una línea con la empresa y su destino

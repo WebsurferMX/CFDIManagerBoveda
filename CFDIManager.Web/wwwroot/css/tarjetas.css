@@ -641,7 +641,7 @@ html[data-theme="dark"] .pagina-fichas .pie-tabla { border-top-color: #2a3b52; c
     border: 1px solid color-mix(in srgb, var(--k) 35%, var(--bs-border-color));
     border-left: 3px solid var(--k);
     border-radius: .5rem;
-    background: linear-gradient(135deg, color-mix(in srgb, var(--k) 22%, var(--bs-body-bg)) 0%, var(--bs-body-bg) 80%);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--k) 30%, #fff) 0%, color-mix(in srgb, var(--k) 8%, #fff) 100%);
     box-shadow: 0 .15rem .4rem color-mix(in srgb, var(--k) 20%, transparent), inset 0 1px 0 rgb(255 255 255 / 55%);
     line-height: 1.1;
     white-space: nowrap;
@@ -682,8 +682,56 @@ html[data-theme="dark"] .pagina-fichas .pie-tabla { border-top-color: #2a3b52; c
 html[data-theme="dark"] .kpi-mini {
     border-color: color-mix(in srgb, var(--k) 45%, #121c2b);
     border-left-color: var(--k);
-    background: linear-gradient(135deg, color-mix(in srgb, var(--k) 32%, #121c2b) 0%, #121c2b 80%);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--k) 40%, #121c2b) 0%, color-mix(in srgb, var(--k) 12%, #121c2b) 100%);
     box-shadow: 0 .2rem .45rem rgb(0 0 0 / 40%), inset 0 1px 0 rgb(255 255 255 / 6%);
 }
 
 html[data-theme="dark"] .kpi-mini-titulo { color: color-mix(in srgb, var(--k) 45%, #fff); }
+
+/* ==========================================================================
+   Totales (TarjetaTotal) con relieve de color: agregar .kpis-3d al contenedor. El tono sale de
+   TarjetaTotal (Tono o su Color) como clase k-<tono>. Las clases de Bootstrap llevan !important.
+   ========================================================================== */
+.kpis-3d { gap: .4rem; padding: 2px 2px .3rem; }
+
+
+.kpis-3d .kpi-celda > .card {
+    border: 1px solid color-mix(in srgb, var(--k) 40%, #fff) !important;
+    border-left: 4px solid var(--k) !important;
+    border-radius: .55rem;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--k) 24%, #fff) 0%, color-mix(in srgb, var(--k) 6%, #fff) 100%) !important;
+    box-shadow: 0 .35rem .75rem color-mix(in srgb, var(--k) 22%, transparent), 0 .1rem .2rem rgb(0 0 0 / 12%), inset 0 1px 0 rgb(255 255 255 / 75%) !important;
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.kpis-3d .kpi-celda > .card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 .55rem 1rem color-mix(in srgb, var(--k) 30%, transparent), 0 .15rem .3rem rgb(0 0 0 / 14%), inset 0 1px 0 rgb(255 255 255 / 75%) !important;
+}
+
+.kpis-3d .kpi-celda .card-body { gap: .4rem !important; padding: .2rem .5rem .2rem .4rem !important; }
+
+/* Ícono en círculo del tono con su propio relieve */
+.kpis-3d .kpi-celda .rounded-circle {
+    width: 1.4rem !important;
+    height: 1.4rem !important;
+    border: 0 !important;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--k) 70%, #fff) 0%, var(--k) 100%) !important;
+    color: #fff !important;
+    box-shadow: 0 2px 4px color-mix(in srgb, var(--k) 45%, transparent), inset 0 1px 0 rgb(255 255 255 / 35%);
+    font-size: .7rem;
+}
+
+.kpis-3d .kpi-celda .text-uppercase { color: color-mix(in srgb, var(--k) 75%, #000) !important; font-size: .58rem !important; letter-spacing: .03em; }
+.kpis-3d .kpi-celda .fw-bold { color: #0f172a !important; font-size: .84rem; font-variant-numeric: tabular-nums; }
+.kpis-3d .kpi-celda .text-body-secondary { font-size: .68rem; }
+
+html[data-theme="dark"] .kpis-3d .kpi-celda > .card {
+    border-color: color-mix(in srgb, var(--k) 45%, #121c2b) !important;
+    border-left-color: var(--k) !important;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--k) 34%, #121c2b) 0%, color-mix(in srgb, var(--k) 10%, #121c2b) 100%) !important;
+    box-shadow: 0 .35rem .8rem rgb(0 0 0 / 45%), inset 0 1px 0 rgb(255 255 255 / 8%) !important;
+}
+
+html[data-theme="dark"] .kpis-3d .kpi-celda .text-uppercase { color: color-mix(in srgb, var(--k) 45%, #fff) !important; }
+html[data-theme="dark"] .kpis-3d .kpi-celda .fw-bold { color: #f1f5fb !important; }

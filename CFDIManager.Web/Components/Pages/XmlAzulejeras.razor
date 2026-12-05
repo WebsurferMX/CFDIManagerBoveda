@@ -195,7 +195,7 @@
 
     @if (Resultado is not null)
     {
-        <div class="kpis-fila">
+        <div class="kpis-fila kpis-3d">
             @Tarjeta("Leídos", Resultado.Leidos.ToString("N0"), "bi-files", "indigo")
             @Tarjeta("Modificados", Resultado.Modificados.ToString("N0"), "bi-pencil-square", "azul")
             @Tarjeta("Sin cambio", Resultado.SinCambios.ToString("N0"), "bi-dash-circle", "ambar")
@@ -337,7 +337,7 @@
                         @* Totales del envío y de SINUBE junto a la barra de progreso: no se mueven aunque la bitácora crezca. *@
                         @if (Envios.Count > 0)
                         {
-                            <div class="kpis-fila mb-2">
+                            <div class="kpis-fila kpis-3d mb-2">
                                 @Tarjeta("Subidos", Contar("OK").ToString("N0"), "bi-check2-circle", "verde")
                                 @Tarjeta("Ya existían", Contar("EXISTE").ToString("N0"), "bi-cloud-check", "cian")
                                 @Tarjeta("Descartados", Descartados.ToString("N0"), "bi-x-octagon", Descartados > 0 ? "ambar" : "gris",
@@ -359,7 +359,7 @@
 
                         @if (Revision is not null && !RevisandoFinal)
                         {
-                            <div class="kpis-fila">
+                            <div class="kpis-fila kpis-3d">
                                 @Tarjeta("Generados", Resultado.Archivos.Count.ToString("N0"), "bi-files", "indigo")
                                 @Tarjeta("Ya en SINUBE", Revision.EnSinube.ToString("N0"), "bi-cloud-check", "cian")
                                 @if (Revision.Borrados.Count > 0)
@@ -893,7 +893,7 @@
     // tono: indigo, azul, cian, teal, verde, ambar, rojo o gris (clase k-tono; el color y el 3D están en el CSS de la página).
     private static RenderFragment Tarjeta(string titulo, string valor, string icono, string tono, string? detalle = null) => __builder =>
     {
-        <TarjetaTotal Ancho="@($"kpi-celda k-{tono}")" Titulo="@titulo" Valor="@valor" Icono="@icono" Color="secondary" Detalle="@detalle" />
+        <TarjetaTotal Ancho="kpi-celda" Tono="@tono" Titulo="@titulo" Valor="@valor" Icono="@icono" Detalle="@detalle" />
     };
 
     private int Contar(string estatus) => Envios.Count(e => e.Estatus == estatus);

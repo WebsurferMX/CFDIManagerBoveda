@@ -1,6 +1,6 @@
 @* Tarjeta de un total (Bootstrap): ícono, título, valor y detalle opcional, con degradado del color. *@
 
-<div class="@Ancho">
+<div class="@Ancho k-@(Tono ?? TonoDe(Color))">
     <div class="card h-100 border-@Color-subtle bg-@Color-subtle bg-gradient shadow-sm">
         <div class="card-body py-2 px-3 d-flex align-items-center gap-2">
             <div class="rounded-circle bg-body text-@Color-emphasis border border-@Color-subtle d-flex align-items-center justify-content-center flex-shrink-0"
@@ -29,4 +29,18 @@
 
     [Parameter] public string Ancho { get; set; } = "col-6 col-md-3";
     [Parameter] public string? Detalle { get; set; }
+
+    /// <summary>Tono para el relieve de color (.kpis-3d en tarjetas.css): indigo, azul, cian, teal, verde, ambar, rojo, violeta o
+    /// gris. Sin él sale del Color de Bootstrap.</summary>
+    [Parameter] public string? Tono { get; set; }
+
+    private static string TonoDe(string color) => color switch
+    {
+        "primary" => "azul",
+        "success" => "verde",
+        "info" => "cian",
+        "warning" => "ambar",
+        "danger" => "rojo",
+        _ => "gris"
+    };
 }

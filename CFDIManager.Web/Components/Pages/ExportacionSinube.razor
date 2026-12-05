@@ -214,7 +214,7 @@
 
                 @if (Revision is not null && Resultados.Count == 0)
                 {
-                    <div class="kpis-fila mt-1">
+                    <div class="kpis-mini mt-1">
                         @TarjetasRevision(Revision, "kpi-celda")
                     </div>
                     @ConfirmarYaExisten(Revision)
@@ -234,16 +234,16 @@
                 @if (Resultados.Count > 0)
                 {
                     <div class="kpis-envio">
-                        <div class="kpis-fila">
-                            <TarjetaTotal Ancho="kpi-celda" Titulo="Insertados" Valor="@Contar("OK").ToString("N0")" Icono="bi-check2-circle" Color="success" />
-                            <TarjetaTotal Ancho="kpi-celda" Titulo="Ya existían" Valor="@Contar("EXISTE").ToString("N0")" Icono="bi-cloud-check" Color="info" />
-                            <TarjetaTotal Ancho="kpi-celda" Titulo="Omitidos" Valor="@Contar("OMITIDO").ToString("N0")" Icono="bi-skip-forward" />
-                            <TarjetaTotal Ancho="kpi-celda" Titulo="Nómina (no se sube)" Valor="@Contar("NOMINA").ToString("N0")" Icono="bi-people" Color="primary" />
+                        <div class="kpis-mini">
+                            <KpiMini Titulo="Insertados" Valor="@Contar("OK").ToString("N0")" Icono="bi-check2-circle" Tono="verde" />
+                            <KpiMini Titulo="Ya existían" Valor="@Contar("EXISTE").ToString("N0")" Icono="bi-cloud-check" Tono="cian" />
+                            <KpiMini Titulo="Omitidos" Valor="@Contar("OMITIDO").ToString("N0")" Icono="bi-skip-forward" Tono="gris" />
+                            <KpiMini Titulo="Nómina (no se sube)" Valor="@Contar("NOMINA").ToString("N0")" Icono="bi-people" Tono="teal" />
                             @if (Clientes)
                             {
-                                <TarjetaTotal Ancho="kpi-celda" Titulo="IEPS" Valor="@Contar("IEPS").ToString("N0")" Icono="bi-exclamation-triangle" Color="warning" />
+                                <KpiMini Titulo="IEPS" Valor="@Contar("IEPS").ToString("N0")" Icono="bi-exclamation-triangle" Tono="ambar" />
                             }
-                            <TarjetaTotal Ancho="kpi-celda" Titulo="Errores / inválidos" Valor="@((Contar("ERROR") + Contar("INVALIDO") + Contar("FOLIO")).ToString("N0"))" Icono="bi-x-octagon" Color="danger" />
+                            <KpiMini Titulo="Errores / inválidos" Valor="@((Contar("ERROR") + Contar("INVALIDO") + Contar("FOLIO")).ToString("N0"))" Icono="bi-x-octagon" Tono="rojo" />
                         </div>
 
                         @if (RevisandoFinal || Revision is not null)
@@ -257,7 +257,7 @@
                             </div>
                             @if (Revision is not null)
                             {
-                                <div class="kpis-fila">
+                                <div class="kpis-mini">
                                     @TarjetasRevision(Revision, "kpi-celda")
                                 </div>
                                 @ConfirmarYaExisten(Revision)
@@ -471,33 +471,33 @@
 
     private RenderFragment TarjetasRevision(RevisionSinube r, string ancho) =>
         @<text>
-            <TarjetaTotal Ancho="@ancho" Titulo="XML del periodo" Valor="@r.Archivos.ToString("N0")" Icono="bi-files" />
-            <TarjetaTotal Ancho="@ancho" Titulo="Ya en SINUBE" Valor="@r.EnSinube.ToString("N0")" Icono="bi-cloud-check" Color="info" />
+            <KpiMini Titulo="XML del periodo" Valor="@r.Archivos.ToString("N0")" Icono="bi-files" Tono="indigo" />
+            <KpiMini Titulo="Ya en SINUBE" Valor="@r.EnSinube.ToString("N0")" Icono="bi-cloud-check" Tono="cian" />
             @if (r.EnviadosAntes > 0)
             {
-                <TarjetaTotal Ancho="@ancho" Titulo="Enviados antes" Valor="@r.EnviadosAntes.ToString("N0")" Icono="bi-clock-history" />
+                <KpiMini Titulo="Enviados antes" Valor="@r.EnviadosAntes.ToString("N0")" Icono="bi-clock-history" Tono="violeta" />
             }
             @if (r.Nomina > 0)
             {
-                <TarjetaTotal Ancho="@ancho" Titulo="Nómina (no se sube)" Valor="@r.Nomina.ToString("N0")" Icono="bi-people" Color="primary" />
+                <KpiMini Titulo="Nómina (no se sube)" Valor="@r.Nomina.ToString("N0")" Icono="bi-people" Tono="teal" />
             }
             @if (r.PagosSerieAlterna > 0)
             {
-                <TarjetaTotal Ancho="@ancho" Titulo="@($"Folio ocupado → {string.Join(" / ", Config?.SeriesAlternasPagos ?? [])}")" Valor="@r.PagosSerieAlterna.ToString("N0")" Icono="bi-arrow-left-right" Color="info" />
+                <KpiMini Titulo="@($"Folio ocupado → {string.Join(" / ", Config?.SeriesAlternasPagos ?? [])}")" Valor="@r.PagosSerieAlterna.ToString("N0")" Icono="bi-arrow-left-right" Tono="cian" />
             }
             @if (r.YaExistenSinConfirmar.Count > 0)
             {
-                <TarjetaTotal Ancho="@ancho" Titulo="Ya existe (sin confirmar)" Valor="@r.YaExistenSinConfirmar.Count.ToString("N0")" Icono="bi-question-circle" Color="secondary" />
+                <KpiMini Titulo="Ya existe (sin confirmar)" Valor="@r.YaExistenSinConfirmar.Count.ToString("N0")" Icono="bi-question-circle" Tono="gris" />
             }
             @if (r.TipoNoSeleccionado > 0)
             {
-                <TarjetaTotal Ancho="@ancho" Titulo="Tipo no marcado" Valor="@r.TipoNoSeleccionado.ToString("N0")" Icono="bi-funnel" />
+                <KpiMini Titulo="Tipo no marcado" Valor="@r.TipoNoSeleccionado.ToString("N0")" Icono="bi-funnel" Tono="gris" />
             }
             @if (r.PagosFolioOcupado > 0)
             {
-                <TarjetaTotal Ancho="@ancho" Titulo="Folio ocupado (no se sube)" Valor="@r.PagosFolioOcupado.ToString("N0")" Icono="bi-exclamation-octagon" Color="danger" />
+                <KpiMini Titulo="Folio ocupado (no se sube)" Valor="@r.PagosFolioOcupado.ToString("N0")" Icono="bi-exclamation-octagon" Tono="rojo" />
             }
-            <TarjetaTotal Ancho="@ancho" Titulo="Por subir" Valor="@r.PorSubir.Count.ToString("N0")" Icono="bi-cloud-arrow-up" Color="@(r.PorSubir.Count > 0 ? "warning" : "success")" />
+            <KpiMini Titulo="Por subir" Valor="@r.PorSubir.Count.ToString("N0")" Icono="bi-cloud-arrow-up" Tono="@(r.PorSubir.Count > 0 ? "ambar" : "verde")" />
         </text>;
 
     // SINUBE dijo "ya existe" ese serie-folio: el usuario confirma que es el mismo comprobante.
@@ -543,15 +543,15 @@
 
             @if (r.Desglose.Count > 0)
             {
-                <div class="table-responsive desglose-revision">
-                    <table class="table table-sm align-middle mb-0">
+                <div class="desglose-revision">
+                    <table class="desglose-tabla">
                         <thead>
                             <tr>
                                 <th>Tipo</th>
-                                <th class="text-end">Bóveda</th>
-                                <th class="text-end">XML</th>
-                                <th class="text-end">Ya en SINUBE</th>
-                                <th class="text-end">Por subir</th>
+                                <th class="num k-indigo">Bóveda</th>
+                                <th class="num k-gris">XML</th>
+                                <th class="num k-cian">Ya en SINUBE</th>
+                                <th class="num k-ambar">Por subir</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -559,21 +559,34 @@
                             {
                                 bool nominaNoSeSube = d.Tipo == "N";
                                 <tr>
-                                    <td>@d.Nombre</td>
-                                    <td class="text-end @(d.Boveda != d.Xml ? "text-warning-emphasis fw-semibold" : "")">@d.Boveda.ToString("N0")</td>
-                                    <td class="text-end">@d.Xml.ToString("N0")</td>
+                                    <td class="tipo"><span class="punto"></span>@d.Nombre</td>
+                                    <td class="num @(d.Boveda != d.Xml ? "difiere" : "")" title="@(d.Boveda != d.Xml ? "La bóveda y los XML no coinciden" : null)">@d.Boveda.ToString("N0")</td>
+                                    <td class="num">@d.Xml.ToString("N0")</td>
                                     @if (nominaNoSeSube)
                                     {
-                                        <td colspan="2" class="text-end text-body-secondary">no se sube</td>
+                                        <td colspan="2" class="num"><span class="pastilla k-gris">no se sube</span></td>
                                     }
                                     else
                                     {
-                                        <td class="text-end">@d.EnSinube.ToString("N0")</td>
-                                        <td class="text-end fw-semibold @(d.PorSubir > 0 ? "text-warning-emphasis" : "text-success")">@d.PorSubir.ToString("N0")</td>
+                                        <td class="num"><span class="pastilla k-cian">@d.EnSinube.ToString("N0")</span></td>
+                                        <td class="num"><span class="pastilla @(d.PorSubir > 0 ? "k-ambar" : "k-verde")">@d.PorSubir.ToString("N0")</span></td>
                                     }
                                 </tr>
                             }
                         </tbody>
+                        @if (r.Desglose.Count > 1)
+                        {
+                            var subir = r.Desglose.Where(d => d.Tipo != "N").ToList();
+                            <tfoot>
+                                <tr>
+                                    <td>Total</td>
+                                    <td class="num">@r.Desglose.Sum(d => d.Boveda).ToString("N0")</td>
+                                    <td class="num">@r.Desglose.Sum(d => d.Xml).ToString("N0")</td>
+                                    <td class="num">@subir.Sum(d => d.EnSinube).ToString("N0")</td>
+                                    <td class="num">@subir.Sum(d => d.PorSubir).ToString("N0")</td>
+                                </tr>
+                            </tfoot>
+                        }
                     </table>
                 </div>
             }
