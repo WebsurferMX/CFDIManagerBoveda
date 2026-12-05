@@ -9,85 +9,75 @@
 @inject ISatAuthService SatAuthService
 
 
-<div class="card border-0 shadow-sm">
+<div class="fichas-2">
 
-    <div class="card-header bg-body-tertiary">
-        <h5 class="mb-0">
-            <i class="bi bi-shield-lock"></i>
-            Acceso SAT
-        </h5>
-    </div>
-
-    <div class="card-body">
-
-        @* Contraseña SAT (CIEC): descarga por el portal del SAT. Convive con la e.firma. *@
-        <div class="ciec-tarjeta mb-4">
-            <h6 class="mb-3"><i class="bi bi-key-fill me-1"></i>Contraseña SAT (CIEC)</h6>
-
-            <div class="row g-2 mb-2">
-                <div class="col-sm-6">
-                    <div class="ciec-etiqueta">Estado</div>
-                    @if (EliminarCiec)
-                    {
-                        <span class="badge text-bg-danger">Se quitará al guardar</span>
-                    }
-                    else if (CiecNueva != "")
-                    {
-                        <span class="badge text-bg-warning">Nueva · se guarda al guardar</span>
-                    }
-                    else if (CiecGuardada != "")
-                    {
-                        <span class="badge text-bg-success">Configurada</span>
-                    }
-                    else
-                    {
-                        <span class="badge text-bg-secondary">Sin configurar</span>
-                    }
+    @* Contraseña SAT (CIEC): descarga por el portal del SAT. Convive con la e.firma. *@
+    <Ficha Titulo="Contraseña SAT (CIEC)" Icono="bi-key-fill" Color="#d97706"
+           Ayuda="@($"El usuario es el RFC de la empresa ({(string.IsNullOrWhiteSpace(Rfc) ? "captúralo en General" : Rfc.ToUpperInvariant())}). La contraseña se guarda cifrada.")">
+        <Extra>
+            @if (EliminarCiec)
+            {
+                <span class="chip-sat peligro">Se quitará al guardar</span>
+            }
+            else if (CiecNueva != "")
+            {
+                <span class="chip-sat aviso">Nueva · se guarda al guardar</span>
+            }
+            else if (CiecGuardada != "")
+            {
+                <span class="chip-sat ok">Configurada</span>
+            }
+            else
+            {
+                <span class="chip-sat ninguno">Sin configurar</span>
+            }
+        </Extra>
+        <ChildContent>
+            <dl class="datos mb-2">
+                <div>
+                    <dt>Última prueba</dt>
+                    <dd>
+                        @if (CiecUltimaPrueba is DateTime prueba)
+                        {
+                            <span class="@(CiecResultado == "Correcta" ? "text-success" : "text-danger")">
+                                @prueba.ToString("dd/MM/yyyy HH:mm") · @CiecResultado
+                            </span>
+                        }
+                        else
+                        {
+                            <span>—</span>
+                        }
+                    </dd>
                 </div>
-
-                <div class="col-sm-6">
-                    <div class="ciec-etiqueta">Última prueba</div>
-                    @if (CiecUltimaPrueba is DateTime prueba)
-                    {
-                        <span class="@(CiecResultado == "Correcta" ? "text-success" : "text-danger")">
-                            @prueba.ToString("dd/MM/yyyy HH:mm") · @CiecResultado
-                        </span>
-                    }
-                    else
-                    {
-                        <span>—</span>
-                    }
-                </div>
-            </div>
+            </dl>
 
             @if (CapturandoCiec)
             {
-                <div class="d-flex flex-wrap gap-2 mb-2">
-                    <input type="password" class="form-control" style="max-width: 260px" autocomplete="new-password" form="ciec-sin-formulario"
-                           placeholder="Contraseña del SAT (CIEC)" @bind="CiecNueva" @bind:event="oninput" />
-                    <button type="button" class="btn btn-outline-secondary" @onclick="CancelarCiec">Cancelar</button>
+                <div class="campo mb-2">
+                    <div class="campo-fila">
+                        <input type="password" style="max-width: 260px" autocomplete="new-password" form="ciec-sin-formulario"
+                               placeholder="Contraseña del SAT (CIEC)" @bind="CiecNueva" @bind:event="oninput" />
+                        <button type="button" class="boton" @onclick="CancelarCiec">Cancelar</button>
+                    </div>
                 </div>
-                <small class="d-block text-body-secondary mb-2">
-                    El usuario es el RFC de la empresa (@(string.IsNullOrWhiteSpace(Rfc) ? "captúralo en Generales" : Rfc.ToUpperInvariant())).
-                    La contraseña se guarda cifrada.
-                </small>
             }
 
-            <div class="d-flex flex-wrap gap-2">
-                <button type="button" class="btn btn-outline-primary" @onclick="CapturarCiec">
-                    <i class="bi bi-pencil-square me-1"></i>@(CiecGuardada != "" ? "Reemplazar contraseña" : "Agregar contraseña")
+            <div class="botones">
+                <button type="button" class="boton" @onclick="CapturarCiec">
+                    <i class="bi bi-pencil-square"></i>@(CiecGuardada != "" ? "Reemplazar" : "Agregar contraseña")
                 </button>
 
-                <button type="button" class="btn btn-outline-secondary"
+                <button type="button" class="boton"
                         disabled="@((CiecGuardada == "" && CiecNueva == "") || string.IsNullOrWhiteSpace(Rfc) || EliminarCiec)"
+                        title="Inicia sesión en el portal del SAT con la contraseña; pide el texto del captcha"
                         @onclick="() => ValidandoCiec = !ValidandoCiec">
-                    <i class="bi bi-arrow-repeat me-1"></i>Validar contraseña
+                    <i class="bi bi-arrow-repeat"></i>Validar
                 </button>
 
                 @if (CiecGuardada != "" && !EliminarCiec)
                 {
-                    <button type="button" class="btn btn-outline-danger" @onclick="() => { EliminarCiec = true; CapturandoCiec = false; CiecNueva = string.Empty; }">
-                        <i class="bi bi-trash me-1"></i>Quitar
+                    <button type="button" class="boton peligro" @onclick="() => { EliminarCiec = true; CapturandoCiec = false; CiecNueva = string.Empty; }">
+                        <i class="bi bi-trash"></i>Quitar
                     </button>
                 }
             </div>
@@ -95,191 +85,112 @@
             @if (ValidandoCiec)
             {
                 <div class="mt-3">
-                    <small class="d-block text-body-secondary mb-2">
-                        Se inicia sesión en el portal del SAT@(CiecNueva != "" ? " con la contraseña nueva" : ""); escribe el texto de la imagen.
-                    </small>
                     <CaptchaSat Empresa="EmpresaParaSat" CiecCapturada="@(CiecNueva == "" ? null : CiecNueva)" OnSesionIniciada="CiecValidada" />
                 </div>
             }
-        </div>
+        </ChildContent>
+    </Ficha>
 
-            <div class="mb-4">
-
-                <h6><i class="bi bi-file-earmark-lock me-1"></i>e.firma</h6>
-
-                <div class="row">
-
-                    <div class="col-md-6 mb-3">
-
-                        <label class="form-label">
-                            Archivo CER
-                        </label>
-
-                        <InputFile OnChange="SubirCer"
-                                   class="form-control" />
-
-                        @if (!string.IsNullOrWhiteSpace(NombreCer))
-                        {
-                            <small class="text-success">
-                                @NombreCer
-                            </small>
-                        }
-
-                        @if (!string.IsNullOrWhiteSpace(InfoCer))
-                        {
-                            <small class="d-block text-body-secondary">
-                                @InfoCer
-                            </small>
-                        }
-
-                        @if (!string.IsNullOrWhiteSpace(AvisoCer))
-                        {
-                            <small class="d-block text-danger">
-                                @AvisoCer
-                            </small>
-                        }
-
-                    </div>
-
-                    <div class="col-md-6 mb-3">
-
-                        <label class="form-label">
-                            Archivo KEY
-                        </label>
-
-                        <InputFile OnChange="SubirKey"
-                                   class="form-control" />
-
-                        @if (!string.IsNullOrWhiteSpace(NombreKey))
-                        {
-                            <small class="text-success">
-                                @NombreKey
-                            </small>
-                        }
-
-                    </div>
-
-                    <div class="col-md-6 mb-3">
-
-                        <label class="form-label">
-                            Contraseña de Llave
-                        </label>
-
-                        <InputText class="form-control"
-                                   type="password"
-                                   @bind-Value="PasswordKey" />
-
-                        @if (PasswordKeyIlegible is not null && PasswordKey == "")
-                        {
-                            <div class="form-text text-warning">
-                                La contraseña guardada no se puede leer en este equipo; captúrala de nuevo.
-                            </div>
-                        }
-
-                    </div>
-
-                    <div class="col-md-6 mb-3">
-
-                        <label class="form-label">
-                            Vencimiento
-                        </label>
-
-                        <FechaInput @bind-Valor="FechaVencimiento" />
-
-                    </div>
-
-                </div>
-
+    <Ficha Titulo="e.firma (FIEL)" Icono="bi-file-earmark-lock" Color="#16a34a">
+        <div class="campos">
+            <div class="campo">
+                <label>Archivo CER</label>
+                <InputFile OnChange="SubirCer" class="form-control form-control-sm" />
+                @if (!string.IsNullOrWhiteSpace(NombreCer))
+                {
+                    <small class="text-success">@NombreCer</small>
+                }
+                @if (!string.IsNullOrWhiteSpace(InfoCer))
+                {
+                    <small>@InfoCer</small>
+                }
+                @if (!string.IsNullOrWhiteSpace(AvisoCer))
+                {
+                    <small class="text-danger">@AvisoCer</small>
+                }
             </div>
 
-            <div class="mb-4">
+            <div class="campo">
+                <label>Archivo KEY</label>
+                <InputFile OnChange="SubirKey" class="form-control form-control-sm" />
+                @if (!string.IsNullOrWhiteSpace(NombreKey))
+                {
+                    <small class="text-success">@NombreKey</small>
+                }
+            </div>
 
-                <h6>Descarga automática</h6>
+            <div class="campo">
+                <label>Contraseña de la llave</label>
+                <InputText type="password" @bind-Value="PasswordKey" />
+                @if (PasswordKeyIlegible is not null && PasswordKey == "")
+                {
+                    <small class="text-warning">La contraseña guardada no se puede leer en este equipo; captúrala de nuevo.</small>
+                }
+            </div>
 
-                <small class="d-block text-body-secondary mb-2">
-                    La e.firma se guarda en Storage\Certificados de esta empresa para poder descargar
-                    sin volver a cargarla.
-                </small>
+            <div class="campo">
+                <label>Vencimiento</label>
+                <FechaInput @bind-Valor="FechaVencimiento" />
+            </div>
+        </div>
+    </Ficha>
 
-                <div class="form-check mb-2">
-                    <InputCheckbox id="descarga-automatica"
-                                   class="form-check-input"
-                                   @bind-Value="DescargaAutomatica" />
-                    <label class="form-check-label" for="descarga-automatica">
-                        Descargar automáticamente del SAT
-                    </label>
+    <Ficha Titulo="Descarga automática" Icono="bi-cloud-arrow-down" Color="#2563eb"
+           Ayuda="La e.firma se guarda en Storage\Certificados de esta empresa para descargar sin volver a cargarla. La primera vez se pide mes por mes desde la fecha indicada; después, cada ciclo pide lo nuevo hasta ayer. Los XML se guardan en RFC\Emitidos|Recibidos\Año\Mes.">
+        <Extra>
+            <div class="form-check form-switch mb-0">
+                <InputCheckbox id="descarga-automatica" class="form-check-input" @bind-Value="DescargaAutomatica" />
+                <label class="form-check-label" for="descarga-automatica">@(DescargaAutomatica ? "Activa" : "Apagada")</label>
+            </div>
+        </Extra>
+        <ChildContent>
+            <div class="campos">
+                <div class="campo c8">
+                    <label>Qué descargar</label>
+                    <div class="opciones" style="min-height: 34px; align-items: center">
+                        <div class="form-check">
+                            <InputCheckbox id="descarga-emitidos" class="form-check-input" @bind-Value="DescargaEmitidos" disabled="@(!DescargaAutomatica)" />
+                            <label class="form-check-label" for="descarga-emitidos">Emitidos</label>
+                        </div>
+                        <div class="form-check">
+                            <InputCheckbox id="descarga-recibidos" class="form-check-input" @bind-Value="DescargaRecibidos" disabled="@(!DescargaAutomatica)" />
+                            <label class="form-check-label" for="descarga-recibidos">Recibidos</label>
+                        </div>
+                        <div class="form-check">
+                            <InputCheckbox id="descarga-metadatos" class="form-check-input" @bind-Value="DescargaMetadatos" disabled="@(!DescargaAutomatica)" />
+                            <label class="form-check-label" for="descarga-metadatos">Metadatos (estado SAT)</label>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="d-flex flex-wrap gap-3 mb-2">
-                    <div class="form-check">
-                        <InputCheckbox id="descarga-emitidos"
-                                       class="form-check-input"
-                                       @bind-Value="DescargaEmitidos"
-                                       disabled="@(!DescargaAutomatica)" />
-                        <label class="form-check-label" for="descarga-emitidos">Emitidos</label>
-                    </div>
-
-                    <div class="form-check">
-                        <InputCheckbox id="descarga-recibidos"
-                                       class="form-check-input"
-                                       @bind-Value="DescargaRecibidos"
-                                       disabled="@(!DescargaAutomatica)" />
-                        <label class="form-check-label" for="descarga-recibidos">Recibidos</label>
-                    </div>
-
-                    <div class="form-check">
-                        <InputCheckbox id="descarga-metadatos"
-                                       class="form-check-input"
-                                       @bind-Value="DescargaMetadatos"
-                                       disabled="@(!DescargaAutomatica)" />
-                        <label class="form-check-label" for="descarga-metadatos">Metadatos (estado SAT)</label>
-                    </div>
-                </div>
-
-                <div class="col-md-6">
-                    <label class="form-label" for="descarga-desde">Descargar desde</label>
-
+                <div class="campo c4">
+                    <label for="descarga-desde">Descargar desde</label>
                     <FechaInput Id="descarga-desde" @bind-Valor="DescargaDesde" Disabled="@(!DescargaAutomatica)" />
-
-                    <small class="text-body-secondary">
-                        La primera vez se pide mes por mes desde esa fecha; después, cada ciclo
-                        pide lo nuevo hasta ayer. Los XML se guardan en RFC\Emitidos|Recibidos\Año\Mes.
-                    </small>
                 </div>
-
             </div>
+        </ChildContent>
+    </Ficha>
 
-        <div>
-
-            <h6>Funcionalidades</h6>
-
-            <div class="row">
-
-                <div class="col-md-3">
-                    <InputCheckbox @bind-Value="UsaValidacionSat" />
-                    <label class="ms-2">Validación SAT</label>
-                </div>
-
-                <div class="col-md-3">
-                    <InputCheckbox @bind-Value="UsaDescargaSat" />
-                    <label class="ms-2">Descarga SAT</label>
-                </div>
-
-                <div class="col-md-3">
-                    <InputCheckbox @bind-Value="UsaEfos" />
-                    <label class="ms-2">EFOS</label>
-                </div>
-
-                <div class="col-md-3">
-                    <InputCheckbox @bind-Value="UsaXmlAzulejeras" />
-                    <label class="ms-2">XML Azulejeras (Clientes)</label>
-                </div>
-
+    <Ficha Titulo="Funcionalidades" Icono="bi-toggles" Color="#7c3aed">
+        <div class="opciones">
+            <div class="form-check form-switch">
+                <InputCheckbox id="usa-validacion" class="form-check-input" @bind-Value="UsaValidacionSat" />
+                <label class="form-check-label" for="usa-validacion">Validación SAT</label>
             </div>
-
+            <div class="form-check form-switch">
+                <InputCheckbox id="usa-descarga" class="form-check-input" @bind-Value="UsaDescargaSat" />
+                <label class="form-check-label" for="usa-descarga">Descarga SAT</label>
+            </div>
+            <div class="form-check form-switch">
+                <InputCheckbox id="usa-efos" class="form-check-input" @bind-Value="UsaEfos" />
+                <label class="form-check-label" for="usa-efos">EFOS</label>
+            </div>
+            <div class="form-check form-switch">
+                <InputCheckbox id="usa-azulejeras" class="form-check-input" @bind-Value="UsaXmlAzulejeras" />
+                <label class="form-check-label" for="usa-azulejeras">XML Azulejeras (Clientes)</label>
+            </div>
         </div>
-
-    </div>
+    </Ficha>
 
 </div>
 

@@ -106,3 +106,48 @@ html[data-theme="dark"] .cif-elemento {
 html[data-theme="dark"] .cif-cuenta { background: #233650; }
 
 html[data-theme="dark"] .cif-identificacion dt { color: #b3bbc8; }
+
+/* ---------- Vista con fichas (04/12) ---------- */
+
+.df-vacio { color: #64748b; font-size: .8rem; }
+
+.df-clave {
+    min-width: 2.6rem;
+    color: #1e3a5f;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.df-obligacion { flex-direction: column; align-items: flex-start; gap: .1rem; }
+.df-obligacion small { white-space: normal; }
+
+.df-cuenta {
+    min-width: 1.6rem;
+    padding: .05rem .45rem;
+    border-radius: 999px;
+    background: #eef2f6;
+    color: #334155;
+    font-size: .72rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+.df-plegar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid #d6dde6;
+    border-radius: .4rem;
+    background: transparent;
+    color: #64748b;
+    cursor: pointer;
+}
+
+.df-plegar:hover { color: #2563eb; border-color: #93b4e8; }
+
+html[data-theme="dark"] .df-clave { color: #c9d8ee; }
+html[data-theme="dark"] .df-cuenta { background: #17253a; color: #c5cdd8; }
+html[data-theme="dark"] .df-plegar { border-color: #34465b; color: #9aa6b8; }

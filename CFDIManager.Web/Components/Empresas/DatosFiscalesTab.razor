@@ -4,154 +4,149 @@
 @inject ConstanciaFiscalService Constancias
 
 @* Datos de la Constancia de Situación Fiscal (CIF) que se sube en PDF. *@
-<div class="datos-fiscales">
+<div class="datos-fiscales fichas">
 
-    <div class="cif-carga">
-        <div>
-            <b><i class="bi bi-file-earmark-text me-1"></i>Constancia de Situación Fiscal</b>
-            <div class="small text-body-secondary">
-                @if (Cif is null)
+    <Ficha Titulo="Constancia de situación fiscal" Icono="bi-file-earmark-text-fill" Color="#7c3aed"
+           Ayuda="Sube el PDF de la constancia descargado del SAT para ver regímenes, actividades y obligaciones.">
+        <Extra>
+            @if (Cif is not null)
+            {
+                <span>
+                    @(Cif.IdCif != "" ? $"idCIF {Cif.IdCif} · " : "")@(Cif.LugarFechaEmision != "" ? $"Emitida en {Cif.LugarFechaEmision} · " : "")Cargada el @Cif.Cargada.ToString("dd/MM/yyyy HH:mm")
+                </span>
+            }
+            <label class="boton principal mb-0 @(EmpresaId <= 0 || Cargando ? "disabled" : "")">
+                <i class="bi bi-upload"></i>@(Cargando ? "Leyendo…" : Cif is null ? "Cargar CSF (PDF)" : "Actualizar CSF")
+                <InputFile class="d-none" accept=".pdf,application/pdf" OnChange="Cargar" disabled="@(EmpresaId <= 0 || Cargando)" />
+            </label>
+        </Extra>
+        <ChildContent>
+            @if (EmpresaId <= 0)
+            {
+                <div class="alert alert-info py-2 small mb-0">Guarda la empresa primero para poder cargar su constancia.</div>
+            }
+
+            @if (Error != "")
+            {
+                <div class="alert alert-danger py-2 small mb-2"><i class="bi bi-exclamation-triangle me-1"></i>@Error</div>
+            }
+
+            @if (Cif is null)
+            {
+                @if (EmpresaId > 0)
                 {
-                    <span>Sube el PDF de la constancia descargado del SAT para ver regímenes, actividades y obligaciones.</span>
+                    <div class="df-vacio">Sin constancia cargada.</div>
                 }
-                else
+            }
+            else
+            {
+                @foreach (string aviso in Cif.Avisos)
                 {
-                    <span>
-                        @(Cif.IdCif != "" ? $"idCIF {Cif.IdCif} · " : "")
-                        @(Cif.LugarFechaEmision != "" ? $"Emitida en {Cif.LugarFechaEmision} · " : "")
-                        Cargada el @Cif.Cargada.ToString("dd/MM/yyyy HH:mm")
-                    </span>
+                    <div class="alert alert-warning py-2 small mb-2"><i class="bi bi-exclamation-triangle me-1"></i>@aviso</div>
                 }
-            </div>
-        </div>
 
-        <label class="btn btn-outline-primary mb-0 text-nowrap @(EmpresaId <= 0 || Cargando ? "disabled" : "")">
-            <i class="bi bi-upload me-1"></i>@(Cargando ? "Leyendo…" : Cif is null ? "Cargar CIF (PDF)" : "Actualizar CIF")
-            <InputFile class="d-none" accept=".pdf,application/pdf" OnChange="Cargar" disabled="@(EmpresaId <= 0 || Cargando)" />
-        </label>
-    </div>
-
-    @if (EmpresaId <= 0)
-    {
-        <div class="alert alert-info mt-3 mb-0">Guarda la empresa primero para poder cargar su constancia.</div>
-    }
-
-    @if (Error != "")
-    {
-        <div class="alert alert-danger mt-3 mb-0"><i class="bi bi-exclamation-triangle me-1"></i>@Error</div>
-    }
+                <dl class="datos">
+                    <div><dt>RFC</dt><dd class="font-monospace">@Cif.Rfc</dd></div>
+                    <div><dt>Nombre</dt><dd>@Cif.Nombre</dd></div>
+                    @if (Cif.Curp != "")
+                    {
+                        <div><dt>CURP</dt><dd class="font-monospace">@Cif.Curp</dd></div>
+                    }
+                    @if (Cif.RegimenCapital != "")
+                    {
+                        <div><dt>Régimen capital</dt><dd>@Cif.RegimenCapital</dd></div>
+                    }
+                    @if (Cif.NombreComercial != "")
+                    {
+                        <div><dt>Nombre comercial</dt><dd>@Cif.NombreComercial</dd></div>
+                    }
+                    <div>
+                        <dt>Estatus en el padrón</dt>
+                        <dd class="@(Cif.EstatusPadron.Equals("ACTIVO", StringComparison.OrdinalIgnoreCase) ? "text-success fw-semibold" : "")">@Cif.EstatusPadron</dd>
+                    </div>
+                    <div><dt>Inicio de operaciones</dt><dd>@Cif.InicioOperaciones</dd></div>
+                    @if (Domicilio != "")
+                    {
+                        <div><dt>Domicilio fiscal</dt><dd>@Domicilio</dd></div>
+                    }
+                </dl>
+            }
+        </ChildContent>
+    </Ficha>
 
     @if (Cif is not null)
     {
-        @foreach (string aviso in Cif.Avisos)
-        {
-            <div class="alert alert-warning py-2 small mt-3 mb-0"><i class="bi bi-exclamation-triangle me-1"></i>@aviso</div>
-        }
+        @Seccion("regimenes", "Regímenes", "bi-list-ul", "#2563eb", Cif.Regimenes.Count, "No se encontraron regímenes en la constancia.",
+            @<text>
+                @foreach (RegimenCif r in Cif.Regimenes)
+                {
+                    <div class="renglon">
+                        <span class="df-clave">@r.Clave</span>
+                        <span class="flex-grow-1">@r.Nombre</span>
+                        <small>Desde @r.FechaInicio@(r.FechaFin != "" ? $" · hasta {r.FechaFin}" : "")</small>
+                    </div>
+                }
+            </text>)
 
-        <dl class="cif-identificacion">
-            <dt>RFC</dt><dd>@Cif.Rfc</dd>
-            <dt>Nombre</dt><dd>@Cif.Nombre</dd>
-            @if (Cif.Curp != "")
-            {
-                <dt>CURP</dt><dd>@Cif.Curp</dd>
-            }
-            @if (Cif.RegimenCapital != "")
-            {
-                <dt>Régimen capital</dt><dd>@Cif.RegimenCapital</dd>
-            }
-            @if (Cif.NombreComercial != "")
-            {
-                <dt>Nombre comercial</dt><dd>@Cif.NombreComercial</dd>
-            }
-            <dt>Estatus en el padrón</dt>
-            <dd class="@(Cif.EstatusPadron.Equals("ACTIVO", StringComparison.OrdinalIgnoreCase) ? "text-success fw-semibold" : "")">@Cif.EstatusPadron</dd>
-            <dt>Inicio de operaciones</dt><dd>@Cif.InicioOperaciones</dd>
-            @if (Domicilio != "")
-            {
-                <dt>Domicilio fiscal</dt><dd>@Domicilio</dd>
-            }
-        </dl>
+        @Seccion("actividades", "Actividades económicas", "bi-briefcase-fill", "#0d9488", Cif.Actividades.Count, "No se encontraron actividades en la constancia.",
+            @<text>
+                @foreach (ActividadCif a in Cif.Actividades)
+                {
+                    <div class="renglon">
+                        <span class="df-clave">@(a.Porcentaje != "" ? $"{a.Porcentaje}%" : "")</span>
+                        <span class="flex-grow-1">@a.Descripcion</span>
+                        <small>Desde @a.FechaInicio@(a.FechaFin != "" ? $" · hasta {a.FechaFin}" : "")</small>
+                    </div>
+                }
+            </text>)
 
-        <section class="cif-seccion">
-            <button type="button" class="cif-cabecera" @onclick='() => Alternar("regimenes")'>
-                <i class="bi bi-list-ul"></i><b>Regímenes</b>
-                <span class="cif-cuenta">@Cif.Regimenes.Count</span>
-                <i class="bi @(Cerradas.Contains("regimenes") ? "bi-chevron-down" : "bi-chevron-up")"></i>
-            </button>
-            @if (!Cerradas.Contains("regimenes"))
-            {
-                <div class="cif-cuerpo">
-                    @foreach (RegimenCif r in Cif.Regimenes)
-                    {
-                        <div class="cif-elemento">
-                            <span class="cif-clave">@r.Clave</span>
-                            <span class="flex-grow-1">@r.Nombre</span>
-                            <small class="text-body-secondary text-nowrap">Desde @r.FechaInicio@(r.FechaFin != "" ? $" · hasta {r.FechaFin}" : "")</small>
-                        </div>
-                    }
-                    @if (Cif.Regimenes.Count == 0)
-                    {
-                        <div class="text-body-secondary small">No se encontraron regímenes en la constancia.</div>
-                    }
-                </div>
-            }
-        </section>
-
-        <section class="cif-seccion">
-            <button type="button" class="cif-cabecera" @onclick='() => Alternar("actividades")'>
-                <i class="bi bi-briefcase-fill"></i><b>Actividades</b>
-                <span class="cif-cuenta">@Cif.Actividades.Count</span>
-                <i class="bi @(Cerradas.Contains("actividades") ? "bi-chevron-down" : "bi-chevron-up")"></i>
-            </button>
-            @if (!Cerradas.Contains("actividades"))
-            {
-                <div class="cif-cuerpo">
-                    @foreach (ActividadCif a in Cif.Actividades)
-                    {
-                        <div class="cif-elemento">
-                            <span class="cif-clave">@(a.Porcentaje != "" ? $"{a.Porcentaje}%" : "")</span>
-                            <span class="flex-grow-1">@a.Descripcion</span>
-                            <small class="text-body-secondary text-nowrap">Desde @a.FechaInicio@(a.FechaFin != "" ? $" · hasta {a.FechaFin}" : "")</small>
-                        </div>
-                    }
-                    @if (Cif.Actividades.Count == 0)
-                    {
-                        <div class="text-body-secondary small">No se encontraron actividades en la constancia.</div>
-                    }
-                </div>
-            }
-        </section>
-
-        <section class="cif-seccion">
-            <button type="button" class="cif-cabecera" @onclick='() => Alternar("obligaciones")'>
-                <i class="bi bi-file-earmark-text-fill"></i><b>Obligaciones</b>
-                <span class="cif-cuenta">@Cif.Obligaciones.Count</span>
-                <i class="bi @(Cerradas.Contains("obligaciones") ? "bi-chevron-down" : "bi-chevron-up")"></i>
-            </button>
-            @if (!Cerradas.Contains("obligaciones"))
-            {
-                <div class="cif-cuerpo">
-                    @foreach (ObligacionCif o in Cif.Obligaciones)
-                    {
-                        <div class="cif-elemento cif-obligacion">
-                            <div>@o.Descripcion</div>
-                            <small class="text-body-secondary">
-                                @o.Vencimiento@(o.Periodicidad != "" ? $" ({o.Periodicidad})" : "")
-                                · desde @o.FechaInicio@(o.FechaFin != "" ? $" · hasta {o.FechaFin}" : "")
-                            </small>
-                        </div>
-                    }
-                    @if (Cif.Obligaciones.Count == 0)
-                    {
-                        <div class="text-body-secondary small">No se encontraron obligaciones en la constancia.</div>
-                    }
-                </div>
-            }
-        </section>
+        @Seccion("obligaciones", "Obligaciones", "bi-file-earmark-text-fill", "#ea580c", Cif.Obligaciones.Count, "No se encontraron obligaciones en la constancia.",
+            @<text>
+                @foreach (ObligacionCif o in Cif.Obligaciones)
+                {
+                    <div class="renglon df-obligacion">
+                        <span>@o.Descripcion</span>
+                        <small>
+                            @o.Vencimiento@(o.Periodicidad != "" ? $" ({o.Periodicidad})" : "")
+                            · desde @o.FechaInicio@(o.FechaFin != "" ? $" · hasta {o.FechaFin}" : "")
+                        </small>
+                    </div>
+                }
+            </text>)
     }
 </div>
 
 @code {
+    // Ficha plegable de una lista de la constancia (regímenes, actividades, obligaciones).
+    private RenderFragment Seccion(string clave, string titulo, string icono, string color, int cuenta, string vacio,
+                                   RenderFragment contenido) => __builder =>
+    {
+        <Ficha Titulo="@titulo" Icono="@icono" Color="@color" SinPadding="true">
+            <Extra>
+                <span class="df-cuenta">@cuenta</span>
+                <button type="button" class="df-plegar" title="@(Cerradas.Contains(clave) ? "Mostrar" : "Ocultar")"
+                        @onclick="() => Alternar(clave)">
+                    <i class="bi @(Cerradas.Contains(clave) ? "bi-chevron-down" : "bi-chevron-up")"></i>
+                </button>
+            </Extra>
+            <ChildContent>
+                @if (!Cerradas.Contains(clave))
+                {
+                    <div class="renglones">
+                        @if (cuenta == 0)
+                        {
+                            <div class="renglon"><small>@vacio</small></div>
+                        }
+                        else
+                        {
+                            @contenido
+                        }
+                    </div>
+                }
+            </ChildContent>
+        </Ficha>
+    };
+
     [Parameter]
     public long EmpresaId { get; set; }
 

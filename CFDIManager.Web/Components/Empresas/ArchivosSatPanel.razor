@@ -9,78 +9,80 @@
 
 @* Pestaña General de Empresas: certificados digitales y archivos SAT (constancia, opiniones y declaraciones). *@
 <div class="archivos-sat">
+    @if (Error != "")
+    {
+        <div class="alert alert-danger py-2 small mb-0"><i class="bi bi-exclamation-triangle me-1"></i>@Error</div>
+    }
 
-    <section class="as-seccion">
-        <div class="as-titulo"><i class="bi bi-shield-fill-check"></i> Certificados digitales</div>
-
-        <div class="as-tarjetas">
-            <div class="as-tarjeta">
-                <div class="as-tarjeta-cabecera">
-                    <span><i class="bi bi-pen-fill"></i> e.firma (FIEL)</span>
+    <div class="fichas-2">
+        <Ficha Titulo="Certificados digitales" Icono="bi-shield-fill-check" Color="#16a34a" SinPadding="true">
+            <div class="renglones">
+                <div class="renglon">
+                    <i class="bi bi-pen-fill as-icono"></i>
+                    <b class="flex-grow-1">e.firma (FIEL)</b>
+                    @if (FechaVencimientoFiel is DateTime vence)
+                    {
+                        <small>Vence @vence.ToString("dd/MM/yyyy")@(DiasFiel is int d and >= 0 ? $" · {d:N0} días" : "")</small>
+                    }
                     <span class="as-badge @ClaseFiel">@TextoFiel</span>
                 </div>
-                @if (FechaVencimientoFiel is DateTime vence)
-                {
-                    <small>Expira: @vence.ToString("dd/MM/yyyy")@(DiasFiel is int d and >= 0 ? $" · {d} días" : "")</small>
-                }
-            </div>
-
-            <div class="as-tarjeta">
-                <div class="as-tarjeta-cabecera">
-                    <span><i class="bi bi-key-fill"></i> Contraseña SAT (CIEC)</span>
+                <div class="renglon">
+                    <i class="bi bi-key-fill as-icono"></i>
+                    <b class="flex-grow-1">Contraseña SAT (CIEC)</b>
+                    <button type="button" class="as-liga" @onclick='() => IrATab.InvokeAsync("Sat")'>Accesos SAT <i class="bi bi-arrow-right"></i></button>
                     <span class="as-badge @(TieneCiec ? "ok" : "ninguno")">@(TieneCiec ? "Configurada" : "Sin CIEC")</span>
                 </div>
-                <small>Se captura en la pestaña Accesos SAT.</small>
             </div>
-        </div>
-    </section>
+        </Ficha>
 
-    <section class="as-contenedor">
-        <div class="as-titulo">
-            <i class="bi bi-folder-fill"></i> Archivos SAT
-            <small class="as-ruta" title="@Archivos.Carpeta(EmpresaId)">Storage\ArchivosSat\@EmpresaId</small>
-        </div>
+        <Ficha Titulo="Constancia de situación fiscal" Icono="bi-file-earmark-text-fill" Color="#7c3aed">
+            <Extra>
+                <i class="bi bi-folder2-open" title="@Archivos.Carpeta(EmpresaId)"></i>
+                @if (TieneCif)
+                {
+                    <span class="as-badge ok">Cargada</span>
+                }
+                else
+                {
+                    <span class="as-badge ninguno">Sin cargar</span>
+                }
+            </Extra>
+            <ChildContent>
+                <div class="botones">
+                    @if (TieneCif)
+                    {
+                        <a class="boton" href="@Url("cif")" target="_blank"><i class="bi bi-box-arrow-up-right"></i> Ver CSF</a>
+                    }
+                    @if (TieneCiec)
+                    {
+                        <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="DescargarConstancia"
+                                title="Baja la constancia vigente del SAT con la CIEC (SAT Móvil, sin captcha)">
+                            <i class="bi bi-cloud-arrow-down"></i> @(Cargando == "CSF" ? "Descargando…" : "Descargar del SAT")
+                        </button>
+                        <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="() => AbrirCaptcha(PortalSatDocumentos.Constancia)"
+                                title="Baja la constancia del portal del SAT con la CIEC y captcha">
+                            <i class="bi bi-shield-lock"></i> Con captcha
+                        </button>
+                    }
+                    <button type="button" class="boton" @onclick='() => IrATab.InvokeAsync("Fiscales")'>
+                        <i class="bi bi-arrow-right"></i> @(TieneCif ? "Datos fiscales" : "Cargar CSF (PDF)")
+                    </button>
+                </div>
+                @if (CaptchaDocumento == PortalSatDocumentos.Constancia)
+                {
+                    @PanelCaptcha
+                }
+            </ChildContent>
+        </Ficha>
 
-        @if (Error != "")
-        {
-            <div class="alert alert-danger py-2 small mb-2"><i class="bi bi-exclamation-triangle me-1"></i>@Error</div>
-        }
+        <Ficha Titulo="Opiniones de cumplimiento" Icono="bi-patch-check-fill" Color="#0891b2" SinPadding="true">
+            <div class="renglones">
+                @foreach (string tipo in new[] { "SAT", "IMSS" })
+                {
+                    OpinionCumplimientoDto? opinion = tipo == "SAT" ? OpinionSat : OpinionImss;
 
-        <div class="as-subtitulo"><i class="bi bi-file-earmark-text-fill"></i> Cédulas y constancias</div>
-        <div class="as-botones">
-            @if (TieneCif)
-            {
-                <a class="as-boton" href="@Url("cif")" target="_blank"><span class="as-punto"></span>Situación Fiscal (CSF) <i class="bi bi-box-arrow-up-right"></i></a>
-            }
-            @if (TieneCiec)
-            {
-                <button type="button" class="as-boton" disabled="@(Cargando != "")" @onclick="DescargarConstancia"
-                        title="Baja la constancia vigente del SAT con la CIEC (SAT Móvil, sin captcha)">
-                    @(Cargando == "CSF" ? "Descargando…" : "Descargar CSF del SAT") <i class="bi bi-cloud-arrow-down"></i>
-                </button>
-                <button type="button" class="as-boton" disabled="@(Cargando != "")" @onclick="() => AbrirCaptcha(PortalSatDocumentos.Constancia)"
-                        title="Baja la constancia del portal del SAT con la CIEC y captcha">
-                    CSF con captcha <i class="bi bi-shield-lock"></i>
-                </button>
-            }
-            <button type="button" class="as-boton" @onclick='() => IrATab.InvokeAsync("Fiscales")'>
-                @(TieneCif ? "Ver datos fiscales" : "Cargar CSF (PDF)") <i class="bi bi-arrow-right"></i>
-            </button>
-        </div>
-        @if (CaptchaDocumento == PortalSatDocumentos.Constancia)
-        {
-            @PanelCaptcha
-        }
-
-        <div class="as-subtitulo"><i class="bi bi-patch-check-fill"></i> Opiniones de cumplimiento</div>
-        <div class="as-opiniones">
-            @foreach (string tipo in new[] { "SAT", "IMSS" })
-            {
-                OpinionCumplimientoDto? opinion = tipo == "SAT" ? OpinionSat : OpinionImss;
-
-                <div class="as-opinion">
-                    <div class="as-opinion-datos">
-                        <b>Opinión @tipo</b>
+                    <div class="renglon as-opinion">
+                        <b class="as-opinion-tipo">@tipo</b>
                         @if (opinion is null)
                         {
                             <span class="as-badge ninguno">Sin cargar</span>
@@ -88,52 +90,53 @@
                         else
                         {
                             <span class="as-badge @ClaseSentido(opinion.Sentido)">@opinion.Sentido</span>
-                            <small>
+                            <small title="@(opinion.Folio != "" ? $"Folio {opinion.Folio}" : "")">
                                 @(opinion.FechaEmision is DateTime f ? $"Emitida {f:dd/MM/yyyy}" : $"Cargada {opinion.Cargada:dd/MM/yyyy}")
-                                @(opinion.Folio != "" ? $" · Folio {opinion.Folio}" : "")
                             </small>
                         }
+                        <div class="botones ms-auto">
+                            @if (opinion is not null)
+                            {
+                                <a class="boton" href="@Url(tipo == "SAT" ? "opinion-sat" : "opinion-imss")" target="_blank" title="Ver PDF"><i class="bi bi-box-arrow-up-right"></i> Ver</a>
+                            }
+                            @if (tipo == "SAT" && TieneCiec)
+                            {
+                                <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="DescargarOpinion"
+                                        title="Pide una opinión nueva al SAT con la CIEC (SAT Móvil, sin captcha)">
+                                    <i class="bi bi-cloud-arrow-down"></i> @(Cargando == "SAT-DESCARGA" ? "Descargando…" : "SAT")
+                                </button>
+                                <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="() => AbrirCaptcha(PortalSatDocumentos.Opinion)"
+                                        title="Baja la opinión del portal del SAT con la CIEC y captcha">
+                                    <i class="bi bi-shield-lock"></i> Captcha
+                                </button>
+                            }
+                            <label class="boton mb-0 @(Cargando == tipo ? "disabled" : "")" title="Cargar el PDF de la opinión">
+                                <i class="bi bi-upload"></i> @(Cargando == tipo ? "Leyendo…" : "PDF")
+                                <InputFile class="d-none" accept=".pdf,application/pdf" OnChange="e => CargarOpinion(e, tipo)" disabled="@(Cargando != "")" />
+                            </label>
+                        </div>
                     </div>
-                    <div class="as-botones">
-                        @if (opinion is not null)
-                        {
-                            <a class="as-boton" href="@Url(tipo == "SAT" ? "opinion-sat" : "opinion-imss")" target="_blank">Ver <i class="bi bi-box-arrow-up-right"></i></a>
-                        }
-                        @if (tipo == "SAT" && TieneCiec)
-                        {
-                            <button type="button" class="as-boton" disabled="@(Cargando != "")" @onclick="DescargarOpinion"
-                                    title="Pide una opinión nueva al SAT con la CIEC (SAT Móvil, sin captcha)">
-                                @(Cargando == "SAT-DESCARGA" ? "Descargando…" : "Descargar del SAT") <i class="bi bi-cloud-arrow-down"></i>
-                            </button>
-                            <button type="button" class="as-boton" disabled="@(Cargando != "")" @onclick="() => AbrirCaptcha(PortalSatDocumentos.Opinion)"
-                                    title="Baja la opinión del portal del SAT con la CIEC y captcha">
-                                Con captcha <i class="bi bi-shield-lock"></i>
-                            </button>
-                        }
-                        <label class="as-boton @(Cargando == tipo ? "disabled" : "")">
-                            @(Cargando == tipo ? "Leyendo…" : "Cargar PDF")
-                            <i class="bi bi-upload"></i>
-                            <InputFile class="d-none" accept=".pdf,application/pdf" OnChange="e => CargarOpinion(e, tipo)" disabled="@(Cargando != "")" />
-                        </label>
-                    </div>
-                </div>
+                }
+            </div>
+            @if (CaptchaDocumento == PortalSatDocumentos.Opinion)
+            {
+                <div class="p-2">@PanelCaptcha</div>
             }
-        </div>
-        @if (CaptchaDocumento == PortalSatDocumentos.Opinion)
-        {
-            @PanelCaptcha
-        }
+        </Ficha>
 
-        <div class="as-subtitulo"><i class="bi bi-calendar3"></i> Declaraciones</div>
-        <div class="as-botones">
-            <button type="button" class="as-boton" @onclick='() => IrATab.InvokeAsync("Declaraciones")'>
-                Mensuales <small>(@Declaraciones.Count(d => d.Tipo == "MENSUAL"))</small> <i class="bi bi-arrow-right"></i>
-            </button>
-            <button type="button" class="as-boton" @onclick='() => IrATab.InvokeAsync("Declaraciones")'>
-                Anuales <small>(@Declaraciones.Count(d => d.Tipo == "ANUAL"))</small> <i class="bi bi-arrow-right"></i>
-            </button>
-        </div>
-    </section>
+        <Ficha Titulo="Declaraciones" Icono="bi-calendar3" Color="#ea580c" SinPadding="true">
+            <div class="renglones">
+                @foreach ((string tipo, string nombre) in new[] { ("MENSUAL", "Mensuales"), ("ANUAL", "Anuales") })
+                {
+                    <div class="renglon">
+                        <b class="flex-grow-1">@nombre</b>
+                        <span class="as-cuenta">@Declaraciones.Count(d => d.Tipo == tipo)</span>
+                        <button type="button" class="as-liga" @onclick='() => IrATab.InvokeAsync("Declaraciones")'>Ver <i class="bi bi-arrow-right"></i></button>
+                    </div>
+                }
+            </div>
+        </Ficha>
+    </div>
 </div>
 
 @code {

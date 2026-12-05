@@ -206,3 +206,52 @@ html[data-theme="dark"] .as-captcha {
 
 html[data-theme="dark"] .as-captcha-titulo { color: #c5cdd8; }
 html[data-theme="dark"] .as-captcha .btn-close { filter: invert(1) grayscale(100%) brightness(200%); }
+
+/* ---------- Vista con fichas (04/12) ---------- */
+
+.archivos-sat {
+    gap: .75rem;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+}
+
+.as-icono { width: 1rem; color: #64748b; }
+
+.as-liga {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #2563eb;
+    font-size: .74rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.as-liga:hover { text-decoration: underline; }
+
+.as-cuenta {
+    min-width: 1.6rem;
+    padding: .05rem .45rem;
+    border-radius: 999px;
+    background: #eef2f6;
+    color: #334155;
+    font-size: .72rem;
+    font-weight: 700;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.as-opinion { flex-wrap: wrap; }
+.as-opinion-tipo { min-width: 2.6rem; }
+
+.as-badge { padding: .12rem .5rem; font-size: .66rem; font-weight: 700; }
+
+.as-captcha { margin-top: .6rem; }
+
+html[data-theme="dark"] .as-icono { color: #9aa6b8; }
+html[data-theme="dark"] .as-liga { color: #7aa7f7; }
+html[data-theme="dark"] .as-cuenta { background: #17253a; color: #c5cdd8; }

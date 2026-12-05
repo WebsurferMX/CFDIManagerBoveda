@@ -1,0 +1,42 @@
+@* Tarjeta de las pestañas de Empresas: cabecera de una línea (icono de color, título y datos a la derecha) y cuerpo.
+   Estilos globales .ficha* en wwwroot/css/tarjetas.css. *@
+<section class="ficha @Clase" style="--ficha: @Color">
+    <header class="ficha-cabecera">
+        <span class="ficha-icono"><i class="bi @Icono"></i></span>
+        <h3>@Titulo</h3>
+        @if (Ayuda is not null)
+        {
+            <i class="bi bi-info-circle ayuda" title="@Ayuda"></i>
+        }
+        @if (Extra is not null)
+        {
+            <div class="ficha-meta">@Extra</div>
+        }
+    </header>
+    <div class="ficha-cuerpo @(SinPadding ? "sin-padding" : "")">
+        @ChildContent
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Titulo { get; set; } = "";
+
+    /// <summary>Icono de Bootstrap Icons (bi-…).</summary>
+    [Parameter] public string Icono { get; set; } = "bi-square";
+
+    /// <summary>Color del icono (CSS).</summary>
+    [Parameter] public string Color { get; set; } = "#2563eb";
+
+    /// <summary>Texto del tooltip de ayuda junto al título (en lugar de párrafos explicativos).</summary>
+    [Parameter] public string? Ayuda { get; set; }
+
+    /// <summary>Contenido a la derecha de la cabecera: estado, fecha, botones.</summary>
+    [Parameter] public RenderFragment? Extra { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Sin relleno en el cuerpo (para listas de renglones o tablas de borde a borde).</summary>
+    [Parameter] public bool SinPadding { get; set; }
+
+    [Parameter] public string? Clase { get; set; }
+}

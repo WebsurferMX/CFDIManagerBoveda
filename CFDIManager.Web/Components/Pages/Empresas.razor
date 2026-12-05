@@ -33,25 +33,21 @@
 <PageTitle>Empresas</PageTitle>
 
 <div class="empresas-page">
-    <header class="page-heading">
-        <div>
+    <header class="page-heading compacto">
+        <div class="titulo">
             <span class="eyebrow">CONFIGURACIÓN</span>
-            <h1>Empresas</h1>
-            <p>Registra y administra los RFC disponibles en CFDI Manager.</p>
+            <h1>Empresas <span class="conteo" title="Empresas registradas">@ListaEmpresas.Count</span></h1>
         </div>
 
         <div class="d-flex flex-wrap gap-2">
             @if (EsAdministrador)
             {
-                <button type="button" class="secondary-button" @onclick="DescargarAsignaciones" disabled="@GenerandoReporte">
-                    <i class="bi bi-file-earmark-excel"></i> Empresas por usuario
+                <button type="button" class="boton-cabecera" @onclick="DescargarAsignaciones" disabled="@GenerandoReporte">
+                    <i class="bi bi-file-earmark-excel text-success"></i> Empresas por usuario
                 </button>
             }
-            <button type="button"
-                    class="secondary-button"
-                    @onclick="NuevaEmpresa"
-                    disabled="@Guardando">
-                Nueva empresa
+            <button type="button" class="boton-cabecera principal" @onclick="NuevaEmpresa" disabled="@Guardando">
+                <i class="bi bi-plus-lg"></i> Nueva empresa
             </button>
         </div>
     </header>
@@ -74,51 +70,54 @@
 
     @* Pageframe: la lista y el detalle de la empresa son páginas del mismo marco. *@
     <section class="list-card pageframe">
-        <div class="pf-cabecera">
-            <div>
-                <span class="section-label">CATÁLOGO</span>
-                <h2>Empresas registradas</h2>
-                <p>@ListaEmpresas.Count empresa(s)</p>
+        @* Barra única: pestañas a la izquierda; a la derecha la búsqueda (lista) o la empresa abierta. *@
+        <div class="pf-barra">
+            @* Cada pestaña con su color (variable --tab en el CSS). *@
+            <div class="empresa-tabs">
+                @foreach ((string clave, string nombre, string icono, string color) in Pestanas)
+                {
+                    <button type="button"
+                            class="tab-button @(TabActiva == clave ? "active" : "")"
+                            style="--tab: @color"
+                            @onclick="() => CambiarTab(clave)">
+                        <i class="bi @icono"></i>
+                        @nombre
+                    </button>
+                }
             </div>
 
-            @if (Editando || TabActiva != "Lista")
+            @if (TabActiva == "Lista")
+            {
+                <div class="buscador">
+                    <i class="bi bi-search"></i>
+                    <input id="buscar-empresa"
+                           aria-label="Buscar"
+                           @bind="Busqueda"
+                           @bind:event="oninput"
+                           placeholder="@(EsAdministrador ? "Buscar RFC, razón social o usuario" : "Buscar RFC o razón social")" />
+                    @if (!string.IsNullOrEmpty(Busqueda))
+                    {
+                        <span class="resultados">@EmpresasFiltradas.Count de @ListaEmpresas.Count</span>
+                    }
+                </div>
+            }
+            else if (Editando || TabActiva is not ("Analizar" or "Periodo"))
             {
                 <div class="identidad">
-                    <div class="pf-empresa">
-                        <span class="section-label">@(Editando ? "EMPRESA SELECCIONADA" : "NUEVA EMPRESA")</span>
-                        <strong>@(Editando ? Modelo.NombreParaMostrar : "Alta de empresa")</strong>
-                    </div>
+                    <strong title="@(Editando ? Modelo.RazonSocial : "")">@(Editando ? Modelo.NombreParaMostrar : "Nueva empresa")</strong>
                     @if (Editando)
                     {
                         <span class="id-badge">ID @Modelo.EmpresaId</span>
                         @if (Opiniones.TryGetValue(Modelo.EmpresaId, out OpinionCumplimientoDto? opinionSel))
                         {
                             <a class="opinion-chip opinion-link opinion-@ArchivosSatPanel.ClaseSentido(opinionSel.Sentido)"
-                               href="@UrlOpinion(Modelo.EmpresaId)" target="_blank" title="Ver opinión SAT">
-                                Opinión SAT: @opinionSel.Sentido
-                                @if (opinionSel.FechaEmision is DateTime emitida)
-                                {
-                                    <small><i class="bi bi-clock"></i> @emitida.ToString("dd/MM/yyyy")</small>
-                                }
-                                <i class="bi bi-box-arrow-up-right"></i>
+                               href="@UrlOpinion(Modelo.EmpresaId)" target="_blank"
+                               title="@(opinionSel.FechaEmision is DateTime emitida ? $"Ver opinión SAT del {emitida:dd/MM/yyyy}" : "Ver opinión SAT")">
+                                Opinión: @opinionSel.Sentido <i class="bi bi-box-arrow-up-right"></i>
                             </a>
                         }
                     }
                 </div>
-            }
-        </div>
-
-        @* Cada pestaña con su color (variable --tab en el CSS). *@
-        <div class="empresa-tabs">
-            @foreach ((string clave, string nombre, string icono, string color) in Pestanas)
-            {
-                <button type="button"
-                        class="tab-button @(TabActiva == clave ? "active" : "")"
-                        style="--tab: @color"
-                        @onclick="() => CambiarTab(clave)">
-                    <i class="bi @icono"></i>
-                    @nombre
-                </button>
             }
         </div>
 
@@ -140,16 +139,6 @@
 
         @* Página "Empresas": búsqueda y lista. Clic en una fila abre su página General. *@
         <div hidden="@(TabActiva != "Lista")">
-            <div class="pf-busqueda">
-                <div class="search-box">
-                    <label for="buscar-empresa">Buscar</label>
-                    <input id="buscar-empresa"
-                           @bind="Busqueda"
-                           @bind:event="oninput"
-                           placeholder="@(EsAdministrador ? "RFC, razón social o usuario" : "RFC o razón social")" />
-                </div>
-            </div>
-
             @if (Cargando)
             {
                 <div class="empty-state">Cargando empresas...</div>
@@ -177,8 +166,7 @@
                                 </th>
                                 <th>Regímenes</th>
                                 <th>Opinión</th>
-                                <th>FIEL</th>
-                                <th>Vence</th>
+                                <th>e.firma</th>
                                 <th>CIEC</th>
                                 @if (EsAdministrador)
                                 {
@@ -195,7 +183,7 @@
                         <tbody>
                             @foreach ((EmpresaDto empresa, int numero) in EmpresasFiltradas.Select((e, i) => (e, i + 1)))
                             {
-                                <tr class="@(EmpresaContext.EmpresaId == empresa.EmpresaId ? "active-company-row" : "") @(Modelo.EmpresaId == empresa.EmpresaId ? "selected-company-row" : "")">
+                                <tr class="@(EmpresaContext.EmpresaId == empresa.EmpresaId ? "active-company-row" : "") @(Modelo.EmpresaId == empresa.EmpresaId ? "selected-company-row" : "") @(empresa.Activa ? "" : "fila-inactiva")">
                                     <td class="num-col">@numero</td>
                                     <td class="rfc-cell">
                                         <button type="button" class="abrir-empresa" title="Modificar empresa"
@@ -241,52 +229,48 @@
                                         }
                                     </td>
 
-                                    <td>
+                                    <td class="text-nowrap">
+                                        @{
+                                            DateTime? vence = empresa.FechaVencimientoFiel;
+                                            int? dias = vence is DateTime v ? (int)(v.Date - DateTime.Today).TotalDays : null;
+                                        }
                                         @if (empresa.TieneFiel &&
                                              RfcFiel.TryGetValue(empresa.EmpresaId, out string? rfcFiel) &&
                                              rfcFiel != empresa.Rfc)
                                         {
-                                            <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle"
-                                                  title="La e.firma guardada es del RFC @rfcFiel">
-                                                <i class="ti ti-alert-triangle"></i> FIEL de otro RFC
+                                            <span class="chip chip-warning" title="La e.firma guardada es del RFC @rfcFiel">
+                                                <i class="ti ti-alert-triangle"></i> De otro RFC
                                             </span>
                                         }
-                                        else if (empresa.TieneFiel)
+                                        else if (!empresa.TieneFiel)
                                         {
-                                            <span class="badge rounded-pill bg-success-subtle text-success-emphasis border border-success-subtle">
-                                                <i class="ti ti-shield-check"></i> FIEL OK
+                                            <span class="chip chip-danger"><i class="ti ti-shield-x"></i> Sin e.firma</span>
+                                        }
+                                        else if (dias < 0)
+                                        {
+                                            <span class="chip chip-danger" title="Venció el @vence!.Value.ToString("dd/MM/yyyy")">
+                                                <i class="ti ti-shield-x"></i> Vencida
                                             </span>
                                         }
                                         else
                                         {
-                                            <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis border border-danger-subtle">
-                                                <i class="ti ti-shield-x"></i> Sin FIEL
+                                            <span class="chip @(dias <= 60 ? "chip-warning" : "chip-success")"
+                                                  title="@(dias is int d ? $"Vence en {d:N0} días" : "e.firma cargada")">
+                                                <i class="ti ti-shield-check"></i> @(vence is DateTime f ? f.ToString("dd/MM/yyyy") : "Cargada")
                                             </span>
-                                        }
-                                    </td>
-
-                                    <td>
-                                        @if (empresa.FechaVencimientoFiel.HasValue)
-                                        {
-                                            @empresa.FechaVencimientoFiel.Value.ToString("dd/MM/yyyy")
-                                        }
-                                        else
-                                        {
-                                            <span class="sin-dato">—</span>
                                         }
                                     </td>
 
                                     <td class="text-nowrap">
                                         @if (Ciecs.TryGetValue(empresa.EmpresaId, out EstadoCiec? ciec))
                                         {
-                                            <span class="badge rounded-pill bg-@(ciec.Color)-subtle text-@(ciec.Color)-emphasis border border-@(ciec.Color)-subtle"
-                                                  title="@ciec.Titulo">
+                                            <span class="chip chip-@ciec.Color" title="@ciec.Titulo">
                                                 <i class="ti @ciec.Icono"></i> @ciec.Texto
                                             </span>
 
                                             @if (ciec.Verificable)
                                             {
-                                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1 ms-1"
+                                                <button type="button" class="verificar"
                                                         title="Verificar la CIEC con el SAT (un intento)"
                                                         disabled="@(VerificandoCiecId is not null)"
                                                         @onclick="() => VerificarCiec(empresa)" @onclick:stopPropagation="true">
@@ -308,12 +292,12 @@
                                         <td>
                                             @if (UsuariosAsignados.TryGetValue(empresa.EmpresaId, out List<AsignacionEmpresaDto>? usuarios))
                                             {
-                                                <div class="d-flex flex-wrap gap-1">
+                                                <div class="usuarios">
                                                     @foreach (AsignacionEmpresaDto u in usuarios)
                                                     {
-                                                        <span class="badge rounded-pill @(u.Activo ? "bg-primary-subtle text-primary-emphasis border border-primary-subtle" : "bg-secondary-subtle text-secondary-emphasis border")"
+                                                        <span class="usuario @(u.Activo ? "" : "inactivo")"
                                                               title="@($"{u.NombreCompleto} · {u.Rol}{(u.Activo ? "" : " · inactivo")}")">
-                                                            <i class="ti ti-user"></i> @u.Usuario
+                                                            <span class="avatar">@(u.Usuario.Length > 0 ? char.ToUpperInvariant(u.Usuario[0]) : '?')</span>@u.Usuario
                                                         </span>
                                                     }
                                                 </div>
@@ -326,7 +310,7 @@
                                     }
 
                                     <td>
-                                        <span class="status-badge @(empresa.Activa ? "active-status" : "inactive-status")">
+                                        <span class="estado @(empresa.Activa ? "activa" : "inactiva")">
                                             @(empresa.Activa ? "Activa" : "Inactiva")
                                         </span>
                                     </td>
@@ -390,83 +374,84 @@
             <EditForm Model="Modelo" OnSubmit="Guardar">
                 @if (TabActiva == "General")
                     {
-                        <div class="form-grid">
-                            <div class="field rfc-field">
-                                <label for="empresa-rfc">RFC</label>
-                                <input id="empresa-rfc"
-                                    value="@Modelo.Rfc"
-                                    @oninput="ActualizarRfc"
-                                    maxlength="13"
-                                    placeholder="AAA010101AAA"
-                                    autocomplete="off" />
-                                @if (AvisoRfc is not null)
-                                {
-                                    <small class="text-danger fw-semibold">@AvisoRfc</small>
-                                }
-                                else
-                                {
-                                    <small>RFC de 12 o 13 caracteres, sin espacios ni guiones.</small>
-                                }
-                            </div>
-
-                            <div class="field active-field">
-                                <label>Estado</label>
-                                <label class="switch-row">
+                        <div class="fichas">
+                        <Ficha Titulo="Datos generales" Icono="bi-building" Color="#0d9488">
+                            <Extra>
+                                <label class="switch-row" title="Las empresas inactivas no aparecen en el selector ni se descargan">
                                     <input type="checkbox" @bind="Modelo.Activa" />
                                     <span class="switch-control"></span>
-                                    <span>@(Modelo.Activa ? "Activa" : "Inactiva")</span>
+                                    <span class="estado @(Modelo.Activa ? "activa" : "inactiva")">@(Modelo.Activa ? "Activa" : "Inactiva")</span>
                                 </label>
-                            </div>
+                            </Extra>
+                            <ChildContent>
+                                <div class="campos">
+                                    <div class="campo c3">
+                                        <label for="empresa-rfc">RFC</label>
+                                        <input id="empresa-rfc"
+                                            value="@Modelo.Rfc"
+                                            @oninput="ActualizarRfc"
+                                            maxlength="13"
+                                            placeholder="AAA010101AAA"
+                                            title="RFC de 12 o 13 caracteres, sin espacios ni guiones"
+                                            autocomplete="off" />
+                                        @if (AvisoRfc is not null)
+                                        {
+                                            <small class="text-danger fw-semibold">@AvisoRfc</small>
+                                        }
+                                    </div>
 
-                            <div class="field field-wide">
-                                <label for="empresa-razon">Razón social</label>
-                                <input id="empresa-razon"
-                                    @bind="Modelo.RazonSocial"
-                                    maxlength="250"
-                                    placeholder="Razón social completa" />
-                            </div>
+                                    <div class="campo c5">
+                                        <label for="empresa-razon">Razón social</label>
+                                        <input id="empresa-razon"
+                                            @bind="Modelo.RazonSocial"
+                                            maxlength="250"
+                                            placeholder="Razón social completa" />
+                                    </div>
 
-                            <div class="field field-wide">
-                                <label for="empresa-nombre">Nombre corto</label>
-                                <input id="empresa-nombre"
-                                    @bind="Modelo.NombreCorto"
-                                    maxlength="100"
-                                    placeholder="Nombre para mostrar en el selector" />
-                            </div>
+                                    <div class="campo c4">
+                                        <label for="empresa-nombre">Nombre corto</label>
+                                        <input id="empresa-nombre"
+                                            @bind="Modelo.NombreCorto"
+                                            maxlength="100"
+                                            placeholder="Nombre para mostrar en el selector" />
+                                    </div>
 
-                            <div class="field field-wide">
-                                <label for="empresa-ruta">Ruta XML</label>
-                                <input id="empresa-ruta"
-                                    value="@Rutas.CarpetaEmpresa(string.IsNullOrWhiteSpace(Modelo.Rfc) ? "RFC" : Modelo.Rfc)"
-                                    readonly />
-                                <small>Se toma de la ruta XML general (AppSettings:CarpetaXml) más el RFC. Al guardar se crearán las carpetas Emitidos, Recibidos, Propios y NoIdentificados.</small>
-                            </div>
+                                    <div class="campo c8">
+                                        <label for="empresa-ruta">Ruta XML
+                                            <i class="bi bi-info-circle ayuda ms-1" title="Ruta XML general (AppSettings:CarpetaXml) más el RFC. Al guardar se crean las carpetas Emitidos, Recibidos, Propios y NoIdentificados."></i>
+                                        </label>
+                                        <input id="empresa-ruta"
+                                            value="@Rutas.CarpetaEmpresa(string.IsNullOrWhiteSpace(Modelo.Rfc) ? "RFC" : Modelo.Rfc)"
+                                            readonly />
+                                    </div>
 
-                            <div class="field field-wide">
-                                <label for="empresa-periodo">Periodo de trabajo</label>
-                                <div class="periodo-trabajo">
-                                    <select id="empresa-periodo" @bind="PeriodoModo">
-                                        <option value="auto">Automático: mes en curso (@DateTime.Today.ToString("MMMM yyyy", Mx))</option>
-                                        <option value="fijo">Mes fijo</option>
-                                    </select>
-                                    @if (!PeriodoAutomatico)
-                                    {
-                                        <select @bind="PeriodoMes" aria-label="Mes">
-                                            @for (int m = 1; m <= 12; m++)
+                                    <div class="campo c4">
+                                        <label for="empresa-periodo">Periodo de trabajo</label>
+                                        <div class="campo-fila">
+                                            <select id="empresa-periodo" @bind="PeriodoModo">
+                                                <option value="auto">Automático: @DateTime.Today.ToString("MMMM yyyy", Mx)</option>
+                                                <option value="fijo">Mes fijo</option>
+                                            </select>
+                                            @if (!PeriodoAutomatico)
                                             {
-                                                <option value="@m">@Mx.TextInfo.ToTitleCase(Mx.DateTimeFormat.GetMonthName(m))</option>
+                                                <select @bind="PeriodoMes" aria-label="Mes">
+                                                    @for (int m = 1; m <= 12; m++)
+                                                    {
+                                                        <option value="@m">@Mx.TextInfo.ToTitleCase(Mx.DateTimeFormat.GetMonthName(m))</option>
+                                                    }
+                                                </select>
+                                                <select @bind="PeriodoAnio" aria-label="Año">
+                                                    @for (int a = DateTime.Today.Year; a >= DateTime.Today.Year - 5; a--)
+                                                    {
+                                                        <option value="@a">@a</option>
+                                                    }
+                                                </select>
                                             }
-                                        </select>
-                                        <select @bind="PeriodoAnio" aria-label="Año">
-                                            @for (int a = DateTime.Today.Year; a >= DateTime.Today.Year - 5; a--)
-                                            {
-                                                <option value="@a">@a</option>
-                                            }
-                                        </select>
-                                    }
+                                        </div>
+                                    </div>
                                 </div>
-                            </div>
-                        </div>
+                            </ChildContent>
+                        </Ficha>
 
                         @if (Editando)
                         {
@@ -478,6 +463,7 @@
                                               IrATab="tab => TabActiva = tab"
                                               OpinionCambio="CargarArchivosSat" />
                         }
+                        </div>
                     }
 
 
@@ -866,7 +852,7 @@
     private EstadoCiec CalcularCiec(EmpresaSatDto? sat)
     {
         if (string.IsNullOrEmpty(sat?.SatPassword))
-            return new("Sin CIEC", "secondary", "ti-key-off", "Captúrala en Accesos SAT", false);
+            return new("Sin capturar", "secondary", "ti-key-off", "Captúrala en Accesos SAT", false);
 
         try
         {
@@ -874,7 +860,7 @@
         }
         catch (InvalidOperationException)
         {
-            return new("CIEC ilegible", "warning", "ti-alert-triangle",
+            return new("Ilegible", "warning", "ti-alert-triangle",
                 "Se guardó en otro equipo o con otras llaves de cifrado; captúrala de nuevo en Accesos SAT", false);
         }
 
@@ -883,8 +869,8 @@
         return sat.CiecResultado switch
         {
             null => new("Sin verificar", "info", "ti-key", "Guardada, aún no se ha probado con el SAT", true),
-            "Correcta" => new("CIEC OK", "success", "ti-key", $"Verificada con el SAT el {fecha}", true),
-            string error => new("CIEC incorrecta", "danger", "ti-key-off", $"{fecha}: {error}", true)
+            "Correcta" => new("Correcta", "success", "ti-key", $"Verificada con el SAT el {fecha}", true),
+            string error => new("Incorrecta", "danger", "ti-key-off", $"{fecha}: {error}", true)
         };
     }
 

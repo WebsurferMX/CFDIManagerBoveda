@@ -117,3 +117,251 @@ html[data-theme="dark"] .tarjeta-3d.tono-vino { --tono: #a8325e; }
 
 /* Cierre de mes: el fucsia de su icono en el menú. */
 .tarjeta-3d.tono-fucsia { --tono: #d946ef; }
+
+/* ==========================================================================
+   Fichas de las pestañas de Empresas (General, Datos fiscales, Accesos SAT,
+   Declaraciones): tarjeta blanca con cabecera de una línea, campos de 34 px.
+   Global porque la usan varios componentes; solo dentro de .empresas-page.
+   ========================================================================== */
+
+.empresas-page .fichas { display: flex; flex-direction: column; gap: .75rem; }
+
+.empresas-page .fichas-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+    gap: .75rem;
+    align-items: start;
+}
+
+.empresas-page .ficha {
+    border: 1px solid #d6e0ea;
+    border-radius: .6rem;
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
+}
+
+.empresas-page .ficha-cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    min-height: 42px;
+    padding: .45rem .85rem;
+    border-bottom: 1px solid #e4ebf2;
+}
+
+.empresas-page .ficha-cabecera h3 {
+    margin: 0;
+    color: #0f172a;
+    font-size: .85rem;
+    font-weight: 700;
+}
+
+.empresas-page .ficha-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: .4rem;
+    background: color-mix(in srgb, var(--ficha, #2563eb) 12%, #fff);
+    color: var(--ficha, #2563eb);
+    font-size: .85rem;
+}
+
+.empresas-page .ficha-meta {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem;
+    margin-left: auto;
+    color: #64748b;
+    font-size: .72rem;
+}
+
+.empresas-page .ficha-cuerpo { padding: .75rem .85rem; }
+.empresas-page .ficha-cuerpo.sin-padding { padding: 0; }
+
+/* Campos */
+.empresas-page .campos {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: .6rem .75rem;
+}
+
+.empresas-page .campo { display: flex; flex-direction: column; gap: .2rem; grid-column: span 6; min-width: 0; }
+.empresas-page .campo.c3 { grid-column: span 3; }
+.empresas-page .campo.c4 { grid-column: span 4; }
+.empresas-page .campo.c5 { grid-column: span 5; }
+.empresas-page .campo.c8 { grid-column: span 8; }
+.empresas-page .campo.c12 { grid-column: 1 / -1; }
+
+@media (max-width: 900px) {
+    .empresas-page .campo,
+    .empresas-page .campo.c3,
+    .empresas-page .campo.c4,
+    .empresas-page .campo.c5,
+    .empresas-page .campo.c8 { grid-column: 1 / -1; }
+}
+
+.empresas-page .campo > label,
+.empresas-page .etiqueta {
+    color: #5b6b7f;
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+}
+
+.empresas-page .campo input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.empresas-page .campo select {
+    width: 100%;
+    height: 34px;
+    min-height: 34px;
+    padding: 0 .65rem;
+    border: 1px solid #cbd5e1;
+    border-radius: .45rem;
+    background: #fff;
+    color: #0f172a;
+    font-size: .84rem;
+}
+
+.empresas-page .campo input[type="file"] { font-size: .8rem; }
+
+.empresas-page .campo input:focus,
+.empresas-page .campo select:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgb(37 99 235 / 15%);
+}
+
+.empresas-page .campo input[readonly] {
+    background: #f4f7fa;
+    color: #475569;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: .76rem;
+}
+
+.empresas-page .campo small { color: #64748b; font-size: .68rem; }
+
+.empresas-page .campo-fila { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.empresas-page .campo-fila select { width: auto; }
+
+/* Lista de datos (dt/dd) en dos columnas */
+.empresas-page .datos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 0 1.5rem;
+    margin: 0;
+}
+
+.empresas-page .datos > div {
+    display: grid;
+    grid-template-columns: 9.5rem 1fr;
+    gap: .75rem;
+    padding: .4rem 0;
+    border-bottom: 1px dashed #e4ebf2;
+    font-size: .8rem;
+}
+
+.empresas-page .datos dt { color: #5b6b7f; font-weight: 600; }
+.empresas-page .datos dd { margin: 0; color: #0f172a; overflow-wrap: anywhere; }
+
+/* Renglones de una lista dentro de una ficha */
+.empresas-page .renglones { display: flex; flex-direction: column; }
+
+.empresas-page .renglon {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .45rem .85rem;
+    border-bottom: 1px solid #eef2f6;
+    font-size: .8rem;
+}
+
+.empresas-page .renglon:last-child { border-bottom: 0; }
+.empresas-page .renglon:hover { background: #f8fafc; }
+.empresas-page .renglon small { color: #64748b; font-size: .7rem; white-space: nowrap; }
+
+/* Botones */
+.empresas-page .boton {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    height: 30px;
+    padding: 0 .7rem;
+    border: 1px solid #cbd5e1;
+    border-radius: .45rem;
+    background: #fff;
+    color: #1e3a5f;
+    font-size: .78rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.empresas-page .boton:hover:not(:disabled):not(.disabled) { border-color: #93b4e8; background: #f1f6fd; color: #1d4ed8; }
+.empresas-page .boton.principal { border-color: #113859; background: #113859; color: #fff; }
+.empresas-page .boton.principal:hover:not(:disabled):not(.disabled) { background: #1b4a72; color: #fff; }
+.empresas-page .boton.peligro { color: #b91c1c; }
+.empresas-page .boton.peligro:hover:not(:disabled):not(.disabled) { border-color: #f5c2c2; background: #fdf1f1; color: #b91c1c; }
+.empresas-page .boton:disabled,
+.empresas-page .boton.disabled { opacity: .5; pointer-events: none; }
+.empresas-page .botones { display: flex; flex-wrap: wrap; gap: .35rem; }
+
+.empresas-page .ayuda {
+    color: #94a3b8;
+    font-size: .8rem;
+    cursor: help;
+}
+
+/* Interruptores y casillas en línea */
+.empresas-page .opciones { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; }
+.empresas-page .opciones .form-check { margin: 0; font-size: .82rem; }
+
+/* Barra de Guardar / Cancelar */
+.empresas-page .detalle-empresa .form-actions {
+    justify-content: flex-start;
+    gap: .4rem;
+    margin-top: .75rem;
+    padding-top: .75rem;
+    border-top: 1px solid #d6e0ea;
+}
+
+.empresas-page .detalle-empresa .form-actions .primary-button,
+.empresas-page .detalle-empresa .form-actions .secondary-button {
+    min-height: 34px;
+    padding: 0 .95rem;
+    border-radius: .45rem;
+    font-size: .82rem;
+    font-weight: 600;
+}
+
+.empresas-page .detalle-empresa .form-actions .primary-button { border-color: #113859; background: #113859; }
+
+/* ---------- Modo oscuro ---------- */
+
+html[data-theme="dark"] .empresas-page .ficha { border-color: #2a3b52; background: #121c2b; box-shadow: none; }
+html[data-theme="dark"] .empresas-page .ficha-cabecera { border-bottom-color: #2a3b52; }
+html[data-theme="dark"] .empresas-page .ficha-cabecera h3 { color: #e8ecf7; }
+html[data-theme="dark"] .empresas-page .ficha-icono { background: color-mix(in srgb, var(--ficha, #2563eb) 22%, #121c2b); color: color-mix(in srgb, var(--ficha, #2563eb) 60%, #fff); }
+html[data-theme="dark"] .empresas-page .ficha-meta,
+html[data-theme="dark"] .empresas-page .campo small,
+html[data-theme="dark"] .empresas-page .renglon small { color: #9aa6b8; }
+html[data-theme="dark"] .empresas-page .campo > label,
+html[data-theme="dark"] .empresas-page .etiqueta,
+html[data-theme="dark"] .empresas-page .datos dt { color: #9aa6b8; }
+html[data-theme="dark"] .empresas-page .datos dd { color: #e8ecf7; }
+html[data-theme="dark"] .empresas-page .datos > div { border-bottom-color: #22324a; }
+html[data-theme="dark"] .empresas-page .campo input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+html[data-theme="dark"] .empresas-page .campo select { border-color: #34465b; background: #0f1826; color: #e8ecf7; }
+html[data-theme="dark"] .empresas-page .campo input[readonly] { background: #17202d; color: #b3bbc8; }
+html[data-theme="dark"] .empresas-page .renglon { border-bottom-color: #22324a; }
+html[data-theme="dark"] .empresas-page .renglon:hover { background: #16243a; }
+html[data-theme="dark"] .empresas-page .boton { border-color: #34465b; background: #121c2b; color: #c9d8ee; }
+html[data-theme="dark"] .empresas-page .boton:hover:not(:disabled):not(.disabled) { border-color: #4d6f9c; background: #17253a; color: #e8ecf7; }
+html[data-theme="dark"] .empresas-page .boton.principal { border-color: #3b6fd8; background: #2c5cc5; color: #fff; }
+html[data-theme="dark"] .empresas-page .boton.peligro { color: #f3a3a3; }
+html[data-theme="dark"] .empresas-page .detalle-empresa .form-actions { border-top-color: #2a3b52; }
+html[data-theme="dark"] .empresas-page .detalle-empresa .form-actions .primary-button { border-color: #3b6fd8; background: #2c5cc5; }

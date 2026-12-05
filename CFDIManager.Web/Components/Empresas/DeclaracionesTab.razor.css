@@ -202,3 +202,58 @@ html[data-theme="dark"] .dc-sat-ejercicio { color: #b3bbc8; }
 html[data-theme="dark"] .dc-sat-sesion { color: #8ee3ad; }
 html[data-theme="dark"] .dc-sat-progreso { color: #c9d8ee; }
 html[data-theme="dark"] .dc-captcha { border-color: #34465b; background: #121c2b; color: #b3bbc8; }
+
+/* ---------- Mismo aspecto que las fichas de Empresas (04/12) ---------- */
+
+.declaraciones { gap: .75rem; }
+
+.dc-card {
+    --ficha: #1d4ed8;
+    gap: .55rem;
+    padding: 0 .85rem .75rem;
+    border: 1px solid #d6e0ea;
+    border-radius: .6rem;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
+}
+
+.dc-card.diot { --ficha: #7c3aed; }
+
+.dc-card-titulo {
+    gap: .5rem;
+    min-height: 42px;
+    margin: 0 -.85rem .1rem;
+    padding: .45rem .85rem;
+    border-bottom: 1px solid #e4ebf2;
+    font-size: .85rem;
+    font-weight: 700;
+}
+
+.dc-card-titulo .bi,
+.dc-card.diot .dc-card-titulo .bi {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: .4rem;
+    background: color-mix(in srgb, var(--ficha) 12%, #fff);
+    color: var(--ficha);
+    font-size: .85rem;
+}
+
+.dc-barra > label:not(.btn) {
+    color: #5b6b7f;
+    font-size: .68rem;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+}
+
+.dc-tabla th { background: #f3f6f9; color: #5b6b7f; font-size: .66rem; letter-spacing: .05em; }
+.dc-tabla tbody tr:hover td { background: #f8fafc; }
+
+html[data-theme="dark"] .dc-card { border-color: #2a3b52; box-shadow: none; }
+html[data-theme="dark"] .dc-card-titulo { border-bottom-color: #2a3b52; }
+html[data-theme="dark"] .dc-card-titulo .bi,
+html[data-theme="dark"] .dc-card.diot .dc-card-titulo .bi { background: color-mix(in srgb, var(--ficha) 22%, #121c2b); color: color-mix(in srgb, var(--ficha) 60%, #fff); }
+html[data-theme="dark"] .dc-tabla th { background: #14212e; color: #b3bbc8; }
+html[data-theme="dark"] .dc-tabla tbody tr:hover td { background: #16243a; }
