@@ -888,3 +888,170 @@ html[data-theme="dark"] .tono-morado { --tono: #8b3fd1; --tono-fondo: #241640; -
 html[data-theme="dark"] .tono-ambar { --tono: #c2700f; }
 /* La hoja impresa se queda blanca también en modo oscuro. */
 html[data-theme="dark"] .vista-pdf-marco { border-color: #34465b; }
+
+/* ==========================================================================
+   Aspecto de fichas (4 dic 2026), como Empresas y Descarga SAT. Todo cuelga de .estilo-fichas:
+   con EstiloFichas = false en la página (o borrando este bloque) regresa el aspecto anterior.
+   ========================================================================== */
+
+/* Encabezado de una línea */
+.estilo-fichas .titulo-pagina {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .4rem 1rem;
+}
+
+.estilo-fichas .titulo-pagina h1 {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    margin: 0;
+    font-size: 1.35rem;
+    line-height: 1.15;
+}
+
+.estilo-fichas .ayuda-titulo { color: #94a3b8; font-size: .85rem; cursor: help; }
+
+.estilo-fichas .empresa-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    height: 28px;
+    padding: 0 .7rem;
+    border: 1px solid #d6e0ea;
+    border-radius: 999px;
+    background: #fff;
+    color: #0f172a;
+    font-size: .76rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.estilo-fichas .empresa-chip .bi { color: #2563eb; }
+
+/* Tarjetas como fichas: borde fino, esquinas de .6rem y sin sombra */
+.estilo-fichas ::deep .filtros,
+.estilo-fichas ::deep .resumen,
+.estilo-fichas ::deep .rejilla-card,
+.estilo-fichas ::deep .detalle-tablas,
+.estilo-fichas ::deep .relacionados,
+.estilo-fichas ::deep .herramientas {
+    border: 1px solid #d6e0ea;
+    border-radius: .6rem;
+    box-shadow: none !important;
+}
+
+.estilo-fichas .etiqueta { color: #5b6b7f; }
+
+.estilo-fichas .lista { border-color: #d6e0ea; border-radius: .45rem; }
+.estilo-fichas .lista .item.elegido { background: #113859; color: #fff; }
+
+/* Pestañas de color: franja superior del tono y fondo claro en la activa */
+.estilo-fichas .pestanas {
+    gap: .2rem;
+    padding: .35rem .5rem 0;
+    border-bottom: 1px solid #d6e0ea;
+    background: transparent;
+}
+
+.estilo-fichas .pestana {
+    margin-bottom: -1px;
+    padding: .35rem .8rem;
+    border: 1px solid transparent;
+    border-top: 3px solid color-mix(in srgb, var(--tono) 45%, transparent);
+    border-radius: .45rem .45rem 0 0;
+    background: color-mix(in srgb, var(--tono) 10%, transparent);
+    color: var(--tono-texto);
+    font-size: .78rem;
+    font-weight: 600;
+}
+
+.estilo-fichas .pestana:hover { filter: none; background: color-mix(in srgb, var(--tono) 18%, transparent); }
+
+.estilo-fichas .pestana .cantidad {
+    background: var(--tono-fondo);
+    color: var(--tono-texto);
+}
+
+.estilo-fichas .pestana.activa {
+    border-color: color-mix(in srgb, var(--tono) 35%, #d6e0ea);
+    border-top-color: var(--tono);
+    border-bottom-color: transparent;
+    background: color-mix(in srgb, var(--tono) 22%, #fff);
+    color: #0f172a;
+}
+
+.estilo-fichas .pestana.activa .cantidad { background: var(--tono); color: #fff; }
+
+/* Tabla: sin la línea gruesa, encabezado gris claro */
+.estilo-fichas .rejilla { border-top: 0; }
+
+.estilo-fichas .rejilla thead th,
+.estilo-fichas .detalle-cuerpo thead th {
+    background: #f4f7fb;
+    color: #5b6b7f;
+}
+
+.estilo-fichas .rejilla thead th { border-bottom-color: #d6e0ea; }
+.estilo-fichas .rejilla tbody td { border-bottom-color: #edf1f6; }
+.estilo-fichas .rejilla tbody tr:hover > td { background: #f8fafc; }
+.estilo-fichas .rejilla tbody tr.activa > td { background: #e8f0fd; }
+
+/* Detalle y relacionados: cabecera clara como la de una ficha */
+.estilo-fichas .detalle-encabezado,
+.estilo-fichas .relacionados-encabezado {
+    border-bottom-color: #e4ebf2;
+    background: transparent;
+}
+
+/* Totales por tipo: sin sombra, borde fino */
+.estilo-fichas .kpi {
+    border-color: #d6e0ea;
+    border-left-color: var(--tono);
+    border-radius: .5rem;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--tono) 12%, var(--bs-body-bg)) 0%, var(--bs-body-bg) 70%);
+    box-shadow: none;
+}
+
+/* Herramientas: cabecera de ficha */
+.estilo-fichas .seccion {
+    padding: .6rem .85rem;
+    border-bottom-color: #e4ebf2;
+    background: inherit;
+    color: #0f172a;
+    font-size: .8rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.estilo-fichas .herramienta { padding: .28rem .75rem; }
+
+/* Tema oscuro */
+html[data-theme="dark"] .estilo-fichas .empresa-chip { border-color: #34465b; background: #121c2b; color: #e8ecf7; }
+html[data-theme="dark"] .estilo-fichas ::deep .filtros,
+html[data-theme="dark"] .estilo-fichas ::deep .resumen,
+html[data-theme="dark"] .estilo-fichas ::deep .rejilla-card,
+html[data-theme="dark"] .estilo-fichas ::deep .detalle-tablas,
+html[data-theme="dark"] .estilo-fichas ::deep .relacionados,
+html[data-theme="dark"] .estilo-fichas ::deep .herramientas { border-color: #2a3b52; }
+html[data-theme="dark"] .estilo-fichas .etiqueta { color: #9aa6b8; }
+html[data-theme="dark"] .estilo-fichas .lista { border-color: #2a3b52; }
+html[data-theme="dark"] .estilo-fichas .lista .item.elegido { background: #2c5cc5; }
+html[data-theme="dark"] .estilo-fichas .pestanas { border-bottom-color: #2a3b52; }
+html[data-theme="dark"] .estilo-fichas .pestana { background: color-mix(in srgb, var(--tono) 16%, transparent); color: color-mix(in srgb, var(--tono) 55%, #fff); }
+html[data-theme="dark"] .estilo-fichas .pestana:hover { background: color-mix(in srgb, var(--tono) 26%, transparent); }
+html[data-theme="dark"] .estilo-fichas .pestana.activa { border-color: #2a3b52; border-top-color: var(--tono); border-bottom-color: transparent; background: color-mix(in srgb, var(--tono) 38%, #121c2b); color: #fff; }
+html[data-theme="dark"] .estilo-fichas .rejilla thead th,
+html[data-theme="dark"] .estilo-fichas .detalle-cuerpo thead th { background: #14212e; color: #b3bbc8; }
+html[data-theme="dark"] .estilo-fichas .rejilla thead th { border-bottom-color: #2a3b52; }
+html[data-theme="dark"] .estilo-fichas .rejilla tbody td { border-bottom-color: #22324a; }
+html[data-theme="dark"] .estilo-fichas .rejilla tbody tr:hover > td { background: #16243a; }
+html[data-theme="dark"] .estilo-fichas .rejilla tbody tr.activa > td { background: #1b2d4a; }
+html[data-theme="dark"] .estilo-fichas .detalle-encabezado,
+html[data-theme="dark"] .estilo-fichas .relacionados-encabezado { border-bottom-color: #2a3b52; }
+html[data-theme="dark"] .estilo-fichas .kpi { border-color: #2a3b52; border-left-color: var(--tono); background: linear-gradient(135deg, color-mix(in srgb, var(--tono) 20%, #121c2b) 0%, #121c2b 70%); }
+html[data-theme="dark"] .estilo-fichas .seccion { border-bottom-color: #2a3b52; color: #e8ecf7; }

@@ -27,7 +27,8 @@
 
 <PageTitle>Administración de XML</PageTitle>
 
-<div class="admin-xml">
+@* EstiloFichas: aspecto compacto de fichas (como Empresas y Descarga SAT). En false regresa al aspecto anterior. *@
+<div class="admin-xml @(EstiloFichas ? "estilo-fichas" : "")">
 
     @if (!EmpresaContext.TieneEmpresaActiva)
     {
@@ -36,6 +37,17 @@
     else
     {
         <section class="principal">
+
+            @if (EstiloFichas)
+            {
+                <header class="titulo-pagina">
+                    <h1>
+                        Administración de XML
+                        <i class="bi bi-info-circle ayuda-titulo" title="Clic elige un comprobante · Ctrl + clic marca o desmarca · Shift + clic marca un rango · doble clic abre el XML."></i>
+                    </h1>
+                    <span class="empresa-chip" title="Empresa activa"><i class="bi bi-building"></i> @EmpresaContext.Rfc · @EmpresaContext.NombreEmpresa</span>
+                </header>
+            }
 
             @* Dos tarjetas: filtros (tipo, año, mes, día) y vista previa del comprobante elegido. *@
             <div class="encabezado">
@@ -852,6 +864,9 @@
                    OnEnviado="texto => Avisar(texto)" />
 
 @code {
+    // Aspecto de fichas (4 dic 2026). Para regresar al aspecto anterior, ponerlo en false.
+    private static bool EstiloFichas => true;
+
     private const int TamanoPagina = 200;
 
     // Panel derecho: el texto, el icono y el orden salen de Tareas.HerramientasXml; aquí el color y la acción de cada uno.
