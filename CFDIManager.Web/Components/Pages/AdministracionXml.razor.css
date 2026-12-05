@@ -963,13 +963,13 @@ html[data-theme="dark"] .vista-pdf-marco { border-color: #34465b; }
     border: 1px solid transparent;
     border-top: 3px solid color-mix(in srgb, var(--tono) 45%, transparent);
     border-radius: .45rem .45rem 0 0;
-    background: color-mix(in srgb, var(--tono) 10%, transparent);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--tono) 14%, #fff) 0%, color-mix(in srgb, var(--tono) 4%, #fff) 100%);
     color: var(--tono-texto);
     font-size: .78rem;
     font-weight: 600;
 }
 
-.estilo-fichas .pestana:hover { filter: none; background: color-mix(in srgb, var(--tono) 18%, transparent); }
+.estilo-fichas .pestana:hover { filter: none; border-top-color: var(--tono); background: linear-gradient(180deg, color-mix(in srgb, var(--tono) 22%, #fff) 0%, color-mix(in srgb, var(--tono) 7%, #fff) 100%); }
 
 .estilo-fichas .pestana .cantidad {
     background: var(--tono-fondo);
@@ -980,7 +980,8 @@ html[data-theme="dark"] .vista-pdf-marco { border-color: #34465b; }
     border-color: color-mix(in srgb, var(--tono) 35%, #d6e0ea);
     border-top-color: var(--tono);
     border-bottom-color: transparent;
-    background: color-mix(in srgb, var(--tono) 22%, #fff);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--tono) 30%, #fff) 0%, color-mix(in srgb, var(--tono) 8%, #fff) 100%);
+    box-shadow: 0 -2px 6px color-mix(in srgb, var(--tono) 18%, transparent);
     color: #0f172a;
 }
 
@@ -1042,9 +1043,9 @@ html[data-theme="dark"] .estilo-fichas .etiqueta { color: #9aa6b8; }
 html[data-theme="dark"] .estilo-fichas .lista { border-color: #2a3b52; }
 html[data-theme="dark"] .estilo-fichas .lista .item.elegido { background: #2c5cc5; }
 html[data-theme="dark"] .estilo-fichas .pestanas { border-bottom-color: #2a3b52; }
-html[data-theme="dark"] .estilo-fichas .pestana { background: color-mix(in srgb, var(--tono) 16%, transparent); color: color-mix(in srgb, var(--tono) 55%, #fff); }
+html[data-theme="dark"] .estilo-fichas .pestana { background: linear-gradient(180deg, color-mix(in srgb, var(--tono) 22%, #121c2b) 0%, color-mix(in srgb, var(--tono) 6%, #121c2b) 100%); color: color-mix(in srgb, var(--tono) 55%, #fff); }
 html[data-theme="dark"] .estilo-fichas .pestana:hover { background: color-mix(in srgb, var(--tono) 26%, transparent); }
-html[data-theme="dark"] .estilo-fichas .pestana.activa { border-color: #2a3b52; border-top-color: var(--tono); border-bottom-color: transparent; background: color-mix(in srgb, var(--tono) 38%, #121c2b); color: #fff; }
+html[data-theme="dark"] .estilo-fichas .pestana.activa { border-color: #2a3b52; border-top-color: var(--tono); border-bottom-color: transparent; background: linear-gradient(180deg, color-mix(in srgb, var(--tono) 45%, #121c2b) 0%, color-mix(in srgb, var(--tono) 14%, #121c2b) 100%); color: #fff; }
 html[data-theme="dark"] .estilo-fichas .rejilla thead th,
 html[data-theme="dark"] .estilo-fichas .detalle-cuerpo thead th { background: #14212e; color: #b3bbc8; }
 html[data-theme="dark"] .estilo-fichas .rejilla thead th { border-bottom-color: #2a3b52; }

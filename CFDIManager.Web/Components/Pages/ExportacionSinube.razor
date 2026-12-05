@@ -53,10 +53,10 @@
     else
     {
         @* Cada pestaña con su color (--tab). *@
-        <nav class="sinube-tabs">
+        <nav class="sinube-tabs pestanas-color">
             @foreach ((string clave, string nombre, string icono, string color) in Pestanas)
             {
-                <button type="button" class="tab-button @(Tab == clave ? "active" : "")" style="--tab: @color" @onclick="() => CambiarTab(clave)">
+                <button type="button" class="pestana-color @(Tab == clave ? "activa" : "")" style="--tab: @color" @onclick="() => CambiarTab(clave)">
                     <i class="bi @icono"></i> @nombre
                 </button>
             }

@@ -69,16 +69,31 @@
         </section>
     }
 
+    @if (TabActiva == "Lista" && !Cargando)
+    {
+        <section class="kpis-mini kpis-empresas">
+            <KpiMini Titulo="Empresas" Valor="@ListaEmpresas.Count.ToString("N0")" Icono="bi-buildings" Tono="indigo" />
+            <KpiMini Titulo="Activas" Valor="@ListaEmpresas.Count(e => e.Activa).ToString("N0")" Icono="bi-power" Tono="verde"
+                     Detalle="@($"{ListaEmpresas.Count(e => !e.Activa):N0} inactivas")" />
+            <KpiMini Titulo="e.firma vigente" Valor="@ListaEmpresas.Count(e => EstadoFiel(e) == "vigente").ToString("N0")" Icono="bi-shield-check" Tono="teal" />
+            <KpiMini Titulo="e.firma por vencer" Valor="@ListaEmpresas.Count(e => EstadoFiel(e) == "por-vencer").ToString("N0")" Icono="bi-hourglass-split"
+                     Tono="@(ListaEmpresas.Any(e => EstadoFiel(e) == "por-vencer") ? "ambar" : "gris")" Detalle="60 días o menos" />
+            <KpiMini Titulo="Sin e.firma o vencida" Valor="@ListaEmpresas.Count(e => EstadoFiel(e) == "falta").ToString("N0")" Icono="bi-shield-x"
+                     Tono="@(ListaEmpresas.Any(e => EstadoFiel(e) == "falta") ? "rojo" : "gris")" />
+            <KpiMini Titulo="Con opinión SAT" Valor="@ListaEmpresas.Count(e => Opiniones.ContainsKey(e.EmpresaId)).ToString("N0")" Icono="bi-patch-check" Tono="azul" />
+        </section>
+    }
+
     @* Pageframe: la lista y el detalle de la empresa son páginas del mismo marco. *@
     <section class="list-card pageframe">
         @* Barra única: pestañas a la izquierda; a la derecha la búsqueda (lista) o la empresa abierta. *@
         <div class="pf-barra">
             @* Cada pestaña con su color (variable --tab en el CSS). *@
-            <div class="empresa-tabs">
+            <div class="empresa-tabs pestanas-color">
                 @foreach ((string clave, string nombre, string icono, string color) in PestanasVisibles)
                 {
                     <button type="button"
-                            class="tab-button @(TabActiva == clave ? "active" : "")"
+                            class="pestana-color @(TabActiva == clave ? "activa" : "")"
                             style="--tab: @color"
                             @onclick="() => CambiarTab(clave)">
                         <i class="bi @icono"></i>
@@ -697,6 +712,23 @@
     {
         OrdenDescendente = OrdenEmpresas == columna && !OrdenDescendente;
         OrdenEmpresas = columna;
+    }
+
+    // Estado de la e.firma para los KPI de la lista: vigente, por-vencer (60 días o menos) o falta (sin e.firma o vencida).
+    private static string EstadoFiel(EmpresaDto e)
+    {
+        if (!e.TieneFiel)
+        {
+            return "falta";
+        }
+
+        if (e.FechaVencimientoFiel is not DateTime vence)
+        {
+            return "vigente";
+        }
+
+        int dias = (int)(vence.Date - DateTime.Today).TotalDays;
+        return dias < 0 ? "falta" : dias <= 60 ? "por-vencer" : "vigente";
     }
 
     private string IconoOrden(string columna) =>

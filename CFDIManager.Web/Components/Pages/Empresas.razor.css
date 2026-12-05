@@ -367,20 +367,7 @@ button:disabled {
     margin-bottom: 24px;
 }
 
-.tab-button {
-    border: none;
-    padding: 10px 18px;
-    border-radius: 10px;
-    background: #eef2ff;
-    color: #334155;
-    cursor: pointer;
-    font-weight: 600;
-}
 
-.tab-button.active {
-    background: #2563eb;
-    color: white;
-}
 
 .sat-panel {
     display: flex;
@@ -533,10 +520,6 @@ html[data-theme="dark"] .empty-state {
 }
 
 @media (max-width: 640px) {
-    html[data-theme="dark"] .tab-button {
-        background: #111934;
-        color: #d0d8e3;
-    }
 
     html[data-theme="dark"] .sat-card {
         background: #121c2b;
@@ -635,43 +618,17 @@ html[data-theme="dark"] .opinion-neutro { background: #1c1f4a; color: #b4bcf5; }
 .pageframe .empresa-tabs {
     display: flex;
     flex-wrap: wrap;
-    gap: 0;
+    gap: .25rem;
     margin: 0;
-    padding: 0 1rem;
+    padding: .5rem 1rem 0;
     border-bottom: 1px solid #e2e8f0;
 }
 
-.pageframe .tab-button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    margin-bottom: -1px;
-    padding: 0.6rem 1.1rem;
-    border: none;
-    border-bottom: 2px solid transparent;
-    border-radius: 0.5rem 0.5rem 0 0;
-    background: none;
-    color: #64748b;
-    font-size: 0.85rem;
-    font-weight: 600;
-    cursor: pointer;
-}
 
-.pageframe .tab-button:hover {
-    color: #0f172a;
-}
 
-.pageframe .tab-button.active {
-    border-bottom-color: #2563eb;
-    background: #eff6ff;
-    color: #1d4ed8;
-}
 
 
 html[data-theme="dark"] .pageframe .empresa-tabs { border-bottom-color: #2a3b52; }
-html[data-theme="dark"] .pageframe .tab-button { color: #b3bbc8; }
-html[data-theme="dark"] .pageframe .tab-button:hover { color: #e8ecf7; }
-html[data-theme="dark"] .pageframe .tab-button.active { border-bottom-color: #4d8bf5; background: #17253a; color: #e8ecf7; }
 
 /* El formulario no necesita todo el ancho del marco. */
 .detalle-empresa .form-grid {
@@ -721,8 +678,6 @@ html[data-theme="dark"] .pageframe .tab-button.active { border-bottom-color: #4d
 }
 
 .pageframe .empresa-tabs { border-bottom-color: #b8cbdb; }
-.pageframe .tab-button { color: #2f4a63; }
-.pageframe .tab-button.active { border-bottom-color: #113859; background: #eef4f9; color: #113859; }
 .pf-busqueda { border-bottom-color: #c9d8e4; }
 .companies-table th { background: #e2ebf2; color: #24405a; }
 .companies-table tbody tr:not(.selected-company-row):not(.active-company-row) td { background: #fff; }
@@ -732,8 +687,6 @@ html[data-theme="dark"] .pageframe .tab-button.active { border-bottom-color: #4d
 html[data-theme="dark"] .list-card.pageframe { border-top-color: #3b6fd8; }
 html[data-theme="dark"] .pf-cabecera,
 html[data-theme="dark"] .pageframe .empresa-tabs { background: #0a1a3d; }
-html[data-theme="dark"] .pageframe .tab-button { color: #b3bbc8; }
-html[data-theme="dark"] .pageframe .tab-button.active { border-bottom-color: #4d8bf5; background: #121c2b; color: #e8ecf7; }
 html[data-theme="dark"] .companies-table tbody tr:not(.selected-company-row):not(.active-company-row) td { background: transparent; }
 html[data-theme="dark"] .pf-cabecera p { color: #b3bbc8; }
 html[data-theme="dark"] .pf-empresa strong { color: #e8ecf7; }
@@ -836,32 +789,10 @@ html[data-theme="dark"] .pf-busqueda { border-bottom-color: #2a3b52; }
 
 /* ---------- Pestañas con color propio (--tab en cada botón) ---------- */
 
-.pageframe .empresa-tabs .tab-button {
-    border-top: 3px solid transparent;
-}
 
-.pageframe .empresa-tabs .tab-button i {
-    color: var(--tab);
-}
 
-.pageframe .empresa-tabs .tab-button:hover {
-    color: var(--tab);
-    background: color-mix(in srgb, var(--tab) 8%, transparent);
-}
 
-.pageframe .empresa-tabs .tab-button.active {
-    border-top-color: var(--tab);
-    border-bottom-color: var(--tab);
-    background: color-mix(in srgb, var(--tab) 14%, #fff);
-    color: color-mix(in srgb, var(--tab) 80%, #000);
-}
 
-html[data-theme="dark"] .pageframe .empresa-tabs .tab-button.active {
-    border-top-color: var(--tab);
-    border-bottom-color: var(--tab);
-    background: color-mix(in srgb, var(--tab) 22%, #121c2b);
-    color: #f1f5fb;
-}
 
 /* ---------- RFC y razón social abren la empresa; la opinión abre su PDF ---------- */
 
@@ -973,7 +904,6 @@ html[data-theme="dark"] .rfc-cell .abrir-empresa:hover {
     background: none;
 }
 
-.pageframe .pf-barra .tab-button { padding: .5rem .85rem; font-size: .8rem; }
 
 .buscador {
     position: relative;
@@ -1199,3 +1129,6 @@ html[data-theme="dark"] .usuario { color: #c5cdd8; }
 html[data-theme="dark"] .usuario .avatar { background: #1c2f4d; color: #a9c4f5; }
 html[data-theme="dark"] .estado.activa { color: #6ee7a0; }
 html[data-theme="dark"] .acciones-empresa .accion { box-shadow: 0 1px 3px rgb(0 0 0 / 45%), inset 0 1px 0 rgb(255 255 255 / 22%); }
+
+/* KPI de la lista de empresas (KpiMini, clase global .kpis-mini) */
+.kpis-empresas { margin-bottom: .75rem; }

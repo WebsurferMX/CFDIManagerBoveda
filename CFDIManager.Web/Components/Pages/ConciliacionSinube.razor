@@ -72,10 +72,10 @@
 
         @* ---------- Periodo ---------- *@
         @* Pestañas de color: comprobantes de proveedores o de clientes. *@
-        <nav class="pestanas" aria-label="Tipo de conciliación">
+        <nav class="pestanas-color mb-0" aria-label="Tipo de conciliación">
             @foreach ((TipoConciliacion tipo, string nombre, string icono, string color) in Pestanas)
             {
-                <button type="button" class="pestana @(Tipo == tipo ? "activa" : "")" style="--tab: @color"
+                <button type="button" class="pestana-color @(Tipo == tipo ? "activa" : "")" style="--tab: @color"
                         @onclick="() => CambiarTipo(tipo)" disabled="@Procesando">
                     <i class="bi @icono"></i> @nombre
                 </button>

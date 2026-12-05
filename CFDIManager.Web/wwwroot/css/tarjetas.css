@@ -487,8 +487,12 @@ html[data-theme="dark"] .logo-sinube { border-color: transparent; box-shadow: 0 
 
 .pagina-fichas .empresa-chip .bi { color: var(--acento, #2563eb); }
 
-/* Pestañas de color: <button class="pestana activa" style="--tab: #…"> */
-.pagina-fichas .pestanas {
+/* Pestañas de color con degradado (clase reutilizable, 5 dic 2026).
+   <nav class="pestanas-color"><button class="pestana-color activa" style="--tab: #2563eb"><i class="bi …"></i> Nombre</button></nav>
+   Cada pestaña lleva siempre un degradado tenue de su color (--tab) y franja superior; la activa, más intenso y
+   pegado al contenido. En .pagina-fichas también aplica a .pestanas/.pestana (Herramientas, Visor de nóminas,
+   Descarga SAT). Acepta .activa o .active. */
+:is(.pestanas-color, .pagina-fichas .pestanas) {
     display: flex;
     flex-wrap: wrap;
     gap: .25rem;
@@ -496,34 +500,46 @@ html[data-theme="dark"] .logo-sinube { border-color: transparent; box-shadow: 0 
     border-bottom: 1px solid #d6e0ea;
 }
 
-.pagina-fichas .pestana {
+:is(.pestana-color, .pagina-fichas .pestana) {
+    --tab: #64748b;
     display: inline-flex;
     align-items: center;
     gap: .4rem;
     height: 36px;
     margin-bottom: -1px;
     padding: 0 .9rem;
-    border: 1px solid transparent;
-    border-top: 3px solid transparent;
+    border: 1px solid color-mix(in srgb, var(--tab) 22%, transparent);
+    border-top: 3px solid color-mix(in srgb, var(--tab) 45%, transparent);
+    border-bottom-color: transparent;
     border-radius: .45rem .45rem 0 0;
-    background: none;
-    color: #475569;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--tab) 14%, #fff) 0%, color-mix(in srgb, var(--tab) 4%, #fff) 100%);
+    color: color-mix(in srgb, var(--tab) 60%, #334155);
     font-size: .82rem;
     font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s;
 }
 
-.pagina-fichas .pestana i { color: var(--tab); }
-.pagina-fichas .pestana small { color: #94a3b8; font-weight: 500; }
-.pagina-fichas .pestana:hover { color: var(--tab); background: color-mix(in srgb, var(--tab) 6%, transparent); }
+:is(.pestana-color, .pagina-fichas .pestana) i { color: var(--tab); }
+:is(.pestana-color, .pagina-fichas .pestana) small { color: #94a3b8; font-weight: 500; }
 
-.pagina-fichas .pestana.activa {
-    border-color: #d6e0ea;
+:is(.pestana-color, .pagina-fichas .pestana):hover:not(:disabled) {
+    border-top-color: var(--tab);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--tab) 22%, #fff) 0%, color-mix(in srgb, var(--tab) 7%, #fff) 100%);
+    color: color-mix(in srgb, var(--tab) 80%, #0f172a);
+}
+
+:is(.pestana-color, .pagina-fichas .pestana):is(.activa, .active) {
+    border-color: color-mix(in srgb, var(--tab) 35%, #d6e0ea);
     border-top-color: var(--tab);
     border-bottom-color: transparent;
-    background: color-mix(in srgb, var(--tab) 8%, #fff);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--tab) 30%, #fff) 0%, color-mix(in srgb, var(--tab) 8%, #fff) 100%);
+    box-shadow: 0 -2px 6px color-mix(in srgb, var(--tab) 18%, transparent);
     color: #0f172a;
 }
+
+:is(.pestana-color, .pagina-fichas .pestana):disabled { opacity: .55; cursor: not-allowed; }
 
 /* Chips de estado */
 .pagina-fichas .chip {
@@ -592,9 +608,16 @@ html[data-theme="dark"] .logo-sinube { border-color: transparent; box-shadow: 0 
 .pagina-fichas .pie-tabla { padding: .45rem .85rem; border-top: 1px solid #e4ebf2; color: #64748b; font-size: .74rem; }
 
 html[data-theme="dark"] .pagina-fichas .empresa-chip { border-color: #34465b; background: #121c2b; color: #e8ecf7; }
-html[data-theme="dark"] .pagina-fichas .pestanas { border-bottom-color: #2a3b52; }
-html[data-theme="dark"] .pagina-fichas .pestana { color: #b3bbc8; }
-html[data-theme="dark"] .pagina-fichas .pestana.activa { border-color: #2a3b52; border-top-color: var(--tab); border-bottom-color: transparent; background: color-mix(in srgb, var(--tab) 22%, #121c2b); color: #f1f5fb; }
+html[data-theme="dark"] :is(.pestanas-color, .pagina-fichas .pestanas) { border-bottom-color: #2a3b52; }
+html[data-theme="dark"] :is(.pestana-color, .pagina-fichas .pestana) {
+    border-color: color-mix(in srgb, var(--tab) 30%, #2a3b52);
+    border-top-color: color-mix(in srgb, var(--tab) 55%, transparent);
+    border-bottom-color: transparent;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--tab) 22%, #121c2b) 0%, color-mix(in srgb, var(--tab) 6%, #121c2b) 100%);
+    color: color-mix(in srgb, var(--tab) 45%, #c9d8ee);
+}
+html[data-theme="dark"] :is(.pestana-color, .pagina-fichas .pestana):hover:not(:disabled) { background: linear-gradient(180deg, color-mix(in srgb, var(--tab) 32%, #121c2b) 0%, color-mix(in srgb, var(--tab) 10%, #121c2b) 100%); color: #e8ecf7; }
+html[data-theme="dark"] :is(.pestana-color, .pagina-fichas .pestana):is(.activa, .active) { border-top-color: var(--tab); background: linear-gradient(180deg, color-mix(in srgb, var(--tab) 45%, #121c2b) 0%, color-mix(in srgb, var(--tab) 14%, #121c2b) 100%); color: #fff; }
 html[data-theme="dark"] .pagina-fichas .chip { border-color: #34465b; background: #17202d; color: #b3bbc8; }
 html[data-theme="dark"] .pagina-fichas .chip-success   { border-color: #24573a; background: #12301f; color: #a7e9bf; }
 html[data-theme="dark"] .pagina-fichas .chip-warning   { border-color: #5e4a1c; background: #2e2610; color: #f5d58a; }

@@ -118,41 +118,10 @@ html[data-theme="dark"] .eyebrow {
     white-space: nowrap;
 }
 
-.pestanas {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .15rem;
-    border-bottom: 1px solid #d6e0ea;
-}
 
-.pestana {
-    display: inline-flex;
-    align-items: center;
-    gap: .4rem;
-    margin-bottom: -1px;
-    padding: .5rem .95rem;
-    border: 0;
-    border-top: 3px solid transparent;
-    border-bottom: 2px solid transparent;
-    border-radius: .5rem .5rem 0 0;
-    background: none;
-    color: #64748b;
-    font-size: .82rem;
-    font-weight: 600;
-    cursor: pointer;
-}
 
-.pestana .bi { color: var(--tab); font-size: .95rem; }
-.pestana:hover:not(:disabled) { color: var(--tab); background: color-mix(in srgb, var(--tab) 8%, transparent); }
 
-.pestana.activa {
-    border-top-color: var(--tab);
-    border-bottom-color: var(--tab);
-    background: color-mix(in srgb, var(--tab) 12%, #fff);
-    color: color-mix(in srgb, var(--tab) 80%, #000);
-}
 
-.pestana:disabled { opacity: .6; cursor: not-allowed; }
 
 .conciliacion-page > .card {
     border: 1px solid #d6e0ea;
@@ -199,9 +168,6 @@ html[data-theme="dark"] .eyebrow {
 .tabla-conciliacion { font-size: .78rem; }
 
 html[data-theme="dark"] .empresa-chip { border-color: #34465b; background: #121c2b; color: #e8ecf7; }
-html[data-theme="dark"] .pestanas { border-bottom-color: #2a3b52; }
-html[data-theme="dark"] .pestana { color: #b3bbc8; }
-html[data-theme="dark"] .pestana.activa { background: color-mix(in srgb, var(--tab) 22%, #121c2b); color: #f1f5fb; }
 html[data-theme="dark"] .conciliacion-page > .card { border-color: #2a3b52; box-shadow: none !important; }
 html[data-theme="dark"] .panel-periodo .form-label { color: #9aa6b8; }
 html[data-theme="dark"] .panel-periodo .btn-primary { --bs-btn-bg: #2c5cc5; --bs-btn-border-color: #3b6fd8; --bs-btn-hover-bg: #3b6fd8; }

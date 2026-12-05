@@ -68,32 +68,9 @@
     border-bottom: 2px solid #e2e8f0;
 }
 
-.tab-button {
-    display: inline-flex;
-    align-items: center;
-    gap: .5rem;
-    margin-bottom: -2px;
-    padding: .65rem 1rem;
-    border: none;
-    border-bottom: 3px solid transparent;
-    background: none;
-    color: #64748b;
-    font-weight: 700;
-    cursor: pointer;
-}
 
-.tab-button:hover {
-    color: #0f172a;
-}
 
-.tab-button.active {
-    border-bottom-color: #0891b2;
-    color: #0e7490;
-}
 
-.tab-button .bi {
-    font-size: 1.1rem;
-}
 
 /* Panel */
 
@@ -519,9 +496,6 @@ html[data-theme="dark"] .company-card span {
 }
 
 html[data-theme="dark"] .company-card strong,
-html[data-theme="dark"] .tab-button:hover {
-    color: #e8ecf7;
-}
 
 html[data-theme="dark"] .field > label {
     color: #c5cdd8;
@@ -535,14 +509,7 @@ html[data-theme="dark"] .sinube-tabs {
     border-bottom-color: #2a3b52;
 }
 
-html[data-theme="dark"] .tab-button {
-    color: #b3bbc8;
-}
 
-html[data-theme="dark"] .tab-button.active {
-    border-bottom-color: #22d3ee;
-    color: #a0e6f7;
-}
 
 html[data-theme="dark"] .secondary-button {
     border: 1px solid #34465b;
@@ -783,30 +750,9 @@ html[data-theme="dark"] .desglose-tabla tfoot td { border-top-color: #2a3b52; ba
 /* Pestañas con color propio (--tab) */
 .sinube-tabs { gap: .15rem; border-bottom: 1px solid #d6e0ea; }
 
-.sinube-tabs .tab-button {
-    gap: .4rem;
-    margin-bottom: -1px;
-    padding: .5rem .95rem;
-    border-top: 3px solid transparent;
-    border-bottom: 2px solid transparent;
-    border-radius: .5rem .5rem 0 0;
-    font-size: .82rem;
-    font-weight: 600;
-}
 
-.sinube-tabs .tab-button .bi { color: var(--tab); font-size: .95rem; }
 
-.sinube-tabs .tab-button:hover {
-    color: var(--tab);
-    background: color-mix(in srgb, var(--tab) 8%, transparent);
-}
 
-.sinube-tabs .tab-button.active {
-    border-top-color: var(--tab);
-    border-bottom-color: var(--tab);
-    background: color-mix(in srgb, var(--tab) 12%, #fff);
-    color: color-mix(in srgb, var(--tab) 80%, #000);
-}
 
 /* Panel y resultados como fichas */
 .panel-card,
@@ -868,12 +814,6 @@ html[data-theme="dark"] .desglose-tabla tfoot td { border-top-color: #2a3b52; ba
 html[data-theme="dark"] .destino-chip { border-color: #34465b; background: #121c2b; color: #e8ecf7; }
 html[data-theme="dark"] .destino-chip.sinube { border-color: #1f5566; background: #0e2a33; color: #8bdcf0; }
 html[data-theme="dark"] .sinube-tabs { border-bottom-color: #2a3b52; }
-html[data-theme="dark"] .sinube-tabs .tab-button.active {
-    border-top-color: var(--tab);
-    border-bottom-color: var(--tab);
-    background: color-mix(in srgb, var(--tab) 22%, #121c2b);
-    color: #f1f5fb;
-}
 html[data-theme="dark"] .panel-card { border-top: 3px solid var(--tab, #0891b2); }
 html[data-theme="dark"] .panel-card,
 html[data-theme="dark"] .results-card { box-shadow: none; }

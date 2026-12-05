@@ -68,16 +68,14 @@
     }
     else
     {
-        <ul class="nav nav-pills mb-3 paginas">
-            @foreach (var (clave, titulo, icono) in Paginas)
+        <nav class="pestanas-color paginas">
+            @foreach (var (clave, titulo, icono, color) in Paginas)
             {
-                <li class="nav-item">
-                    <button type="button" class="nav-link @(Pagina == clave ? "active" : "")" @onclick="() => CambiarPagina(clave)">
-                        <i class="ti @icono me-1"></i>@titulo
-                    </button>
-                </li>
+                <button type="button" class="pestana-color @(Pagina == clave ? "activa" : "")" style="--tab: @color" @onclick="() => CambiarPagina(clave)">
+                    <i class="ti @icono"></i> @titulo
+                </button>
             }
-        </ul>
+        </nav>
 
         @if (Pagina == "iva")
         {
@@ -273,10 +271,10 @@
 
     // ---------- Páginas ----------
 
-    private static readonly (string Clave, string Titulo, string Icono)[] Paginas =
+    private static readonly (string Clave, string Titulo, string Icono, string Color)[] Paginas =
     [
-        ("resumen", "Resumen", "ti-layout-dashboard"),
-        ("iva", "Proyección de IVA", "ti-receipt-tax")
+        ("resumen", "Resumen", "ti-layout-dashboard", "#2563eb"),
+        ("iva", "Proyección de IVA", "ti-receipt-tax", "#7c3aed")
     ];
 
     private string Pagina = "resumen";
