@@ -20,13 +20,14 @@
 }
 else if (!Ciec.SesionActiva(EmpresaContext.EmpresaId))
 {
-    <div class="card p-3 mb-3 tarjeta-3d tono-ambar">
+    <div class="card p-3 mb-3 tarjeta-3d tono-guinda">
         <div class="tarjeta-encabezado">
             <span class="ic"><i class="bi bi-shield-lock-fill"></i></span>
             <h5 class="mb-0">Iniciar sesión en el SAT</h5>
             <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal">@EmpresaContext.Rfc</span>
             <i class="bi bi-info-circle text-body-secondary"
                title="Se entra al portal de facturas del SAT con el RFC y la CIEC guardada. Escribe el texto de la imagen; la sesión dura mientras esta pestaña esté abierta y el SAT no la cierre."></i>
+            <img src="img/logo-sat.png" alt="SAT" class="logo-sat ms-auto" />
         </div>
 
         <CaptchaSat Empresa="EmpresaContext.EmpresaActiva!" OnSesionIniciada="SesionIniciada" />
@@ -34,7 +35,7 @@ else if (!Ciec.SesionActiva(EmpresaContext.EmpresaId))
 }
 else
 {
-    <div class="card p-3 mb-3 tarjeta-3d tono-azul">
+    <div class="card p-3 mb-3 tarjeta-3d tono-vino">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <div class="tarjeta-encabezado mb-0">
                 <span class="ic"><i class="bi bi-search"></i></span>
@@ -117,7 +118,7 @@ else
 
     @if (Resultados.Count > 0)
     {
-        <div class="card p-3 tarjeta-3d tono-cian">
+        <div class="card p-3 tarjeta-3d tono-dorado">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                 <div class="tarjeta-encabezado mb-0">
                     <span class="ic"><i class="bi bi-list-check"></i></span>

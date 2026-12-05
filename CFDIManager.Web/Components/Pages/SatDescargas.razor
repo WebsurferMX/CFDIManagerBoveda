@@ -14,6 +14,7 @@
 
 <PageTitle>Descarga SAT</PageTitle>
 
+<div class="portal-sat">
 <h3><i class="bi bi-cloud-arrow-down-fill me-2" style="color: #22d3ee"></i>Descarga XML SAT</h3>
 
 @if (!EmpresaContext.TieneEmpresaActiva)
@@ -43,11 +44,12 @@ else
     }
     else
     {
-    <div class="card p-3 mb-3 tarjeta-3d tono-ambar">
+    <div class="card p-3 mb-3 tarjeta-3d tono-guinda">
 
         <div class="tarjeta-encabezado">
             <span class="ic"><i class="bi bi-shield-lock-fill"></i></span>
             <h5 class="mb-0">e.firma de la empresa</h5>
+            <img src="img/logo-sat.png" alt="SAT" class="logo-sat ms-auto" />
         </div>
 
         <div class="row g-3 align-items-end">
@@ -97,7 +99,7 @@ else
 
     </div>
 
-    <div class="card p-3 mb-3 tarjeta-3d tono-azul">
+    <div class="card p-3 mb-3 tarjeta-3d tono-vino">
 
         <div class="tarjeta-encabezado">
             <span class="ic"><i class="bi bi-plus-circle-fill"></i></span>
@@ -166,7 +168,7 @@ else
         <div class="alert @(MensajeError ? "alert-danger" : "alert-info")">@Mensaje</div>
     }
 
-    <div class="card p-3 mb-3 tarjeta-3d tono-cian">
+    <div class="card p-3 mb-3 tarjeta-3d tono-dorado">
 
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
             <div class="tarjeta-encabezado mb-0">
@@ -306,7 +308,7 @@ else
 
     @if (SolicitudMetadatos != null)
     {
-        <div class="card p-3 tarjeta-3d tono-morado">
+        <div class="card p-3 tarjeta-3d tono-verde-sat">
 
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                 <h5 class="mb-0 tarjeta-encabezado">
@@ -376,6 +378,7 @@ else
     }
     }
 }
+</div>
 
 @code {
 

@@ -66,3 +66,51 @@
 .tabla-3d .num { font-variant-numeric: tabular-nums; }
 
 .tabla-3d .badge { box-shadow: 0 1px 3px rgb(0 0 0 / 25%); }
+
+/* Colores del portal del SAT (guinda, vino, dorado y verde del Gobierno de México) para Descarga XML SAT. */
+.tarjeta-3d.tono-guinda { --tono: #9d2449; }
+.tarjeta-3d.tono-vino { --tono: #611232; }
+.tarjeta-3d.tono-dorado { --tono: #bc955c; }
+.tarjeta-3d.tono-verde-sat { --tono: #235b4e; }
+
+/* En modo oscuro el vino casi no se ve: un poco más claro. */
+html[data-theme="dark"] .tarjeta-3d.tono-vino { --tono: #a8325e; }
+
+/* Logo del SAT sobre placa blanca, como en el encabezado del portal. */
+.logo-sat {
+    height: 2rem;
+    padding: .2rem .5rem;
+    border-radius: .45rem;
+    background: #fff;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 25%);
+}
+
+.portal-sat .btn-primary {
+    --bs-btn-bg: #9d2449;
+    --bs-btn-border-color: #9d2449;
+    --bs-btn-hover-bg: #611232;
+    --bs-btn-hover-border-color: #611232;
+    --bs-btn-active-bg: #611232;
+    --bs-btn-active-border-color: #611232;
+    --bs-btn-disabled-bg: #9d2449;
+    --bs-btn-disabled-border-color: #9d2449;
+}
+
+.portal-sat .btn-warning {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: #bc955c;
+    --bs-btn-border-color: #bc955c;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #a57f45;
+    --bs-btn-hover-border-color: #a57f45;
+    --bs-btn-active-bg: #a57f45;
+    --bs-btn-disabled-bg: #bc955c;
+    --bs-btn-disabled-border-color: #bc955c;
+}
+
+.portal-sat .nav-tabs .nav-link { color: #bc955c; }
+
+.portal-sat .nav-tabs .nav-link.active {
+    color: var(--bs-emphasis-color);
+    border-top: 3px solid #9d2449;
+}
