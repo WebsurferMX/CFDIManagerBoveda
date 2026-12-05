@@ -99,7 +99,7 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 @Kpi("CFDI del periodo", (Datos.CfdiEmitidos + Datos.CfdiRecibidos).ToString("N0"),
-                     $"{Datos.CfdiEmitidos:N0} emitidos · {Datos.CfdiRecibidos:N0} recibidos", "ti-files", "morado")
+                     $"{Datos.CfdiEmitidos:N0} emitidos · {Datos.CfdiRecibidos:N0} recibidos" + TextoCancelados, "ti-files", "morado")
             </div>
         </div>
 
@@ -190,6 +190,16 @@
         string.IsNullOrWhiteSpace(EmpresaContext.Rfc) ? "Empresa no seleccionada" : EmpresaContext.Rfc;
 
     private decimal Diferencia => Datos.FacturacionNeta - Datos.ComprasNetas;
+
+    // Los cancelados no entran en los totales; solo se informa cuántos hubo y su importe.
+    private string TextoCancelados
+    {
+        get
+        {
+            long n = Datos.CanceladosEmitidos + Datos.CanceladosRecibidos;
+            return n == 0 ? "" : $" · {n:N0} cancelado{(n == 1 ? "" : "s")} ({Datos.TotalCanceladosEmitidos + Datos.TotalCanceladosRecibidos:C})";
+        }
+    }
 
     // Lo que retuvieron los clientes no se cobró: lo enteran ellos.
     private decimal IvaCobrado => Datos.IvaTrasladadoEmitidos.Total - Datos.IvaRetenidoEmitidos.Total;

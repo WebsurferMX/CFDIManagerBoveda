@@ -647,7 +647,8 @@ public partial class PostgreSqlRepository
             FROM cfdi c
             WHERE c.empresa_id = @empresa_id
               AND c.fecha_emision >= @fecha_inicio
-              AND c.fecha_emision < @fecha_fin_exclusiva;";
+              AND c.fecha_emision < @fecha_fin_exclusiva
+              AND COALESCE(c.estado_sat, '') NOT ILIKE 'cancel%';";
 
         using var cmd = new NpgsqlCommand(sql, conn);
         cmd.Parameters.AddWithValue("@empresa_id", empresaId);
@@ -667,8 +668,46 @@ public partial class PostgreSqlRepository
         }
 
         LeerImpuestosDashboard(conn, dashboard, empresaId, fechaInicio, fechaFin);
+        LeerCanceladosDashboard(conn, dashboard, empresaId, fechaInicio, fechaFin);
 
         return dashboard;
+    }
+
+    // Los CFDI cancelados ante el SAT no entran en ningún total del resumen; solo se informa cuántos son y su importe.
+    private static void LeerCanceladosDashboard(
+        NpgsqlConnection conn,
+        DashboardDto dashboard,
+        long empresaId,
+        DateTime fechaInicio,
+        DateTime fechaFin)
+    {
+        const string sql = @"
+            SELECT
+                COUNT(*) FILTER (WHERE clasificacion = 'EMITIDO') AS cancelados_emitidos,
+                COALESCE(SUM(total) FILTER (WHERE clasificacion = 'EMITIDO'), 0) AS total_cancelados_emitidos,
+                COUNT(*) FILTER (WHERE clasificacion = 'RECIBIDO') AS cancelados_recibidos,
+                COALESCE(SUM(total) FILTER (WHERE clasificacion = 'RECIBIDO'), 0) AS total_cancelados_recibidos
+            FROM cfdi c
+            WHERE c.empresa_id = @empresa_id
+              AND c.fecha_emision >= @fecha_inicio
+              AND c.fecha_emision < @fecha_fin_exclusiva
+              AND COALESCE(c.estado_sat, '') ILIKE 'cancel%';";
+
+        using var cmd = new NpgsqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("@empresa_id", empresaId);
+        cmd.Parameters.AddWithValue("@fecha_inicio", fechaInicio.Date);
+        cmd.Parameters.AddWithValue("@fecha_fin_exclusiva", fechaFin.Date.AddDays(1));
+
+        using var reader = cmd.ExecuteReader();
+        if (!reader.Read())
+        {
+            return;
+        }
+
+        dashboard.CanceladosEmitidos = Convert.ToInt64(reader["cancelados_emitidos"]);
+        dashboard.TotalCanceladosEmitidos = Convert.ToDecimal(reader["total_cancelados_emitidos"]);
+        dashboard.CanceladosRecibidos = Convert.ToInt64(reader["cancelados_recibidos"]);
+        dashboard.TotalCanceladosRecibidos = Convert.ToDecimal(reader["total_cancelados_recibidos"]);
     }
 
     // Impuestos por flujo: facturas PUE menos notas de crédito, más los complementos de pago del periodo

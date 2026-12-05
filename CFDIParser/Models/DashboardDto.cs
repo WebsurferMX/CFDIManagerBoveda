@@ -36,6 +36,18 @@ public class DashboardDto
 
     public long CfdiRecibidos { get; set; }
 
+    // ========================================
+    // CANCELADOS (fuera de todos los totales)
+    // ========================================
+
+    public long CanceladosEmitidos { get; set; }
+
+    public decimal TotalCanceladosEmitidos { get; set; }
+
+    public long CanceladosRecibidos { get; set; }
+
+    public decimal TotalCanceladosRecibidos { get; set; }
+
     public long IngresosRecibidos { get; set; }
 
     public long EgresosRecibidos { get; set; }
