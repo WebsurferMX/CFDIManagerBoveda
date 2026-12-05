@@ -159,6 +159,24 @@ Colores de la marca: azul marino `#113859` (menú, barra de los correos, Empresa
 cambia el ícono de una tarea hay que cambiar su línea en el CSS. Tema oscuro: fondo `#151d29` (`app.css`,
 `layout.css`, `CfdiConsulta.razor.css` y `TemaUi.cs`).
 
+### Estilo compacto reutilizable
+
+Las piezas comunes de las pantallas viven en `wwwroot\css\tarjetas.css` (global) para no repetirlas en el CSS
+aislado de cada página:
+
+| Pieza | Uso |
+|---|---|
+| `Components\Shared\KpiMini.razor` | Indicador compacto: `Titulo`, `Valor`, `Icono`, `Tono`, `Detalle`, `Ayuda` (tooltip) e `IconoContenido` (un logo en lugar del ícono) |
+| `.kpis-mini` | Fila de indicadores; `align-items: stretch` deja todos de la misma altura |
+| `.pestanas-color` / `.pestana-color` | Pestañas con degradado; el color va en `--tab` y la abierta lleva `activa` (o `active`) |
+| `.card.tarjeta-color` | Tarjeta de borde fino con línea superior y encabezado en el color de `--tono` |
+| `[data-tip]` / `.tips-izquierda` | Tooltip propio (el `title` nativo no sale en botones deshabilitados); arriba o a la izquierda |
+| `.seccion-tab`, `.cabecera-tab`, `.separador-tab` | Títulos de sección dentro de una pestaña |
+| `.pagina-fichas`, `.encabezado`, `.empresa-chip`, `.chip-*`, `.boton` | Encabezado de una línea, etiquetas y botones compactos |
+
+Los textos de ayuda no van en párrafos en pantalla: van en el `title` de la ⓘ del encabezado o en `data-tip`. El CSS
+aislado (`.razor.css`) gana en especificidad a las clases globales; para estilizar un componente hijo usa `::deep`.
+
 ## Constancia y opinión del SAT
 
 `Services\Sat\DescargaArchivosSatService.cs` baja la constancia de situación fiscal y la opinión de cumplimiento con

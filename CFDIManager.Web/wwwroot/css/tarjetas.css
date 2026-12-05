@@ -844,3 +844,30 @@ html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .separador-tab::afte
 :is(.tips-izquierda [data-tip], [data-tip].tips-izquierda):is(:hover, :focus-visible)::after { transform: translateY(-50%) translateX(0); }
 
 html[data-theme="dark"] [data-tip]::after { background: #e8ecf7; color: #0f172a; }
+
+/* Tarjeta de color (reutilizable): <div class="card tarjeta-color" style="--tono: #…">. Borde fino, franja superior y
+   (fondo del encabezado con !important: las páginas suelen dejar .card-header transparente en su CSS)
+   encabezado con degradado del tono; el primer ícono del encabezado toma el tono. */
+.card.tarjeta-color {
+    --tono: var(--acento, #2563eb);
+    border: 1px solid #d6e0ea;
+    border-top: 3px solid var(--tono) !important;
+    border-radius: .6rem;
+    box-shadow: none !important;
+}
+
+.card.tarjeta-color > .card-header {
+    border-bottom-color: color-mix(in srgb, var(--tono) 25%, transparent);
+    border-radius: calc(.6rem - 1px) calc(.6rem - 1px) 0 0;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--tono) 18%, var(--bs-body-bg)) 0%, color-mix(in srgb, var(--tono) 5%, var(--bs-body-bg)) 100%) !important;
+    color: color-mix(in srgb, var(--tono) 70%, #0f172a);
+}
+
+.card.tarjeta-color > .card-header .bi:first-child { color: var(--tono); }
+
+html[data-theme="dark"] .card.tarjeta-color { border-color: #2a3b52; border-top-color: var(--tono) !important; }
+html[data-theme="dark"] .card.tarjeta-color > .card-header {
+    border-bottom-color: color-mix(in srgb, var(--tono) 35%, #2a3b52);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--tono) 32%, #121c2b) 0%, color-mix(in srgb, var(--tono) 8%, #121c2b) 100%) !important;
+    color: color-mix(in srgb, var(--tono) 35%, #fff);
+}

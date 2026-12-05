@@ -153,6 +153,10 @@ opinión de cumplimiento (**Descargar del SAT**) sin captcha, por el SAT Móvil.
 
 ### Revisar la empresa
 
+Arriba de la lista, una franja de indicadores cuenta las empresas, las activas, las que tienen e.firma vigente, por
+vencer o faltante y las que tienen opinión del SAT. Al pasar el mouse por los botones de acciones se ve qué hace cada
+uno.
+
 En la lista de **Empresas** cada renglón muestra si tiene e.firma (**FIEL OK**, **Sin FIEL** o **FIEL de otro RFC**),
 cuándo vence y si tiene CIEC. El botón de estado SAT avisa si la e.firma está **Vigente**, **Próxima a vencer** (menos
 de 60 días) o **Vencida**.
@@ -228,7 +232,8 @@ Para enviar CFDI por correo, bienvenidas y contraseñas. Entra a **Correo** (sol
 
 1. Activa **Habilitado**.
 2. Usa un botón de **Valores comunes** (**Microsoft 365**, **Gmail / Workspace** o **SSL 465**) o captura
-   **Servidor**, **Puerto** y **Seguridad**.
+   **Servidor**, **Puerto** y **Seguridad**. El botón que coincide con lo capturado se ve encendido, y el primer
+   indicador de arriba muestra el modo de conexión.
 3. **Usuario** y **Contraseña** de la cuenta de correo. En Microsoft 365 y Gmail con verificación en dos pasos usa una
    *contraseña de aplicación*.
 4. **Correo remitente** y **Nombre del remitente**.
@@ -334,7 +339,9 @@ clic en **Consultar**.
 ![Resumen fiscal](ayuda/img/resumen.png)
 
 - Arriba, los cuatro totales: **Facturación neta** (facturas menos notas de crédito), **Compras netas**, **Ventas −
-  compras** y **CFDI del periodo**.
+  compras** y **CFDI del periodo**. Los CFDI cancelados no se cuentan.
+- Si hubo cancelados, junto a **Facturación neta** aparece **Facturación real** (facturas menos notas de crédito, sin
+  cancelados) y lo mismo con **Compras netas**; **CFDI del periodo** dice cuántos cancelados hubo.
 - **Emitidos (Facturación y ventas)**: lo que la empresa facturó. **Recibidos (Compras y gastos)**: lo que le
   facturaron.
 - La barra de colores muestra cuántos CFDI hay de cada tipo, y las tarjetas su importe: **Facturas**, **Nómina**,

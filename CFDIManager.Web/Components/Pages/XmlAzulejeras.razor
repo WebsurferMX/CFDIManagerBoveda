@@ -98,7 +98,7 @@
     {
         List<SerieAzulejeraDto> elegidas = Series.Where(s => SeriesElegidas.Contains(s.Serie)).ToList();
 
-        <div class="card">
+        <div class="card tarjeta-color" style="--tono: #2563eb">
             <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2 py-2">
                 <div class="fw-semibold">
                     <i class="bi bi-bar-chart-line me-1"></i>Análisis del periodo
@@ -207,7 +207,7 @@
 
         @if (Resultado.Archivos.Count > 0)
         {
-            <div class="card">
+            <div class="card tarjeta-color" style="--tono: #c2410c">
                 <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2 py-2">
                     <div class="fw-semibold"><i class="bi bi-cloud-arrow-up me-1"></i>Importación a SINUBE</div>
                     <KpiMini Titulo="XML generados" Valor="@Resultado.Archivos.Count.ToString("N0")" Icono="bi-file-earmark-code" Tono="indigo" />
@@ -222,7 +222,7 @@
                     }
                     else if (ConfigSinube is not null)
                     {
-                        <div class="card mb-3">
+                        <div class="card tarjeta-color mb-3" style="--tono: #7c3aed">
                             <div class="card-header py-2 small fw-semibold">
                                 <i class="bi bi-sliders me-1"></i>Parámetros · facturas de clientes
                                 <span class="text-body-secondary fw-normal ms-2">
@@ -392,7 +392,7 @@
 
             @if (Envios.Count > 0)
             {
-                <div class="card">
+                <div class="card tarjeta-color" style="--tono: #0d9488">
                     <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2 py-2">
                         <div class="fw-semibold"><i class="bi bi-journal-text me-1"></i>Bitácora de SINUBE</div>
                         <div class="btn-group btn-group-sm" role="group">
@@ -431,7 +431,7 @@
 
         @if (Resultado.Detalles.Count > 0)
         {
-            <div class="card">
+            <div class="card tarjeta-color" style="--tono: #6366f1">
                 <div class="card-header d-flex align-items-center justify-content-between py-2">
                     <div class="fw-semibold"><i class="bi bi-list-ul me-1"></i>XML modificados</div>
                     <KpiMini Titulo="Modificados" Valor="@Resultado.Detalles.Count.ToString("N0")" Icono="bi-pencil-square" Tono="azul" />

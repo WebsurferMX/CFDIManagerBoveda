@@ -3,6 +3,32 @@
 Lo nuevo de CFDI Manager, de lo más reciente a lo más antiguo. La versión que tienes instalada aparece en el menú
 del usuario → **Acerca de**.
 
+## 5 de diciembre de 2026
+
+### Resumen fiscal
+
+- Ya no cuenta los CFDI cancelados.
+- Si en el periodo hay cancelados, junto a **Facturación neta** aparece **Facturación real** (facturas menos notas de
+  crédito, sin cancelados), y lo mismo en compras. **CFDI del periodo** dice cuántos cancelados hubo. Sin cancelados
+  se ve una sola tarjeta.
+
+### Vista compacta y con color
+
+- **Pestañas de color con degradado** en todas las pantallas que tienen pestañas (Empresas, Herramientas, Resumen,
+  Exportación y Conciliación SINUBE, Administración de XML y las demás).
+- **Empresas**: franja fija de indicadores (empresas, activas, e.firma vigente, por vencer o faltante y con opinión del
+  SAT); los botones de acciones explican lo que hacen al pasar el mouse.
+- **Correo**: el primer indicador muestra el modo de conexión (por ejemplo **Predeterminado** con el logo de
+  Microsoft); las tarjetas de valores comunes llevan los colores de Microsoft, Gmail y SSL, y la que está en uso se ve
+  encendida.
+- **Herramientas**: cada pestaña con su color; la de **Descarga SAT** lleva el logo del SAT y la descarga pausada se
+  indica con una etiqueta.
+- **EFOS / EDOS**, **Usuarios**, **Exportaciones**, **XML Azulejeras**, **DIOT**, **Importación de XML** e
+  **Importación a SINUBE**: indicadores compactos, etiquetas de color y tarjetas con encabezado de color. Las
+  explicaciones pasan al ícono ⓘ junto al título.
+- **Visor de nóminas** abre en el mes actual.
+- Todos los indicadores de una fila tienen la misma altura.
+
 ## 4 de diciembre de 2026
 
 ### Empresas e Importación a SINUBE
