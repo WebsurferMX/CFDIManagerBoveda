@@ -69,8 +69,7 @@
         </section>
     }
 
-    @if (TabActiva == "Lista" && !Cargando)
-    {
+    @* KPI siempre visibles (en todas las pestañas) para que el marco no suba ni baje al cambiar de pestaña. *@
         <section class="kpis-mini kpis-empresas">
             <KpiMini Titulo="Empresas" Valor="@ListaEmpresas.Count.ToString("N0")" Icono="bi-buildings" Tono="indigo" />
             <KpiMini Titulo="Activas" Valor="@ListaEmpresas.Count(e => e.Activa).ToString("N0")" Icono="bi-power" Tono="verde"
@@ -82,7 +81,6 @@
                      Tono="@(ListaEmpresas.Any(e => EstadoFiel(e) == "falta") ? "rojo" : "gris")" />
             <KpiMini Titulo="Con opinión SAT" Valor="@ListaEmpresas.Count(e => Opiniones.ContainsKey(e.EmpresaId)).ToString("N0")" Icono="bi-patch-check" Tono="azul" />
         </section>
-    }
 
     @* Pageframe: la lista y el detalle de la empresa son páginas del mismo marco. *@
     <section class="list-card pageframe">
@@ -336,24 +334,24 @@
                                             bool tieneCsf = ConCsf.Contains(empresa.EmpresaId);
                                             bool puedeBajarCsf = Ciecs.TryGetValue(empresa.EmpresaId, out EstadoCiec? ciecCsf) && ciecCsf.Verificable;
                                         }
-                                        <div class="acciones-empresa">
-                                            <button type="button" class="accion accion-editar" title="Editar empresa"
+                                        <div class="acciones-empresa tips-izquierda">
+                                            <button type="button" class="accion accion-editar" data-tip="Editar empresa"
                                                     @onclick="() => EditarEmpresa(empresa)">
                                                 <i class="ti ti-pencil"></i>
                                             </button>
                                             <button type="button" class="accion accion-sat"
-                                                    title="@(empresa.TieneFiel ? "Estado de la e.firma y conexión con el SAT" : "Sin e.firma: cárgala en Accesos SAT")"
+                                                    data-tip="@(empresa.TieneFiel ? "Estado de la e.firma y conexión con el SAT" : "Sin e.firma: cárgala en Accesos SAT")"
                                                     disabled="@(!empresa.TieneFiel)"
                                                     @onclick="() => VerEstadoSat(empresa)">
                                                 <i class="ti ti-certificate"></i>
                                             </button>
                                             <a class="accion accion-csf @(tieneCsf ? "" : "disabled")"
                                                href="@(tieneCsf ? UrlCsf(empresa.EmpresaId) : null)" target="_blank"
-                                               title="@(tieneCsf ? "Consultar la Constancia de Situación Fiscal" : "Sin CSF: descárgala del SAT o cárgala en Datos fiscales")">
+                                               data-tip="@(tieneCsf ? "Consultar la Constancia de Situación Fiscal" : "Sin CSF: descárgala del SAT o cárgala en Datos fiscales")">
                                                 <i class="ti ti-file-text"></i>
                                             </a>
                                             <button type="button" class="accion accion-csf-bajar"
-                                                    title="@(puedeBajarCsf ? "Descargar la CSF vigente del SAT (con la CIEC) y guardarla" : tieneCsf ? "Descargar la CSF guardada" : "Sin CSF ni CIEC")"
+                                                    data-tip="@(puedeBajarCsf ? "Descargar la CSF vigente del SAT (con la CIEC) y guardarla" : tieneCsf ? "Descargar la CSF guardada" : "Sin CSF ni CIEC")"
                                                     disabled="@((!puedeBajarCsf && !tieneCsf) || DescargandoCsfId is not null)"
                                                     @onclick="() => DescargarCsf(empresa, puedeBajarCsf)">
                                                 @if (DescargandoCsfId == empresa.EmpresaId)
@@ -367,7 +365,7 @@
                                             </button>
                                             <button type="button"
                                                     class="accion @(empresa.Activa ? "accion-apagar" : "accion-encender")"
-                                                    title="@(empresa.Activa ? "Desactivar empresa" : "Activar empresa")"
+                                                    data-tip="@(empresa.Activa ? "Desactivar empresa" : "Activar empresa")"
                                                     @onclick="() => CambiarEstado(empresa)">
                                                 <i class="ti @(empresa.Activa ? "ti-power" : "ti-player-play")"></i>
                                             </button>

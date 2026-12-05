@@ -13,239 +13,145 @@
 
 <PageTitle>Exportaciones</PageTitle>
 
-<div class="export-page">
-    <header class="page-heading">
+<div class="export-page pagina-fichas d-flex flex-column gap-3 pb-4" style="--acento: #16a34a">
+    <header class="encabezado mb-0">
         <div>
-            <span class="eyebrow">CFDI MANAGER</span>
-            <h1>Exportaciones</h1>
-            <p>
-                Genera reportes independientes de CFDI emitidos y recibidos
-                para la empresa y el periodo seleccionados.
-            </p>
+            <span class="eyebrow">Reportes</span>
+            <h1>
+                Exportaciones
+                <i class="bi bi-info-circle ayuda" title="Genera reportes de Excel independientes de CFDI emitidos y recibidos para la empresa y el periodo seleccionados."></i>
+            </h1>
+        </div>
+        <div class="encabezado-derecha">
+            @if (EmpresaContext.TieneEmpresaActiva)
+            {
+                <span class="empresa-chip" title="Empresa activa"><i class="bi bi-building"></i> @EmpresaContext.Rfc · @EmpresaContext.NombreEmpresa</span>
+            }
         </div>
     </header>
 
     @if (!EmpresaContext.TieneEmpresaActiva)
     {
-        <section class="message error-message">
-            <strong>No hay una empresa seleccionada.</strong>
-            <span>Selecciona una empresa antes de generar una exportación.</span>
-        </section>
+        <div class="alert alert-warning py-2 mb-0">Selecciona una empresa antes de generar una exportación.</div>
     }
     else
     {
-        <section class="company-card">
-            <div>
-                <span class="company-label">EMPRESA ACTIVA</span>
-                <strong>
-                    @EmpresaContext.Rfc · @EmpresaContext.NombreEmpresa
-                </strong>
-            </div>
-            <span class="company-status">Activa</span>
-        </section>
-
-        <section class="export-card">
-            <div class="card-heading">
-                <div>
-                    <span class="section-label">CONFIGURACIÓN</span>
-                    <h2>Datos de la exportación</h2>
-                    <p>
-                        Los CFDI emitidos y recibidos se descargan como libros
-                        independientes. Cada libro contiene una hoja de resumen
-                        y hojas separadas por tipo de CFDI cuando existen registros.
-                    </p>
+        <section class="card exp-tarjeta" style="--tono: #16a34a">
+            <div class="card-header">
+                <div class="titulo-tarjeta">
+                    <i class="bi bi-file-earmark-spreadsheet"></i> Datos de la exportación
+                    <i class="bi bi-info-circle ayuda-chica"
+                       title="Los CFDI emitidos y recibidos nunca se mezclan: al elegir ambos se descargan dos libros. Cada libro trae una hoja Resumen y, cuando hay registros, hojas Facturas (I), NotasCredito (E), Nomina (N), Pagos (P) y Traslados (T)."></i>
                 </div>
             </div>
 
-            <div class="filters-grid">
-                <div class="field">
-                    <label for="fecha-inicio">Fecha inicial</label>
-                    <FechaInput Id="fecha-inicio" @bind-Valor="FechaInicio" />
-                </div>
+            <div class="card-body">
+                <div class="campos">
+                    <div class="campo c3">
+                        <label for="fecha-inicio">Fecha inicial</label>
+                        <FechaInput Id="fecha-inicio" @bind-Valor="FechaInicio" />
+                    </div>
 
-                <div class="field">
-                    <label for="fecha-fin">Fecha final</label>
-                    <FechaInput Id="fecha-fin" @bind-Valor="FechaFin" />
-                </div>
+                    <div class="campo c3">
+                        <label for="fecha-fin">Fecha final</label>
+                        <FechaInput Id="fecha-fin" @bind-Valor="FechaFin" />
+                    </div>
 
-                <div class="field">
-                    <label for="alcance">Reporte a generar</label>
-                    <select id="alcance"
-                            class="form-select"
-                            @bind="Alcance">
-                        <option value="AMBOS">Emitidos y recibidos</option>
-                        <option value="INGRESOS">Solo CFDI emitidos</option>
-                        <option value="EGRESOS">Solo CFDI recibidos</option>
-                    </select>
-                </div>
+                    <div class="campo c3">
+                        <label for="alcance">Reporte a generar</label>
+                        <select id="alcance" class="form-select" @bind="Alcance">
+                            <option value="AMBOS">Emitidos y recibidos</option>
+                            <option value="INGRESOS">Solo CFDI emitidos</option>
+                            <option value="EGRESOS">Solo CFDI recibidos</option>
+                        </select>
+                    </div>
 
-                <div class="field">
-                    <label for="tipo-cfdi">Tipo de CFDI</label>
-                    <select id="tipo-cfdi"
-                            class="form-select"
-                            @bind="TipoCfdi">
-                        <option value="">Todos los tipos</option>
-                        <option value="I">I · Facturas</option>
-                        <option value="E">E · Notas de crédito</option>
-                        <option value="N">N · Nómina</option>
-                        <option value="P">P · Pagos</option>
-                        <option value="T">T · Traslados</option>
-                    </select>
+                    <div class="campo c3">
+                        <label for="tipo-cfdi">Tipo de CFDI</label>
+                        <select id="tipo-cfdi" class="form-select" @bind="TipoCfdi">
+                            <option value="">Todos los tipos</option>
+                            <option value="I">I · Facturas</option>
+                            <option value="E">E · Notas de crédito</option>
+                            <option value="N">N · Nómina</option>
+                            <option value="P">P · Pagos</option>
+                            <option value="T">T · Traslados</option>
+                        </select>
+                    </div>
                 </div>
             </div>
 
-            <div class="selection-summary">
-                <div class="selection-item">
-                    <span>Periodo</span>
-                    <strong>
-                        @FechaInicio.ToString("dd/MM/yyyy") al
-                        @FechaFin.ToString("dd/MM/yyyy")
-                    </strong>
+            <div class="card-footer d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="chips">
+                    <span class="chip chip-info" title="Periodo"><i class="bi bi-calendar3"></i> @FechaInicio.ToString("dd/MM/yyyy") al @FechaFin.ToString("dd/MM/yyyy")</span>
+                    <span class="chip chip-success" title="Reportes"><i class="bi bi-files"></i> @EtiquetaAlcance</span>
+                    <span class="chip chip-secondary" title="Tipo de CFDI"><i class="bi bi-funnel"></i> @EtiquetaTipoCfdi</span>
                 </div>
 
-                <div class="selection-item">
-                    <span>Reportes</span>
-                    <strong>@EtiquetaAlcance</strong>
+                <div class="d-flex gap-2">
+                    <button type="button" class="boton" @onclick="Restablecer" disabled="@Generando">
+                        <i class="bi bi-arrow-counterclockwise"></i> Restablecer
+                    </button>
+                    <button type="button" class="boton exito" @onclick="GenerarArchivos" disabled="@(!PuedeExportar)">
+                        @if (Generando)
+                        {
+                            <span class="spinner-border spinner-border-sm"></span>
+                            <span>Generando reportes…</span>
+                        }
+                        else
+                        {
+                            <i class="bi bi-file-earmark-excel-fill"></i>
+                            <span>Generar Excel</span>
+                        }
+                    </button>
                 </div>
-
-                <div class="selection-item">
-                    <span>Tipo de CFDI</span>
-                    <strong>@EtiquetaTipoCfdi</strong>
-                </div>
-            </div>
-
-            <div class="export-actions">
-                <button type="button"
-                        class="secondary-button"
-                        @onclick="Restablecer"
-                        disabled="@Generando">
-                    Restablecer
-                </button>
-
-                <button type="button"
-                        class="primary-button"
-                        @onclick="GenerarArchivos"
-                        disabled="@(!PuedeExportar)">
-                    @if (Generando)
-                    {
-                        <span class="button-spinner"></span>
-                        <span>Generando reportes...</span>
-                    }
-                    else
-                    {
-                        <span class="bi bi-file-earmark-excel-fill"
-                              aria-hidden="true"></span>
-                        <span>Generar Excel</span>
-                    }
-                </button>
-            </div>
-        </section>
-
-        <section class="information-card">
-            <div class="information-icon">XLSX</div>
-            <div>
-                <h3>Estructura de los reportes</h3>
-                <p>
-                    Los CFDI emitidos y recibidos nunca se mezclan en el mismo
-                    libro. Al seleccionar ambos se descargan dos archivos.
-                </p>
-                <ul>
-                    <li>Libro exclusivo para CFDI emitidos.</li>
-                    <li>Libro exclusivo para CFDI recibidos.</li>
-                    <li>Hoja Resumen en cada libro.</li>
-                    <li>Hoja Facturas para comprobantes tipo I.</li>
-                    <li>Hoja NotasCredito para comprobantes tipo E.</li>
-                    <li>Hoja Nomina para comprobantes tipo N.</li>
-                    <li>Hoja Pagos para comprobantes tipo P.</li>
-                    <li>Hoja Traslados para comprobantes tipo T.</li>
-                </ul>
             </div>
         </section>
     }
 
     @if (!string.IsNullOrWhiteSpace(Error))
     {
-        <section class="message error-message">
-            <strong>No se pudo generar la exportación.</strong>
-            <span>@Error</span>
-        </section>
+        <div class="alert alert-danger d-flex gap-2 py-2 mb-0" role="alert">
+            <i class="bi bi-x-octagon-fill"></i>
+            <span><strong>No se pudo generar la exportación.</strong> @Error</span>
+        </div>
     }
 
     @if (!string.IsNullOrWhiteSpace(Mensaje))
     {
-        <section class="message success-message">
-            <strong>Exportación terminada.</strong>
+        <div class="alert alert-success d-flex gap-2 py-2 mb-0" role="status">
+            <i class="bi bi-check-circle-fill"></i>
             <span>@Mensaje</span>
-        </section>
+        </div>
     }
 
     @if (UltimosResultados.Count > 0)
     {
-        <section class="result-grid">
-            <div class="result-card total-result">
-                <span>Archivos generados</span>
-                <strong>@UltimosResultados.Count.ToString("N0")</strong>
-                <small>reportes independientes</small>
-            </div>
-
-            <div class="result-card income-result">
-                <span>CFDI emitidos</span>
-                <strong>@TotalEmitidos.ToString("N0")</strong>
-                <small>incluidos en el reporte</small>
-            </div>
-
-            <div class="result-card expense-result">
-                <span>CFDI recibidos</span>
-                <strong>@TotalRecibidos.ToString("N0")</strong>
-                <small>incluidos en el reporte</small>
-            </div>
-
-            <div class="result-card file-result">
-                <span>Total exportado</span>
-                <strong>@TotalExportado.ToString("N0")</strong>
-                <small>CFDI</small>
-            </div>
+        <section class="kpis-mini">
+            <KpiMini Titulo="Archivos generados" Valor="@UltimosResultados.Count.ToString("N0")" Icono="bi-file-earmark-excel" Tono="verde" Detalle="libros independientes" />
+            <KpiMini Titulo="CFDI emitidos" Valor="@TotalEmitidos.ToString("N0")" Icono="bi-box-arrow-up-right" Tono="azul" />
+            <KpiMini Titulo="CFDI recibidos" Valor="@TotalRecibidos.ToString("N0")" Icono="bi-box-arrow-in-down-left" Tono="teal" />
+            <KpiMini Titulo="Total exportado" Valor="@TotalExportado.ToString("N0")" Icono="bi-check2-all" Tono="indigo" Detalle="CFDI" />
         </section>
 
-        <section class="export-card">
-            <div class="card-heading">
-                <div>
-                    <span class="section-label">ARCHIVOS GENERADOS</span>
-                    <h2>Resultado de la exportación</h2>
-                    <p>
-                        Cada elemento corresponde a un libro independiente
-                        descargado en el navegador.
-                    </p>
-                </div>
-
-                <button type="button"
-                        class="btn btn-primary d-inline-flex align-items-center gap-2 text-nowrap"
-                        @onclick="() => MostrarCorreo = true">
-                    <i class="bi bi-envelope-paper"></i>
-                    Enviar por correo
+        <section class="card exp-tarjeta" style="--tono: #2563eb">
+            <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="titulo-tarjeta"><i class="bi bi-folder-check"></i> Archivos generados</div>
+                <button type="button" class="boton principal chico" @onclick="() => MostrarCorreo = true">
+                    <i class="bi bi-envelope-paper"></i> Enviar por correo
                 </button>
             </div>
 
-            <div class="generated-files">
+            <div class="archivos">
                 @foreach (ExportacionExcelResultado resultado in UltimosResultados)
                 {
-                    <div class="generated-file">
-                        <div class="generated-file-icon">XLSX</div>
-
-                        <div class="generated-file-information">
+                    <div class="archivo @(resultado.Clasificacion == "RECIBIDO" ? "recibido" : "emitido")">
+                        <span class="archivo-icono"><i class="bi bi-file-earmark-excel-fill"></i></span>
+                        <div class="archivo-datos">
                             <strong>@resultado.NombreReporte</strong>
-                            <span title="@resultado.NombreArchivo">
-                                @resultado.NombreArchivo
-                            </span>
-                            <small>
-                                @resultado.TotalRegistros.ToString("N0") CFDI ·
-                                @FormatearTamano(resultado.Contenido.Length)
-                            </small>
+                            <span class="archivo-nombre" title="@resultado.NombreArchivo">@resultado.NombreArchivo</span>
                         </div>
-
-                        <span class="@ObtenerClaseReporte(resultado)">
-                            @resultado.Clasificacion
-                        </span>
+                        <span class="chip chip-secondary">@resultado.TotalRegistros.ToString("N0") CFDI · @FormatearTamano(resultado.Contenido.Length)</span>
+                        <span class="chip @(resultado.Clasificacion == "RECIBIDO" ? "k-teal" : "k-azul") clasificacion">@resultado.Clasificacion</span>
                     </div>
                 }
             </div>
@@ -439,17 +345,6 @@
     {
         Error = null;
         Mensaje = null;
-    }
-
-    private static string ObtenerClaseReporte(
-        ExportacionExcelResultado resultado)
-    {
-        return resultado.Clasificacion switch
-        {
-            "EMITIDO" => "status-badge emitted-report",
-            "RECIBIDO" => "status-badge received-report",
-            _ => "status-badge"
-        };
     }
 
     private static string FormatearTamano(long bytes)

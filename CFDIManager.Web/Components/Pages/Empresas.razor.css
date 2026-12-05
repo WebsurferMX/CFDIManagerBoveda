@@ -773,7 +773,6 @@ html[data-theme="dark"] .pf-busqueda { border-bottom-color: #2a3b52; }
     filter: grayscale(.6);
     box-shadow: none;
     cursor: not-allowed;
-    pointer-events: none;
 }
 
 .acciones-empresa .ti {
