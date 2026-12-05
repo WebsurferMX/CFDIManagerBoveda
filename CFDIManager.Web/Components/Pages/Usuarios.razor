@@ -18,22 +18,22 @@
 
 <PageTitle>Usuarios</PageTitle>
 
-<div class="usuarios-page d-flex flex-column gap-3 pb-4">
-    <header class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+<div class="usuarios-page pagina-fichas d-flex flex-column gap-3 pb-4" style="--acento: #0891b2">
+    <header class="encabezado mb-0">
         <div>
-            <span class="eyebrow">CONFIGURACIÓN</span>
-            <h1 class="h2 mb-1">Usuarios</h1>
-            <p class="text-body-secondary mb-0">Da de alta usuarios, asigna su rol y las empresas que pueden consultar.</p>
+            <span class="eyebrow">Configuración</span>
+            <h1>
+                Usuarios
+                <i class="bi bi-info-circle ayuda" title="Da de alta usuarios, asigna su rol, sus tareas y las empresas que pueden consultar."></i>
+            </h1>
         </div>
 
-        <div class="d-flex flex-wrap gap-2">
-            <button type="button" class="btn btn-outline-success d-inline-flex align-items-center gap-2" @onclick="DescargarAsignaciones" disabled="@GenerandoReporte">
-                <i class="bi bi-file-earmark-excel"></i>
-                Empresas por usuario
+        <div class="encabezado-derecha">
+            <button type="button" class="boton exito" @onclick="DescargarAsignaciones" disabled="@GenerandoReporte">
+                <i class="bi bi-file-earmark-excel"></i> Empresas por usuario
             </button>
-            <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" @onclick="NuevoUsuario" disabled="@Guardando">
-                <i class="bi bi-person-plus-fill"></i>
-                Nuevo usuario
+            <button type="button" class="boton principal" @onclick="NuevoUsuario" disabled="@Guardando">
+                <i class="bi bi-person-plus-fill"></i> Nuevo usuario
             </button>
         </div>
     </header>
@@ -57,32 +57,19 @@
     }
 
     @* ---------- Indicadores ---------- *@
-    <div class="row g-3">
-        @foreach ((string titulo, int valor, string icono, string color) in Indicadores)
+    <section class="kpis-mini">
+        @foreach ((string titulo, int valor, string icono, string tono) in Indicadores)
         {
-            <div class="col-6 col-lg-3">
-                <div class="card shadow-sm h-100 indicador">
-                    <div class="card-body d-flex align-items-center gap-3">
-                        <span class="indicador-icono text-@color bg-@color-subtle"><i class="bi @icono"></i></span>
-                        <div>
-                            <div class="small text-body-secondary">@titulo</div>
-                            <div class="fs-4 fw-bold lh-1">@valor.ToString("N0")</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <KpiMini Titulo="@titulo" Valor="@valor.ToString("N0")" Icono="@icono" Tono="@tono" />
         }
-    </div>
+    </section>
 
     <div class="row g-3 align-items-start">
         @* ---------- Catálogo ---------- *@
         <div class="col-12">
-            <div class="card shadow-sm">
-                <div class="card-header bg-body d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
-                    <div>
-                        <span class="eyebrow">CATÁLOGO</span>
-                        <h2 class="h5 mb-0">Usuarios registrados</h2>
-                    </div>
+            <div class="card catalogo">
+                <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div class="titulo-tarjeta"><i class="bi bi-people"></i> Usuarios registrados</div>
 
                     <div class="input-group input-group-sm buscador">
                         <span class="input-group-text bg-body"><i class="bi bi-search"></i></span>
@@ -91,7 +78,7 @@
                 </div>
 
                 <div class="table-responsive tabla-contenedor">
-                    <table class="table table-hover align-middle mb-0 tabla-usuarios">
+                    <table class="table table-sm table-hover align-middle mb-0 tabla-usuarios">
                         <thead>
                             <tr>
                                 <th>Usuario</th>
@@ -127,9 +114,7 @@
                                         </div>
                                     </td>
                                     <td>
-                                        <span class="badge rounded-pill bg-@ColorRol(u.Rol)-subtle text-@ColorRol(u.Rol)-emphasis border border-@ColorRol(u.Rol)-subtle">
-                                            @(string.IsNullOrEmpty(u.Rol) ? "Sin rol" : u.Rol)
-                                        </span>
+                                        <span class="chip rol-chip k-@TonoRol(u.Rol)">@(string.IsNullOrEmpty(u.Rol) ? "Sin rol" : u.Rol)</span>
                                     </td>
                                     <td class="text-center">
                                         @if (u.Rol == Roles.Administrador)
@@ -138,7 +123,7 @@
                                         }
                                         else if (u.TotalEmpresas == 0)
                                         {
-                                            <span class="badge text-bg-warning" title="Sin empresas asignadas">0</span>
+                                            <span class="chip chip-warning" title="Sin empresas asignadas">0</span>
                                         }
                                         else
                                         {
@@ -162,19 +147,19 @@
                                     <td>
                                         @if (EstaBloqueado(u))
                                         {
-                                            <span class="estado text-danger"><i class="bi bi-lock-fill"></i> Bloqueado</span>
+                                            <span class="chip chip-danger"><i class="bi bi-lock-fill"></i> Bloqueado</span>
                                         }
                                         else if (!u.Activo)
                                         {
-                                            <span class="estado text-body-secondary"><i class="bi bi-dash-circle"></i> Inactivo</span>
+                                            <span class="chip chip-secondary"><i class="bi bi-dash-circle"></i> Inactivo</span>
                                         }
                                         else if (u.DebeCambiarPassword)
                                         {
-                                            <span class="estado text-warning-emphasis" title="Tiene una contraseña temporal"><i class="bi bi-hourglass-split"></i> Pendiente</span>
+                                            <span class="chip chip-warning" title="Tiene una contraseña temporal"><i class="bi bi-hourglass-split"></i> Pendiente</span>
                                         }
                                         else
                                         {
-                                            <span class="estado text-success"><i class="bi bi-circle-fill"></i> Activo</span>
+                                            <span class="chip chip-success"><i class="bi bi-check-circle"></i> Activo</span>
                                         }
                                     </td>
                                     <td class="small">
@@ -188,14 +173,14 @@
                                         }
                                     </td>
                                     <td class="text-end text-nowrap" @onclick:stopPropagation="true">
-                                        <div class="btn-group btn-group-sm">
-                                            <button type="button" class="btn btn-outline-secondary" title="Editar" @onclick="() => EditarUsuario(u)">
+                                        <div class="botones-accion justify-content-end">
+                                            <button type="button" class="btn-accion accion-blue" title="Editar" @onclick="() => EditarUsuario(u)">
                                                 <i class="bi bi-pencil"></i>
                                             </button>
-                                            <button type="button" class="btn btn-outline-secondary" title="Restablecer contraseña" @onclick="() => PedirRestablecer(u)">
+                                            <button type="button" class="btn-accion accion-yellow" title="Restablecer contraseña" @onclick="() => PedirRestablecer(u)">
                                                 <i class="bi bi-key"></i>
                                             </button>
-                                            <button type="button" class="btn btn-outline-danger" title="Eliminar usuario" @onclick="() => PorEliminar = u" disabled="@(u.UsuarioId == UsuarioActualId)">
+                                            <button type="button" class="btn-accion accion-red" title="Eliminar usuario" @onclick="() => PorEliminar = u" disabled="@(u.UsuarioId == UsuarioActualId)">
                                                 <i class="bi bi-trash3"></i>
                                             </button>
                                         </div>
@@ -206,7 +191,7 @@
                     </table>
                 </div>
 
-                <div class="card-footer bg-body small text-body-secondary">
+                <div class="card-footer small text-body-secondary">
                     Mostrando @UsuariosFiltrados.Count de @ListaUsuarios.Count usuario(s)
                 </div>
             </div>
@@ -214,30 +199,34 @@
 
         @* ---------- Formulario ---------- *@
         <div class="col-12">
-            <div class="card shadow-sm formulario" id="editor-usuario">
-                <div class="card-header bg-body d-flex justify-content-between align-items-center py-3">
-                    <div>
-                        <span class="eyebrow">@(Editando ? "EDITAR USUARIO" : "NUEVO USUARIO")</span>
-                        <h2 class="h5 mb-0">@(Editando ? Modelo.NombreUsuario : "Alta de usuario")</h2>
+            <div class="card formulario" id="editor-usuario">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <div class="titulo-tarjeta">
+                        <i class="bi @(Editando ? "bi-pencil-square" : "bi-person-plus")"></i>
+                        @(Editando ? "Editar usuario" : "Nuevo usuario")
+                        @if (Editando)
+                        {
+                            <span class="font-monospace text-body-secondary fw-semibold">· @Modelo.NombreUsuario</span>
+                        }
                     </div>
 
                     @if (Editando)
                     {
-                        <span class="badge text-bg-secondary">ID @Modelo.UsuarioId</span>
+                        <span class="chip chip-secondary">ID @Modelo.UsuarioId</span>
                     }
                 </div>
 
-                <div class="card-body bg-body-tertiary">
+                <div class="card-body">
                     <div class="row g-3">
                         @* Columna 1: datos y acceso *@
                         <div class="col-xxl-4 col-lg-6 d-flex flex-column gap-3">
                             @* Datos generales *@
-                            <div class="panel">
+                            <div class="panel" style="--tono: #2563eb">
                                 <div class="seccion-titulo"><i class="bi bi-person-vcard"></i> Datos generales</div>
 
                                 <div class="row g-2">
                                     <div class="col-sm-6">
-                                        <label class="form-label small fw-semibold" for="nombre-usuario">Usuario</label>
+                                        <label class="form-label" for="nombre-usuario" title="El usuario inicia sesión con su nombre de usuario; no se puede cambiar después.">Usuario <i class="bi bi-info-circle"></i></label>
                                         <div class="input-group">
                                             <span class="input-group-text"><i class="bi bi-person"></i></span>
                                             <input id="nombre-usuario" class="form-control" @bind="Modelo.NombreUsuario" disabled="@Editando" autocomplete="off" placeholder="jperez" />
@@ -245,26 +234,22 @@
                                     </div>
 
                                     <div class="col-sm-6">
-                                        <label class="form-label small fw-semibold" for="nombre-completo">Nombre completo</label>
+                                        <label class="form-label" for="nombre-completo">Nombre completo</label>
                                         <input id="nombre-completo" class="form-control" @ref="CampoNombre" @bind="Modelo.NombreCompleto" placeholder="Juan Pérez" />
                                     </div>
 
                                     <div class="col-12">
-                                        <label class="form-label small fw-semibold" for="email">Correo electrónico</label>
+                                        <label class="form-label" for="email">Correo electrónico</label>
                                         <div class="input-group">
                                             <span class="input-group-text"><i class="bi bi-envelope"></i></span>
                                             <input id="email" type="email" class="form-control" @bind="Modelo.Email" @bind:after="AjustarBienvenida" placeholder="jperez@empresa.com" />
                                         </div>
-                                        @if (!Editando)
-                                        {
-                                            <div class="form-text">El usuario inicia sesión con su nombre de usuario; no se puede cambiar después.</div>
-                                        }
                                     </div>
                                 </div>
                             </div>
 
                             @* Acceso *@
-                            <div class="panel">
+                            <div class="panel" style="--tono: #d97706">
                                 <div class="seccion-titulo"><i class="bi bi-key"></i> Acceso</div>
 
                                 @if (!Editando)
@@ -273,8 +258,8 @@
                                         <div class="form-check">
                                             <input class="form-check-input" type="radio" id="pwd-temporal" name="tipo-password"
                                                    checked="@Modelo.GenerarTemporal" @onchange="() => Modelo.GenerarTemporal = true" />
-                                            <label class="form-check-label small" for="pwd-temporal">
-                                                Generar contraseña temporal <span class="badge bg-success-subtle text-success-emphasis ms-1">Recomendado</span>
+                                            <label class="form-check-label small" for="pwd-temporal" title="Se genera al guardar; el usuario deberá cambiarla en su primer inicio de sesión.">
+                                                Generar contraseña temporal <span class="chip chip-success ms-1">Recomendado</span>
                                             </label>
                                         </div>
                                         <div class="form-check">
@@ -284,11 +269,7 @@
                                         </div>
                                     </div>
 
-                                    @if (Modelo.GenerarTemporal)
-                                    {
-                                        <div class="form-text mb-2">Se genera al guardar; el usuario deberá cambiarla en su primer inicio de sesión.</div>
-                                    }
-                                    else
+                                    @if (!Modelo.GenerarTemporal)
                                     {
                                         <div class="row g-2 mb-2">
                                             <div class="col-sm-6">
@@ -323,7 +304,7 @@
                                             <label class="form-check-label small fw-semibold" for="activo">Usuario activo</label>
                                         </div>
 
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => PedirRestablecer(UsuarioSeleccionado!)" disabled="@Guardando">
+                                        <button type="button" class="boton chico" @onclick="() => PedirRestablecer(UsuarioSeleccionado!)" disabled="@Guardando">
                                             <i class="bi bi-arrow-repeat me-1"></i>Restablecer contraseña
                                         </button>
                                     </div>
@@ -342,7 +323,7 @@
                         @* Columna 2: rol y tareas *@
                         <div class="col-xxl-4 col-lg-6 d-flex flex-column gap-3">
                             @* Rol *@
-                            <div class="panel">
+                            <div class="panel" style="--tono: #7c3aed">
                                 <div class="seccion-titulo"><i class="bi bi-shield-check"></i> Rol</div>
 
                                 <div class="row row-cols-sm-2 g-2 roles">
@@ -366,12 +347,12 @@
                             </div>
 
                             @* Tareas: opciones del menú del rol; desmarcar una se la quita a este usuario. *@
-                            <div class="panel">
+                            <div class="panel" style="--tono: #0d9488">
                                 <div class="seccion-titulo d-flex justify-content-between align-items-center">
                                     <span><i class="bi bi-ui-checks-grid"></i> Tareas</span>
                                     @if (!EsAdministradorSeleccionado)
                                     {
-                                        <span class="badge rounded-pill text-bg-primary">@Asignadas(MenuDelRol) / @MenuDelRol.Count</span>
+                                        <span class="chip contador">@Asignadas(MenuDelRol) / @MenuDelRol.Count</span>
                                     }
                                 </div>
 
@@ -385,10 +366,10 @@
                                 else
                                 {
                                     <div class="d-flex justify-content-between align-items-center mb-2">
-                                        <span class="small text-body-secondary">Las que desmarques no le aparecerán en el menú. Resumen siempre está.</span>
+                                        <i class="bi bi-info-circle text-body-secondary" title="Las que desmarques no le aparecerán en el menú. Resumen siempre está."></i>
                                         <span class="d-flex gap-1">
-                                            <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => Asignar(MenuDelRol, true)">Todas</button>
-                                            <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => Asignar(MenuDelRol, false)">Ninguna</button>
+                                            <button type="button" class="boton chico" @onclick="() => Asignar(MenuDelRol, true)">Todas</button>
+                                            <button type="button" class="boton chico" @onclick="() => Asignar(MenuDelRol, false)">Ninguna</button>
                                         </span>
                                     </div>
 
@@ -425,15 +406,15 @@
 
                                 bool sinAdminXml = Modelo.TareasDenegadas.Contains("administracion-xml");
 
-                                <div class="panel">
+                                <div class="panel" style="--tono: #6366f1">
                                     <div class="seccion-titulo d-flex justify-content-between align-items-center">
                                         <span><i class="bi @icono"></i> @grupo</span>
-                                        <span class="badge rounded-pill text-bg-primary">@Asignadas(delGrupo) / @delGrupo.Count</span>
+                                        <span class="chip contador">@Asignadas(delGrupo) / @delGrupo.Count</span>
                                     </div>
 
                                     <div class="d-flex justify-content-end gap-1 mb-2">
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" disabled="@sinAdminXml" @onclick="() => Asignar(delGrupo, true)">Todas</button>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" disabled="@sinAdminXml" @onclick="() => Asignar(delGrupo, false)">Ninguna</button>
+                                        <button type="button" class="boton chico" disabled="@sinAdminXml" @onclick="() => Asignar(delGrupo, true)">Todas</button>
+                                        <button type="button" class="boton chico" disabled="@sinAdminXml" @onclick="() => Asignar(delGrupo, false)">Ninguna</button>
                                     </div>
 
                                     <div class="tareas herramientas-xml @(sinAdminXml ? "deshabilitadas" : "")">
@@ -454,12 +435,12 @@
                         @* Columna 3: empresas *@
                         <div class="col-xxl-4 col-12 d-flex flex-column">
                             @* Empresas *@
-                            <div class="panel">
+                            <div class="panel" style="--tono: #16a34a">
                                 <div class="seccion-titulo d-flex justify-content-between align-items-center">
                                     <span><i class="bi bi-buildings"></i> Empresas asignadas</span>
                                     @if (!EsAdministradorSeleccionado)
                                     {
-                                        <span class="badge rounded-pill text-bg-primary">@Modelo.Empresas.Count / @ListaEmpresas.Count</span>
+                                        <span class="chip contador">@Modelo.Empresas.Count / @ListaEmpresas.Count</span>
                                     }
                                 </div>
 
@@ -507,10 +488,10 @@
                     </div>
                 </div>
 
-                <div class="card-footer bg-body d-flex justify-content-between gap-2 py-3">
+                <div class="card-footer d-flex justify-content-between gap-2">
                     @if (Editando)
                     {
-                        <button type="button" class="btn btn-outline-danger" @onclick="() => PorEliminar = UsuarioSeleccionado" disabled="@(Guardando || Modelo.UsuarioId == UsuarioActualId)">
+                        <button type="button" class="boton peligro" @onclick="() => PorEliminar = UsuarioSeleccionado" disabled="@(Guardando || Modelo.UsuarioId == UsuarioActualId)">
                             <i class="bi bi-trash3 me-1"></i>Eliminar
                         </button>
                     }
@@ -520,8 +501,8 @@
                     }
 
                     <div class="d-flex gap-2">
-                        <button type="button" class="btn btn-outline-secondary" @onclick="NuevoUsuario" disabled="@Guardando">Cancelar</button>
-                        <button type="button" class="btn btn-primary px-4" @onclick="Guardar" disabled="@Guardando">
+                        <button type="button" class="boton" @onclick="NuevoUsuario" disabled="@Guardando">Cancelar</button>
+                        <button type="button" class="boton principal px-4" @onclick="Guardar" disabled="@Guardando">
                             @if (Guardando)
                             {
                                 <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
@@ -744,10 +725,10 @@
 
     private IEnumerable<(string, int, string, string)> Indicadores =>
     [
-        ("Usuarios", ListaUsuarios.Count, "bi-people-fill", "primary"),
-        ("Activos", ListaUsuarios.Count(u => u.Activo), "bi-person-check-fill", "success"),
-        ("Administradores", ListaUsuarios.Count(u => u.Rol == Roles.Administrador), "bi-shield-lock-fill", "info"),
-        ("Bloqueados o pendientes", ListaUsuarios.Count(u => EstaBloqueado(u) || u.DebeCambiarPassword), "bi-exclamation-triangle-fill", "warning")
+        ("Usuarios", ListaUsuarios.Count, "bi-people-fill", "azul"),
+        ("Activos", ListaUsuarios.Count(u => u.Activo), "bi-person-check-fill", "verde"),
+        ("Administradores", ListaUsuarios.Count(u => u.Rol == Roles.Administrador), "bi-shield-lock-fill", "violeta"),
+        ("Bloqueados o pendientes", ListaUsuarios.Count(u => EstaBloqueado(u) || u.DebeCambiarPassword), "bi-exclamation-triangle-fill", "ambar")
     ];
 
     private List<UsuarioDto> UsuariosFiltrados =>
@@ -797,6 +778,15 @@
         new() { Rol = Roles.Consulta, TareasDenegadas = Tareas.DenegadasPorOmision(Roles.Consulta).ToHashSet() };
 
     private static bool EstaBloqueado(UsuarioDto u) => u.LockoutFin > DateTimeOffset.UtcNow;
+
+    // Tono de KpiMini/chip (.k-*) para el rol, en la tabla de usuarios.
+    private static string TonoRol(string rol) => rol switch
+    {
+        Roles.Administrador => "violeta",
+        Roles.Supervisor => "cian",
+        Roles.Contador => "verde",
+        _ => "gris"
+    };
 
     private static string ColorRol(string rol) => rol switch
     {

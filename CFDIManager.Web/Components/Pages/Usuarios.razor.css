@@ -1,21 +1,6 @@
-/* Complementos de Bootstrap para Usuarios; colores y tema (claro/oscuro) salen de las variables --bs-*. */
+/* Usuarios con aspecto de fichas (5 dic 2026): encabezado, chips, botones y KPI (KpiMini) vienen de .pagina-fichas
+   (tarjetas.css); --acento es el color de la pantalla y --tono el de cada panel del formulario. */
 
-.eyebrow {
-    color: #0891b2;
-    font-size: .68rem;
-    font-weight: 800;
-    letter-spacing: .12em;
-}
-
-.indicador-icono {
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: 44px;
-    height: 44px;
-    border-radius: .75rem;
-    font-size: 1.2rem;
-}
 
 .buscador {
     width: min(300px, 100%);
@@ -154,10 +139,6 @@
     background: var(--bs-tertiary-bg);
 }
 
-html[data-theme="dark"] .eyebrow {
-    color: #a0e6f7;
-}
-
 html[data-theme="dark"] .roles .active-rol {
     border-color: #22b8d6;
     background: rgb(34 184 214 / 12%);
@@ -203,3 +184,109 @@ html[data-theme="dark"] .roles .active-rol {
 
 .herramientas-xml.deshabilitadas { opacity: .5; }
 .herramientas-xml.deshabilitadas .tarea { cursor: default; }
+
+/* ---------- Estilo compacto y colores (5 dic 2026) ---------- */
+
+/* Tarjetas: borde fino, esquinas de .6rem y sin sombra */
+.usuarios-page .card {
+    border: 1px solid #d6e0ea;
+    border-radius: .6rem;
+    box-shadow: none !important;
+}
+
+.usuarios-page .card-header {
+    min-height: 42px;
+    padding: .45rem .85rem;
+    border-bottom-color: #e4ebf2;
+    background: transparent;
+}
+
+.usuarios-page .card-footer { padding: .4rem .85rem; border-top-color: #e4ebf2; background: transparent; }
+.usuarios-page .catalogo,
+.usuarios-page .formulario { border-top: 3px solid var(--acento) !important; }
+
+.titulo-tarjeta {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    color: #1e3a5f;
+    font-size: .9rem;
+    font-weight: 700;
+}
+
+.titulo-tarjeta > .bi { color: var(--acento); }
+
+.buscador .form-control,
+.buscador .input-group-text { height: 32px; font-size: .82rem; }
+
+/* Tabla compacta */
+.tabla-usuarios td { padding: .3rem .55rem; font-size: .82rem; border-bottom-color: #edf1f6; }
+.tabla-usuarios thead th { padding: .4rem .55rem; background: #f4f7fb; color: #5b6b7f; font-size: .66rem; letter-spacing: .04em; }
+.avatar { width: 28px; height: 28px; font-size: .66rem; }
+.avatar-primary { background: #7c3aed; }
+.tabla-usuarios tr.seleccionado td:first-child { box-shadow: inset 3px 0 0 var(--acento), inset 0 0 0 9999px var(--bs-table-active-bg); }
+
+/* Chip del rol con el tono .k-* */
+.rol-chip { border-color: color-mix(in srgb, var(--k) 35%, transparent); background: color-mix(in srgb, var(--k) 12%, transparent); color: color-mix(in srgb, var(--k) 80%, #000); }
+.chip.contador { border-color: color-mix(in srgb, var(--tono, var(--acento)) 35%, transparent); background: color-mix(in srgb, var(--tono, var(--acento)) 12%, transparent); color: color-mix(in srgb, var(--tono, var(--acento)) 80%, #000); }
+
+/* Formulario: paneles con franja y tinte del color de cada sección */
+.usuarios-page .formulario .card-body { padding: .75rem .85rem; background: transparent; }
+
+.panel {
+    --tono: var(--acento);
+    padding: .7rem .85rem;
+    border: 1px solid #d6e0ea;
+    border-top: 3px solid var(--tono);
+    border-radius: .6rem;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--tono) 6%, var(--bs-body-bg)) 0%, var(--bs-body-bg) 60%);
+    box-shadow: none;
+}
+
+.seccion-titulo {
+    margin-bottom: .6rem;
+    padding-bottom: .4rem;
+    font-size: .84rem;
+}
+
+.seccion-titulo .bi { color: var(--tono); }
+
+.panel .form-label {
+    margin-bottom: .2rem;
+    color: #5b6b7f;
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.panel .form-control,
+.panel .input-group-text { height: 34px; font-size: .84rem; }
+.panel .input-group-sm .form-control,
+.panel .input-group-sm .input-group-text,
+.panel .input-group-sm .btn { height: 30px; font-size: .78rem; }
+
+.roles .rol { padding: .45rem .6rem; font-size: .8rem; }
+.roles .active-rol { border-color: var(--tono); background: color-mix(in srgb, var(--tono) 10%, transparent); box-shadow: inset 0 0 0 1px var(--tono); }
+
+.tareas { gap: .4rem .9rem; padding: .55rem .7rem; }
+.tarea { margin-bottom: .15rem; font-size: .8rem; }
+.tarea .form-check-input:checked { border-color: var(--tono); background-color: var(--tono); }
+.tareas-grupo-titulo { color: var(--tono); }
+
+.empresas-lista .list-group-item { padding-top: .3rem !important; padding-bottom: .3rem !important; font-size: .8rem; }
+.empresas-lista .form-check-input:checked { border-color: var(--tono); background-color: var(--tono); }
+
+/* Tema oscuro */
+html[data-theme="dark"] .usuarios-page .card,
+html[data-theme="dark"] .panel { border-color: #2a3b52; }
+html[data-theme="dark"] .panel { border-top-color: var(--tono); background: linear-gradient(180deg, color-mix(in srgb, var(--tono) 14%, #121c2b) 0%, #121c2b 60%); }
+html[data-theme="dark"] .usuarios-page .card-header,
+html[data-theme="dark"] .usuarios-page .card-footer { border-color: #2a3b52; }
+html[data-theme="dark"] .titulo-tarjeta { color: #e8ecf7; }
+html[data-theme="dark"] .panel .form-label { color: #9aa6b8; }
+html[data-theme="dark"] .tabla-usuarios td { border-bottom-color: #22324a; }
+html[data-theme="dark"] .tabla-usuarios thead th { background: #14212e; color: #b3bbc8; }
+html[data-theme="dark"] .rol-chip,
+html[data-theme="dark"] .chip.contador { color: color-mix(in srgb, var(--k, var(--tono, var(--acento))) 55%, #fff); }
+html[data-theme="dark"] .roles .active-rol { border-color: var(--tono); background: color-mix(in srgb, var(--tono) 18%, transparent); box-shadow: inset 0 0 0 1px var(--tono); }
