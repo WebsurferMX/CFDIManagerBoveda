@@ -288,9 +288,9 @@
 
             @* Detalle a la izquierda y totales por tipo a la derecha en 2 columnas; sin detalle, los totales en una fila. *@
             <div class="zona-inferior @(MostrarDetalles ? "" : "sin-detalles")">
-            @if (Totales is { } t)
+            @if (TotalesKpi is { } t)
             {
-                <div class="kpis">
+                <div class="kpis @(KpisDeMarcados ? "de-marcados" : "")">
                     @foreach (var (titulo, cantidad, total, tono, icono) in new[]
                     {
                         ("Facturas", t.Facturas.Cantidad, t.Facturas.Total, "azul", "bi-receipt"),
@@ -307,7 +307,7 @@
                             continue;
                         }
 
-                        <div class="kpi tono-@tono" title="@titulo: @cantidad.ToString("N0") · $@total.ToString("N2")">
+                        <div class="kpi tono-@tono" title="@(titulo + (KpisDeMarcados ? " (marcados)" : "")):@cantidad.ToString("N0") · $@total.ToString("N2")">
                             <span class="ic"><i class="bi @icono"></i></span>
                             <div class="kpi-texto">
                                 <div class="kpi-titulo"><span class="kpi-nombre">@titulo</span><span class="cantidad">@cantidad.ToString("N0")</span></div>
@@ -1670,6 +1670,39 @@
         return Consultar();
     }
 
+    // Los KPI muestran los totales de los renglones marcados; sin marcas (o con todo el filtro), los del filtro.
+    private AdminXmlTotalesDto? _totalesMarcados;
+    private HashSet<long> _marcadasTotalizadas = new();
+
+    private bool KpisDeMarcados => !TodoElFiltro && Marcadas.Count > 0;
+
+    private AdminXmlTotalesDto? TotalesKpi
+    {
+        get
+        {
+            if (!KpisDeMarcados)
+            {
+                return Totales;
+            }
+
+            if (_totalesMarcados is null || !_marcadasTotalizadas.SetEquals(Marcadas))
+            {
+                try
+                {
+                    _totalesMarcados = Repo.ObtenerTotalesAdministracionXml(
+                        new AdminXmlFiltroDto { EmpresaId = EmpresaContext.EmpresaId, Ids = Marcadas.ToList() });
+                    _marcadasTotalizadas = Marcadas.ToHashSet();
+                }
+                catch
+                {
+                    return Totales;
+                }
+            }
+
+            return _totalesMarcados;
+        }
+    }
+
     private void Marcar(long id, bool marcada)
     {
         SalirDeTodoElFiltro();
@@ -2502,6 +2535,7 @@
 
         // Vigente / Cancelado del pie cambian con los nuevos estados.
         Totales = Repo.ObtenerTotalesAdministracionXml(Filtro());
+        _totalesMarcados = null;
     }
 
     private void PintarEstadosSat(ResultadoProcesoXml r)

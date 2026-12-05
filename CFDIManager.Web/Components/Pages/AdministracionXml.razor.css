@@ -604,6 +604,9 @@ td.ajusta { white-space: normal; }
 
 .kpi-texto { flex: 1 1 auto; }
 
+/* Con renglones marcados los KPI suman solo esos: contorno punteado del color primario. */
+.kpis.de-marcados .kpi { outline: 1px dashed var(--bs-primary); outline-offset: 1px; }
+
 /* Degradado del color del tipo desde la esquina, borde del mismo tono y sombra ligera. */
 .kpi {
     display: flex;
