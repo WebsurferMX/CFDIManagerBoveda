@@ -43,7 +43,12 @@ else
     }
     else
     {
-    <div class="card p-3 mb-3">
+    <div class="card p-3 mb-3 tarjeta-3d tono-ambar">
+
+        <div class="tarjeta-encabezado">
+            <span class="ic"><i class="bi bi-shield-lock-fill"></i></span>
+            <h5 class="mb-0">e.firma de la empresa</h5>
+        </div>
 
         <div class="row g-3 align-items-end">
 
@@ -92,9 +97,14 @@ else
 
     </div>
 
-    <div class="card p-3 mb-3">
+    <div class="card p-3 mb-3 tarjeta-3d tono-azul">
 
-        <h5 class="mb-3">Nueva solicitud</h5>
+        <div class="tarjeta-encabezado">
+            <span class="ic"><i class="bi bi-plus-circle-fill"></i></span>
+            <h5 class="mb-0">Nueva solicitud</h5>
+            <i class="bi bi-info-circle text-body-secondary ms-1"
+               title="El SAT procesa la solicitud en minutos u horas. Mientras esta pantalla esté abierta se verifica cada minuto; cuando quede Terminada, descárgala y los XML se importan a CFDI Manager. Los XML recibidos cancelados no los entrega el SAT; consúltalos con Metadatos."></i>
+        </div>
 
         <div class="row g-3 align-items-end">
 
@@ -141,15 +151,9 @@ else
                 <input class="form-control" maxlength="13" placeholder="Opcional" @bind="RfcContraparte" />
             </div>
 
-            <div class="col-md-9 small text-muted">
-                El SAT procesa la solicitud en minutos u horas. Mientras esta pantalla esté abierta se verifica
-                cada minuto; cuando quede <b>Terminada</b>, descárgala y los XML se importan a CFDI Manager.
-                Los XML recibidos cancelados no los entrega el SAT; consúltalos con Metadatos.
-            </div>
-
-            <div class="col-md-3">
+            <div class="col-md-3 ms-auto">
                 <button class="btn btn-primary w-100" disabled="@Ocupado" @onclick="ConsultarSAT">
-                    Consultar SAT
+                    <i class="bi bi-send-fill me-1"></i>Consultar SAT
                 </button>
             </div>
 
@@ -162,10 +166,23 @@ else
         <div class="alert @(MensajeError ? "alert-danger" : "alert-info")">@Mensaje</div>
     }
 
-    <div class="card p-3 mb-3">
+    <div class="card p-3 mb-3 tarjeta-3d tono-cian">
 
-        <div class="d-flex justify-content-between align-items-center mb-2">
-            <h5 class="mb-0">Solicitudes</h5>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <div class="tarjeta-encabezado mb-0">
+                <span class="ic"><i class="bi bi-list-check"></i></span>
+                <h5 class="mb-0">Solicitudes</h5>
+                @foreach (var (estado, clase) in new[] { ("Descargada", "bg-success"), ("Terminada", "bg-primary"), ("En proceso", "bg-warning text-dark"), ("Error", "bg-danger") })
+                {
+                    int n = estado == "En proceso" ? Solicitudes.Count(s => s.Estado is "Aceptada" or "En proceso")
+                          : estado == "Error" ? Solicitudes.Count(s => ClaseEstado(s.Estado) == "bg-danger")
+                          : Solicitudes.Count(s => s.Estado == estado);
+                    if (n > 0)
+                    {
+                        <span class="badge rounded-pill @clase" title="@estado">@n @estado.ToLowerInvariant()</span>
+                    }
+                }
+            </div>
             <div class="d-flex gap-2 align-items-center">
                 <label class="form-check-label small">
                     <input type="checkbox" class="form-check-input" @bind="VerificarAutomatico" />
@@ -193,7 +210,7 @@ else
         }
         else
         {
-            <table class="table table-sm table-striped align-middle mb-0">
+            <table class="table table-sm table-striped table-hover align-middle mb-0 tabla-3d">
                 <thead>
                     <tr>
                         <th>
@@ -220,8 +237,8 @@ else
                                        checked="@Seleccionadas.Contains(s.Id)"
                                        @onchange="e => Marcar(s.Id, (bool)e.Value!)" />
                             </td>
-                            <td>@s.Creada.ToString("dd/MM/yyyy HH:mm")</td>
-                            <td>
+                            <td class="text-nowrap num">@s.Creada.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="text-nowrap num">
                                 @if (s.Uuid == "")
                                 {
                                     @($"{s.FechaInicial:dd/MM/yyyy} – {s.FechaFinal:dd/MM/yyyy}")
@@ -248,8 +265,8 @@ else
                                     </svg>
                                 </button>
                             </td>
-                            <td class="text-end">@s.NumeroCfdis</td>
-                            <td>@s.PaquetesDescargados.Count / @s.Paquetes.Count</td>
+                            <td class="text-end num">@s.NumeroCfdis.ToString("N0")</td>
+                            <td class="num text-nowrap">@s.PaquetesDescargados.Count / @s.Paquetes.Count</td>
                             <td class="small">
                                 @s.Mensaje
                                 @if (s.IdSolicitudSat != "")
@@ -289,10 +306,11 @@ else
 
     @if (SolicitudMetadatos != null)
     {
-        <div class="card p-3">
+        <div class="card p-3 tarjeta-3d tono-morado">
 
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                <h5 class="mb-0">
+                <h5 class="mb-0 tarjeta-encabezado">
+                    <span class="ic"><i class="bi bi-database-fill"></i></span>
                     CFDI en el SAT · @SolicitudMetadatos.Descripcion
                     · @($"{SolicitudMetadatos.FechaInicial:dd/MM/yyyy} – {SolicitudMetadatos.FechaFinal:dd/MM/yyyy}")
                 </h5>
@@ -310,7 +328,7 @@ else
                 @Resultados.Count(r => !r.YaImportado && r.Estatus == "Vigente") vigentes sin importar en CFDI Manager
             </div>
 
-            <table class="table table-sm table-striped align-middle mb-0">
+            <table class="table table-sm table-striped table-hover align-middle mb-0 tabla-3d">
                 <thead>
                     <tr>
                         <th>UUID</th>

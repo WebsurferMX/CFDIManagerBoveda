@@ -1,0 +1,65 @@
+/* Tarjetas con color propio y relieve: degradado del tono desde la esquina, borde izquierdo del tono,
+   brillo arriba y sombra en capas; al pasar el mouse se levantan un poco. */
+.tarjeta-3d {
+    position: relative;
+    border: 1px solid color-mix(in srgb, var(--tono) 35%, var(--bs-border-color));
+    border-left: 4px solid var(--tono);
+    border-radius: .75rem;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--tono) 16%, var(--bs-body-bg)) 0%, var(--bs-body-bg) 55%);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 8%),
+        0 1px 2px rgb(0 0 0 / 18%),
+        0 6px 14px -4px rgb(0 0 0 / 28%),
+        0 14px 28px -12px color-mix(in srgb, var(--tono) 45%, transparent);
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.tarjeta-3d:hover {
+    transform: translateY(-2px);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 10%),
+        0 2px 4px rgb(0 0 0 / 20%),
+        0 10px 20px -6px rgb(0 0 0 / 32%),
+        0 18px 34px -12px color-mix(in srgb, var(--tono) 55%, transparent);
+}
+
+.tarjeta-encabezado {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    margin-bottom: .85rem;
+}
+
+.tarjeta-encabezado .ic {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--tono) 55%, white), var(--tono));
+    color: #fff;
+    font-size: .95rem;
+    box-shadow: 0 3px 8px -2px color-mix(in srgb, var(--tono) 70%, transparent), inset 0 -2px 0 rgb(0 0 0 / 18%);
+}
+
+.tono-ambar { --tono: #f59e0b; }
+.tono-azul { --tono: #3b82f6; }
+.tono-cian { --tono: #06b6d4; }
+.tono-morado { --tono: #a855f7; }
+
+/* Tablas: encabezado en una línea, en mayúsculas pequeñas; números alineados. */
+.tabla-3d thead th {
+    white-space: nowrap;
+    color: var(--bs-secondary-color);
+    font-size: .72rem;
+    font-weight: 600;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+    border-bottom: 2px solid color-mix(in srgb, var(--tono) 50%, var(--bs-border-color));
+}
+
+.tabla-3d .num { font-variant-numeric: tabular-nums; }
+
+.tabla-3d .badge { box-shadow: 0 1px 3px rgb(0 0 0 / 25%); }
