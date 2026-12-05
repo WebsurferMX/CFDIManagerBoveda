@@ -79,3 +79,130 @@
 html[data-theme="dark"] .eyebrow {
     color: #a0e6f7;
 }
+
+/* ---------- Vista compacta (04/12): encabezado en una línea, pestañas de color y panel tipo ficha ---------- */
+
+.encabezado {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: .5rem 1rem;
+}
+
+.encabezado h1 {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin: 0;
+    font-size: 1.6rem;
+    line-height: 1.15;
+}
+
+.ayuda-titulo { color: #94a3b8; font-size: .95rem; cursor: help; }
+
+.encabezado-derecha { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+
+.empresa-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    height: 30px;
+    padding: 0 .7rem;
+    border: 1px solid #d6e0ea;
+    border-radius: 999px;
+    background: #fff;
+    color: #0f172a;
+    font-size: .78rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.pestanas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .15rem;
+    border-bottom: 1px solid #d6e0ea;
+}
+
+.pestana {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    margin-bottom: -1px;
+    padding: .5rem .95rem;
+    border: 0;
+    border-top: 3px solid transparent;
+    border-bottom: 2px solid transparent;
+    border-radius: .5rem .5rem 0 0;
+    background: none;
+    color: #64748b;
+    font-size: .82rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.pestana .bi { color: var(--tab); font-size: .95rem; }
+.pestana:hover:not(:disabled) { color: var(--tab); background: color-mix(in srgb, var(--tab) 8%, transparent); }
+
+.pestana.activa {
+    border-top-color: var(--tab);
+    border-bottom-color: var(--tab);
+    background: color-mix(in srgb, var(--tab) 12%, #fff);
+    color: color-mix(in srgb, var(--tab) 80%, #000);
+}
+
+.pestana:disabled { opacity: .6; cursor: not-allowed; }
+
+.conciliacion-page > .card {
+    border: 1px solid #d6e0ea;
+    border-radius: .6rem;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 4%) !important;
+}
+
+.panel-periodo { border-top: 3px solid var(--tab) !important; }
+.panel-periodo .card-body { padding: .75rem 1rem; gap: .75rem !important; }
+
+.panel-periodo .form-label {
+    color: #5b6b7f;
+    font-size: .68rem;
+    font-weight: 700 !important;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+}
+
+.panel-periodo .form-select { height: 34px; padding-top: 0; padding-bottom: 0; font-size: .84rem; }
+
+.conciliacion-page .btn:not(.btn-sm):not(.btn-close) {
+    height: 34px;
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: .82rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+}
+
+.panel-periodo .btn-primary { --bs-btn-bg: #113859; --bs-btn-border-color: #113859; --bs-btn-hover-bg: #1b4a72; --bs-btn-hover-border-color: #1b4a72; --bs-btn-disabled-bg: #113859; --bs-btn-disabled-border-color: #113859; }
+
+.indicador { border-radius: .6rem; }
+.indicador-icono { width: 32px; height: 32px; }
+
+.tabla-conciliacion thead th {
+    background: #f3f6f9;
+    color: #5b6b7f;
+    font-size: .66rem;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+}
+
+.tabla-conciliacion { font-size: .78rem; }
+
+html[data-theme="dark"] .empresa-chip { border-color: #34465b; background: #121c2b; color: #e8ecf7; }
+html[data-theme="dark"] .pestanas { border-bottom-color: #2a3b52; }
+html[data-theme="dark"] .pestana { color: #b3bbc8; }
+html[data-theme="dark"] .pestana.activa { background: color-mix(in srgb, var(--tab) 22%, #121c2b); color: #f1f5fb; }
+html[data-theme="dark"] .conciliacion-page > .card { border-color: #2a3b52; box-shadow: none !important; }
+html[data-theme="dark"] .panel-periodo .form-label { color: #9aa6b8; }
+html[data-theme="dark"] .panel-periodo .btn-primary { --bs-btn-bg: #2c5cc5; --bs-btn-border-color: #3b6fd8; --bs-btn-hover-bg: #3b6fd8; }
+html[data-theme="dark"] .tabla-conciliacion thead th { background: #14212e; color: #b3bbc8; }

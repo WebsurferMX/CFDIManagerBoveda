@@ -17,14 +17,21 @@
 
 <PageTitle>Conciliación SINUBE vs SAT</PageTitle>
 
-<div class="conciliacion-page d-flex flex-column gap-3 pb-4">
-    <header class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+<div class="conciliacion-page d-flex flex-column gap-2 pb-4">
+    <header class="encabezado">
         <div>
             <span class="eyebrow">SINUBE</span>
-            <h1 class="h2 mb-1">Conciliación SINUBE vs SAT</h1>
-            <p class="text-body-secondary mb-0">
-                Cruza por UUID lo que tiene el SAT (metadatos de la descarga masiva), los XML de la bóveda y lo registrado en SINUBE.
-            </p>
+            <h1>
+                Conciliación SINUBE vs SAT
+                <i class="bi bi-info-circle ayuda-titulo" title="Cruza por UUID lo que tiene el SAT (metadatos de la descarga masiva), los XML de la bóveda y lo registrado en SINUBE."></i>
+            </h1>
+        </div>
+        <div class="encabezado-derecha">
+            @if (EmpresaContext.TieneEmpresaActiva)
+            {
+                <span class="empresa-chip" title="Empresa activa"><i class="bi bi-building"></i> @EmpresaContext.Rfc · @EmpresaContext.NombreEmpresa</span>
+            }
+            <img src="img/logo-sinube.png" alt="SINUBE" class="logo-sinube" />
         </div>
     </header>
 
@@ -64,22 +71,19 @@
         }
 
         @* ---------- Periodo ---------- *@
-        <div class="card shadow-sm">
-            <div class="card-body d-flex flex-wrap align-items-end gap-3">
-                <div>
-                    <span class="form-label small fw-semibold mb-1 d-block">Comprobantes</span>
-                    <div class="btn-group" role="group" aria-label="Tipo de conciliación">
-                        <button type="button" class="btn @(Tipo == TipoConciliacion.Proveedores ? "btn-primary" : "btn-outline-secondary")"
-                                @onclick="() => CambiarTipo(TipoConciliacion.Proveedores)" disabled="@Procesando">
-                            <i class="bi bi-box-arrow-in-down-left me-1"></i>Proveedores
-                        </button>
-                        <button type="button" class="btn @(Tipo == TipoConciliacion.Clientes ? "btn-primary" : "btn-outline-secondary")"
-                                @onclick="() => CambiarTipo(TipoConciliacion.Clientes)" disabled="@Procesando">
-                            <i class="bi bi-box-arrow-up-right me-1"></i>Clientes
-                        </button>
-                    </div>
-                </div>
+        @* Pestañas de color: comprobantes de proveedores o de clientes. *@
+        <nav class="pestanas" aria-label="Tipo de conciliación">
+            @foreach ((TipoConciliacion tipo, string nombre, string icono, string color) in Pestanas)
+            {
+                <button type="button" class="pestana @(Tipo == tipo ? "activa" : "")" style="--tab: @color"
+                        @onclick="() => CambiarTipo(tipo)" disabled="@Procesando">
+                    <i class="bi @icono"></i> @nombre
+                </button>
+            }
+        </nav>
 
+        <div class="card panel-periodo" style="--tab: @Pestanas.First(p => p.Tipo == Tipo).Color">
+            <div class="card-body d-flex flex-wrap align-items-end gap-3">
                 <div>
                     <label class="form-label small fw-semibold mb-1" for="anio">Año</label>
                     <select id="anio" class="form-select" @bind="Anio">
@@ -300,8 +304,7 @@
             <div class="card shadow-sm">
                 <div class="card-body text-center text-body-secondary py-5">
                     <i class="bi bi-arrow-left-right fs-1 opacity-50 d-block mb-2"></i>
-                    Elige el tipo y el periodo y pulsa <b>Carga y analiza</b>. Se consulta SINUBE (solo lectura) y se cruza
-                    con los CFDI @(Tipo == TipoConciliacion.Clientes ? "emitidos" : "recibidos") de la bóveda.
+                    Sin conciliar · pulsa <b>Carga y analiza</b>
                 </div>
             </div>
         }
@@ -318,6 +321,12 @@
 
 @code {
     private static readonly CultureInfo Mx = new("es-MX");
+
+    private static readonly (TipoConciliacion Tipo, string Nombre, string Icono, string Color)[] Pestanas =
+    [
+        (TipoConciliacion.Proveedores, "Proveedores", "bi-box-arrow-in-down-left", "#0d9488"),
+        (TipoConciliacion.Clientes, "Clientes", "bi-box-arrow-up-right", "#2563eb")
+    ];
 
     private enum Vistas { Todos, Conciliados, FaltanSinube, FaltanSat, FaltaXml, EstatusDistinto, SinPoliza, MesDistinto }
 

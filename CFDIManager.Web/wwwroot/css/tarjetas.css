@@ -365,3 +365,14 @@ html[data-theme="dark"] .empresas-page .boton.principal { border-color: #3b6fd8;
 html[data-theme="dark"] .empresas-page .boton.peligro { color: #f3a3a3; }
 html[data-theme="dark"] .empresas-page .detalle-empresa .form-actions { border-top-color: #2a3b52; }
 html[data-theme="dark"] .empresas-page .detalle-empresa .form-actions .primary-button { border-color: #3b6fd8; background: #2c5cc5; }
+
+/* Logo de SINUBE (Importación y Conciliación) sobre placa blanca: el PNG trae fondo blanco. */
+.logo-sinube {
+    height: 2.1rem;
+    padding: .15rem .45rem;
+    border: 1px solid #d6e0ea;
+    border-radius: .45rem;
+    background: #fff;
+}
+
+html[data-theme="dark"] .logo-sinube { border-color: transparent; box-shadow: 0 2px 6px rgb(0 0 0 / 35%); }
