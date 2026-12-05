@@ -135,66 +135,14 @@
         </div>
     }
 
-    <section class="metricas-grid">
-        <article class="metrica metrica-correctos">
-            <span>
-                Correctos
-            </span>
-
-            <strong>
-                @_correctos
-            </strong>
-        </article>
-
-        <article class="metrica metrica-ingresos">
-            <span>
-                Emitidos
-            </span>
-
-            <strong>
-                @_emitidos
-            </strong>
-        </article>
-
-        <article class="metrica metrica-egresos">
-            <span>
-                Recibidos
-            </span>
-
-            <strong>
-                @_recibidos
-            </strong>
-        </article>
-
-        <article class="metrica metrica-duplicados">
-            <span>
-                Actualizados
-            </span>
-
-            <strong>
-                @_actualizados
-            </strong>
-        </article>
-
-        <article class="metrica metrica-noidentificados">
-            <span>
-                No identificados
-            </span>
-
-            <strong>
-                @_noIdentificados
-            </strong>
-        </article>
-
-        <article class="metrica metrica-errores">
-            <span>
-                Errores
-            </span>
-
-            <strong>
-                @_errores
-            </strong>
-        </article>
+    @* KPI compactos (KpiMini, clases globales en tarjetas.css). *@
+    <section class="kpis-mini">
+        <KpiMini Titulo="Correctos" Valor="@_correctos.ToString("N0")" Icono="bi-check2-circle" Tono="verde" />
+        <KpiMini Titulo="Emitidos" Valor="@_emitidos.ToString("N0")" Icono="bi-box-arrow-up-right" Tono="azul" />
+        <KpiMini Titulo="Recibidos" Valor="@_recibidos.ToString("N0")" Icono="bi-box-arrow-in-down-left" Tono="teal" />
+        <KpiMini Titulo="Actualizados" Valor="@_actualizados.ToString("N0")" Icono="bi-arrow-repeat" Tono="cian" />
+        <KpiMini Titulo="No identificados" Valor="@_noIdentificados.ToString("N0")" Icono="bi-question-circle" Tono="ambar" />
+        <KpiMini Titulo="Errores" Valor="@_errores.ToString("N0")" Icono="bi-x-octagon" Tono="@(_errores > 0 ? "rojo" : "gris")" />
     </section>
 
     <section class="resultados-card">
@@ -209,9 +157,7 @@
                 </h2>
             </div>
 
-            <span>
-                @_resultados.Count procesado(s)
-            </span>
+            <KpiMini Titulo="Procesados" Valor="@_resultados.Count.ToString("N0")" Icono="bi-list-check" Tono="indigo" />
         </header>
 
         @if (_resultados.Count == 0)
