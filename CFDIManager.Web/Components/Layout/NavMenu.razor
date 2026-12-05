@@ -18,10 +18,13 @@
                 <MudNavGroup Title="@tarea.Nombre" Icon="@Icono(tarea.Icono)" Expanded="@EnRuta(tarea.Ruta)">
                     @foreach (OpcionMenu opcion in tarea.Opciones)
                     {
-                        <MudNavLink Href="@Ruta(opcion.Ruta)" Icon="@Icono(opcion.Icono)" title="@opcion.Nombre"
-                                    Match="@(opcion.CoincidenciaExacta ? NavLinkMatch.All : NavLinkMatch.Prefix)">
-                            @opcion.Nombre
-                        </MudNavLink>
+                        @* Una opción puede pedir además el permiso de otra tarea (Cierre de mes: el de Descargas SAT). *@
+                        <AuthorizeView Policy="@(opcion.Tarea is null ? tarea.Politica : Tareas.Politica(opcion.Tarea))" Context="permisoOpcion">
+                            <MudNavLink Href="@Ruta(opcion.Ruta)" Icon="@Icono(opcion.Icono)" title="@opcion.Nombre"
+                                        Match="@(opcion.CoincidenciaExacta ? NavLinkMatch.All : NavLinkMatch.Prefix)">
+                                @opcion.Nombre
+                            </MudNavLink>
+                        </AuthorizeView>
                     }
                 </MudNavGroup>
             }

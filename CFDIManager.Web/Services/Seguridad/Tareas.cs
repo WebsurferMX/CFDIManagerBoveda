@@ -22,7 +22,8 @@ public sealed record Tarea(
 }
 
 /// <summary>Opción de un submenú del menú lateral.</summary>
-public sealed record OpcionMenu(string Nombre, string Icono, string Ruta, bool CoincidenciaExacta = false);
+/// <param name="Tarea">Clave de otra tarea que además se necesita para ver la opción (null = basta la del submenú).</param>
+public sealed record OpcionMenu(string Nombre, string Icono, string Ruta, bool CoincidenciaExacta = false, string? Tarea = null);
 
 /// <summary>
 /// Catálogo de tareas (menú). Una tarea se permite si el rol del usuario la incluye y no se la quitaron en
@@ -44,7 +45,8 @@ public static class Tareas
             Opciones =
             [
                 new("Todos", "bi-files", "administracion-xml", CoincidenciaExacta: true),
-                new("Visor de nóminas", "bi-person-vcard", "administracion-xml/nominas")
+                new("Visor de nóminas", "bi-person-vcard", "administracion-xml/nominas"),
+                new("Cierre de mes", "bi-calendar-check", "administracion-xml/cierre-mes", Tarea: "descargas-sat")
             ]
         },
         new("descargas-sat", "Descargas SAT", "Operación", "bi-cloud-arrow-down-fill", "sat-descargas", Operativos),

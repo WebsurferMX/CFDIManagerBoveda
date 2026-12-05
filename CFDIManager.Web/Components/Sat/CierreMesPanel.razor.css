@@ -1,0 +1,79 @@
+/* Tarjetas del cierre: mismo estilo que los KPI de Administración de XML (degradado del tono desde la esquina). */
+.tarjetas {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: .6rem;
+}
+
+.tarjeta {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding: .6rem .8rem;
+    border: 1px solid color-mix(in srgb, var(--tono) 35%, var(--bs-border-color));
+    border-left: 4px solid var(--tono);
+    border-radius: .6rem;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--tono) 22%, var(--bs-body-bg)) 0%, var(--bs-body-bg) 75%);
+    box-shadow: 0 .2rem .5rem rgb(0 0 0 / 10%);
+}
+
+.tarjeta .ic {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--tono) 18%, var(--bs-body-bg));
+    color: var(--tono);
+    font-size: 1rem;
+}
+
+.tarjeta-titulo {
+    color: var(--bs-secondary-color);
+    font-size: .7rem;
+    font-weight: 600;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+}
+
+.tarjeta-valor {
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.tono-azul { --tono: #2563eb; }
+.tono-verde { --tono: #16a34a; }
+.tono-cian { --tono: #0891b2; }
+.tono-ambar { --tono: #d97706; }
+.tono-rojo { --tono: #dc2626; }
+.tono-gris { --tono: #64748b; }
+
+/* Historial: encabezados en una línea, números alineados, renglón elegido resaltado. */
+.historial thead th {
+    white-space: nowrap;
+    color: var(--bs-secondary-color);
+    font-size: .72rem;
+    font-weight: 600;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+    background: var(--bs-tertiary-bg);
+}
+
+.historial th:first-child,
+.historial td:first-child { padding-left: .9rem; }
+
+.historial tbody tr { cursor: pointer; }
+
+.historial tbody tr.activa > td {
+    --bs-table-bg-state: color-mix(in srgb, var(--bs-primary) 10%, transparent);
+}
+
+.historial tbody tr.activa > td:first-child { box-shadow: inset 3px 0 0 var(--bs-primary); }
+
+.historial .num { font-variant-numeric: tabular-nums; }
+
+.historial .detalle { min-width: 16rem; }

@@ -14,7 +14,7 @@
 
 <PageTitle>Descarga SAT</PageTitle>
 
-<h3>Descarga XML SAT</h3>
+<h3><i class="bi bi-cloud-arrow-down-fill me-2" style="color: #22d3ee"></i>Descarga XML SAT</h3>
 
 @if (!EmpresaContext.TieneEmpresaActiva)
 {
@@ -24,8 +24,6 @@
 }
 else
 {
-    <CierreMesPanel />
-
     <ul class="nav nav-tabs mb-3">
         <li class="nav-item">
             <button type="button" class="nav-link @(Modo == "fiel" ? "active" : "")" @onclick='() => Modo = "fiel"'>

@@ -14,17 +14,10 @@
 
 @* Cierre de mes: metadatos del SAT + XML faltantes. Lo lanza la descarga automática los primeros días
    del mes; aquí se ve el historial y se puede ejecutar a mano para cualquier mes. *@
-<div class="card shadow-sm mb-3 cierre">
-    <div class="card-body">
-        <div class="d-flex flex-wrap align-items-end gap-3">
-            <div class="me-auto">
-                <div class="fw-bold"><i class="bi bi-calendar-check me-1 text-primary"></i>Cierre de mes</div>
-                <div class="small text-body-secondary">
-                    Pide al SAT los metadatos del mes y descarga los XML que falten en la bóveda.
-                    Automático los días 1 a @DiasCierre con la descarga automática encendida; ventana diaria a las @Horarios.
-                </div>
-            </div>
-
+<div class="cierre d-flex flex-column gap-3 mb-3">
+    @* Barra: periodo y ejecutar; el horario automático va en el tooltip del icono. *@
+    <div class="card shadow-sm">
+        <div class="card-body py-2 d-flex flex-wrap align-items-end gap-3">
             @* Año y mes en español (el <input type="month"> nativo sale en el idioma del navegador). *@
             <div>
                 <label class="form-label small fw-semibold mb-1" for="cierre-anio">Año</label>
@@ -49,26 +42,65 @@
             <button type="button" class="btn btn-sm btn-primary" @onclick="Ejecutar" disabled="@EnCurso">
                 <i class="bi bi-play-fill me-1"></i>Ejecutar cierre
             </button>
+
+            <span class="ms-auto small text-body-secondary align-self-center"
+                  title="Metadatos del SAT del mes y descarga de los XML que falten en la bóveda. Automático los días 1 a @DiasCierre con la descarga automática encendida; ventana diaria a las @Horarios.">
+                <i class="bi bi-clock-history me-1"></i>Automático días 1 a @DiasCierre
+            </span>
+        </div>
+    </div>
+
+    @if (EnCurso)
+    {
+        <div class="alert alert-info d-flex align-items-center gap-2 py-2 mb-0 small">
+            <span class="spinner-border spinner-border-sm"></span>
+            <span>@Avance</span>
+            <span class="ms-auto text-body-secondary">Sigue aunque cierres esta pantalla.</span>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(Mensaje))
+    {
+        <div class="alert alert-warning py-2 mb-0 small">@Mensaje</div>
+    }
+
+    @if (Actual is { } sel)
+    {
+        @* Tarjetas del cierre del mes elegido (o el más reciente si ese mes no tiene). *@
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="fw-semibold">@NombrePeriodo(sel.Periodo)</span>
+            <span class="badge rounded-pill bg-@Color(sel.Estado)-subtle text-@Color(sel.Estado)-emphasis border border-@Color(sel.Estado)-subtle">
+                <i class="bi @IconoEstado(sel.Estado) me-1"></i>@sel.Estado
+            </span>
+            <span class="small text-body-secondary">@sel.Inicio.ToString("dd/MM/yyyy HH:mm") · @(sel.Automatico ? "automático" : "manual")</span>
         </div>
 
-        @if (EnCurso)
-        {
-            <div class="alert alert-info d-flex align-items-center gap-2 py-2 mt-3 mb-0 small">
-                <span class="spinner-border spinner-border-sm"></span>
-                <span>@Avance</span>
-                <span class="ms-auto text-body-secondary">Sigue aunque cierres esta pantalla.</span>
-            </div>
-        }
+        <div class="tarjetas">
+            @foreach (var (titulo, valor, tono, icono, ayuda) in new[]
+            {
+                ("Emitidos SAT", sel.MetadatosEmitidos, "azul", "bi-box-arrow-up-right", "Metadatos de emitidos del mes"),
+                ("Recibidos SAT", sel.MetadatosRecibidos, "verde", "bi-box-arrow-in-down-left", "Metadatos de recibidos del mes"),
+                ("XML descargados", sel.XmlImportados, "cian", "bi-cloud-arrow-down", "XML que faltaban y se descargaron en el cierre"),
+                ("Cancelados sin XML", sel.CanceladosSinXml, "ambar", "bi-x-octagon", "Recibidos cancelados: el SAT no entrega su XML"),
+                ("Pendientes", sel.OtrosSinXml, sel.OtrosSinXml > 0 ? "rojo" : "gris", "bi-hourglass-split", "Siguen sin XML después del cierre")
+            })
+            {
+                <div class="tarjeta tono-@tono" title="@ayuda">
+                    <span class="ic"><i class="bi @icono"></i></span>
+                    <div>
+                        <div class="tarjeta-titulo">@titulo</div>
+                        <div class="tarjeta-valor">@valor.ToString("N0")</div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
 
-        @if (!string.IsNullOrEmpty(Mensaje))
-        {
-            <div class="alert alert-warning py-2 mt-3 mb-0 small">@Mensaje</div>
-        }
-
-        @if (Historial.Count > 0)
-        {
-            <div class="table-responsive mt-3">
-                <table class="table table-sm align-middle mb-0 small">
+    @if (Historial.Count > 0)
+    {
+        <div class="card shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0 small historial">
                     <thead>
                         <tr>
                             <th>Periodo</th>
@@ -76,37 +108,42 @@
                             <th class="text-end">Emitidos SAT</th>
                             <th class="text-end">Recibidos SAT</th>
                             <th class="text-end">XML descargados</th>
-                            <th class="text-end" title="El SAT no entrega XML de recibidos cancelados">Recibidos cancelados sin XML</th>
+                            <th class="text-end" title="El SAT no entrega XML de recibidos cancelados">Cancelados sin XML</th>
                             <th class="text-end">Pendientes</th>
-                            <th>Cuándo</th>
+                            <th>Ejecutado</th>
+                            <th>Origen</th>
                             <th>Detalle</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach (SatCierreDto c in Historial)
                         {
-                            <tr>
-                                <td class="fw-semibold">@c.Periodo</td>
+                            <tr class="@(c == Actual ? "activa" : "")" @onclick="() => Elegir(c)">
+                                <td class="fw-semibold text-nowrap">@NombrePeriodo(c.Periodo)</td>
                                 <td>
-                                    <span class="badge rounded-pill bg-@Color(c.Estado)-subtle text-@Color(c.Estado)-emphasis border border-@Color(c.Estado)-subtle">@c.Estado</span>
+                                    <span class="badge rounded-pill bg-@Color(c.Estado)-subtle text-@Color(c.Estado)-emphasis border border-@Color(c.Estado)-subtle">
+                                        <i class="bi @IconoEstado(c.Estado) me-1"></i>@c.Estado
+                                    </span>
                                 </td>
-                                <td class="text-end">@c.MetadatosEmitidos.ToString("N0")</td>
-                                <td class="text-end">@c.MetadatosRecibidos.ToString("N0")</td>
-                                <td class="text-end">@c.XmlImportados.ToString("N0")</td>
-                                <td class="text-end">@c.CanceladosSinXml.ToString("N0")</td>
-                                <td class="text-end @(c.OtrosSinXml > 0 ? "text-danger fw-semibold" : "")">@c.OtrosSinXml.ToString("N0")</td>
-                                <td class="text-nowrap">
-                                    @c.Inicio.ToString("dd/MM HH:mm")
-                                    <span class="text-body-secondary">· @(c.Automatico ? "automático" : "manual")</span>
+                                <td class="text-end num">@c.MetadatosEmitidos.ToString("N0")</td>
+                                <td class="text-end num">@c.MetadatosRecibidos.ToString("N0")</td>
+                                <td class="text-end num">@c.XmlImportados.ToString("N0")</td>
+                                <td class="text-end num">@c.CanceladosSinXml.ToString("N0")</td>
+                                <td class="text-end num @(c.OtrosSinXml > 0 ? "text-danger fw-semibold" : "")">@c.OtrosSinXml.ToString("N0")</td>
+                                <td class="text-nowrap num">@c.Inicio.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>
+                                    <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal">
+                                        <i class="bi @(c.Automatico ? "bi-robot" : "bi-person") me-1"></i>@(c.Automatico ? "Automático" : "Manual")
+                                    </span>
                                 </td>
-                                <td class="text-body-secondary">@c.Detalle</td>
+                                <td class="text-body-secondary detalle">@c.Detalle</td>
                             </tr>
                         }
                     </tbody>
                 </table>
             </div>
-        }
-    </div>
+        </div>
+    }
 </div>
 
 @code {
@@ -158,8 +195,35 @@
         StateHasChanged();
     });
 
+    // El más reciente arriba por periodo (no por cuándo se ejecutó).
     private void Cargar() =>
-        Historial = EmpresaContext.TieneEmpresaActiva ? Repo.ObtenerCierres(EmpresaContext.EmpresaId, 12) : [];
+        Historial = EmpresaContext.TieneEmpresaActiva
+            ? Repo.ObtenerCierres(EmpresaContext.EmpresaId, 12).OrderByDescending(c => c.Periodo).ThenByDescending(c => c.Inicio).ToList()
+            : [];
+
+    /// <summary>El cierre del mes elegido; si ese mes no tiene, el más reciente.</summary>
+    private SatCierreDto? Actual =>
+        Historial.FirstOrDefault(c => c.Periodo == Anio * 100 + NumeroMes) ?? Historial.FirstOrDefault();
+
+    private void Elegir(SatCierreDto c)
+    {
+        Anio = c.Periodo / 100;
+        NumeroMes = c.Periodo % 100;
+    }
+
+    // 202611 → "Noviembre 2026"
+    private static string NombrePeriodo(int periodo) =>
+        periodo % 100 is >= 1 and <= 12
+            ? Mx.TextInfo.ToTitleCase(Mx.DateTimeFormat.GetMonthName(periodo % 100)) + " " + periodo / 100
+            : periodo.ToString();
+
+    private static string IconoEstado(string estado) => estado switch
+    {
+        "Completo" => "bi-check-circle-fill",
+        "Con pendientes" => "bi-exclamation-triangle-fill",
+        "Error" => "bi-x-circle-fill",
+        _ => "bi-arrow-repeat"
+    };
 
     private void Refrescar() => InvokeAsync(() =>
     {

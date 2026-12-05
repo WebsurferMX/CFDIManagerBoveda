@@ -160,6 +160,7 @@ html[data-theme="dark"] .menu-lateral-encabezado.mud-drawer-header {
 .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-folder2-open { color: #fbbf24; }                /* Administración de XML */
 .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-files { color: #fcd34d; }                       /*   Todos */
 .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-person-vcard { color: #a3e635; }                /*   Visor de nóminas */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-calendar-check { color: #e879f9; }              /*   Cierre de mes */
 .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-cloud-arrow-up-fill { color: #38bdf8; }         /* Importaciones */
 .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-file-earmark-excel-fill { color: #34d399; }     /* Exportaciones */
 .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-send-fill { color: #a78bfa; }                   /* Importación a SINUBE */

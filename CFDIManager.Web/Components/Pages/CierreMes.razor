@@ -1,0 +1,29 @@
+@page "/administracion-xml/cierre-mes"
+@attribute [Authorize(Policy = "Tarea:descargas-sat")]
+@implements IDisposable
+
+@using CFDIManager.Web.Services
+
+@inject EmpresaContext EmpresaContext
+
+<PageTitle>Cierre de mes</PageTitle>
+
+@* Antes era una tarjeta arriba de Descargas SAT; el icono con el color del menú (wwwroot/css/layout.css). *@
+<h3><i class="bi bi-calendar-check me-2" style="color: #e879f9"></i>Cierre de mes</h3>
+
+@if (!EmpresaContext.TieneEmpresaActiva)
+{
+    <div class="alert alert-warning">Selecciona una empresa activa.</div>
+}
+else
+{
+    <CierreMesPanel />
+}
+
+@code {
+    protected override void OnInitialized() => EmpresaContext.OnChange += Cambio;
+
+    private void Cambio() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => EmpresaContext.OnChange -= Cambio;
+}
