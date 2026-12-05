@@ -87,17 +87,43 @@
         {
         @* ---------- Indicadores ---------- *@
         <div class="row row-cards mb-3 kpis-principales">
-            <div class="col-sm-6 col-xl-3">
-                @Kpi("Facturación neta", Moneda(Datos.FacturacionNeta), "Facturas menos notas de crédito", "ti-trending-up", "azul")
-            </div>
-            <div class="col-sm-6 col-xl-3">
-                @Kpi("Compras netas", Moneda(Datos.ComprasNetas), "Facturas recibidas menos notas de crédito", "ti-shopping-cart", "teal")
-            </div>
-            <div class="col-sm-6 col-xl-3">
+            @if (Datos.CanceladosEmitidos > 0)
+            {
+                <div class="col-sm-6 col-xl">
+                    @Kpi("Facturación neta", Moneda(Datos.FacturacionNeta),
+                         $"Incluye {Datos.CanceladosEmitidos:N0} cancelado{(Datos.CanceladosEmitidos == 1 ? "" : "s")} ({Moneda(Datos.NetoCanceladosEmitidos)})", "ti-trending-up", "azul")
+                </div>
+                <div class="col-sm-6 col-xl">
+                    @Kpi("Facturación real", Moneda(Datos.FacturacionNeta + Datos.NetoCanceladosEmitidos), "Facturas menos notas de crédito, sin cancelados", "ti-file-invoice", "gris")
+                </div>
+            }
+            else
+            {
+                <div class="col-sm-6 col-xl">
+                    @Kpi("Facturación neta", Moneda(Datos.FacturacionNeta), "Facturas menos notas de crédito", "ti-trending-up", "azul")
+                </div>
+            }
+            @if (Datos.CanceladosRecibidos > 0)
+            {
+                <div class="col-sm-6 col-xl">
+                    @Kpi("Compras netas", Moneda(Datos.ComprasNetas),
+                         $"Incluye {Datos.CanceladosRecibidos:N0} cancelado{(Datos.CanceladosRecibidos == 1 ? "" : "s")} ({Moneda(Datos.NetoCanceladosRecibidos)})", "ti-shopping-cart", "teal")
+                </div>
+                <div class="col-sm-6 col-xl">
+                    @Kpi("Compras reales", Moneda(Datos.ComprasNetas + Datos.NetoCanceladosRecibidos), "Facturas recibidas menos notas de crédito, sin cancelados", "ti-receipt", "gris")
+                </div>
+            }
+            else
+            {
+                <div class="col-sm-6 col-xl">
+                    @Kpi("Compras netas", Moneda(Datos.ComprasNetas), "Facturas recibidas menos notas de crédito", "ti-shopping-cart", "teal")
+                </div>
+            }
+            <div class="col-sm-6 col-xl">
                 @Kpi("Ventas − compras", Moneda(Diferencia), "Facturación neta menos compras netas",
                      Diferencia >= 0 ? "ti-arrow-up-right" : "ti-arrow-down-right", Diferencia >= 0 ? "verde" : "rojo")
             </div>
-            <div class="col-sm-6 col-xl-3">
+            <div class="col-sm-6 col-xl">
                 @Kpi("CFDI del periodo", (Datos.CfdiEmitidos + Datos.CfdiRecibidos).ToString("N0"),
                      $"{Datos.CfdiEmitidos:N0} emitidos · {Datos.CfdiRecibidos:N0} recibidos" + TextoCancelados, "ti-files", "morado")
             </div>

@@ -686,7 +686,9 @@ public partial class PostgreSqlRepository
                 COUNT(*) FILTER (WHERE clasificacion = 'EMITIDO') AS cancelados_emitidos,
                 COALESCE(SUM(total) FILTER (WHERE clasificacion = 'EMITIDO'), 0) AS total_cancelados_emitidos,
                 COUNT(*) FILTER (WHERE clasificacion = 'RECIBIDO') AS cancelados_recibidos,
-                COALESCE(SUM(total) FILTER (WHERE clasificacion = 'RECIBIDO'), 0) AS total_cancelados_recibidos
+                COALESCE(SUM(total) FILTER (WHERE clasificacion = 'RECIBIDO'), 0) AS total_cancelados_recibidos,
+                COALESCE(SUM(CASE WHEN tipo_cfdi = 'I' THEN total WHEN tipo_cfdi = 'E' THEN -total ELSE 0 END) FILTER (WHERE clasificacion = 'EMITIDO'), 0) AS neto_cancelados_emitidos,
+                COALESCE(SUM(CASE WHEN tipo_cfdi = 'I' THEN total WHEN tipo_cfdi = 'E' THEN -total ELSE 0 END) FILTER (WHERE clasificacion = 'RECIBIDO'), 0) AS neto_cancelados_recibidos
             FROM cfdi c
             WHERE c.empresa_id = @empresa_id
               AND c.fecha_emision >= @fecha_inicio
@@ -708,6 +710,8 @@ public partial class PostgreSqlRepository
         dashboard.TotalCanceladosEmitidos = Convert.ToDecimal(reader["total_cancelados_emitidos"]);
         dashboard.CanceladosRecibidos = Convert.ToInt64(reader["cancelados_recibidos"]);
         dashboard.TotalCanceladosRecibidos = Convert.ToDecimal(reader["total_cancelados_recibidos"]);
+        dashboard.NetoCanceladosEmitidos = Convert.ToDecimal(reader["neto_cancelados_emitidos"]);
+        dashboard.NetoCanceladosRecibidos = Convert.ToDecimal(reader["neto_cancelados_recibidos"]);
     }
 
     // Impuestos por flujo: facturas PUE menos notas de crédito, más los complementos de pago del periodo

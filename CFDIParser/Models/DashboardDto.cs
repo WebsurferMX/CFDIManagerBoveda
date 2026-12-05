@@ -48,6 +48,11 @@ public class DashboardDto
 
     public decimal TotalCanceladosRecibidos { get; set; }
 
+    // Facturas menos notas de crédito canceladas (lo que la facturación/compras netas dejan fuera).
+    public decimal NetoCanceladosEmitidos { get; set; }
+
+    public decimal NetoCanceladosRecibidos { get; set; }
+
     public long IngresosRecibidos { get; set; }
 
     public long EgresosRecibidos { get; set; }
