@@ -20,10 +20,25 @@
 
 <PageTitle>@Titulo</PageTitle>
 
-<div class="d-flex flex-column gap-3 pb-4">
-    <header>
-        <span class="eyebrow">DIOT</span>
-        <h1 class="h2 mb-1">@Titulo</h1>
+<div class="diot-page pagina-fichas d-flex flex-column gap-3 pb-4" style="--acento: @ColorVista">
+    <header class="encabezado mb-0">
+        <div>
+            <span class="eyebrow">DIOT</span>
+            <h1>
+                @Titulo
+                <i class="bi bi-info-circle ayuda" title="@AyudaVista"></i>
+            </h1>
+        </div>
+        <div class="encabezado-derecha">
+            @if (EmpresaContext.TieneEmpresaActiva)
+            {
+                <span class="empresa-chip" title="Empresa activa"><i class="bi bi-building"></i> @EmpresaContext.Rfc · @EmpresaContext.NombreEmpresa</span>
+            }
+            @if (Vista is Vistas.Proveedores or Vistas.Conciliar)
+            {
+                <img src="img/logo-sinube.png" alt="SINUBE" class="logo-sinube" />
+            }
+        </div>
     </header>
 
     @if (!EmpresaContext.TieneEmpresaActiva)
@@ -60,9 +75,9 @@
 
         @if (Vista == Vistas.Proveedores)
         {
-            <div class="card shadow-sm">
-                <div class="card-body d-flex flex-wrap align-items-end gap-3">
-                    <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" @onclick="ActualizarCatalogo"
+            <div class="card diot-barra">
+                <div class="card-body d-flex flex-wrap align-items-center gap-3">
+                    <button type="button" class="boton principal" @onclick="ActualizarCatalogo"
                             disabled="@(Procesando || FaltaConfiguracion is not null)">
                         @if (Procesando)
                         {
@@ -92,7 +107,7 @@
                     </div>
 
                     <div class="ms-auto">
-                        <input type="search" class="form-control" placeholder="Buscar RFC o razón social" @bind="Busqueda" @bind:event="oninput" />
+                        <input type="search" class="form-control form-control-sm diot-buscar" placeholder="Buscar RFC o razón social" @bind="Busqueda" @bind:event="oninput" />
                     </div>
                 </div>
             </div>
@@ -126,7 +141,7 @@
                     @if (CatalogoVisible.Count() > Limite)
                     {
                         <div class="card-footer text-center">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => Limite += 500">Mostrar más</button>
+                            <button type="button" class="boton" @onclick="() => Limite += 500">Mostrar más</button>
                         </div>
                     }
                 </div>
@@ -134,11 +149,11 @@
         }
         else
         {
-            <div class="card shadow-sm">
+            <div class="card diot-barra">
                 <div class="card-body d-flex flex-wrap align-items-end gap-3">
                     <div>
-                        <label class="form-label small fw-semibold mb-1" for="anio">Año</label>
-                        <select id="anio" class="form-select" @bind="Anio">
+                        <label class="form-label mb-1" for="anio">Año</label>
+                        <select id="anio" class="form-select form-select-sm" @bind="Anio">
                             @for (int a = DateTime.Today.Year; a >= DateTime.Today.Year - 6; a--)
                             {
                                 <option value="@a">@a</option>
@@ -147,8 +162,8 @@
                     </div>
 
                     <div>
-                        <label class="form-label small fw-semibold mb-1" for="mes">Mes</label>
-                        <select id="mes" class="form-select" @bind="Mes">
+                        <label class="form-label mb-1" for="mes">Mes</label>
+                        <select id="mes" class="form-select form-select-sm" @bind="Mes">
                             @for (int m = 1; m <= 12; m++)
                             {
                                 <option value="@m">@m.ToString("00") · @Mx.DateTimeFormat.GetMonthName(m)</option>
@@ -164,7 +179,7 @@
                         </div>
                     }
 
-                    <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" @onclick="Ejecutar"
+                    <button type="button" class="boton principal" @onclick="Ejecutar"
                             disabled="@(Procesando || (Vista == Vistas.Conciliar && FaltaConfiguracion is not null))">
                         @if (Procesando)
                         {
@@ -190,15 +205,15 @@
 
                     @if (ResultadoDelPeriodo is not null && Vista == Vistas.Calcular)
                     {
-                        <button type="button" class="btn btn-outline-secondary ms-auto" @onclick="DescargarTxt">
-                            <i class="bi bi-download me-1"></i>Descargar TXT
+                        <button type="button" class="boton ms-auto" @onclick="DescargarTxt">
+                            <i class="bi bi-download"></i>Descargar TXT
                         </button>
                     }
 
                     @if (ConciliacionDelPeriodo is not null && Vista == Vistas.Conciliar)
                     {
-                        <button type="button" class="btn btn-outline-success ms-auto" @onclick="DescargarExcel">
-                            <i class="bi bi-file-earmark-excel me-1"></i>Exportar a Excel
+                        <button type="button" class="boton exito ms-auto" @onclick="DescargarExcel">
+                            <i class="bi bi-file-earmark-excel"></i>Exportar a Excel
                         </button>
                     }
                 </div>
@@ -268,7 +283,7 @@
                                         bool abierto = Abiertos.Contains(x.Rfc);
                                         <tr role="button" @onclick="() => Alternar(x.Rfc)">
                                             <td><i class="bi @(abierto ? "bi-chevron-down" : "bi-chevron-right") text-body-secondary"></i></td>
-                                            <td><span class="badge @ClaseEstado(x.Estado)">@x.Estado</span></td>
+                                            <td><span class="chip @ClaseEstado(x.Estado)">@x.Estado</span></td>
                                             <td class="font-monospace">@x.Rfc</td>
                                             <td class="text-truncate" style="max-width: 22rem;" title="@x.Nombre">
                                                 @x.Nombre
@@ -442,7 +457,7 @@
                         <div class="card-header d-flex align-items-center gap-2">
                             <span class="fw-semibold">@r.NombreTxt</span>
                             <span class="small text-body-secondary">@r.LineasTxt.Count() renglones</span>
-                            <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" @onclick="DescargarTxt">
+                            <button type="button" class="boton ms-auto" @onclick="DescargarTxt">
                                 <i class="bi bi-download me-1"></i>Descargar
                             </button>
                         </div>
@@ -485,6 +500,23 @@
         "conciliar" => Vistas.Conciliar,
         "txt" => Vistas.Txt,
         _ => Vistas.Proveedores
+    };
+
+    // Color de la pantalla (eyebrow, franja de la barra y KPI): el del ícono del submenú.
+    private string ColorVista => Vista switch
+    {
+        Vistas.Calcular => "#2563eb",
+        Vistas.Conciliar => "#0e7490",
+        Vistas.Txt => "#7c3aed",
+        _ => "#0d9488"
+    };
+
+    private string AyudaVista => Vista switch
+    {
+        Vistas.Calcular => "DIOT del mes con los CFDI recibidos y el catálogo de proveedores de SINUBE (se vuelve a leer antes de cada cálculo).",
+        Vistas.Conciliar => "Compara por proveedor la DIOT de las pólizas de SINUBE contra la de los CFDI; clic en un renglón para ver sus pólizas y CFDI.",
+        Vistas.Txt => "Archivo TXT para la carga batch de la DIOT en el portal del SAT.",
+        _ => "Proveedores con su tipo de tercero y de operación, traídos de SINUBE."
     };
 
     private string Titulo => Vista switch
@@ -533,9 +565,9 @@
 
     private static string ClaseEstado(string estado) => estado switch
     {
-        "Cuadra" => "text-bg-success",
-        "Diferencia" => "text-bg-danger",
-        _ => "text-bg-warning"
+        "Cuadra" => "chip-success",
+        "Diferencia" => "chip-danger",
+        _ => "chip-warning"
     };
 
     private static string Importe(decimal v) => v.ToString("N2", Mx);
@@ -737,10 +769,13 @@
     private static RenderFragment Kpi(string etiqueta, string valor, string icono) => __builder =>
     {
         <div class="col">
-            <div class="card shadow-sm h-100">
-                <div class="card-body py-2">
-                    <div class="small text-body-secondary"><i class="bi @icono me-1"></i>@etiqueta</div>
-                    <div class="fs-5 fw-semibold">@valor</div>
+            <div class="card diot-kpi h-100">
+                <div class="card-body">
+                    <span class="diot-kpi-icono"><i class="bi @icono"></i></span>
+                    <div class="min-w-0">
+                        <div class="diot-kpi-etiqueta">@etiqueta</div>
+                        <div class="diot-kpi-valor">@valor</div>
+                    </div>
                 </div>
             </div>
         </div>
