@@ -114,3 +114,6 @@ html[data-theme="dark"] .tarjeta-3d.tono-vino { --tono: #a8325e; }
     color: var(--bs-emphasis-color);
     border-top: 3px solid #9d2449;
 }
+
+/* Cierre de mes: el fucsia de su icono en el menú. */
+.tarjeta-3d.tono-fucsia { --tono: #d946ef; }

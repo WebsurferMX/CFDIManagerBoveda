@@ -16,7 +16,7 @@
    del mes; aquí se ve el historial y se puede ejecutar a mano para cualquier mes. *@
 <div class="cierre d-flex flex-column gap-3 mb-3">
     @* Barra: periodo y ejecutar; el horario automático va en el tooltip del icono. *@
-    <div class="card shadow-sm">
+    <div class="card tarjeta-3d tono-fucsia">
         <div class="card-body py-2 d-flex flex-wrap align-items-end gap-3">
             @* Año y mes en español (el <input type="month"> nativo sale en el idioma del navegador). *@
             <div>
@@ -98,9 +98,13 @@
 
     @if (Historial.Count > 0)
     {
-        <div class="card shadow-sm">
+        <div class="card p-3 tarjeta-3d tono-azul">
+            <div class="tarjeta-encabezado">
+                <span class="ic"><i class="bi bi-clock-history"></i></span>
+                <h5 class="mb-0">Historial</h5>
+            </div>
             <div class="table-responsive">
-                <table class="table table-sm table-hover align-middle mb-0 small historial">
+                <table class="table table-sm table-hover align-middle mb-0 small historial tabla-3d">
                     <thead>
                         <tr>
                             <th>Periodo</th>

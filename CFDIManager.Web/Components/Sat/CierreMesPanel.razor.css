@@ -13,8 +13,23 @@
     border: 1px solid color-mix(in srgb, var(--tono) 35%, var(--bs-border-color));
     border-left: 4px solid var(--tono);
     border-radius: .6rem;
-    background: linear-gradient(135deg, color-mix(in srgb, var(--tono) 22%, var(--bs-body-bg)) 0%, var(--bs-body-bg) 75%);
-    box-shadow: 0 .2rem .5rem rgb(0 0 0 / 10%);
+    background: linear-gradient(145deg, color-mix(in srgb, var(--tono) 22%, var(--bs-body-bg)) 0%, var(--bs-body-bg) 70%);
+    /* Relieve como las tarjetas 3D (wwwroot/css/tarjetas.css): brillo arriba, sombra en capas teñida del tono. */
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 8%),
+        0 1px 2px rgb(0 0 0 / 18%),
+        0 6px 14px -4px rgb(0 0 0 / 28%),
+        0 14px 28px -12px color-mix(in srgb, var(--tono) 45%, transparent);
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.tarjeta:hover {
+    transform: translateY(-2px);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 10%),
+        0 2px 4px rgb(0 0 0 / 20%),
+        0 10px 20px -6px rgb(0 0 0 / 32%),
+        0 18px 34px -12px color-mix(in srgb, var(--tono) 55%, transparent);
 }
 
 .tarjeta .ic {
@@ -25,8 +40,9 @@
     width: 2.1rem;
     height: 2.1rem;
     border-radius: 50%;
-    background: color-mix(in srgb, var(--tono) 18%, var(--bs-body-bg));
-    color: var(--tono);
+    background: radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--tono) 55%, white), var(--tono));
+    color: #fff;
+    box-shadow: 0 3px 8px -2px color-mix(in srgb, var(--tono) 70%, transparent), inset 0 -2px 0 rgb(0 0 0 / 18%);
     font-size: 1rem;
 }
 
