@@ -121,26 +121,26 @@ html[data-theme="dark"] .tarjeta-3d.tono-vino { --tono: #a8325e; }
 /* ==========================================================================
    Fichas de las pestañas de Empresas (General, Datos fiscales, Accesos SAT,
    Declaraciones): tarjeta blanca con cabecera de una línea, campos de 34 px.
-   Global porque la usan varios componentes; solo dentro de .empresas-page.
+   Global porque la usan varios componentes; solo dentro de .empresas-page o .pagina-fichas (Descarga SAT).
    ========================================================================== */
 
-.empresas-page .fichas { display: flex; flex-direction: column; gap: .75rem; }
+:is(.empresas-page, .pagina-fichas) .fichas { display: flex; flex-direction: column; gap: .75rem; }
 
-.empresas-page .fichas-2 {
+:is(.empresas-page, .pagina-fichas) .fichas-2 {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
     gap: .75rem;
     align-items: start;
 }
 
-.empresas-page .ficha {
+:is(.empresas-page, .pagina-fichas) .ficha {
     border: 1px solid #d6e0ea;
     border-radius: .6rem;
     background: #fff;
     box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
 }
 
-.empresas-page .ficha-cabecera {
+:is(.empresas-page, .pagina-fichas) .ficha-cabecera {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -150,14 +150,14 @@ html[data-theme="dark"] .tarjeta-3d.tono-vino { --tono: #a8325e; }
     border-bottom: 1px solid #e4ebf2;
 }
 
-.empresas-page .ficha-cabecera h3 {
+:is(.empresas-page, .pagina-fichas) .ficha-cabecera h3 {
     margin: 0;
     color: #0f172a;
     font-size: .85rem;
     font-weight: 700;
 }
 
-.empresas-page .ficha-icono {
+:is(.empresas-page, .pagina-fichas) .ficha-icono {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -169,7 +169,7 @@ html[data-theme="dark"] .tarjeta-3d.tono-vino { --tono: #a8325e; }
     font-size: .85rem;
 }
 
-.empresas-page .ficha-meta {
+:is(.empresas-page, .pagina-fichas) .ficha-meta {
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
@@ -179,33 +179,33 @@ html[data-theme="dark"] .tarjeta-3d.tono-vino { --tono: #a8325e; }
     font-size: .72rem;
 }
 
-.empresas-page .ficha-cuerpo { padding: .75rem .85rem; }
-.empresas-page .ficha-cuerpo.sin-padding { padding: 0; }
+:is(.empresas-page, .pagina-fichas) .ficha-cuerpo { padding: .75rem .85rem; }
+:is(.empresas-page, .pagina-fichas) .ficha-cuerpo.sin-padding { padding: 0; }
 
 /* Campos */
-.empresas-page .campos {
+:is(.empresas-page, .pagina-fichas) .campos {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     gap: .6rem .75rem;
 }
 
-.empresas-page .campo { display: flex; flex-direction: column; gap: .2rem; grid-column: span 6; min-width: 0; }
-.empresas-page .campo.c3 { grid-column: span 3; }
-.empresas-page .campo.c4 { grid-column: span 4; }
-.empresas-page .campo.c5 { grid-column: span 5; }
-.empresas-page .campo.c8 { grid-column: span 8; }
-.empresas-page .campo.c12 { grid-column: 1 / -1; }
+:is(.empresas-page, .pagina-fichas) .campo { display: flex; flex-direction: column; gap: .2rem; grid-column: span 6; min-width: 0; }
+:is(.empresas-page, .pagina-fichas) .campo.c3 { grid-column: span 3; }
+:is(.empresas-page, .pagina-fichas) .campo.c4 { grid-column: span 4; }
+:is(.empresas-page, .pagina-fichas) .campo.c5 { grid-column: span 5; }
+:is(.empresas-page, .pagina-fichas) .campo.c8 { grid-column: span 8; }
+:is(.empresas-page, .pagina-fichas) .campo.c12 { grid-column: 1 / -1; }
 
 @media (max-width: 900px) {
-    .empresas-page .campo,
-    .empresas-page .campo.c3,
-    .empresas-page .campo.c4,
-    .empresas-page .campo.c5,
-    .empresas-page .campo.c8 { grid-column: 1 / -1; }
+    :is(.empresas-page, .pagina-fichas) .campo,
+    :is(.empresas-page, .pagina-fichas) .campo.c3,
+    :is(.empresas-page, .pagina-fichas) .campo.c4,
+    :is(.empresas-page, .pagina-fichas) .campo.c5,
+    :is(.empresas-page, .pagina-fichas) .campo.c8 { grid-column: 1 / -1; }
 }
 
-.empresas-page .campo > label,
-.empresas-page .etiqueta {
+:is(.empresas-page, .pagina-fichas) .campo > label,
+:is(.empresas-page, .pagina-fichas) .etiqueta {
     color: #5b6b7f;
     font-size: .68rem;
     font-weight: 700;
@@ -213,8 +213,8 @@ html[data-theme="dark"] .tarjeta-3d.tono-vino { --tono: #a8325e; }
     text-transform: uppercase;
 }
 
-.empresas-page .campo input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-.empresas-page .campo select {
+:is(.empresas-page, .pagina-fichas) .campo input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+:is(.empresas-page, .pagina-fichas) .campo select {
     width: 100%;
     height: 34px;
     min-height: 34px;
@@ -226,36 +226,36 @@ html[data-theme="dark"] .tarjeta-3d.tono-vino { --tono: #a8325e; }
     font-size: .84rem;
 }
 
-.empresas-page .campo input[type="file"] { font-size: .8rem; }
+:is(.empresas-page, .pagina-fichas) .campo input[type="file"] { font-size: .8rem; }
 
-.empresas-page .campo input:focus,
-.empresas-page .campo select:focus {
+:is(.empresas-page, .pagina-fichas) .campo input:focus,
+:is(.empresas-page, .pagina-fichas) .campo select:focus {
     outline: none;
     border-color: #2563eb;
     box-shadow: 0 0 0 3px rgb(37 99 235 / 15%);
 }
 
-.empresas-page .campo input[readonly] {
+:is(.empresas-page, .pagina-fichas) .campo input[readonly] {
     background: #f4f7fa;
     color: #475569;
     font-family: ui-monospace, Consolas, monospace;
     font-size: .76rem;
 }
 
-.empresas-page .campo small { color: #64748b; font-size: .68rem; }
+:is(.empresas-page, .pagina-fichas) .campo small { color: #64748b; font-size: .68rem; }
 
-.empresas-page .campo-fila { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
-.empresas-page .campo-fila select { width: auto; }
+:is(.empresas-page, .pagina-fichas) .campo-fila { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+:is(.empresas-page, .pagina-fichas) .campo-fila select { width: auto; }
 
 /* Lista de datos (dt/dd) en dos columnas */
-.empresas-page .datos {
+:is(.empresas-page, .pagina-fichas) .datos {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
     gap: 0 1.5rem;
     margin: 0;
 }
 
-.empresas-page .datos > div {
+:is(.empresas-page, .pagina-fichas) .datos > div {
     display: grid;
     grid-template-columns: 9.5rem 1fr;
     gap: .75rem;
@@ -264,13 +264,13 @@ html[data-theme="dark"] .tarjeta-3d.tono-vino { --tono: #a8325e; }
     font-size: .8rem;
 }
 
-.empresas-page .datos dt { color: #5b6b7f; font-weight: 600; }
-.empresas-page .datos dd { margin: 0; color: #0f172a; overflow-wrap: anywhere; }
+:is(.empresas-page, .pagina-fichas) .datos dt { color: #5b6b7f; font-weight: 600; }
+:is(.empresas-page, .pagina-fichas) .datos dd { margin: 0; color: #0f172a; overflow-wrap: anywhere; }
 
 /* Renglones de una lista dentro de una ficha */
-.empresas-page .renglones { display: flex; flex-direction: column; }
+:is(.empresas-page, .pagina-fichas) .renglones { display: flex; flex-direction: column; }
 
-.empresas-page .renglon {
+:is(.empresas-page, .pagina-fichas) .renglon {
     display: flex;
     align-items: center;
     gap: .75rem;
@@ -279,12 +279,12 @@ html[data-theme="dark"] .tarjeta-3d.tono-vino { --tono: #a8325e; }
     font-size: .8rem;
 }
 
-.empresas-page .renglon:last-child { border-bottom: 0; }
-.empresas-page .renglon:hover { background: #f8fafc; }
-.empresas-page .renglon small { color: #64748b; font-size: .7rem; white-space: nowrap; }
+:is(.empresas-page, .pagina-fichas) .renglon:last-child { border-bottom: 0; }
+:is(.empresas-page, .pagina-fichas) .renglon:hover { background: #f8fafc; }
+:is(.empresas-page, .pagina-fichas) .renglon small { color: #64748b; font-size: .7rem; white-space: nowrap; }
 
 /* Botones */
-.empresas-page .boton {
+:is(.empresas-page, .pagina-fichas) .boton {
     display: inline-flex;
     align-items: center;
     gap: .35rem;
@@ -301,27 +301,27 @@ html[data-theme="dark"] .tarjeta-3d.tono-vino { --tono: #a8325e; }
     cursor: pointer;
 }
 
-.empresas-page .boton:hover:not(:disabled):not(.disabled) { border-color: #93b4e8; background: #f1f6fd; color: #1d4ed8; }
-.empresas-page .boton.principal { border-color: #113859; background: #113859; color: #fff; }
-.empresas-page .boton.principal:hover:not(:disabled):not(.disabled) { background: #1b4a72; color: #fff; }
-.empresas-page .boton.peligro { color: #b91c1c; }
-.empresas-page .boton.peligro:hover:not(:disabled):not(.disabled) { border-color: #f5c2c2; background: #fdf1f1; color: #b91c1c; }
-.empresas-page .boton:disabled,
-.empresas-page .boton.disabled { opacity: .5; pointer-events: none; }
-.empresas-page .botones { display: flex; flex-wrap: wrap; gap: .35rem; }
+:is(.empresas-page, .pagina-fichas) .boton:hover:not(:disabled):not(.disabled) { border-color: #93b4e8; background: #f1f6fd; color: #1d4ed8; }
+:is(.empresas-page, .pagina-fichas) .boton.principal { border-color: #113859; background: #113859; color: #fff; }
+:is(.empresas-page, .pagina-fichas) .boton.principal:hover:not(:disabled):not(.disabled) { background: #1b4a72; color: #fff; }
+:is(.empresas-page, .pagina-fichas) .boton.peligro { color: #b91c1c; }
+:is(.empresas-page, .pagina-fichas) .boton.peligro:hover:not(:disabled):not(.disabled) { border-color: #f5c2c2; background: #fdf1f1; color: #b91c1c; }
+:is(.empresas-page, .pagina-fichas) .boton:disabled,
+:is(.empresas-page, .pagina-fichas) .boton.disabled { opacity: .5; pointer-events: none; }
+:is(.empresas-page, .pagina-fichas) .botones { display: flex; flex-wrap: wrap; gap: .35rem; }
 
-.empresas-page .ayuda {
+:is(.empresas-page, .pagina-fichas) .ayuda {
     color: #94a3b8;
     font-size: .8rem;
     cursor: help;
 }
 
 /* Interruptores y casillas en línea */
-.empresas-page .opciones { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; }
-.empresas-page .opciones .form-check { margin: 0; font-size: .82rem; }
+:is(.empresas-page, .pagina-fichas) .opciones { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; }
+:is(.empresas-page, .pagina-fichas) .opciones .form-check { margin: 0; font-size: .82rem; }
 
 /* Barra de Guardar / Cancelar */
-.empresas-page .detalle-empresa .form-actions {
+:is(.empresas-page, .pagina-fichas) .detalle-empresa .form-actions {
     justify-content: flex-start;
     gap: .4rem;
     margin-top: .75rem;
@@ -329,8 +329,8 @@ html[data-theme="dark"] .tarjeta-3d.tono-vino { --tono: #a8325e; }
     border-top: 1px solid #d6e0ea;
 }
 
-.empresas-page .detalle-empresa .form-actions .primary-button,
-.empresas-page .detalle-empresa .form-actions .secondary-button {
+:is(.empresas-page, .pagina-fichas) .detalle-empresa .form-actions .primary-button,
+:is(.empresas-page, .pagina-fichas) .detalle-empresa .form-actions .secondary-button {
     min-height: 34px;
     padding: 0 .95rem;
     border-radius: .45rem;
@@ -338,33 +338,33 @@ html[data-theme="dark"] .tarjeta-3d.tono-vino { --tono: #a8325e; }
     font-weight: 600;
 }
 
-.empresas-page .detalle-empresa .form-actions .primary-button { border-color: #113859; background: #113859; }
+:is(.empresas-page, .pagina-fichas) .detalle-empresa .form-actions .primary-button { border-color: #113859; background: #113859; }
 
 /* ---------- Modo oscuro ---------- */
 
-html[data-theme="dark"] .empresas-page .ficha { border-color: #2a3b52; background: #121c2b; box-shadow: none; }
-html[data-theme="dark"] .empresas-page .ficha-cabecera { border-bottom-color: #2a3b52; }
-html[data-theme="dark"] .empresas-page .ficha-cabecera h3 { color: #e8ecf7; }
-html[data-theme="dark"] .empresas-page .ficha-icono { background: color-mix(in srgb, var(--ficha, #2563eb) 22%, #121c2b); color: color-mix(in srgb, var(--ficha, #2563eb) 60%, #fff); }
-html[data-theme="dark"] .empresas-page .ficha-meta,
-html[data-theme="dark"] .empresas-page .campo small,
-html[data-theme="dark"] .empresas-page .renglon small { color: #9aa6b8; }
-html[data-theme="dark"] .empresas-page .campo > label,
-html[data-theme="dark"] .empresas-page .etiqueta,
-html[data-theme="dark"] .empresas-page .datos dt { color: #9aa6b8; }
-html[data-theme="dark"] .empresas-page .datos dd { color: #e8ecf7; }
-html[data-theme="dark"] .empresas-page .datos > div { border-bottom-color: #22324a; }
-html[data-theme="dark"] .empresas-page .campo input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-html[data-theme="dark"] .empresas-page .campo select { border-color: #34465b; background: #0f1826; color: #e8ecf7; }
-html[data-theme="dark"] .empresas-page .campo input[readonly] { background: #17202d; color: #b3bbc8; }
-html[data-theme="dark"] .empresas-page .renglon { border-bottom-color: #22324a; }
-html[data-theme="dark"] .empresas-page .renglon:hover { background: #16243a; }
-html[data-theme="dark"] .empresas-page .boton { border-color: #34465b; background: #121c2b; color: #c9d8ee; }
-html[data-theme="dark"] .empresas-page .boton:hover:not(:disabled):not(.disabled) { border-color: #4d6f9c; background: #17253a; color: #e8ecf7; }
-html[data-theme="dark"] .empresas-page .boton.principal { border-color: #3b6fd8; background: #2c5cc5; color: #fff; }
-html[data-theme="dark"] .empresas-page .boton.peligro { color: #f3a3a3; }
-html[data-theme="dark"] .empresas-page .detalle-empresa .form-actions { border-top-color: #2a3b52; }
-html[data-theme="dark"] .empresas-page .detalle-empresa .form-actions .primary-button { border-color: #3b6fd8; background: #2c5cc5; }
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .ficha { border-color: #2a3b52; background: #121c2b; box-shadow: none; }
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .ficha-cabecera { border-bottom-color: #2a3b52; }
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .ficha-cabecera h3 { color: #e8ecf7; }
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .ficha-icono { background: color-mix(in srgb, var(--ficha, #2563eb) 22%, #121c2b); color: color-mix(in srgb, var(--ficha, #2563eb) 60%, #fff); }
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .ficha-meta,
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .campo small,
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .renglon small { color: #9aa6b8; }
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .campo > label,
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .etiqueta,
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .datos dt { color: #9aa6b8; }
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .datos dd { color: #e8ecf7; }
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .datos > div { border-bottom-color: #22324a; }
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .campo input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .campo select { border-color: #34465b; background: #0f1826; color: #e8ecf7; }
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .campo input[readonly] { background: #17202d; color: #b3bbc8; }
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .renglon { border-bottom-color: #22324a; }
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .renglon:hover { background: #16243a; }
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .boton { border-color: #34465b; background: #121c2b; color: #c9d8ee; }
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .boton:hover:not(:disabled):not(.disabled) { border-color: #4d6f9c; background: #17253a; color: #e8ecf7; }
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .boton.principal { border-color: #3b6fd8; background: #2c5cc5; color: #fff; }
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .boton.peligro { color: #f3a3a3; }
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .detalle-empresa .form-actions { border-top-color: #2a3b52; }
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .detalle-empresa .form-actions .primary-button { border-color: #3b6fd8; background: #2c5cc5; }
 
 /* Logo de SINUBE (Importación y Conciliación) sobre placa blanca: el PNG trae fondo blanco. */
 .logo-sinube {
@@ -376,3 +376,242 @@ html[data-theme="dark"] .empresas-page .detalle-empresa .form-actions .primary-b
 }
 
 html[data-theme="dark"] .logo-sinube { border-color: transparent; box-shadow: 0 2px 6px rgb(0 0 0 / 35%); }
+
+/* ---------- Botones de acción con degradado (reutilizable en cualquier tabla) ----------
+   <div class="botones-accion"><a class="btn-accion accion-blue" title="…"><i class="ti ti-…"></i></a></div>
+   Colores: accion-blue, -red, -green, -yellow, -orange, -violet, -teal, -secondary (o --a1/--a2 propios). */
+.botones-accion {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    gap: .3rem;
+}
+
+.btn-accion {
+    --a1: #94a3b8;
+    --a2: #475569;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.7rem;
+    height: 1.7rem;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--a2) 70%, #000);
+    border-radius: .45rem;
+    background: linear-gradient(180deg, var(--a1) 0%, var(--a2) 100%);
+    color: #fff !important;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 25%), inset 0 1px 0 rgb(255 255 255 / 30%);
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform .12s ease, box-shadow .12s ease, filter .12s ease;
+}
+
+.btn-accion i { font-size: .95rem; line-height: 1; }
+
+.btn-accion:hover:not(:disabled):not(.disabled) {
+    transform: translateY(-1px);
+    filter: brightness(1.1);
+    box-shadow: 0 3px 6px rgb(0 0 0 / 30%), inset 0 1px 0 rgb(255 255 255 / 35%);
+}
+
+.btn-accion:active:not(:disabled):not(.disabled) {
+    transform: translateY(1px);
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 30%);
+}
+
+.btn-accion:disabled,
+.btn-accion.disabled {
+    opacity: .45;
+    filter: grayscale(.5);
+    box-shadow: none;
+    cursor: not-allowed;
+}
+
+.btn-accion .spinner-border { width: .8rem; height: .8rem; border-width: .14em; }
+
+.accion-blue { --a1: #60a5fa; --a2: #1d4ed8; }
+.accion-red { --a1: #f87171; --a2: #b91c1c; }
+.accion-green { --a1: #4ade80; --a2: #15803d; }
+.accion-yellow { --a1: #facc15; --a2: #a16207; }
+.accion-orange { --a1: #fb923c; --a2: #c2410c; }
+.accion-violet { --a1: #a78bfa; --a2: #6d28d9; }
+.accion-teal { --a1: #2dd4bf; --a2: #0f766e; }
+.accion-secondary { --a1: #94a3b8; --a2: #475569; }
+
+/* ==========================================================================
+   Pantallas con fichas (.pagina-fichas): encabezado de una línea, pestañas de color,
+   chips y tabla compacta. Primero la usa Descarga SAT (e.firma y CIEC).
+   ========================================================================== */
+.pagina-fichas .encabezado {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: .5rem 1rem;
+    margin-bottom: .75rem;
+}
+
+.pagina-fichas .eyebrow {
+    display: block;
+    color: var(--acento, #2563eb);
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.pagina-fichas .encabezado h1 {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin: 0;
+    font-size: 1.6rem;
+    line-height: 1.15;
+}
+
+.pagina-fichas .encabezado-derecha { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+
+.pagina-fichas .empresa-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    height: 30px;
+    padding: 0 .7rem;
+    border: 1px solid #d6e0ea;
+    border-radius: 999px;
+    background: #fff;
+    color: #0f172a;
+    font-size: .78rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.pagina-fichas .empresa-chip .bi { color: var(--acento, #2563eb); }
+
+/* Pestañas de color: <button class="pestana activa" style="--tab: #…"> */
+.pagina-fichas .pestanas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+    margin-bottom: .75rem;
+    border-bottom: 1px solid #d6e0ea;
+}
+
+.pagina-fichas .pestana {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    height: 36px;
+    margin-bottom: -1px;
+    padding: 0 .9rem;
+    border: 1px solid transparent;
+    border-top: 3px solid transparent;
+    border-radius: .45rem .45rem 0 0;
+    background: none;
+    color: #475569;
+    font-size: .82rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.pagina-fichas .pestana i { color: var(--tab); }
+.pagina-fichas .pestana small { color: #94a3b8; font-weight: 500; }
+.pagina-fichas .pestana:hover { color: var(--tab); background: color-mix(in srgb, var(--tab) 6%, transparent); }
+
+.pagina-fichas .pestana.activa {
+    border-color: #d6e0ea;
+    border-top-color: var(--tab);
+    border-bottom-color: transparent;
+    background: color-mix(in srgb, var(--tab) 8%, #fff);
+    color: #0f172a;
+}
+
+/* Chips de estado */
+.pagina-fichas .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    height: 22px;
+    padding: 0 .55rem;
+    border: 1px solid #d6e0ea;
+    border-radius: 999px;
+    background: #f8fafc;
+    color: #475569;
+    font-size: .72rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.pagina-fichas .chip-success   { border-color: #bbe5c8; background: #effaf2; color: #166534; }
+.pagina-fichas .chip-warning   { border-color: #f3dca6; background: #fdf7e8; color: #92400e; }
+.pagina-fichas .chip-danger    { border-color: #f5c2c2; background: #fdf1f1; color: #b91c1c; }
+.pagina-fichas .chip-info      { border-color: #c4d7f5; background: #f0f5fd; color: #1d4ed8; }
+.pagina-fichas .chip-secondary { border-color: #d6e0ea; background: #f4f7fa; color: #64748b; }
+.pagina-fichas .chips { display: flex; flex-wrap: wrap; gap: .3rem; }
+
+/* Botones: verde para descargar */
+.pagina-fichas .boton.exito { border-color: #15803d; background: #15803d; color: #fff; }
+.pagina-fichas .boton.exito:hover:not(:disabled):not(.disabled) { border-color: #166534; background: #166534; color: #fff; }
+.pagina-fichas .boton.chico { height: 26px; padding: 0 .55rem; font-size: .74rem; }
+.pagina-fichas .ficha-cuerpo > .botones-pie { display: flex; justify-content: flex-end; margin-top: .6rem; }
+.pagina-fichas .campo.c2 { grid-column: span 2; }
+@media (max-width: 900px) { .pagina-fichas .campo.c2 { grid-column: span 6; } }
+
+/* Tabla compacta dentro de una ficha (cuerpo sin-padding) */
+.pagina-fichas .tabla-ficha { width: 100%; margin: 0; font-size: .8rem; border-collapse: collapse; }
+
+.pagina-fichas .tabla-ficha thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: .45rem .6rem;
+    border-bottom: 1px solid #d6e0ea;
+    background: #f4f7fb;
+    color: #5b6b7f;
+    font-size: .66rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.pagina-fichas .tabla-ficha td {
+    padding: .28rem .6rem;
+    border-bottom: 1px solid #edf1f6;
+    vertical-align: middle;
+}
+
+.pagina-fichas .tabla-ficha tbody tr:hover { background: #f8fafc; }
+.pagina-fichas .tabla-ficha tbody tr:last-child td { border-bottom: 0; }
+.pagina-fichas .tabla-ficha .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pagina-fichas .tabla-ficha .uuid { font-family: ui-monospace, Consolas, monospace; font-size: .74rem; color: #475569; white-space: nowrap; }
+.pagina-fichas .tabla-ficha .sub { display: block; color: #94a3b8; font-size: .7rem; }
+.pagina-fichas .tabla-ficha .text-end { text-align: right; }
+.pagina-fichas .tabla-scroll { max-height: 55vh; overflow: auto; }
+.pagina-fichas .vacio { padding: 1rem; color: #64748b; font-size: .82rem; text-align: center; }
+.pagina-fichas .pie-tabla { padding: .45rem .85rem; border-top: 1px solid #e4ebf2; color: #64748b; font-size: .74rem; }
+
+html[data-theme="dark"] .pagina-fichas .empresa-chip { border-color: #34465b; background: #121c2b; color: #e8ecf7; }
+html[data-theme="dark"] .pagina-fichas .pestanas { border-bottom-color: #2a3b52; }
+html[data-theme="dark"] .pagina-fichas .pestana { color: #b3bbc8; }
+html[data-theme="dark"] .pagina-fichas .pestana.activa { border-color: #2a3b52; border-top-color: var(--tab); border-bottom-color: transparent; background: color-mix(in srgb, var(--tab) 22%, #121c2b); color: #f1f5fb; }
+html[data-theme="dark"] .pagina-fichas .chip { border-color: #34465b; background: #17202d; color: #b3bbc8; }
+html[data-theme="dark"] .pagina-fichas .chip-success   { border-color: #24573a; background: #12301f; color: #a7e9bf; }
+html[data-theme="dark"] .pagina-fichas .chip-warning   { border-color: #5e4a1c; background: #2e2610; color: #f5d58a; }
+html[data-theme="dark"] .pagina-fichas .chip-danger    { border-color: #6b2a2a; background: #351616; color: #f3a3a3; }
+html[data-theme="dark"] .pagina-fichas .chip-info      { border-color: #2c4a7a; background: #13233d; color: #a9c6f5; }
+html[data-theme="dark"] .pagina-fichas .chip-secondary { border-color: #34465b; background: #17202d; color: #9aa6b8; }
+html[data-theme="dark"] .pagina-fichas .boton.exito { border-color: #22a355; background: #15803d; color: #fff; }
+html[data-theme="dark"] .pagina-fichas .tabla-ficha thead th { border-bottom-color: #2a3b52; background: #14212e; color: #b3bbc8; }
+html[data-theme="dark"] .pagina-fichas .tabla-ficha td { border-bottom-color: #22324a; }
+html[data-theme="dark"] .pagina-fichas .tabla-ficha tbody tr:hover { background: #16243a; }
+html[data-theme="dark"] .pagina-fichas .tabla-ficha .uuid { color: #b3bbc8; }
+html[data-theme="dark"] .pagina-fichas .pie-tabla { border-top-color: #2a3b52; color: #9aa6b8; }
+
+/* FechaInput dentro de un .campo: el selector nativo sigue oculto y el botón del calendario mide 34 px. */
+.pagina-fichas .campo .fecha-input input.selector-oculto { width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; }
+.pagina-fichas .campo .fecha-input input.form-control { border-radius: .45rem 0 0 .45rem; }
+.pagina-fichas .campo .fecha-input .btn { height: 34px; padding: 0 .6rem; border-radius: 0 .45rem .45rem 0; }
+
+/* Chip que se alinea a la derecha del renglón de chips (bajo los botones de la cabecera). */
+.pagina-fichas .chips .chip-conexion { max-width: 100%; margin-left: auto; overflow: hidden; text-overflow: ellipsis; }

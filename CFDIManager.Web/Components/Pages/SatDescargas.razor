@@ -11,11 +11,27 @@
 @inject ISatDescargaService SatDescargaService
 @inject IJSRuntime JS
 @inject PeriodoTrabajoService Periodo
+@using CFDIManager.Web.Components.Empresas
 
 <PageTitle>Descarga SAT</PageTitle>
 
-<div class="portal-sat">
-<h3><i class="bi bi-cloud-arrow-down-fill me-2" style="color: #22d3ee"></i>Descarga XML SAT</h3>
+<div class="portal-sat pagina-fichas" style="--acento: #9d2449">
+    <header class="encabezado">
+        <div>
+            <span class="eyebrow">SAT</span>
+            <h1>
+                Descarga XML SAT
+                <i class="bi bi-info-circle ayuda" title="Con e.firma: descarga masiva por solicitud (el SAT la procesa en minutos u horas). Con CIEC: consulta directa en el portal de facturas, con captcha."></i>
+            </h1>
+        </div>
+        <div class="encabezado-derecha">
+            @if (EmpresaContext.TieneEmpresaActiva)
+            {
+                <span class="empresa-chip" title="Empresa activa"><i class="bi bi-building"></i> @EmpresaContext.Rfc · @EmpresaContext.NombreEmpresa</span>
+            }
+            <img src="img/logo-sat.png" alt="SAT" class="logo-sat" />
+        </div>
+    </header>
 
 @if (!EmpresaContext.TieneEmpresaActiva)
 {
@@ -25,18 +41,14 @@
 }
 else
 {
-    <ul class="nav nav-tabs mb-3">
-        <li class="nav-item">
-            <button type="button" class="nav-link @(Modo == "fiel" ? "active" : "")" @onclick='() => Modo = "fiel"'>
-                <i class="bi bi-file-earmark-lock me-1"></i>Con e.firma <small class="text-body-secondary">(descarga masiva)</small>
-            </button>
-        </li>
-        <li class="nav-item">
-            <button type="button" class="nav-link @(Modo == "ciec" ? "active" : "")" @onclick='() => Modo = "ciec"'>
-                <i class="bi bi-key me-1"></i>Con CIEC <small class="text-body-secondary">(portal SAT)</small>
-            </button>
-        </li>
-    </ul>
+    <nav class="pestanas">
+        <button type="button" class="pestana @(Modo == "fiel" ? "activa" : "")" style="--tab: #9d2449" @onclick='() => Modo = "fiel"'>
+            <i class="bi bi-file-earmark-lock"></i>Con e.firma <small>descarga masiva</small>
+        </button>
+        <button type="button" class="pestana @(Modo == "ciec" ? "activa" : "")" style="--tab: #bc955c" @onclick='() => Modo = "ciec"'>
+            <i class="bi bi-key"></i>Con CIEC <small>portal SAT</small>
+        </button>
+    </nav>
 
     @if (Modo == "ciec")
     {
@@ -44,101 +56,74 @@ else
     }
     else
     {
-    <div class="card p-3 mb-3 tarjeta-3d tono-guinda">
+    <div class="fichas">
 
-        <div class="tarjeta-encabezado">
-            <span class="ic"><i class="bi bi-shield-lock-fill"></i></span>
-            <h5 class="mb-0">e.firma de la empresa</h5>
-            <img src="img/logo-sat.png" alt="SAT" class="logo-sat ms-auto" />
-        </div>
-
-        <div class="row g-3 align-items-end">
-
-            <div class="col-md-4">
-                <label class="form-label">Empresa activa</label>
-                <input class="form-control" value="@EmpresaContext.NombreEmpresa" readonly />
-            </div>
-
-            <div class="col-md-2">
-                <label class="form-label">RFC</label>
-                <input class="form-control" value="@EmpresaContext.Rfc" readonly />
-            </div>
-
-            <div class="col-md-3">
-                <button class="btn btn-warning w-100" disabled="@Ocupado" @onclick="ProbarCertificados">
-                    Probar certificados
-                </button>
-            </div>
-
-            <div class="col-md-3">
-                <button class="btn btn-outline-secondary w-100" disabled="@Ocupado" @onclick="ProbarConexion">
-                    Probar conexión SAT
-                </button>
-            </div>
-
-        </div>
-
-        @if (Estado != null)
-        {
-            <div class="alert @(Estado.Lista ? "alert-success" : "alert-danger") mt-3 mb-0">
-                <div class="fw-semibold">@Estado.Mensaje</div>
-                <div class="small mt-1">
-                    CER @(Estado.ExisteCer ? "✅" : "❌") ·
-                    KEY @(Estado.ExisteKey ? "✅" : "❌") ·
-                    Contraseña @(Estado.LlaveValida ? "✅" : "❌") ·
-                    e.firma (no CSD) @(Estado.EsFiel ? "✅" : "❌") ·
-                    RFC @(Estado.RfcCoincide ? "✅" : "❌") @Estado.RfcCertificado ·
-                    Vigente @(Estado.Vigente ? "✅" : "❌")
-                    @if (Estado.FechaVencimiento is DateTime vence)
+    <Ficha Titulo="e.firma de la empresa" Icono="bi-shield-lock-fill" Color="#9d2449">
+        <Extra>
+            <button class="boton" disabled="@Ocupado" @onclick="ProbarCertificados"><i class="bi bi-patch-check"></i>Probar certificados</button>
+            <button class="boton" disabled="@Ocupado" @onclick="ProbarConexion"><i class="bi bi-plug"></i>Probar conexión SAT</button>
+        </Extra>
+        <ChildContent>
+            <div class="chips">
+                @if (Estado == null)
+                {
+                    <span class="chip chip-secondary"><i class="bi bi-dash-circle"></i>Certificados sin probar</span>
+                }
+                else
+                {
+                    <span class="chip @(Estado.Lista ? "chip-success" : "chip-danger")" title="@Estado.Mensaje">
+                        <i class="bi @(Estado.Lista ? "bi-check-circle" : "bi-x-circle")"></i>@(Estado.Lista ? "Lista para descargar" : "No está lista")
+                    </span>
+                    @foreach (var (texto, ok) in new[] { ("CER", Estado.ExisteCer), ("KEY", Estado.ExisteKey), ("Contraseña", Estado.LlaveValida), ("e.firma (no CSD)", Estado.EsFiel), ("RFC " + Estado.RfcCertificado, Estado.RfcCoincide) })
                     {
-                        <span> hasta @vence.ToString("dd/MM/yyyy")</span>
+                        <span class="chip @(ok ? "chip-success" : "chip-danger")"><i class="bi @(ok ? "bi-check" : "bi-x")"></i>@texto</span>
                     }
-                </div>
+                    <span class="chip @(Estado.Vigente ? "chip-success" : "chip-danger")">
+                        <i class="bi @(Estado.Vigente ? "bi-check" : "bi-x")"></i>Vigente@(Estado.FechaVencimiento is DateTime vence ? $" hasta {vence:dd/MM/yyyy}" : "")
+                    </span>
+                }
+                @if (ConexionOk is bool conectado)
+                {
+                    <span class="chip chip-conexion @(conectado ? "chip-success" : "chip-danger")" title="@ConexionTexto">
+                        <i class="bi @(conectado ? "bi-plug-fill" : "bi-x-circle")"></i>@ConexionTexto
+                    </span>
+                }
             </div>
-        }
+            @if (Estado is { Lista: false })
+            {
+                <div class="small text-danger mt-2">@Estado.Mensaje</div>
+            }
+        </ChildContent>
+    </Ficha>
 
-    </div>
-
-    <div class="card p-3 mb-3 tarjeta-3d tono-vino">
-
-        <div class="tarjeta-encabezado">
-            <span class="ic"><i class="bi bi-plus-circle-fill"></i></span>
-            <h5 class="mb-0">Nueva solicitud</h5>
-            <i class="bi bi-info-circle text-body-secondary ms-1"
-               title="El SAT procesa la solicitud en minutos u horas. Mientras esta pantalla esté abierta se verifica cada minuto; cuando quede Terminada, descárgala y los XML se importan a CFDI Manager. Los XML recibidos cancelados no los entrega el SAT; consúltalos con Metadatos."></i>
-        </div>
-
-        <div class="row g-3 align-items-end">
-
-            <div class="col-md-2">
-                <label class="form-label">Fecha inicial</label>
+    <Ficha Titulo="Nueva solicitud" Icono="bi-plus-circle-fill" Color="#611232"
+           Ayuda="El SAT procesa la solicitud en minutos u horas. Mientras esta pantalla esté abierta se verifica cada minuto; cuando quede Terminada, descárgala y los XML se importan a CFDI Manager. Los XML recibidos cancelados no los entrega el SAT; consúltalos con Metadatos.">
+        <div class="campos">
+            <div class="campo c2">
+                <label>Fecha inicial</label>
                 <FechaInput @bind-Valor="FechaInicial" />
             </div>
-
-            <div class="col-md-2">
-                <label class="form-label">Fecha final</label>
+            <div class="campo c2">
+                <label>Fecha final</label>
                 <FechaInput @bind-Valor="FechaFinal" />
             </div>
-
-            <div class="col-md-2">
-                <label class="form-label">Descargar</label>
-                <select class="form-select" @bind="TipoDescarga">
+            <div class="campo c2">
+                <label>Descargar</label>
+                <select @bind="TipoDescarga">
                     <option value="emitidos">Emitidos</option>
                     <option value="recibidos">Recibidos</option>
                 </select>
             </div>
-
-            <div class="col-md-2">
-                <label class="form-label">Qué</label>
-                <select class="form-select" @bind="QueDescargar">
+            <div class="campo c2">
+                <label>Qué</label>
+                <select @bind="QueDescargar">
                     <option value="xml">XML (CFDI)</option>
                     <option value="metadatos">Metadatos (lista y estatus)</option>
                 </select>
             </div>
-
-            <div class="col-md-2">
-                <label class="form-label">Comprobante</label>
-                <select class="form-select" @bind="TipoComprobante">
+            <div class="campo c2">
+                <label>Comprobante</label>
+                <select @bind="TipoComprobante">
                     <option value="">Todos</option>
                     <option value="I">Ingreso</option>
                     <option value="E">Egreso</option>
@@ -147,72 +132,60 @@ else
                     <option value="T">Traslado</option>
                 </select>
             </div>
-
-            <div class="col-md-2">
-                <label class="form-label">RFC contraparte</label>
-                <input class="form-control" maxlength="13" placeholder="Opcional" @bind="RfcContraparte" />
+            <div class="campo c2">
+                <label>RFC contraparte</label>
+                <input maxlength="13" placeholder="Opcional" @bind="RfcContraparte" />
             </div>
-
-            <div class="col-md-3 ms-auto">
-                <button class="btn btn-primary w-100" disabled="@Ocupado" @onclick="ConsultarSAT">
-                    <i class="bi bi-send-fill me-1"></i>Consultar SAT
-                </button>
-            </div>
-
         </div>
-
-    </div>
+        <div class="botones-pie">
+            <button class="boton principal" disabled="@Ocupado" @onclick="ConsultarSAT">
+                <i class="bi bi-send-fill"></i>Consultar SAT
+            </button>
+        </div>
+    </Ficha>
 
     @if (Mensaje != "")
     {
-        <div class="alert @(MensajeError ? "alert-danger" : "alert-info")">@Mensaje</div>
+        <div class="alert @(MensajeError ? "alert-danger" : "alert-info") py-2 mb-0">@Mensaje</div>
     }
 
-    <div class="card p-3 mb-3 tarjeta-3d tono-dorado">
-
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-            <div class="tarjeta-encabezado mb-0">
-                <span class="ic"><i class="bi bi-list-check"></i></span>
-                <h5 class="mb-0">Solicitudes</h5>
-                @foreach (var (estado, clase) in new[] { ("Descargada", "bg-success"), ("Terminada", "bg-primary"), ("En proceso", "bg-warning text-dark"), ("Error", "bg-danger") })
+    <Ficha Titulo="Solicitudes" Icono="bi-list-check" Color="#bc955c" SinPadding="true">
+        <Extra>
+            @foreach (var (estado, clase) in new[] { ("Descargada", "chip-success"), ("Terminada", "chip-info"), ("En proceso", "chip-warning"), ("Error", "chip-danger") })
+            {
+                int n = estado == "En proceso" ? Solicitudes.Count(s => s.Estado is "Aceptada" or "En proceso")
+                      : estado == "Error" ? Solicitudes.Count(s => ClaseEstado(s.Estado) == "chip-danger")
+                      : Solicitudes.Count(s => s.Estado == estado);
+                if (n > 0)
                 {
-                    int n = estado == "En proceso" ? Solicitudes.Count(s => s.Estado is "Aceptada" or "En proceso")
-                          : estado == "Error" ? Solicitudes.Count(s => ClaseEstado(s.Estado) == "bg-danger")
-                          : Solicitudes.Count(s => s.Estado == estado);
-                    if (n > 0)
-                    {
-                        <span class="badge rounded-pill @clase" title="@estado">@n @estado.ToLowerInvariant()</span>
-                    }
+                    <span class="chip @clase" title="@estado">@n @estado.ToLowerInvariant()</span>
                 }
-            </div>
-            <div class="d-flex gap-2 align-items-center">
-                <label class="form-check-label small">
-                    <input type="checkbox" class="form-check-input" @bind="VerificarAutomatico" />
-                    Verificar cada minuto
-                </label>
-                <button class="btn btn-sm btn-outline-secondary" disabled="@Ocupado" @onclick="VerificarPendientes">
-                    Verificar pendientes
-                </button>
-                <button class="btn btn-sm btn-outline-danger" disabled="@(Ocupado || !IdsSeleccionados.Any())"
-                        title="Quitar de la lista las solicitudes marcadas (los CFDI importados se conservan)"
-                        @onclick="() => EliminarVarias(IdsSeleccionados.ToList())">
-                    Eliminar seleccionadas@(IdsSeleccionados.Any() ? $" ({IdsSeleccionados.Count()})" : "")
-                </button>
-                <button class="btn btn-sm btn-outline-danger" disabled="@(Ocupado || !Solicitudes.Any())"
-                        title="Quitar de la lista todas las solicitudes de esta empresa (los CFDI importados se conservan)"
-                        @onclick="() => EliminarVarias(Solicitudes.Select(s => s.Id).ToList())">
-                    Eliminar todas
-                </button>
-            </div>
-        </div>
-
+            }
+            <label class="form-check-label small d-inline-flex align-items-center gap-1 ms-2">
+                <input type="checkbox" class="form-check-input m-0" @bind="VerificarAutomatico" />
+                Verificar cada minuto
+            </label>
+            <button class="boton" disabled="@Ocupado" @onclick="VerificarPendientes"><i class="bi bi-arrow-repeat"></i>Verificar pendientes</button>
+            <button class="boton peligro" disabled="@(Ocupado || !IdsSeleccionados.Any())"
+                    title="Quitar de la lista las solicitudes marcadas (los CFDI importados se conservan)"
+                    @onclick="() => EliminarVarias(IdsSeleccionados.ToList())">
+                <i class="bi bi-trash"></i>Eliminar seleccionadas@(IdsSeleccionados.Any() ? $" ({IdsSeleccionados.Count()})" : "")
+            </button>
+            <button class="boton peligro" disabled="@(Ocupado || !Solicitudes.Any())"
+                    title="Quitar de la lista todas las solicitudes de esta empresa (los CFDI importados se conservan)"
+                    @onclick="() => EliminarVarias(Solicitudes.Select(s => s.Id).ToList())">
+                Eliminar todas
+            </button>
+        </Extra>
+        <ChildContent>
         @if (!Solicitudes.Any())
         {
-            <div class="text-muted">Aún no hay solicitudes para esta empresa.</div>
+            <div class="vacio">Aún no hay solicitudes para esta empresa.</div>
         }
         else
         {
-            <table class="table table-sm table-striped table-hover align-middle mb-0 tabla-3d">
+            <div class="table-responsive">
+            <table class="tabla-ficha">
                 <thead>
                     <tr>
                         <th>
@@ -227,7 +200,7 @@ else
                         <th class="text-end">CFDI</th>
                         <th>Paquetes</th>
                         <th>Resultado</th>
-                        <th></th>
+                        <th>Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -239,104 +212,90 @@ else
                                        checked="@Seleccionadas.Contains(s.Id)"
                                        @onchange="e => Marcar(s.Id, (bool)e.Value!)" />
                             </td>
-                            <td class="text-nowrap num">@s.Creada.ToString("dd/MM/yyyy HH:mm")</td>
-                            <td class="text-nowrap num">
+                            <td class="num">@s.Creada.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="num">
                                 @if (s.Uuid == "")
                                 {
                                     @($"{s.FechaInicial:dd/MM/yyyy} – {s.FechaFinal:dd/MM/yyyy}")
                                 }
                             </td>
                             <td>@s.Descripcion</td>
-                            <td class="text-nowrap">
-                                <span class="badge @ClaseEstado(s.Estado)">@s.Estado</span>
-                                @if (s.Cancelable)
-                                {
-                                    <button class="btn btn-sm btn-link p-0 ms-1 text-warning" title="Cancelar: dejar de verificar y descargar esta solicitud"
-                                            disabled="@Ocupado" @onclick="() => Cancelar(s)">
-                                        <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                                            <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z" />
-                                            <path d="M11.354 4.646a.5.5 0 0 0-.708 0l-6 6a.5.5 0 0 0 .708.708l6-6a.5.5 0 0 0 0-.708z" />
-                                        </svg>
-                                    </button>
-                                }
-                                <button class="btn btn-sm btn-link p-0 ms-1 text-danger" title="Eliminar la solicitud de la lista (los CFDI importados se conservan)"
-                                        disabled="@Ocupado" @onclick="() => Eliminar(s)">
-                                    <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                                        <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z" />
-                                        <path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z" />
-                                    </svg>
-                                </button>
-                            </td>
+                            <td class="text-nowrap"><span class="chip @ClaseEstado(s.Estado)">@s.Estado</span></td>
                             <td class="text-end num">@s.NumeroCfdis.ToString("N0")</td>
-                            <td class="num text-nowrap">@s.PaquetesDescargados.Count / @s.Paquetes.Count</td>
-                            <td class="small">
+                            <td class="num">@s.PaquetesDescargados.Count / @s.Paquetes.Count</td>
+                            <td>
                                 @s.Mensaje
                                 @if (s.IdSolicitudSat != "")
                                 {
-                                    <div class="font-monospace text-muted" title="Id de la solicitud en el SAT">
-                                        Solicitud: @s.IdSolicitudSat
-                                    </div>
+                                    <span class="sub uuid" title="Id de la solicitud en el SAT">Solicitud: @s.IdSolicitudSat</span>
                                 }
                             </td>
-                            <td class="text-nowrap">
-                                @if (s.Pendiente)
-                                {
-                                    <button class="btn btn-sm btn-outline-primary" disabled="@Ocupado" @onclick="() => Verificar(s)">
-                                        Verificar
+                            <td>
+                                <div class="botones-accion">
+                                    @if (s.Pendiente)
+                                    {
+                                        <button class="btn-accion accion-blue" title="Verificar en el SAT" disabled="@Ocupado" @onclick="() => Verificar(s)">
+                                            <i class="bi bi-arrow-repeat"></i>
+                                        </button>
+                                    }
+                                    @if (s.ListaParaDescargar)
+                                    {
+                                        <button class="btn-accion accion-green" title="@(s.Metadatos ? "Descargar" : "Descargar e importar")" disabled="@Ocupado" @onclick="() => Descargar(s)">
+                                            <i class="bi bi-cloud-download"></i>
+                                        </button>
+                                    }
+                                    @if (s.Metadatos && s.Estado == "Descargada")
+                                    {
+                                        <button class="btn-accion accion-teal" title="Ver CFDI" @onclick="() => VerMetadatos(s)">
+                                            <i class="bi bi-list-ul"></i>
+                                        </button>
+                                    }
+                                    @if (s.Cancelable)
+                                    {
+                                        <button class="btn-accion accion-orange" title="Cancelar: dejar de verificar y descargar esta solicitud"
+                                                disabled="@Ocupado" @onclick="() => Cancelar(s)">
+                                            <i class="bi bi-slash-circle"></i>
+                                        </button>
+                                    }
+                                    <button class="btn-accion accion-red" title="Eliminar la solicitud de la lista (los CFDI importados se conservan)"
+                                            disabled="@Ocupado" @onclick="() => Eliminar(s)">
+                                        <i class="bi bi-trash"></i>
                                     </button>
-                                }
-                                @if (s.ListaParaDescargar)
-                                {
-                                    <button class="btn btn-sm btn-success" disabled="@Ocupado" @onclick="() => Descargar(s)">
-                                        @(s.Metadatos ? "Descargar" : "Descargar e importar")
-                                    </button>
-                                }
-                                @if (s.Metadatos && s.Estado == "Descargada")
-                                {
-                                    <button class="btn btn-sm btn-outline-success" @onclick="() => VerMetadatos(s)">
-                                        Ver CFDI
-                                    </button>
-                                }
+                                </div>
                             </td>
                         </tr>
                     }
                 </tbody>
             </table>
+            </div>
         }
-
-    </div>
+        </ChildContent>
+    </Ficha>
 
     @if (SolicitudMetadatos != null)
     {
-        <div class="card p-3 tarjeta-3d tono-verde-sat">
-
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                <h5 class="mb-0 tarjeta-encabezado">
-                    <span class="ic"><i class="bi bi-database-fill"></i></span>
-                    CFDI en el SAT · @SolicitudMetadatos.Descripcion
-                    · @($"{SolicitudMetadatos.FechaInicial:dd/MM/yyyy} – {SolicitudMetadatos.FechaFinal:dd/MM/yyyy}")
-                </h5>
-                <div class="d-flex gap-2">
-                    <input class="form-control form-control-sm" style="width: 240px" placeholder="Filtrar UUID, RFC o nombre"
-                           @bind="FiltroMetadatos" @bind:event="oninput" />
-                    <button class="btn btn-sm btn-primary" disabled="@Ocupado" @onclick="DescargarXmlDelPeriodo">
-                        Descargar XML de este periodo
-                    </button>
+        <Ficha Titulo="@($"CFDI en el SAT · {SolicitudMetadatos.Descripcion} · {SolicitudMetadatos.FechaInicial:dd/MM/yyyy} – {SolicitudMetadatos.FechaFinal:dd/MM/yyyy}")"
+               Icono="bi-database-fill" Color="#15803d" SinPadding="true">
+            <Extra>
+                <span class="chip">@Resultados.Count CFDI</span>
+                <span class="chip chip-danger">@Resultados.Count(r => r.Estatus == "Cancelado") cancelados</span>
+                <span class="chip chip-warning" title="Vigentes que no están en CFDI Manager">@Resultados.Count(r => !r.YaImportado && r.Estatus == "Vigente") sin importar</span>
+                <div class="campo m-0" style="width: 230px">
+                    <input placeholder="Filtrar UUID, RFC o nombre" @bind="FiltroMetadatos" @bind:event="oninput" />
                 </div>
-            </div>
-
-            <div class="small text-muted mb-2">
-                @Resultados.Count CFDI · @Resultados.Count(r => r.Estatus == "Cancelado") cancelados ·
-                @Resultados.Count(r => !r.YaImportado && r.Estatus == "Vigente") vigentes sin importar en CFDI Manager
-            </div>
-
-            <table class="table table-sm table-striped table-hover align-middle mb-0 tabla-3d">
+                <button class="boton principal" disabled="@Ocupado" @onclick="DescargarXmlDelPeriodo">
+                    <i class="bi bi-cloud-download"></i>Descargar XML de este periodo
+                </button>
+            </Extra>
+            <ChildContent>
+            <div class="tabla-scroll">
+            <table class="tabla-ficha">
                 <thead>
                     <tr>
                         <th>UUID</th>
                         <th>Fecha</th>
-                        <th>RFC Emisor</th>
-                        <th>RFC Receptor</th>
+                        <th>RFC emisor</th>
+                        <th>RFC receptor</th>
                         <th>Tipo</th>
                         <th class="text-end">Monto</th>
                         <th>Estatus</th>
@@ -348,19 +307,19 @@ else
                     @foreach (var item in ResultadosFiltrados.Take(500))
                     {
                         <tr>
-                            <td class="font-monospace small">@item.Uuid</td>
-                            <td>@item.Fecha.ToString("dd/MM/yyyy")</td>
+                            <td class="uuid">@item.Uuid</td>
+                            <td class="num">@item.Fecha.ToString("dd/MM/yyyy")</td>
                             <td title="@item.NombreEmisor">@item.RfcEmisor</td>
                             <td title="@item.NombreReceptor">@item.RfcReceptor</td>
                             <td>@item.Tipo</td>
-                            <td class="text-end">@item.Monto.ToString("N2")</td>
-                            <td class="@(item.Estatus == "Cancelado" ? "text-danger" : "text-success")">@item.Estatus</td>
+                            <td class="text-end num">@item.Monto.ToString("N2")</td>
+                            <td><span class="chip @(item.Estatus == "Cancelado" ? "chip-danger" : "chip-success")">@item.Estatus</span></td>
                             <td>@(item.YaImportado ? "✅" : "—")</td>
                             <td>
                                 @if (!item.YaImportado && item.Estatus == "Vigente")
                                 {
-                                    <button class="btn btn-success btn-sm" disabled="@Ocupado" @onclick="() => DescargarUno(item)">
-                                        Descargar
+                                    <button class="btn-accion accion-green" title="Descargar" disabled="@Ocupado" @onclick="() => DescargarUno(item)">
+                                        <i class="bi bi-cloud-download"></i>
                                     </button>
                                 }
                             </td>
@@ -368,14 +327,16 @@ else
                     }
                 </tbody>
             </table>
+            </div>
 
             @if (ResultadosFiltrados.Count() > 500)
             {
-                <div class="small text-muted mt-2">Se muestran 500 de @ResultadosFiltrados.Count(); usa el filtro para encontrar un CFDI.</div>
+                <div class="pie-tabla">Se muestran 500 de @ResultadosFiltrados.Count(); usa el filtro para encontrar un CFDI.</div>
             }
-
-        </div>
+            </ChildContent>
+        </Ficha>
     }
+    </div>
     }
 }
 </div>
@@ -434,6 +395,7 @@ else
     protected override async Task OnInitializedAsync()
     {
         AplicarPeriodo();
+        RestaurarPruebas();
         EmpresaContext.OnChange += EmpresaCambio;
 
         await CargarSolicitudes();
@@ -456,7 +418,7 @@ else
         _ = InvokeAsync(async () =>
         {
             AplicarPeriodo();
-            Estado = null;
+            RestaurarPruebas();
             SolicitudMetadatos = null;
             Resultados = new();
             Mensaje = "";
@@ -504,12 +466,48 @@ else
     private Task ProbarCertificados() => Ejecutar(async () =>
     {
         Estado = await SatDescargaService.ValidarConfiguracionAsync(EmpresaContext.EmpresaActiva!);
+        GuardarPruebas();
     });
+
+    // El resultado de la prueba de conexión va en un chip de la ficha e.firma, no en el aviso general.
+    private bool? ConexionOk;
+    private string ConexionTexto = "";
+
+    // Las últimas pruebas de cada empresa se recuerdan mientras corre el servicio, para que los chips sigan al
+    // salir y regresar a la pantalla (son datos de la empresa, no del usuario).
+    private sealed record PruebasEfirma(SatEstadoDto? Estado, bool? ConexionOk, string ConexionTexto);
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<long, PruebasEfirma> _pruebas = new();
+
+    private void GuardarPruebas()
+    {
+        if (EmpresaContext.TieneEmpresaActiva)
+        {
+            _pruebas[EmpresaContext.EmpresaId] = new PruebasEfirma(Estado, ConexionOk, ConexionTexto);
+        }
+    }
+
+    private void RestaurarPruebas()
+    {
+        PruebasEfirma? p = EmpresaContext.TieneEmpresaActiva ? _pruebas.GetValueOrDefault(EmpresaContext.EmpresaId) : null;
+        Estado = p?.Estado;
+        ConexionOk = p?.ConexionOk;
+        ConexionTexto = p?.ConexionTexto ?? "";
+    }
 
     private Task ProbarConexion() => Ejecutar(async () =>
     {
-        DateTime vigencia = await SatDescargaService.ProbarConexionAsync(EmpresaContext.EmpresaActiva!);
-        Mensaje = $"Conexión con el SAT correcta. Token vigente hasta las {vigencia:HH:mm:ss}.";
+        try
+        {
+            DateTime vigencia = await SatDescargaService.ProbarConexionAsync(EmpresaContext.EmpresaActiva!);
+            ConexionOk = true;
+            ConexionTexto = $"Conexión SAT correcta · token hasta las {vigencia:HH:mm:ss}";
+        }
+        catch (Exception ex)
+        {
+            ConexionOk = false;
+            ConexionTexto = $"Sin conexión con el SAT: {ex.Message}";
+        }
+        GuardarPruebas();
     });
 
     private Task ConsultarSAT() => Ejecutar(async () =>
@@ -726,11 +724,11 @@ else
 
     private static string ClaseEstado(string estado) => estado switch
     {
-        "Descargada" => "bg-success",
-        "Terminada" => "bg-primary",
-        "Aceptada" or "En proceso" => "bg-warning text-dark",
-        "Cancelada" => "bg-secondary",
-        _ => "bg-danger"
+        "Descargada" => "chip-success",
+        "Terminada" => "chip-info",
+        "Aceptada" or "En proceso" => "chip-warning",
+        "Cancelada" => "chip-secondary",
+        _ => "chip-danger"
     };
 
     public void Dispose()

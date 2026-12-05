@@ -9,6 +9,7 @@
 @inject PostgreSqlRepository Repo
 @inject DescargaCiecService Ciec
 @inject PeriodoTrabajoService Periodo
+@using CFDIManager.Web.Components.Empresas
 
 @* Descarga desde el portal de facturas del SAT con RFC + CIEC (requiere captcha por sesión). *@
 @if (!TieneCiec)
@@ -20,76 +21,62 @@
 }
 else if (!Ciec.SesionActiva(EmpresaContext.EmpresaId))
 {
-    <div class="card p-3 mb-3 tarjeta-3d tono-guinda">
-        <div class="tarjeta-encabezado">
-            <span class="ic"><i class="bi bi-shield-lock-fill"></i></span>
-            <h5 class="mb-0">Iniciar sesión en el SAT</h5>
-            <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal">@EmpresaContext.Rfc</span>
-            <i class="bi bi-info-circle text-body-secondary"
-               title="Se entra al portal de facturas del SAT con el RFC y la CIEC guardada. Escribe el texto de la imagen; la sesión dura mientras esta pestaña esté abierta y el SAT no la cierre."></i>
-            <img src="img/logo-sat.png" alt="SAT" class="logo-sat ms-auto" />
-        </div>
-
-        <CaptchaSat Empresa="EmpresaContext.EmpresaActiva!" OnSesionIniciada="SesionIniciada" />
-    </div>
+    <Ficha Titulo="Iniciar sesión en el SAT" Icono="bi-shield-lock-fill" Color="#9d2449"
+           Ayuda="Se entra al portal de facturas del SAT con el RFC y la CIEC guardada. Escribe el texto de la imagen; la sesión dura mientras esta pestaña esté abierta y el SAT no la cierre.">
+        <Extra><span class="chip">@EmpresaContext.Rfc</span></Extra>
+        <ChildContent>
+            <CaptchaSat Empresa="EmpresaContext.EmpresaActiva!" OnSesionIniciada="SesionIniciada" />
+        </ChildContent>
+    </Ficha>
 }
 else
 {
-    <div class="card p-3 mb-3 tarjeta-3d tono-vino">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <div class="tarjeta-encabezado mb-0">
-                <span class="ic"><i class="bi bi-search"></i></span>
-                <h5 class="mb-0">Consulta en el portal del SAT</h5>
-                <i class="bi bi-info-circle text-body-secondary"
-                   title="El portal muestra máximo 500 CFDI por consulta; se consulta día por día y, en días con más, por horas. Para periodos largos o muchos CFDI conviene la descarga con e.firma."></i>
+    <div class="fichas">
+    <Ficha Titulo="Consulta en el portal del SAT" Icono="bi-search" Color="#bc955c"
+           Ayuda="El portal muestra máximo 500 CFDI por consulta; se consulta día por día y, en días con más, por horas. Para periodos largos o muchos CFDI conviene la descarga con e.firma.">
+        <Extra><span class="chip chip-success"><i class="bi bi-check-circle"></i>Sesión SAT activa · @EmpresaContext.Rfc</span></Extra>
+        <ChildContent>
+            <div class="campos">
+                <div class="campo c2">
+                    <label>Fecha inicial</label>
+                    <FechaInput @bind-Valor="Desde" />
+                </div>
+                <div class="campo c2">
+                    <label>Fecha final</label>
+                    <FechaInput @bind-Valor="Hasta" />
+                </div>
+                <div class="campo c2">
+                    <label>Descargar</label>
+                    <select @bind="Tipo">
+                        <option value="emitidos">Emitidos</option>
+                        <option value="recibidos">Recibidos</option>
+                    </select>
+                </div>
+                <div class="campo c2">
+                    <label>Estado</label>
+                    <select @bind="Estado">
+                        <option value="-1">Todos</option>
+                        <option value="1">Vigentes</option>
+                        <option value="0">Cancelados</option>
+                    </select>
+                </div>
+                <div class="campo c2">
+                    <label>RFC contraparte</label>
+                    <input maxlength="13" placeholder="Opcional" @bind="RfcContraparte" />
+                </div>
+                <div class="campo c2 justify-content-end">
+                    <button class="boton principal justify-content-center" style="height: 34px" disabled="@Ocupado" @onclick="Buscar">
+                        <i class="bi bi-search"></i>Buscar en el SAT
+                    </button>
+                </div>
             </div>
-            <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Sesión SAT activa · @EmpresaContext.Rfc</span>
-        </div>
-
-        <div class="row g-3 align-items-end">
-            <div class="col-md-2">
-                <label class="form-label">Fecha inicial</label>
-                <FechaInput @bind-Valor="Desde" />
-            </div>
-
-            <div class="col-md-2">
-                <label class="form-label">Fecha final</label>
-                <FechaInput @bind-Valor="Hasta" />
-            </div>
-
-            <div class="col-md-2">
-                <label class="form-label">Descargar</label>
-                <select class="form-select" @bind="Tipo">
-                    <option value="emitidos">Emitidos</option>
-                    <option value="recibidos">Recibidos</option>
-                </select>
-            </div>
-
-            <div class="col-md-2">
-                <label class="form-label">Estado</label>
-                <select class="form-select" @bind="Estado">
-                    <option value="-1">Todos</option>
-                    <option value="1">Vigentes</option>
-                    <option value="0">Cancelados</option>
-                </select>
-            </div>
-
-            <div class="col-md-2">
-                <label class="form-label">RFC contraparte</label>
-                <input class="form-control" maxlength="13" placeholder="Opcional" @bind="RfcContraparte" />
-            </div>
-
-            <div class="col-md-2">
-                <button class="btn btn-primary w-100" disabled="@Ocupado" @onclick="Buscar">
-                    <i class="bi bi-search me-1"></i>Buscar en el SAT
-                </button>
-            </div>
-        </div>
-    </div>
+        </ChildContent>
+    </Ficha>
 
     @if (Mensaje != "")
     {
-        <div class="alert @(MensajeError ? "alert-danger" : "alert-info") d-flex align-items-center gap-2">
+        <div>
+        <div class="alert @(MensajeError ? "alert-danger" : "alert-info") d-flex align-items-center gap-2 py-2 mb-0">
             @if (Ocupado)
             {
                 <span class="spinner-border spinner-border-sm"></span>
@@ -97,48 +84,43 @@ else
             <span class="flex-grow-1">@Mensaje</span>
             @if (Ocupado)
             {
-                <button class="btn btn-sm btn-outline-secondary" @onclick="() => Cancelacion?.Cancel()">Cancelar</button>
+                <button class="boton" @onclick="() => Cancelacion?.Cancel()">Cancelar</button>
             }
         </div>
 
         @if (Ocupado && Avance is (int actual, int total))
         {
-            <div class="progress mb-3" role="progressbar" aria-valuenow="@actual" aria-valuemin="0" aria-valuemax="@total" style="height: 1.1rem">
+            <div class="progress mt-2" role="progressbar" aria-valuenow="@actual" aria-valuemin="0" aria-valuemax="@total" style="height: 1.1rem">
                 <div class="progress-bar progress-bar-striped progress-bar-animated" style="width: @(actual * 100 / total)%">
                     @actual de @total
                 </div>
             </div>
         }
+        </div>
     }
 
     @foreach (string aviso in Avisos)
     {
-        <div class="alert alert-warning py-2 small"><i class="bi bi-exclamation-triangle me-1"></i>@aviso</div>
+        <div class="alert alert-warning py-2 small mb-0"><i class="bi bi-exclamation-triangle me-1"></i>@aviso</div>
     }
 
     @if (Resultados.Count > 0)
     {
-        <div class="card p-3 tarjeta-3d tono-dorado">
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                <div class="tarjeta-encabezado mb-0">
-                    <span class="ic"><i class="bi bi-list-check"></i></span>
-                    <b>@Resultados.Count CFDI</b> ·
-                    @Resultados.Count(r => !r.YaImportado) sin importar ·
-                    @Resultados.Count(r => r.UrlXml == "") sin XML disponible
-                </div>
-                <div class="d-flex gap-2">
-                    <button class="btn btn-success" disabled="@(Ocupado || PorDescargar.Count == 0)" @onclick="() => Descargar(PorDescargar)">
-                        <i class="bi bi-cloud-download me-1"></i>Descargar faltantes (@PorDescargar.Count)
-                    </button>
-                    <button class="btn btn-outline-success" disabled="@(Ocupado || ConXml.Count == 0)" @onclick="() => Descargar(ConXml)">
-                        <i class="bi bi-arrow-repeat me-1"></i>Descargar todos
-                    </button>
-                </div>
-            </div>
-
-            <div class="table-responsive" style="max-height: 55vh">
-                <table class="table table-sm table-striped table-hover align-middle mb-0 tabla-3d">
-                    <thead class="sticky-top">
+        <Ficha Titulo="@($"{Resultados.Count:N0} CFDI")" Icono="bi-list-check" Color="#15803d" SinPadding="true">
+            <Extra>
+                <span class="chip chip-warning">@Resultados.Count(r => !r.YaImportado) sin importar</span>
+                <span class="chip chip-secondary">@Resultados.Count(r => r.UrlXml == "") sin XML disponible</span>
+                <button class="boton exito" disabled="@(Ocupado || PorDescargar.Count == 0)" @onclick="() => Descargar(PorDescargar)">
+                    <i class="bi bi-cloud-download"></i>Descargar faltantes (@PorDescargar.Count)
+                </button>
+                <button class="boton" disabled="@(Ocupado || ConXml.Count == 0)" @onclick="() => Descargar(ConXml)">
+                    <i class="bi bi-arrow-repeat"></i>Descargar todos
+                </button>
+            </Extra>
+            <ChildContent>
+            <div class="tabla-scroll">
+                <table class="tabla-ficha">
+                    <thead>
                         <tr>
                             <th>UUID</th>
                             <th>Emisión</th>
@@ -156,21 +138,22 @@ else
                     <tbody>
                         @foreach (CfdiPortalSat c in Resultados.Take(1000))
                         {
+                            bool cancelado = c.Estado.Contains("Cancel", StringComparison.OrdinalIgnoreCase);
                             <tr>
-                                <td class="font-monospace small">@c.Uuid</td>
-                                <td class="text-nowrap">@c.FechaEmision</td>
+                                <td class="uuid">@c.Uuid</td>
+                                <td class="num">@c.FechaEmision</td>
                                 <td>@c.RfcEmisor</td>
                                 <td class="text-truncate" style="max-width: 220px" title="@c.NombreEmisor">@c.NombreEmisor</td>
                                 <td>@c.RfcReceptor</td>
                                 <td class="text-truncate" style="max-width: 220px" title="@c.NombreReceptor">@c.NombreReceptor</td>
                                 <td>@c.Efecto</td>
-                                <td class="text-end">@c.Total</td>
-                                <td class="@(c.Estado.Contains("Cancel", StringComparison.OrdinalIgnoreCase) ? "text-danger" : "text-success")">@c.Estado</td>
+                                <td class="text-end num">@c.Total</td>
+                                <td><span class="chip @(cancelado ? "chip-danger" : "chip-success")">@c.Estado</span></td>
                                 <td>@(c.YaImportado ? "✅" : "—")</td>
                                 <td>
                                     @if (c.UrlXml != "")
                                     {
-                                        <button class="btn btn-sm btn-outline-success" disabled="@Ocupado" title="Descargar e importar este XML"
+                                        <button class="btn-accion accion-green" disabled="@Ocupado" title="Descargar e importar este XML"
                                                 @onclick="() => Descargar(new List<CfdiPortalSat> { c })">
                                             <i class="bi bi-download"></i>
                                         </button>
@@ -184,10 +167,12 @@ else
 
             @if (Resultados.Count > 1000)
             {
-                <div class="small text-body-secondary mt-2">Se muestran 1,000 de @Resultados.Count.ToString("N0"); las descargas incluyen todos.</div>
+                <div class="pie-tabla">Se muestran 1,000 de @Resultados.Count.ToString("N0"); las descargas incluyen todos.</div>
             }
-        </div>
+            </ChildContent>
+        </Ficha>
     }
+    </div>
 }
 
 @code {

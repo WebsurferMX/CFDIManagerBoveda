@@ -12,6 +12,11 @@ del usuario → **Acerca de**.
   **Empresas → Herramientas SINUBE**.
 - **Importación a SINUBE**: tres pestañas de color (Facturas de clientes, Facturas de proveedores y Clientes sin folio)
   y encabezado con la empresa y su destino en SINUBE.
+- **CFDI emitidos y recibidos**: vista más compacta, con la empresa activa en el encabezado, filtros y tabla más
+  bajos y un color por pantalla (azul ingresos, verde azulado egresos). El UUID se ve completo, la fecha de la última
+  validación SAT aparece al pasar el mouse por el estado y los botones de acciones tienen color.
+- **Descarga XML SAT**: vista compacta con pestañas de color (e.firma y CIEC), el resultado de Probar certificados
+  en etiquetas de color y las acciones de cada solicitud como botones de color.
 
 ### Proyección de IVA
 

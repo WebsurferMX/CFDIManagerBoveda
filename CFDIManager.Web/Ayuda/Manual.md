@@ -176,7 +176,8 @@ la descarga sigue aunque cierres la ventana.
 
 En **Descargas SAT**, pestaña **Con e.firma (descarga masiva)**:
 
-1. **Probar certificados** y **Probar conexión SAT** confirman que la e.firma funciona.
+1. **Probar certificados** y **Probar conexión SAT** confirman que la e.firma funciona; el resultado sale en etiquetas
+   verdes o rojas (CER, KEY, contraseña, RFC, vigencia).
 2. En **Nueva solicitud** elige **Fecha inicial**, **Fecha final**, **Emitidos** o **Recibidos**, y qué bajar:
    **XML (CFDI)** o **Metadatos (lista y estatus)**.
 3. Da clic en **Consultar SAT**.
@@ -185,7 +186,7 @@ En **Descargas SAT**, pestaña **Con e.firma (descarga masiva)**:
 | Estado | Qué significa |
 |---|---|
 | **Aceptada** / **En proceso** | El SAT la está preparando |
-| **Terminada** | Lista: da clic en **Descargar e importar** |
+| **Terminada** | Lista: da clic en el botón verde de descarga (Descargar e importar) |
 | **Descargada** | Los XML ya están en CFDI Manager |
 | **Error** / **Rechazada** / **Vencida** | El SAT no la entregó; vuelve a pedirla |
 

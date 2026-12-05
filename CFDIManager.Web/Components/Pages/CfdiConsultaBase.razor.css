@@ -1,59 +1,211 @@
-/* CFDI emitidos y recibidos con componentes de Tabler (se carga en la propia página); aquí solo ajustes. */
+/* CFDI emitidos y recibidos con componentes de Tabler (se carga en la propia página); aquí, el mismo criterio
+   compacto de Empresas e Importación a SINUBE: encabezado en una línea, paneles tipo ficha y controles de 34px. */
 
 .consulta {
     padding-bottom: 1.5rem;
 }
 
-/* Totalizadores: tarjetas que filtran por tipo al dar clic. */
+/* ---------- Encabezado ---------- */
+.encabezado {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: .5rem 1rem;
+    margin-bottom: .85rem;
+}
+
+.eyebrow {
+    display: block;
+    color: var(--acento);
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.encabezado h1 {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin: 0;
+    font-size: 1.6rem;
+    line-height: 1.15;
+}
+
+.ayuda-titulo { color: #94a3b8; font-size: .95rem; cursor: help; }
+
+.empresa-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    height: 30px;
+    padding: 0 .7rem;
+    border: 1px solid #d6e0ea;
+    border-radius: 999px;
+    background: #fff;
+    color: #0f172a;
+    font-size: .78rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.empresa-chip .bi { color: var(--acento); }
+
+/* ---------- Paneles tipo ficha ---------- */
+.consulta .card {
+    border: 1px solid #d6e0ea;
+    border-radius: .6rem;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 6%);
+}
+
+.panel-filtros {
+    border-top: 3px solid var(--acento) !important;
+}
+
+.panel-filtros .card-body { padding: .7rem .85rem; }
+
+.panel-filtros .form-label {
+    margin-bottom: .2rem;
+    color: #5b6b7f;
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.panel-filtros .form-select,
+.panel-filtros .form-control,
+.panel-filtros ::deep .form-control,
+.panel-filtros ::deep .btn {
+    height: 34px;
+    min-height: 34px;
+    padding-top: .3rem;
+    padding-bottom: .3rem;
+    font-size: .85rem;
+}
+
+.panel-filtros .btn {
+    height: 34px;
+    padding: 0 .85rem;
+    font-size: .82rem;
+    font-weight: 600;
+}
+
+.panel-filtros .btn-primary {
+    --tblr-btn-bg: #113859;
+    --tblr-btn-border-color: #113859;
+    --tblr-btn-hover-bg: #1a4a73;
+    --tblr-btn-hover-border-color: #1a4a73;
+    background: #113859;
+    border-color: #113859;
+}
+
+/* ---------- Totalizadores: tarjetas que filtran por tipo al dar clic ---------- */
 .totalizador {
-    border-left: 3px solid var(--color-tipo);
-    background: linear-gradient(145deg, color-mix(in srgb, var(--color-tipo) 16%, var(--tblr-bg-surface)) 0%, var(--tblr-bg-surface) 70%);
+    border-left: 3px solid var(--color-tipo) !important;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--color-tipo) 12%, var(--tblr-bg-surface)) 0%, var(--tblr-bg-surface) 70%);
     color: inherit;
     cursor: pointer;
     transition: transform .15s ease, box-shadow .15s ease;
 }
 
-.totalizador:hover {
-    transform: translateY(-2px);
+.totalizador .card-body {
+    gap: .65rem !important;
+    padding: .55rem .75rem;
 }
 
-.totalizador.activo {
-    border-color: var(--color-tipo);
+.totalizador:hover { transform: translateY(-1px); }
+
+.consulta .totalizador.activo {
+    border-color: var(--color-tipo) !important;
     box-shadow: 0 0 0 2px var(--color-tipo);
 }
 
-.totalizador .avatar .ti {
-    font-size: 1.25rem;
+.totalizador .avatar {
+    width: 2rem;
+    height: 2rem;
+    border-radius: .45rem;
 }
 
-.fila {
-    cursor: pointer;
+.totalizador .avatar .ti { font-size: 1.1rem; }
+
+.totalizador .subheader { font-size: .66rem; }
+
+.totalizador .h3 {
+    font-size: 1.02rem;
+    font-variant-numeric: tabular-nums;
 }
 
-.nombre {
-    max-width: 240px;
+.totalizador .small { font-size: .72rem; }
+
+.row-cards { --tblr-gutter-y: .6rem; --tblr-gutter-x: .6rem; }
+
+/* ---------- Tabla ---------- */
+.panel-tabla .card-header,
+.panel-detalle .card-header {
+    min-height: 46px;
+    padding: .45rem .85rem;
 }
 
-.btn-icon .ti {
-    font-size: 1.05rem;
+.panel-tabla .card-title,
+.panel-detalle .card-title { font-size: .95rem; }
+
+.panel-tabla .card-subtitle { font-size: .75rem; }
+
+.panel-tabla .input-group-text,
+.panel-tabla .form-select-sm,
+.panel-tabla .btn-sm {
+    height: 30px;
+    font-size: .78rem;
 }
 
-/* Profundidad al estilo de las tarjetas de Bootstrap. */
-.consulta .card {
-    border-radius: .85rem;
-    box-shadow: 0 .6rem 1.4rem rgb(0 0 0 / 18%), 0 .15rem .35rem rgb(0 0 0 / 12%);
+.tabla-cfdi thead th {
+    padding: .45rem .7rem;
+    background: #f4f7fb;
+    color: #5b6b7f;
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
 }
 
-:root[data-bs-theme="dark"] .consulta .card {
-    box-shadow: 0 .75rem 1.6rem rgb(0 0 0 / 45%), 0 .15rem .4rem rgb(0 0 0 / 35%), inset 0 1px 0 rgb(255 255 255 / 5%);
+.tabla-cfdi .table-sort { font-size: inherit; text-transform: inherit; color: inherit; }
+
+.tabla-cfdi tbody td {
+    padding: .2rem .7rem;
+    line-height: 1.25;
+    font-size: .82rem;
 }
 
-.consulta .totalizador.activo {
-    box-shadow: 0 0 0 2px var(--color-tipo), 0 .75rem 1.6rem rgb(0 0 0 / 35%);
+.tabla-cfdi .status {
+    height: 1.35rem;
+    padding: 0 .55rem;
+    font-size: .76rem;
 }
 
-.validacion {
-    margin-top: .15rem;
-    padding-left: .5rem;
-    font-size: .75rem;
+.tabla-cfdi .badge { font-size: .7rem; }
+
+.panel-tabla .card-footer { padding: .45rem .85rem; font-size: .8rem; }
+
+.panel-tabla .page-link { padding: .25rem .6rem; font-size: .8rem; }
+
+.panel-detalle {
+    border-top: 3px solid var(--acento) !important;
 }
+
+.panel-detalle .datagrid-title { font-size: .66rem; }
+
+.fila { cursor: pointer; }
+
+.nombre { max-width: 240px; }
+
+
+/* ---------- Tema oscuro ---------- */
+html[data-theme="dark"] .empresa-chip { border-color: #34465b; background: #121c2b; color: #e8ecf7; }
+html[data-theme="dark"] .consulta .card { border-color: #2a3b52; box-shadow: none; }
+html[data-theme="dark"] .panel-filtros .form-label { color: #9aa6b8; }
+html[data-theme="dark"] .panel-filtros .btn-primary { --tblr-btn-bg: #2c5cc5; --tblr-btn-border-color: #3b6fd8; --tblr-btn-hover-bg: #3b6fd8; background: #2c5cc5; border-color: #3b6fd8; }
+html[data-theme="dark"] .tabla-cfdi thead th { background: #14212e; color: #b3bbc8; }
+
+.tabla-cfdi .uuid { font-size: .74rem; letter-spacing: -.01em; }

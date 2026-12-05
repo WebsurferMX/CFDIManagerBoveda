@@ -17,23 +17,24 @@
     <link rel="stylesheet" href="lib/tabler/css/tabler.min.css" />
 </HeadContent>
 
-<div class="consulta">
+<div class="consulta" style="--acento: @ColorAcento">
     @* ---------- Encabezado ---------- *@
-    <div class="page-header mb-3">
-        <div class="row align-items-center">
-            <div class="col">
-                <div class="page-pretitle">CFDI Manager · @EmpresaContext.Rfc</div>
-                <h2 class="page-title">@Titulo</h2>
-                @if (!string.IsNullOrWhiteSpace(Descripcion))
-                {
-                    <div class="text-secondary mt-1">@Descripcion</div>
-                }
-            </div>
+    <header class="encabezado">
+        <div>
+            <span class="eyebrow">@(string.IsNullOrWhiteSpace(Descripcion) ? "CFDI" : "CFDI de " + Descripcion.TrimEnd('.').ToLowerInvariant())</span>
+            <h1>
+                @Titulo
+                <i class="bi bi-info-circle ayuda-titulo" title="Clic en una tarjeta de tipo para filtrar; clic en un renglón para ver el detalle del CFDI."></i>
+            </h1>
         </div>
-    </div>
+        @if (EmpresaContext.TieneEmpresaActiva)
+        {
+            <span class="empresa-chip" title="Empresa activa"><i class="bi bi-building"></i> @EmpresaContext.Rfc · @EmpresaContext.NombreEmpresa</span>
+        }
+    </header>
 
     @* ---------- Filtros ---------- *@
-    <div class="card mb-3">
+    <div class="card mb-3 panel-filtros">
         <div class="card-body">
             <div class="row g-2 align-items-end">
                 <div class="col-sm-6 col-lg-2">
@@ -174,7 +175,7 @@
         </div>
 
         @* ---------- Tabla ---------- *@
-        <div class="card">
+        <div class="card panel-tabla">
             <div class="card-header flex-wrap gap-2">
                 <div>
                     <h3 class="card-title">@Titulo</h3>
@@ -233,7 +234,7 @@
             </div>
 
             <div class="table-responsive">
-                <table class="table table-vcenter card-table table-hover text-nowrap">
+                <table class="table table-vcenter card-table table-hover text-nowrap tabla-cfdi">
                     <thead>
                         <tr>
                             @* Serie, Folio y UUID primero, como en Administración de XML y sus reportes. *@
@@ -267,10 +268,9 @@
                             {
                                 <tr class="fila @(Seleccionado?.CfdiId == cfdi.CfdiId ? "table-active" : "")" @onclick="() => Seleccionar(cfdi)">
                                     <td><strong>@cfdi.Serie</strong> @cfdi.Folio</td>
-                                    <td class="font-monospace small text-secondary" title="@cfdi.UUID">@AbreviarUuid(cfdi.UUID)</td>
-                                    <td title="@TituloValidacion(cfdi)">
-                                        <span class="status status-@ColorEstadoSat(cfdi.EstadoSat)"><span class="status-dot"></span>@ObtenerTextoEstadoSat(cfdi.EstadoSat)</span>
-                                        <div class="small text-secondary validacion">@TextoValidacion(cfdi)</div>
+                                    <td class="font-monospace text-secondary uuid">@cfdi.UUID</td>
+                                    <td>
+                                        <span class="status status-@ColorEstadoSat(cfdi.EstadoSat)" title="Última validación: @TituloValidacion(cfdi)"><span class="status-dot"></span>@ObtenerTextoEstadoSat(cfdi.EstadoSat)</span>
                                     </td>
                                     <td><span class="badge bg-@ColorTipo(cfdi.TipoCfdi)-lt" title="@NombreTipo(cfdi.TipoCfdi)">@cfdi.TipoCfdi</span></td>
                                     <td class="text-secondary">@cfdi.FechaEmision.ToString("dd/MM/yyyy HH:mm")</td>
@@ -278,21 +278,21 @@
                                     <td class="nombre text-truncate" title="@ObtenerNombre(cfdi)">@ObtenerNombre(cfdi)</td>
                                     <td class="text-end"><span class="fw-bold">@Moneda(cfdi.Total)</span> <span class="text-secondary small">@cfdi.Moneda</span></td>
                                     <td @onclick:stopPropagation="true">
-                                        <div class="btn-list flex-nowrap">
-                                            <a class="btn btn-sm btn-icon btn-outline-blue" href="@ObtenerUrlXml(cfdi.CfdiId)" target="_blank" rel="noopener noreferrer" title="Ver XML">
+                                        <div class="botones-accion">
+                                            <a class="btn-accion accion-blue" href="@ObtenerUrlXml(cfdi.CfdiId)" target="_blank" rel="noopener noreferrer" title="Ver XML">
                                                 <i class="ti ti-file-code"></i>
                                             </a>
-                                            <a class="btn btn-sm btn-icon btn-outline-red" href="@ObtenerUrlPdf(cfdi.CfdiId)" target="_blank" rel="noopener noreferrer" title="Generar PDF">
+                                            <a class="btn-accion accion-red" href="@ObtenerUrlPdf(cfdi.CfdiId)" target="_blank" rel="noopener noreferrer" title="Generar PDF">
                                                 <i class="ti ti-file-type-pdf"></i>
                                             </a>
                                             <button type="button"
-                                                    class="btn btn-sm btn-icon btn-outline-@ColorEstadoSat(cfdi.EstadoSat)"
+                                                    class="btn-accion accion-@ColorEstadoSat(cfdi.EstadoSat)"
                                                     title="@ObtenerTituloBotonSat(cfdi)"
                                                     disabled="@(EstaValidandoSat(cfdi.CfdiId) || ValidandoLoteSat)"
                                                     @onclick="() => ValidarEstadoSatAsync(cfdi)">
                                                 @if (EstaValidandoSat(cfdi.CfdiId))
                                                 {
-                                                    <span class="spinner-border spinner-border-sm"></span>
+                                                    <span class="spinner-border"></span>
                                                 }
                                                 else
                                                 {
@@ -324,7 +324,7 @@
         @* ---------- Detalle del CFDI seleccionado ---------- *@
         @if (Seleccionado is not null)
         {
-            <div class="card mt-3">
+            <div class="card mt-3 panel-detalle">
                 <div class="card-header">
                     <div>
                         <h3 class="card-title">
@@ -368,6 +368,9 @@
     [Parameter] public string Titulo { get; set; } = "Consulta de CFDI";
     [Parameter] public string Descripcion { get; set; } = "";
     [Parameter] public string Clasificacion { get; set; } = "";
+
+    // Ingresos en azul y egresos en verde azulado, como las pestañas de Importación a SINUBE.
+    private string ColorAcento => NormalizarClasificacion(Clasificacion) == "RECIBIDO" ? "#0d9488" : "#2563eb";
     [Parameter] public string EtiquetaRfc { get; set; } = "RFC";
     [Parameter] public string EtiquetaNombre { get; set; } = "Razón social";
 
@@ -674,9 +677,6 @@
     private static string ObtenerTextoEstadoSat(string? estado) =>
         (estado ?? "").Trim().ToUpperInvariant() is "" or "PENDIENTE" or "NO VALIDADO" or "NO VERIFICADO" ? "Sin validar" : estado!.Trim();
 
-    private static string TextoValidacion(CfdiConsultaDto cfdi) =>
-        cfdi.FechaValidacionSat is DateTime v ? v.ToString("dd/MM/yyyy HH:mm") : "Nunca";
-
     private static string TituloValidacion(CfdiConsultaDto cfdi) =>
         cfdi.FechaValidacionSat is DateTime v
             ? $"{v:dd/MM/yyyy HH:mm} · {(string.IsNullOrWhiteSpace(cfdi.OrigenValidacionSat) ? "Consulta SAT" : cfdi.OrigenValidacionSat)}"
@@ -720,7 +720,6 @@
     }
 
     private static string Moneda(decimal valor) => valor.ToString("C2", CultureInfo.GetCultureInfo("es-MX"));
-    private static string AbreviarUuid(string uuid) => string.IsNullOrWhiteSpace(uuid) ? "" : uuid.Length <= 13 ? uuid : $"{uuid[..8]}…{uuid[^4..]}";
     // Colores por tipo en toda la app: facturas azul, nómina verde, notas de crédito rojo, traslados ámbar, pagos morado.
     private static string ColorTipo(string tipo) => tipo switch { "I" => "blue", "N" => "green", "E" => "red", "T" => "yellow", "P" => "purple", _ => "secondary" };
 
