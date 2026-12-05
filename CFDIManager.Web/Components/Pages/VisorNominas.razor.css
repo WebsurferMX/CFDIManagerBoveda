@@ -60,3 +60,87 @@
 
 /* Encima del menú lateral y la barra superior (z-index 1400 en MainLayout); si no, la ficha queda tapada. */
 .vn-modal { z-index: 1500; background: rgb(15 23 42 / 35%); overflow-y: auto; }
+
+/* ==========================================================================
+   Aspecto de fichas (5 dic 2026), como Empresas, Descarga SAT y Administración de XML.
+   Encabezado, pestañas de color, chips y botones vienen de .pagina-fichas (tarjetas.css).
+   ========================================================================== */
+
+/* Tarjetas: borde fino, esquinas de .6rem y sin sombra */
+.visor-nomina .card {
+    border: 1px solid #d6e0ea;
+    border-radius: .6rem;
+    box-shadow: none !important;
+}
+
+.visor-nomina .card-header {
+    min-height: 42px;
+    padding: .5rem .85rem;
+    border-bottom-color: #e4ebf2;
+    background: transparent;
+    font-size: .88rem;
+}
+
+.visor-nomina .card-body { padding: .75rem .85rem; }
+
+/* Barra de filtros */
+.vn-barra .card-body { padding: .5rem .85rem; }
+
+.vn-filtro {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    margin: 0;
+}
+
+.vn-filtro .form-select {
+    width: auto;
+    height: 30px;
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: .82rem;
+}
+
+.vn-etiqueta { color: #5b6b7f; letter-spacing: .03em; }
+
+/* Datos de arriba del acumulado */
+.vn-dato { border-color: #d6e0ea; padding: .5rem .75rem; }
+.vn-dato > .bi { font-size: 1.2rem; }
+
+/* Tablas: encabezado gris claro en mayúsculas, renglones bajos y totales en color tenue */
+.vn-tabla { font-size: .8rem; }
+.vn-tabla td, .vn-tabla th, .vn-mensual td, .vn-mensual th { padding: .28rem .55rem; border-bottom-color: #edf1f6; }
+
+.vn-tabla thead th,
+.vn-mensual thead th {
+    background: #f4f7fb !important;
+    color: #5b6b7f;
+    font-size: .66rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.vn-tabla tr.table-light > *,
+.vn-tabla tfoot > tr > *,
+.vn-mensual tr.table-light > * {
+    --bs-table-bg: #eef4fd;
+    background: #eef4fd;
+    color: #0f172a;
+}
+
+.vn-mensual tr.table-light .vn-concepto { background: #eef4fd; }
+
+/* Tema oscuro */
+html[data-theme="dark"] .visor-nomina .card { border-color: #2a3b52; }
+html[data-theme="dark"] .visor-nomina .card-header { border-bottom-color: #2a3b52; }
+html[data-theme="dark"] .vn-etiqueta { color: #9aa6b8; }
+html[data-theme="dark"] .vn-dato { border-color: #2a3b52; }
+html[data-theme="dark"] .vn-tabla td, html[data-theme="dark"] .vn-tabla th,
+html[data-theme="dark"] .vn-mensual td, html[data-theme="dark"] .vn-mensual th { border-bottom-color: #22324a; }
+html[data-theme="dark"] .vn-tabla thead th,
+html[data-theme="dark"] .vn-mensual thead th { background: #14212e !important; color: #b3bbc8; }
+html[data-theme="dark"] .vn-tabla tr.table-light > *,
+html[data-theme="dark"] .vn-tabla tfoot > tr > *,
+html[data-theme="dark"] .vn-mensual tr.table-light > *,
+html[data-theme="dark"] .vn-mensual tr.table-light .vn-concepto { --bs-table-bg: #1b2d4a; background: #1b2d4a; color: #e8ecf7; }

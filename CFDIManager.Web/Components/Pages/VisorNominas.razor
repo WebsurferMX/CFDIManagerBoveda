@@ -13,10 +13,19 @@
 
 <PageTitle>Visor de nóminas</PageTitle>
 
-<div class="visor-nomina d-flex flex-column gap-3 pb-4">
-    <header>
-        <span class="eyebrow">Administración de XML</span>
-        <h1 class="h2 mb-0">Visor de nóminas</h1>
+<div class="visor-nomina pagina-fichas d-flex flex-column gap-3 pb-4" style="--acento: #16a34a">
+    <header class="encabezado mb-0">
+        <div>
+            <span class="eyebrow">Administración de XML</span>
+            <h1>
+                Visor de nóminas
+                <i class="bi bi-info-circle ayuda" title="Recibos de nómina vigentes por fecha de pago. Elige el mes arriba o Todo el año para el acumulado."></i>
+            </h1>
+        </div>
+        @if (EmpresaContext.TieneEmpresaActiva)
+        {
+            <span class="empresa-chip" title="Empresa activa"><i class="bi bi-building"></i> @EmpresaContext.Rfc · @EmpresaContext.NombreEmpresa</span>
+        }
     </header>
 
     @if (!EmpresaContext.TieneEmpresaActiva)
@@ -25,20 +34,20 @@
     }
     else
     {
-        <div class="card shadow-sm">
-            <div class="card-body py-2 d-flex flex-wrap align-items-center gap-2">
-                <label class="d-flex align-items-center gap-2 fw-semibold mb-0">
-                    <i class="bi bi-bar-chart"></i>Ejercicio
-                    <select class="form-select form-select-sm w-auto" @bind="Anio" @bind:after="() => Cargar(false)" disabled="@Cargando">
+        <div class="card vn-barra">
+            <div class="card-body d-flex flex-wrap align-items-center gap-2">
+                <label class="vn-filtro">
+                    <span class="vn-etiqueta">Ejercicio</span>
+                    <select class="form-select form-select-sm" @bind="Anio" @bind:after="() => Cargar(false)" disabled="@Cargando">
                         @foreach (int a in Anios)
                         {
                             <option value="@a">@a</option>
                         }
                     </select>
                 </label>
-                <label class="d-flex align-items-center gap-2 fw-semibold mb-0">
-                    <i class="bi bi-calendar3"></i>Mes
-                    <select class="form-select form-select-sm w-auto" @bind="MesFiltro" disabled="@(Cargando || Ejercicio is null)">
+                <label class="vn-filtro">
+                    <span class="vn-etiqueta">Mes</span>
+                    <select class="form-select form-select-sm" @bind="MesFiltro" disabled="@(Cargando || Ejercicio is null)">
                         <option value="0">Todo el año</option>
                         @for (int m = 1; m <= 12; m++)
                         {
@@ -48,26 +57,22 @@
                 </label>
                 @if (Ejercicio is not null)
                 {
-                    <span class="badge rounded-pill text-bg-light border"><i class="bi bi-file-earmark-check me-1"></i>@RecibosVista.Count.ToString("N0") recibos</span>
+                    <span class="chip chip-info"><i class="bi bi-file-earmark-check"></i>@RecibosVista.Count.ToString("N0") recibos</span>
                     @if (Ejercicio.Cancelados > 0)
                     {
-                        <span class="badge rounded-pill text-bg-danger-subtle border border-danger-subtle text-danger-emphasis">
-                            <i class="bi bi-x-circle me-1"></i>@Ejercicio.Cancelados cancelados no considerados
-                        </span>
+                        <span class="chip chip-danger"><i class="bi bi-x-circle"></i>@Ejercicio.Cancelados cancelados no considerados</span>
                     }
                     @if (Ejercicio.Ilegibles > 0)
                     {
-                        <span class="badge rounded-pill text-bg-warning-subtle border border-warning-subtle text-warning-emphasis">
-                            <i class="bi bi-exclamation-triangle me-1"></i>@Ejercicio.Ilegibles XML no leídos
-                        </span>
+                        <span class="chip chip-warning"><i class="bi bi-exclamation-triangle"></i>@Ejercicio.Ilegibles XML no leídos</span>
                     }
                 }
-                <div class="ms-auto d-flex gap-2">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => Cargar(true)" disabled="@Cargando">
-                        <i class="bi bi-arrow-clockwise me-1"></i>Recargar
+                <div class="ms-auto botones">
+                    <button type="button" class="boton" @onclick="() => Cargar(true)" disabled="@Cargando">
+                        <i class="bi bi-arrow-clockwise"></i>Recargar
                     </button>
-                    <button type="button" class="btn btn-sm btn-success" @onclick="Excel" disabled="@(Cargando || Ejercicio is not { Recibos.Count: > 0 })">
-                        <i class="bi bi-file-earmark-excel me-1"></i>Excel
+                    <button type="button" class="boton exito" @onclick="Excel" disabled="@(Cargando || Ejercicio is not { Recibos.Count: > 0 })">
+                        <i class="bi bi-file-earmark-excel"></i>Excel
                     </button>
                 </div>
             </div>
@@ -88,16 +93,14 @@
         }
         else if (Ejercicio is not null)
         {
-            <ul class="nav nav-tabs">
-                @foreach (var (clave, titulo, icono) in Pestanas)
+            <nav class="pestanas mb-0">
+                @foreach (var (clave, titulo, icono, color) in Pestanas)
                 {
-                    <li class="nav-item">
-                        <button type="button" class="nav-link @(Pestana == clave ? "active" : "")" @onclick="() => Pestana = clave">
-                            <i class="bi @icono me-1"></i>@TituloPestana(clave, titulo)
-                        </button>
-                    </li>
+                    <button type="button" class="pestana @(Pestana == clave ? "activa" : "")" style="--tab: @color" @onclick="() => Pestana = clave">
+                        <i class="bi @icono"></i>@TituloPestana(clave, titulo)
+                    </button>
                 }
-            </ul>
+            </nav>
 
             @if (Pestana == "anual")
             {
@@ -123,11 +126,11 @@
 @code {
     private static readonly CultureInfo Mx = CultureInfo.GetCultureInfo("es-MX");
 
-    private static readonly (string Clave, string Titulo, string Icono)[] Pestanas =
+    private static readonly (string Clave, string Titulo, string Icono, string Color)[] Pestanas =
     [
-        ("anual", "Acumulado anual", "bi-bar-chart-line"),
-        ("mensual", "Detalle mensual", "bi-calendar3"),
-        ("trabajadores", "Trabajadores", "bi-people")
+        ("anual", "Acumulado anual", "bi-bar-chart-line", "#2563eb"),
+        ("mensual", "Detalle mensual", "bi-calendar3", "#0d9488"),
+        ("trabajadores", "Trabajadores", "bi-people", "#7c3aed")
     ];
 
     private List<int> Anios = [];
@@ -185,6 +188,7 @@
             Total = new TotalesNomina(Ejercicio.Recibos);
             Meses = Enumerable.Range(1, 12).Select(m => new TotalesNomina(Ejercicio.Recibos.Where(r => r.FechaPago.Month == m).ToList())).ToArray();
             Enterado = Visor.IsrEnterado(empresa, anio);
+            if (!recargar) MesFiltro = MesInicial();
         }
         catch (Exception ex)
         {
@@ -194,6 +198,18 @@
         {
             Cargando = false;
         }
+    }
+
+    // Abre en el mes del periodo de trabajo de la empresa (el mes actual); si ese mes no trae recibos, en el último
+    // anterior que sí, y en un ejercicio pasado en su último mes con recibos. Todo el año queda en el selector.
+    private int MesInicial()
+    {
+        if (Meses.Length != 12) return 0;
+        var periodo = Periodo.De(EmpresaContext.EmpresaId);
+        int tope = Anio == periodo.Anio ? periodo.Mes : Anio < periodo.Anio ? 12 : 0;
+        for (int m = tope; m >= 1; m--)
+            if (Meses[m - 1].Comprobantes > 0) return m;
+        return 0;
     }
 
     private void EmpresaCambio() => _ = InvokeAsync(async () =>

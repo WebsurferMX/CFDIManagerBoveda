@@ -453,7 +453,8 @@ de pago. Los recibos cancelados no se cuentan.
 
 ![Visor de nóminas](ayuda/img/visor-nominas.png)
 
-1. Elige el **Ejercicio** y el **Mes** (o **Todo el año**).
+1. Elige el **Ejercicio** y el **Mes**. Abre en el mes del periodo de trabajo de la empresa (si ese mes no tiene recibos,
+   en el último anterior que sí); para el acumulado elige **Todo el año**.
 2. **Acumulado anual**: sueldos, ISR retenido, subsidio, PTU y neto pagado, con el detalle de la nómina y el
    **ISR retenido y enterado**.
 3. **Detalle mensual**: los mismos datos mes por mes. Aquí capturas el **ISR enterado** de cada mes y das clic en
