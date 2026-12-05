@@ -632,8 +632,10 @@ html[data-theme="dark"] .pagina-fichas .pie-tabla { border-top-color: #2a3b52; c
 
 .kpis-mini { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
 
+/* Sin tono propio, gris. (No va en .kpi-mini: tapaba el --k de las clases k-*, que están antes en este archivo.) */
+.kpi-mini:not([class*="k-"]) { --k: #64748b; }
+
 .kpi-mini {
-    --k: #64748b;
     display: inline-flex;
     align-items: center;
     gap: .4rem;
