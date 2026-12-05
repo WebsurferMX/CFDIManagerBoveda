@@ -258,10 +258,10 @@
                 }
 
                 <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Success" Class="importe">
-                    Vigente <b>$@((Totales?.Vigente ?? 0).ToString("N2"))</b>
+                    Vigente <b>$@((TotalesKpi?.Vigente ?? 0).ToString("N2"))</b>
                 </MudChip>
                 <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error" Class="importe">
-                    Cancelado <b>$@((Totales?.Cancelado ?? 0).ToString("N2"))</b>
+                    Cancelado <b>$@((TotalesKpi?.Cancelado ?? 0).ToString("N2"))</b>
                 </MudChip>
 
                 <span class="flex-grow-1"></span>
