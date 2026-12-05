@@ -1,39 +1,83 @@
-.eyebrow {
-    color: #0891b2;
-    font-size: .68rem;
-    font-weight: 800;
-    letter-spacing: .12em;
-}
+/* Herramientas con estilo compacto y colores (5 dic 2026): encabezado, pestañas de color, chips, botones y KPI vienen de
+   .pagina-fichas (tarjetas.css). --acento y --tab toman el color de la pestaña abierta. Los paneles hijos
+   (PeriodoTrabajoPanel, RecuperarCanceladosPanel, ExploradorCarpetas) se alcanzan con ::deep. */
 
-/* Un solo marco con pestañas; las anchas hacen scroll dentro del marco. */
+/* Marco de la pestaña: borde fino con franja del color de la pestaña */
 .marco {
     min-width: 0;
     max-width: 100%;
+    border: 1px solid #d6e0ea;
+    border-top: 3px solid var(--tab) !important;
+    border-radius: .6rem;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--tab) 5%, var(--bs-body-bg)) 0%, var(--bs-body-bg) 140px);
+    box-shadow: none !important;
 }
 
-.marco .nav-tabs {
-    scrollbar-width: thin;
+.marco > .card-body { padding: .75rem .9rem; }
+
+/* Etiquetas en mayúsculas pequeñas y controles de 34px */
+.marco ::deep .form-label {
+    margin-bottom: .2rem;
+    color: #5b6b7f;
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
 }
 
-.marco .nav-link {
-    color: var(--bs-secondary-color);
-    font-weight: 600;
+.marco ::deep .form-control:not(textarea),
+.marco ::deep .form-select,
+.marco ::deep .input-group-text,
+.marco ::deep .input-group > .btn { height: 34px; font-size: .84rem; }
+.marco ::deep .input-group-sm > .form-control,
+.marco ::deep .input-group-sm > .input-group-text { height: 30px; font-size: .78rem; }
+.marco ::deep .boton { height: 34px; }
+.marco ::deep .boton.chico { height: 28px; }
+.marco ::deep .form-check-input:checked { border-color: var(--tab); background-color: var(--tab); }
+
+/* Tablas: encabezado gris claro en mayúsculas y renglones bajos */
+.marco ::deep .table { font-size: .8rem; }
+.marco ::deep .table > :not(caption) > * > * { padding: .3rem .55rem; border-bottom-color: #edf1f6; }
+
+.marco ::deep .table > thead.table-light > tr > th {
+    --bs-table-bg: #f4f7fb;
+    background: #f4f7fb;
+    color: #5b6b7f;
+    font-size: .66rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    white-space: nowrap;
 }
 
-.marco .nav-link:hover {
-    color: var(--bs-primary);
+.marco ::deep .table td .chip + .chip { margin-left: .2rem; }
+
+/* Grupos de botones (dirección y filtro de Recuperar cancelados) */
+.marco ::deep .btn-group .btn { font-size: .76rem; font-weight: 600; }
+.marco ::deep .btn-group .btn-primary { border-color: var(--tab); background: var(--tab); }
+.marco ::deep .btn-group .btn-outline-secondary { border-color: #cbd5e1; color: #1e3a5f; }
+
+/* Barra de filtros de Recuperar cancelados */
+.marco ::deep .rc-barra {
+    padding: .55rem .75rem;
+    border: 1px solid #e4ebf2;
+    border-left: 3px solid var(--tab);
+    border-radius: .5rem;
+    background: color-mix(in srgb, var(--tab) 4%, var(--bs-body-bg));
 }
 
-.marco .nav-link.active {
-    color: var(--bs-primary);
-    border-top: 3px solid var(--bs-primary);
-}
+.marco ::deep .card { border: 1px solid #d6e0ea; border-radius: .6rem; box-shadow: none; }
+.marco ::deep .card-header { min-height: 40px; padding: .4rem .75rem; border-bottom-color: #e4ebf2; background: transparent; }
 
-/* El periodo de trabajo es un formulario corto: no necesita todo el ancho. */
-.pestana {
-    max-width: 48rem;
-}
+.marco ::deep .progress { height: .55rem; }
+.marco ::deep .progress-bar { background-color: var(--tab); }
 
-html[data-theme="dark"] .eyebrow {
-    color: #a0e6f7;
-}
+/* Tema oscuro */
+html[data-theme="dark"] .marco { border-color: #2a3b52; background: linear-gradient(180deg, color-mix(in srgb, var(--tab) 12%, #121c2b) 0%, #121c2b 140px); }
+html[data-theme="dark"] .marco ::deep .form-label { color: #9aa6b8; }
+html[data-theme="dark"] .marco ::deep .table > :not(caption) > * > * { border-bottom-color: #22324a; }
+html[data-theme="dark"] .marco ::deep .table > thead.table-light > tr > th { --bs-table-bg: #14212e; background: #14212e; color: #b3bbc8; }
+html[data-theme="dark"] .marco ::deep .btn-group .btn-outline-secondary { border-color: #34465b; color: #c9d8ee; }
+html[data-theme="dark"] .marco ::deep .rc-barra { border-color: #2a3b52; border-left-color: var(--tab); background: color-mix(in srgb, var(--tab) 10%, #121c2b); }
+html[data-theme="dark"] .marco ::deep .card { border-color: #2a3b52; }
+html[data-theme="dark"] .marco ::deep .card-header { border-bottom-color: #2a3b52; }

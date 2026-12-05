@@ -743,3 +743,34 @@ html[data-theme="dark"] .kpis-3d .kpi-celda .text-uppercase { color: color-mix(i
 html[data-theme="dark"] .kpis-3d .kpi-celda .fw-bold { color: #f1f5fb !important; }
 
 .kpi-mini-detalle { color: var(--bs-secondary-color); font-size: .58rem; font-weight: 500; }
+
+/* Título de la sección dentro de una pestaña (Herramientas, Empresas): ícono y texto del color de la pestaña (--tab). */
+:is(.empresas-page, .pagina-fichas) .seccion-tab {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem;
+    color: color-mix(in srgb, var(--tab, var(--acento, #2563eb)) 70%, #0f172a);
+    font-size: .92rem;
+    font-weight: 700;
+}
+
+:is(.empresas-page, .pagina-fichas) .seccion-tab > .bi:first-child { color: var(--tab, var(--acento, #2563eb)); }
+:is(.empresas-page, .pagina-fichas) .ayuda-chica { color: #94a3b8; font-size: .8rem; cursor: help; }
+
+/* Separador con título entre dos bloques de una pestaña */
+:is(.empresas-page, .pagina-fichas) .separador-tab {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    color: var(--tab, var(--acento, #2563eb));
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+}
+
+:is(.empresas-page, .pagina-fichas) .separador-tab::after { content: ""; flex: 1; border-top: 1px solid #e4ebf2; }
+
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .seccion-tab { color: color-mix(in srgb, var(--tab, var(--acento, #2563eb)) 35%, #fff); }
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .separador-tab::after { border-top-color: #2a3b52; }

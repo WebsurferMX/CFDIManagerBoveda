@@ -13,9 +13,9 @@
 
 @* Recibidos cancelados sin XML (el SAT ya no los entrega): se cargan de SINUBE o del proveedor. Pestaña de Herramientas. *@
 <div class="recuperar d-flex flex-column gap-3">
-    <div>
-        <span class="eyebrow">SAT · @EmpresaContext.Rfc</span>
-        <h2 class="h5 mb-0">Recuperar cancelados</h2>
+    <div class="seccion-tab">
+        <i class="bi bi-file-earmark-x"></i> Recuperar cancelados
+        <i class="bi bi-info-circle ayuda-chica" title="Cancelados sin XML (el SAT ya no los entrega): se descargan del SAT o se cargan de SINUBE o del proveedor."></i>
     </div>
 
     @if (!EmpresaContext.TieneEmpresaActiva)
@@ -33,11 +33,11 @@
             </div>
         }
 
-        <div class="border rounded-3 bg-body-tertiary">
-            <div class="p-3 d-flex flex-wrap align-items-end gap-3">
+        <div class="rc-barra">
+            <div class="d-flex flex-wrap align-items-end gap-2">
                 <div>
-                    <span class="form-label small fw-semibold mb-1 d-block">Comprobantes</span>
-                    <div class="btn-group" role="group" aria-label="Dirección">
+                    <span class="form-label d-block">Comprobantes</span>
+                    <div class="btn-group btn-group-sm" role="group" aria-label="Dirección">
                         <button type="button" class="btn @(Recibidos ? "btn-primary" : "btn-outline-secondary")"
                                 @onclick="() => CambiarDireccion(true)" disabled="@Ocupado">
                             <i class="bi bi-box-arrow-in-down-left me-1"></i>Egresos (proveedores)
@@ -50,7 +50,7 @@
                 </div>
 
                 <div>
-                    <label class="form-label small fw-semibold mb-1" for="rc-anio">Año</label>
+                    <label class="form-label" for="rc-anio">Año</label>
                     <select id="rc-anio" class="form-select" @bind="Anio" @bind:after="Cargar" disabled="@Ocupado">
                         @for (int a = DateTime.Today.Year; a >= DateTime.Today.Year - 6; a--)
                         {
@@ -60,7 +60,7 @@
                 </div>
 
                 <div>
-                    <label class="form-label small fw-semibold mb-1" for="rc-mes">Mes</label>
+                    <label class="form-label" for="rc-mes">Mes</label>
                     <select id="rc-mes" class="form-select" @bind="Mes" @bind:after="Cargar" disabled="@Ocupado">
                         @for (int m = 1; m <= 12; m++)
                         {
@@ -69,7 +69,7 @@
                     </select>
                 </div>
 
-                <button type="button" class="btn btn-outline-primary d-inline-flex align-items-center gap-2" @onclick="ConsultarSat" disabled="@Ocupado">
+                <button type="button" class="boton" @onclick="ConsultarSat" disabled="@Ocupado">
                     @if (Consultando)
                     {
                         <span class="spinner-border spinner-border-sm"></span>
@@ -84,7 +84,7 @@
 
                 @if (!Recibidos)
                 {
-                    <button type="button" class="btn btn-success d-inline-flex align-items-center gap-2" @onclick="DescargarDelSat"
+                    <button type="button" class="boton exito" @onclick="DescargarDelSat"
                             disabled="@(Ocupado || Faltantes == 0)">
                         @if (Descargando)
                         {
@@ -99,7 +99,7 @@
                     </button>
                 }
 
-                <label class="btn btn-primary d-inline-flex align-items-center gap-2 mb-0 @(Ocupado ? "disabled" : "")">
+                <label class="boton principal mb-0 @(Ocupado ? "disabled" : "")">
                     @if (Cargando)
                     {
                         <span class="spinner-border spinner-border-sm"></span>
@@ -116,19 +116,19 @@
                 <div class="ms-auto d-flex align-items-center gap-3">
                     @if (MetadatosMes is not null)
                     {
-                        <span class="small text-body-secondary" title="Solicitud @MetadatosMes.SolicitudId">
-                            <i class="bi bi-clock-history me-1"></i>SAT al @MetadatosMes.CubreHasta.ToString("dd/MM/yyyy HH:mm")
+                        <span class="chip chip-info" title="Solicitud @MetadatosMes.SolicitudId">
+                            <i class="bi bi-clock-history"></i> SAT al @MetadatosMes.CubreHasta.ToString("dd/MM/yyyy HH:mm")
                         </span>
                     }
-                    <button type="button" class="btn btn-outline-success" @onclick="DescargarExcel" disabled="@(Faltantes == 0)">
-                        <i class="bi bi-file-earmark-excel me-1"></i>Excel de faltantes
+                    <button type="button" class="boton exito" @onclick="DescargarExcel" disabled="@(Faltantes == 0)">
+                        <i class="bi bi-file-earmark-excel"></i> Excel de faltantes
                     </button>
                 </div>
             </div>
 
             @if (Consultando || Descargando)
             {
-                <div class="border-top px-3 py-2 small d-flex align-items-center gap-2">
+                <div class="border-top mt-2 pt-2 small d-flex align-items-center gap-2">
                     <span class="spinner-border spinner-border-sm text-primary"></span>
                     <span>@AvanceSat</span>
                     <button type="button" class="btn btn-sm btn-link ms-auto" @onclick="() => CancelacionSat?.Cancel()">Detener</button>
@@ -138,7 +138,7 @@
 
         @if (!string.IsNullOrEmpty(Mensaje))
         {
-            <div class="alert alert-success alert-dismissible d-flex align-items-center gap-2 mb-0" role="status">
+            <div class="alert alert-success alert-dismissible d-flex align-items-center gap-2 py-2 mb-0" role="status">
                 <i class="bi bi-check-circle-fill fs-5"></i>
                 <span>@Mensaje</span>
                 <button type="button" class="btn-close" @onclick="() => Mensaje = null"></button>
@@ -147,18 +147,17 @@
 
         @if (MetadatosMes is null && !Consultando)
         {
-            <div class="alert alert-warning d-flex align-items-center gap-2 mb-0">
-                <i class="bi bi-cloud-slash fs-5"></i>
-                <span>No hay metadatos de @(Recibidos ? "recibidos" : "emitidos") de @Anio@Mes.ToString("00"): usa Consultar SAT.</span>
+            <div class="chips">
+                <span class="chip chip-warning"><i class="bi bi-cloud-slash"></i> Sin metadatos de @(Recibidos ? "recibidos" : "emitidos") de @Anio@Mes.ToString("00"): usa Consultar SAT</span>
             </div>
         }
 
-        <div class="row g-3">
-            <TarjetaTotal Titulo="Cancelados en el SAT" Valor="@Filas.Count.ToString("N0")" Icono="bi-x-octagon" Color="secondary" />
-            <TarjetaTotal Titulo="XML en bóveda" Valor="@((Filas.Count - Faltantes).ToString("N0"))" Icono="bi-check2-circle" Color="success" />
-            <TarjetaTotal Titulo="Faltan XML" Valor="@Faltantes.ToString("N0")" Icono="bi-file-earmark-excel" Color="danger" />
-            <TarjetaTotal Titulo="Monto faltante" Valor="@Filas.Where(f => !f.EnBoveda).Sum(f => f.Monto).ToString("C2", Mx)" Icono="bi-cash-stack" Color="warning" />
-        </div>
+        <section class="kpis-mini">
+            <KpiMini Titulo="Cancelados en el SAT" Valor="@Filas.Count.ToString("N0")" Icono="bi-x-octagon" Tono="gris" />
+            <KpiMini Titulo="XML en bóveda" Valor="@((Filas.Count - Faltantes).ToString("N0"))" Icono="bi-check2-circle" Tono="verde" />
+            <KpiMini Titulo="Faltan XML" Valor="@Faltantes.ToString("N0")" Icono="bi-file-earmark-excel" Tono="rojo" />
+            <KpiMini Titulo="Monto faltante" Valor="@Filas.Where(f => !f.EnBoveda).Sum(f => f.Monto).ToString("C2", Mx)" Icono="bi-cash-stack" Tono="ambar" />
+        </section>
 
         @if (UltimaCarga is { Count: > 0 })
         {
@@ -167,7 +166,7 @@
                     <span class="fw-semibold">Última carga</span>
                     @foreach (var grupo in UltimaCarga.GroupBy(r => r.Estatus))
                     {
-                        <span class="badge rounded-pill bg-@ColorEstatus(grupo.Key)-subtle text-@ColorEstatus(grupo.Key)-emphasis border border-@ColorEstatus(grupo.Key)-subtle">
+                        <span class="chip chip-@ColorEstatus(grupo.Key)">
                             @grupo.Key: @grupo.Count()
                         </span>
                     }
@@ -175,7 +174,7 @@
                 </div>
                 <div class="table-responsive carga">
                     <table class="table table-sm align-middle mb-0 tabla">
-                        <thead>
+                        <thead class="table-light">
                             <tr><th>Archivo</th><th>UUID</th><th>Resultado</th><th>Detalle</th></tr>
                         </thead>
                         <tbody>
@@ -184,7 +183,7 @@
                                 <tr>
                                     <td class="archivo" title="@r.Archivo">@r.Archivo</td>
                                     <td class="font-monospace">@r.Uuid</td>
-                                    <td><span class="badge bg-@ColorEstatus(r.Estatus)-subtle text-@ColorEstatus(r.Estatus)-emphasis">@r.Estatus</span></td>
+                                    <td><span class="chip chip-@ColorEstatus(r.Estatus)">@r.Estatus</span></td>
                                     <td class="text-body-secondary">@r.Detalle</td>
                                 </tr>
                             }
@@ -205,7 +204,7 @@
             </div>
             <div class="table-responsive tabla-contenedor">
                 <table class="table table-sm table-hover align-middle mb-0 tabla">
-                    <thead>
+                    <thead class="table-light">
                         <tr>
                             <th>@(Recibidos ? "RFC emisor" : "RFC receptor")</th>
                             <th>@(Recibidos ? "Emisor" : "Receptor")</th>
@@ -230,11 +229,11 @@
                                 <td>
                                     @if (c.EnBoveda)
                                     {
-                                        <span class="badge bg-success-subtle text-success-emphasis">En bóveda</span>
+                                        <span class="chip chip-success">En bóveda</span>
                                     }
                                     else
                                     {
-                                        <span class="badge bg-danger-subtle text-danger-emphasis">Falta</span>
+                                        <span class="chip chip-danger">Falta</span>
                                     }
                                 </td>
                                 <td class="font-monospace">@c.Uuid</td>

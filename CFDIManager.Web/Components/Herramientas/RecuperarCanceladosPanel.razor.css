@@ -5,12 +5,6 @@
     max-width: 100%;
 }
 
-.eyebrow {
-    color: #0891b2;
-    font-size: .68rem;
-    font-weight: 800;
-    letter-spacing: .12em;
-}
 
 .tabla-contenedor {
     max-height: calc(100vh - 28rem);
@@ -48,6 +42,3 @@
     text-overflow: ellipsis;
 }
 
-html[data-theme="dark"] .eyebrow {
-    color: #a0e6f7;
-}

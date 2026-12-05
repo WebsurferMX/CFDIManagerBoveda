@@ -1,10 +1,1 @@
-.eyebrow {
-    color: #0891b2;
-    font-size: .68rem;
-    font-weight: 800;
-    letter-spacing: .12em;
-}
-
-html[data-theme="dark"] .eyebrow {
-    color: #a0e6f7;
-}
+/* Estilos de la pestaña: los pone Herramientas.razor.css (::deep) y tarjetas.css (.seccion-tab). */
