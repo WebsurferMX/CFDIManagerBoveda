@@ -347,11 +347,19 @@ En la pestaña **Proyección de IVA** ves un cálculo estimado del IVA del perio
 
 - **Emitidos**: el **IVA trasladado** a tus clientes y lo que ellos te retuvieron.
 - **Recibidos**: el **IVA acreditable** de tus proveedores y lo que tú les retuviste.
-- **Proyección**: **IVA cobrado** − **IVA acreditable** = **IVA por pagar** (o **Saldo a favor de IVA**), más las
-  **Retenciones por enterar** = **Total estimado a pagar**.
+- **Proyección**: **IVA cobrado** − **IVA acreditable** − **Saldo a favor anterior** = **IVA por pagar** (o **Saldo
+  a favor de IVA**), más las **Retenciones por enterar** = **Total estimado a pagar**. Arriba a la derecha está la
+  fecha límite de pago: el 17 del mes siguiente (si cae en fin de semana, el lunes).
+- **Pendientes**: el IVA de las facturas PPD de los últimos 12 meses que siguen sin pagarse a la fecha final.
+  **IVA por cobrar** (de tus clientes) − **IVA por acreditar** (de tus proveedores) = el IVA que pagarás o tendrás a
+  favor cuando se cobren y paguen. El saldo de cada factura es su total menos sus complementos de pago y sus notas de
+  crédito.
+- **IVA por mes**: de enero a la fecha final, cada mes con su IVA neto, el saldo a favor que se aplica, el IVA a
+  pagar, el saldo a favor que pasa al mes siguiente, las retenciones y la fecha límite. Si la empresa traía saldo a
+  favor de años anteriores, escríbelo en **Saldo a favor al 1 de enero** y oprime **Guardar**.
 
-Toma en cuenta las facturas pagadas en una sola exhibición (PUE), las notas de crédito y los complementos de pago. Es
-una estimación para planear; la declaración la hace tu contador.
+Toma en cuenta las facturas pagadas en una sola exhibición (PUE), las notas de crédito y los complementos de pago, sin
+los CFDI cancelados. Es una estimación para planear; la declaración la hace tu contador.
 
 ## CFDI de ingresos y egresos
 

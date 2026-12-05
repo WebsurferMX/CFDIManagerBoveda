@@ -315,6 +315,24 @@ public class XmlCfdiParser
                 Valor("TotalRetencionesISR"));
     }
 
+    /// <summary>
+    /// Documentos que paga un complemento de pagos (1.0 o 2.0): UUID de la factura, ImpPagado y ImpSaldoInsoluto,
+    /// en la moneda de la factura (MonedaDR).
+    /// </summary>
+    public static List<(string Uuid, decimal ImpPagado, decimal? ImpSaldoInsoluto)> LeerDoctosPagos(string rutaXml)
+    {
+        XElement comprobante = XDocument.Load(rutaXml).Root
+            ?? throw new InvalidOperationException("El XML no tiene nodo raíz.");
+
+        return comprobante.Descendants()
+            .Where(e => EsElemento(e, "DoctoRelacionado"))
+            .Select(d => (Uuid: Atributo(d, "IdDocumento").Trim().ToUpperInvariant(),
+                          ImpPagado: DecimalOpcional(Atributo(d, "ImpPagado")) ?? 0m,
+                          ImpSaldoInsoluto: DecimalOpcional(Atributo(d, "ImpSaldoInsoluto"))))
+            .Where(d => d.Uuid.Length > 0)
+            .ToList();
+    }
+
     /// <summary>FechaPago del complemento de nómina (1.1 o 1.2); null si el XML no trae nómina.</summary>
     public static DateTime? LeerFechaPagoNomina(string rutaXml)
     {

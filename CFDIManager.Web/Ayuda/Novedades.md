@@ -3,6 +3,17 @@
 Lo nuevo de CFDI Manager, de lo más reciente a lo más antiguo. La versión que tienes instalada aparece en el menú
 del usuario → **Acerca de**.
 
+## 4 de diciembre de 2026
+
+### Proyección de IVA
+
+- Ya no cuenta los CFDI cancelados.
+- El saldo a favor de los meses anteriores se resta del IVA del periodo, y se muestra la fecha límite de pago (17
+  del mes siguiente).
+- Nueva tarjeta **Pendientes**: el IVA de las facturas PPD que siguen sin cobrarse o sin pagarse.
+- Nueva tabla **IVA por mes** de enero a la fecha, con el saldo a favor que pasa de un mes a otro y un campo para el
+  saldo a favor al 1 de enero.
+
 ## 3 de diciembre de 2026
 
 ### Constancia y opinión con captcha

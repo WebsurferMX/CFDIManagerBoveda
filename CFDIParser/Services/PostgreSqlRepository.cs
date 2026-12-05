@@ -680,19 +680,46 @@ public partial class PostgreSqlRepository
         DateTime fechaInicio,
         DateTime fechaFin)
     {
+        if (!ConsultarImpuestos(conn, empresaId, fechaInicio, fechaFin, porMes: false).TryGetValue(0, out IvaMesDto? i))
+        {
+            return;
+        }
+
+        dashboard.IvaTrasladadoEmitidos = i.IvaTrasladadoEmitidos;
+        dashboard.IvaRetenidoEmitidos = i.IvaRetenidoEmitidos;
+        dashboard.IsrRetenidoEmitidos = i.IsrRetenidoEmitidos;
+        dashboard.IvaTrasladadoRecibidos = i.IvaTrasladadoRecibidos;
+        dashboard.IvaRetenidoRecibidos = i.IvaRetenidoRecibidos;
+        dashboard.IsrRetenidoRecibidos = i.IsrRetenidoRecibidos;
+    }
+
+    /// <summary>
+    /// Impuestos por flujo de [fechaInicio, fechaFin], sin cancelados. Con <paramref name="porMes"/> la llave es el mes
+    /// (1-12) y solo vienen los meses con movimientos; sin él, una sola llave 0.
+    /// </summary>
+    private static Dictionary<int, IvaMesDto> ConsultarImpuestos(
+        NpgsqlConnection conn,
+        long empresaId,
+        DateTime fechaInicio,
+        DateTime fechaFin,
+        bool porMes)
+    {
         LlenarImpuestosPagos(conn, empresaId, fechaInicio, fechaFin);
+
+        string mes = porMes ? "EXTRACT(MONTH FROM c.fecha_emision)::int" : "0";
 
         static string Suma(string clasificacion, string tipo, string impuesto, string alias) => $@"
                 COALESCE(SUM(CASE WHEN c.tipo_cfdi = 'E' THEN -ig.importe ELSE ig.importe END) FILTER (
                     WHERE c.clasificacion = '{clasificacion}' AND ig.tipo = '{tipo}' AND ig.impuesto = '{impuesto}'), 0) AS {alias}";
 
         static string SumaPagos(string clasificacion, string columna, string alias) => $@"
-                COALESCE(SUM({columna}) FILTER (WHERE clasificacion = '{clasificacion}'), 0) AS {alias}";
+                COALESCE(SUM(c.{columna}) FILTER (WHERE c.clasificacion = '{clasificacion}'), 0) AS {alias}";
 
         string sql = $@"
             WITH facturas AS
             (
                 SELECT
+                    {mes} AS mes,
                     {Suma("EMITIDO", "TRASLADO", "002", "iva_trasladado_emitidos")},
                     {Suma("EMITIDO", "RETENCION", "002", "iva_retenido_emitidos")},
                     {Suma("EMITIDO", "RETENCION", "001", "isr_retenido_emitidos")},
@@ -704,52 +731,69 @@ public partial class PostgreSqlRepository
                     ON ig.cfdi_id = c.cfdi_id
                 WHERE c.empresa_id = @empresa_id
                   AND (c.tipo_cfdi = 'E' OR (c.tipo_cfdi = 'I' AND COALESCE(c.metodo_pago, '') <> 'PPD'))
+                  AND COALESCE(c.estado_sat, '') NOT ILIKE 'cancel%'
                   AND c.fecha_emision >= @fecha_inicio
                   AND c.fecha_emision < @fecha_fin_exclusiva
+                GROUP BY 1
             ),
             pagos AS
             (
                 SELECT
+                    {mes} AS mes,
                     {SumaPagos("EMITIDO", "pago_iva_trasladado", "iva_trasladado_emitidos")},
                     {SumaPagos("EMITIDO", "pago_iva_retenido", "iva_retenido_emitidos")},
                     {SumaPagos("EMITIDO", "pago_isr_retenido", "isr_retenido_emitidos")},
                     {SumaPagos("RECIBIDO", "pago_iva_trasladado", "iva_trasladado_recibidos")},
                     {SumaPagos("RECIBIDO", "pago_iva_retenido", "iva_retenido_recibidos")},
                     {SumaPagos("RECIBIDO", "pago_isr_retenido", "isr_retenido_recibidos")}
-                FROM cfdi
-                WHERE empresa_id = @empresa_id
-                  AND tipo_cfdi = 'P'
-                  AND fecha_emision >= @fecha_inicio
-                  AND fecha_emision < @fecha_fin_exclusiva
+                FROM cfdi c
+                WHERE c.empresa_id = @empresa_id
+                  AND c.tipo_cfdi = 'P'
+                  AND COALESCE(c.estado_sat, '') NOT ILIKE 'cancel%'
+                  AND c.fecha_emision >= @fecha_inicio
+                  AND c.fecha_emision < @fecha_fin_exclusiva
+                GROUP BY 1
             )
-            SELECT f.*, p.*
-            FROM facturas f, pagos p;";
+            SELECT COALESCE(f.mes, p.mes),
+                   COALESCE(f.iva_trasladado_emitidos, 0), COALESCE(f.iva_retenido_emitidos, 0), COALESCE(f.isr_retenido_emitidos, 0),
+                   COALESCE(f.iva_trasladado_recibidos, 0), COALESCE(f.iva_retenido_recibidos, 0), COALESCE(f.isr_retenido_recibidos, 0),
+                   COALESCE(p.iva_trasladado_emitidos, 0), COALESCE(p.iva_retenido_emitidos, 0), COALESCE(p.isr_retenido_emitidos, 0),
+                   COALESCE(p.iva_trasladado_recibidos, 0), COALESCE(p.iva_retenido_recibidos, 0), COALESCE(p.isr_retenido_recibidos, 0)
+            FROM facturas f
+            FULL OUTER JOIN pagos p ON p.mes = f.mes;";
 
         using var cmd = new NpgsqlCommand(sql, conn);
         cmd.Parameters.AddWithValue("@empresa_id", empresaId);
         cmd.Parameters.AddWithValue("@fecha_inicio", fechaInicio.Date);
         cmd.Parameters.AddWithValue("@fecha_fin_exclusiva", fechaFin.Date.AddDays(1));
 
+        var resultado = new Dictionary<int, IvaMesDto>();
+
         using var reader = cmd.ExecuteReader();
 
-        if (!reader.Read())
+        while (reader.Read())
         {
-            return;
+            // Columna 0: mes; 1-6: facturas; 7-12: complementos de pago, en el mismo orden.
+            ImpuestoDashboardDto Leer(int i) => new()
+            {
+                Facturas = reader.GetDecimal(i),
+                Pagos = reader.GetDecimal(i + 6)
+            };
+
+            int clave = reader.GetInt32(0);
+            resultado[clave] = new IvaMesDto
+            {
+                Mes = clave,
+                IvaTrasladadoEmitidos = Leer(1),
+                IvaRetenidoEmitidos = Leer(2),
+                IsrRetenidoEmitidos = Leer(3),
+                IvaTrasladadoRecibidos = Leer(4),
+                IvaRetenidoRecibidos = Leer(5),
+                IsrRetenidoRecibidos = Leer(6)
+            };
         }
 
-        // Columnas 0-5: facturas; 6-11: complementos de pago, en el mismo orden.
-        ImpuestoDashboardDto Leer(int i) => new()
-        {
-            Facturas = reader.GetDecimal(i),
-            Pagos = reader.GetDecimal(i + 6)
-        };
-
-        dashboard.IvaTrasladadoEmitidos = Leer(0);
-        dashboard.IvaRetenidoEmitidos = Leer(1);
-        dashboard.IsrRetenidoEmitidos = Leer(2);
-        dashboard.IvaTrasladadoRecibidos = Leer(3);
-        dashboard.IvaRetenidoRecibidos = Leer(4);
-        dashboard.IsrRetenidoRecibidos = Leer(5);
+        return resultado;
     }
 
     // Lee del XML los impuestos de los complementos de pago del periodo que todavía no los tienen.

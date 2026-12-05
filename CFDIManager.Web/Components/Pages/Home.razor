@@ -72,7 +72,7 @@
             @foreach (var (clave, titulo, icono) in Paginas)
             {
                 <li class="nav-item">
-                    <button type="button" class="nav-link @(Pagina == clave ? "active" : "")" @onclick="() => Pagina = clave">
+                    <button type="button" class="nav-link @(Pagina == clave ? "active" : "")" @onclick="() => CambiarPagina(clave)">
                         <i class="ti @icono me-1"></i>@titulo
                     </button>
                 </li>
@@ -262,7 +262,120 @@
     // Impuestos que retuve a mis proveedores: los entero yo.
     private decimal RetencionesPorEnterar => Datos.IvaRetenidoRecibidos.Total + Datos.IsrRetenidoRecibidos.Total;
 
-    private decimal TotalAPagar => Math.Max(IvaPorPagar, 0) + RetencionesPorEnterar;
+    // ---------- Proyección por mes con arrastre del saldo a favor ----------
+
+    private ProyeccionIvaDto? Proyeccion { get; set; }
+
+    private string? ErrorProyeccion { get; set; }
+
+    private decimal SaldoInicialCaptura { get; set; }
+
+    private bool SaldoInicialGuardado { get; set; }
+
+    private sealed record MesIva(int Mes, decimal Cobrado, decimal Acreditable, decimal Neto, decimal SaldoAnterior,
+                                 decimal Aplicado, decimal APagar, decimal SaldoFinal, decimal Retenciones, DateTime Limite)
+    {
+        public decimal Total => APagar + Retenciones;
+    }
+
+    // El IVA de un mes se paga a más tardar el 17 del mes siguiente (si cae en fin de semana, el lunes).
+    private static DateTime FechaLimite(int anio, int mes)
+    {
+        DateTime limite = new DateTime(anio, mes, 17).AddMonths(1);
+        while (limite.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
+            limite = limite.AddDays(1);
+        return limite;
+    }
+
+    private static decimal Cobrado(IvaMesDto m) => m.IvaTrasladadoEmitidos.Total - m.IvaRetenidoEmitidos.Total;
+
+    private List<MesIva> MesesIva
+    {
+        get
+        {
+            var lista = new List<MesIva>();
+            if (Proyeccion is null) return lista;
+
+            decimal saldo = Proyeccion.SaldoInicial;
+            foreach (IvaMesDto m in Proyeccion.Meses)
+            {
+                decimal cobrado = Cobrado(m);
+                decimal acreditable = m.IvaTrasladadoRecibidos.Total;
+                decimal neto = cobrado - acreditable;
+                decimal aplicado = Math.Min(saldo, Math.Max(neto, 0));
+                decimal final = saldo - aplicado + Math.Max(-neto, 0);
+                lista.Add(new MesIva(m.Mes, cobrado, acreditable, neto, saldo, aplicado, Math.Max(neto, 0) - aplicado, final,
+                                     m.IvaRetenidoRecibidos.Total + m.IsrRetenidoRecibidos.Total, FechaLimite(Proyeccion.Anio, m.Mes)));
+                saldo = final;
+            }
+            return lista;
+        }
+    }
+
+    // Saldo a favor con el que llega el periodo: el del cierre del mes anterior a la fecha inicial (mismo año).
+    private decimal SaldoAFavorAnterior
+    {
+        get
+        {
+            if (Proyeccion is null || FechaInicio.Year != Proyeccion.Anio) return 0;
+            if (FechaInicio.Month == 1) return Proyeccion.SaldoInicial;
+            return MesesIva.FirstOrDefault(m => m.Mes == FechaInicio.Month - 1)?.SaldoFinal ?? 0;
+        }
+    }
+
+    private decimal SaldoAplicado => Math.Min(SaldoAFavorAnterior, Math.Max(IvaPorPagar, 0));
+
+    // IVA a cargo después de aplicar el saldo a favor; negativo = saldo a favor que queda para los meses siguientes.
+    private decimal IvaACargo => IvaPorPagar >= 0 ? IvaPorPagar - SaldoAplicado : IvaPorPagar - SaldoAFavorAnterior;
+
+    private decimal TotalAPagar => Math.Max(IvaACargo, 0) + RetencionesPorEnterar;
+
+    private bool EnPeriodo(int mes) =>
+        Proyeccion is not null && FechaInicio.Year == Proyeccion.Anio && mes >= FechaInicio.Month && mes <= FechaFin.Month;
+
+    private static string NombreMes(int mes) => Mx.DateTimeFormat.GetMonthName(mes) is string n && n.Length > 0
+        ? char.ToUpper(n[0], Mx) + n[1..] : mes.ToString();
+
+    private void CambiarPagina(string clave)
+    {
+        Pagina = clave;
+        if (clave == "iva" && Proyeccion is null) CargarProyeccion();
+    }
+
+    private void CargarProyeccion()
+    {
+        ErrorProyeccion = null;
+        try
+        {
+            Proyeccion = Repo.ObtenerProyeccionIva(EmpresaContext.EmpresaId, FechaFin);
+            SaldoInicialCaptura = Proyeccion.SaldoInicial;
+            SaldoInicialGuardado = false;
+        }
+        catch (Exception ex)
+        {
+            Proyeccion = null;
+            ErrorProyeccion = ex.Message;
+        }
+    }
+
+    private void GuardarSaldoInicial()
+    {
+        if (Proyeccion is null) return;
+        try
+        {
+            Repo.GuardarSaldoInicialIva(EmpresaContext.EmpresaId, Proyeccion.Anio, Math.Max(SaldoInicialCaptura, 0));
+            Proyeccion.SaldoInicial = Math.Max(SaldoInicialCaptura, 0);
+            SaldoInicialGuardado = true;
+        }
+        catch (Exception ex)
+        {
+            ErrorProyeccion = ex.Message;
+        }
+    }
+
+    private static string Pendientes(IvaPendienteDto p) => p.Facturas == 0
+        ? "Sin PPD pendientes"
+        : $"{p.Facturas:N0} PPD · saldo {Moneda(p.Saldo)} · desde {p.MasAntigua:dd/MM/yyyy}";
 
     private RenderFragment ProyeccionIva() => __builder =>
     {
@@ -303,11 +416,15 @@
             </div>
         </div>
 
-        <div class="card grupo" style="--color-tipo: var(--tblr-@(IvaPorPagar >= 0 ? "red" : "green"))">
+        <div class="card grupo mb-3" style="--color-tipo: var(--tblr-@(IvaACargo >= 0 ? "red" : "green"))">
             <div class="card-header">
                 <div>
-                    <h3 class="card-title"><span class="badge bg-@(IvaPorPagar >= 0 ? "red" : "green")-lt me-2">PROYECCIÓN</span>IVA del periodo</h3>
+                    <h3 class="card-title"><span class="badge bg-@(IvaACargo >= 0 ? "red" : "green")-lt me-2">PROYECCIÓN</span>IVA del periodo</h3>
                     <div class="card-subtitle">@FechaInicio.ToString("dd/MM/yyyy") al @FechaFin.ToString("dd/MM/yyyy")</div>
+                </div>
+                <div class="card-actions text-end">
+                    <div class="subheader">Se paga a más tardar</div>
+                    <div class="h3 mb-0">@FechaLimite(FechaFin.Year, FechaFin.Month).ToString("dd/MM/yyyy")</div>
                 </div>
             </div>
             <div class="card-body">
@@ -315,16 +432,123 @@
                     <div class="paso">@Kpi("IVA cobrado", Moneda(IvaCobrado), $"Trasladado {Moneda(Datos.IvaTrasladadoEmitidos.Total)} − retenido {Moneda(Datos.IvaRetenidoEmitidos.Total)}", "ti-cash-register", "azul")</div>
                     <span class="operador">−</span>
                     <div class="paso">@Kpi("IVA acreditable", Moneda(Datos.IvaTrasladadoRecibidos.Total), Desglose(Datos.IvaTrasladadoRecibidos), "ti-receipt-tax", "teal")</div>
+                    <span class="operador">−</span>
+                    <div class="paso">@Kpi("Saldo a favor anterior", Moneda(SaldoAFavorAnterior),
+                                          SaldoAFavorAnterior == 0 ? "Sin saldo de meses anteriores" : $"Se aplican {Moneda(SaldoAplicado)}", "ti-arrow-back-up", "verde", SaldoAFavorAnterior == 0)</div>
                     <span class="operador">=</span>
-                    <div class="paso">@Kpi(IvaPorPagar >= 0 ? "IVA por pagar" : "Saldo a favor de IVA", Moneda(Math.Abs(IvaPorPagar)),
-                                          IvaCobrado == 0 ? "Sin IVA cobrado" : $"{Math.Abs(IvaPorPagar) / IvaCobrado:P1} del IVA cobrado", IvaPorPagar >= 0 ? "ti-arrow-up-right" : "ti-arrow-down-left", IvaPorPagar >= 0 ? "rojo" : "verde")</div>
+                    <div class="paso">@Kpi(IvaACargo >= 0 ? "IVA por pagar" : "Saldo a favor de IVA", Moneda(Math.Abs(IvaACargo)),
+                                          IvaACargo >= 0 ? $"Neto del periodo {Moneda(IvaPorPagar)}" : "Pasa a los meses siguientes",
+                                          IvaACargo >= 0 ? "ti-arrow-up-right" : "ti-arrow-down-left", IvaACargo >= 0 ? "rojo" : "verde")</div>
                     <span class="operador">+</span>
                     <div class="paso">@Kpi("Retenciones por enterar", Moneda(RetencionesPorEnterar), $"IVA {Moneda(Datos.IvaRetenidoRecibidos.Total)} · ISR {Moneda(Datos.IsrRetenidoRecibidos.Total)}", "ti-building-bank", "ambar")</div>
                     <span class="operador">=</span>
-                    <div class="paso">@Kpi("Total estimado a pagar", Moneda(TotalAPagar), IvaPorPagar >= 0 ? "IVA por pagar más retenciones" : "Solo retenciones: el IVA queda a favor", "ti-calculator", "gris")</div>
+                    <div class="paso">@Kpi("Total estimado a pagar", Moneda(TotalAPagar), IvaACargo >= 0 ? "IVA por pagar más retenciones" : "Solo retenciones: el IVA queda a favor", "ti-calculator", "gris")</div>
                 </div>
             </div>
         </div>
+
+        @if (!string.IsNullOrWhiteSpace(ErrorProyeccion))
+        {
+            <div class="alert alert-danger" role="alert">@ErrorProyeccion</div>
+        }
+
+        @if (Proyeccion is not null)
+        {
+            decimal ivaPorCobrar = Proyeccion.PorCobrar.Iva - Proyeccion.PorCobrar.IvaRetenido;
+            decimal efecto = ivaPorCobrar - Proyeccion.PorPagar.Iva;
+
+            <div class="card grupo mb-3" style="--color-tipo: var(--tblr-purple)">
+                <div class="card-header">
+                    <div>
+                        <h3 class="card-title"><span class="badge bg-purple-lt me-2">PENDIENTES</span>IVA de facturas PPD sin pagar</h3>
+                        <div class="card-subtitle">Al @FechaFin.ToString("dd/MM/yyyy") · PPD de los últimos 12 meses</div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap flex-xl-nowrap align-items-stretch gap-2 proyeccion">
+                        <div class="paso">@Kpi("IVA por cobrar", Moneda(ivaPorCobrar), Pendientes(Proyeccion.PorCobrar), "ti-cash-register", "azul", Proyeccion.PorCobrar.Facturas == 0)</div>
+                        <span class="operador">−</span>
+                        <div class="paso">@Kpi("IVA por acreditar", Moneda(Proyeccion.PorPagar.Iva), Pendientes(Proyeccion.PorPagar), "ti-receipt-tax", "teal", Proyeccion.PorPagar.Facturas == 0)</div>
+                        <span class="operador">=</span>
+                        <div class="paso">@Kpi(efecto >= 0 ? "IVA por pagar al cobrarse" : "IVA a favor al pagarse", Moneda(Math.Abs(efecto)),
+                                              "Cuando se cobren y paguen", efecto >= 0 ? "ti-arrow-up-right" : "ti-arrow-down-left", efecto >= 0 ? "rojo" : "verde")</div>
+                    </div>
+                </div>
+            </div>
+
+            List<MesIva> meses = MesesIva;
+
+            <div class="card grupo" style="--color-tipo: var(--tblr-blue)">
+                <div class="card-header">
+                    <div>
+                        <h3 class="card-title"><span class="badge bg-blue-lt me-2">@Proyeccion.Anio</span>IVA por mes</h3>
+                        <div class="card-subtitle">Enero al @FechaFin.ToString("dd/MM/yyyy")</div>
+                    </div>
+                    <div class="card-actions">
+                        <div class="d-flex align-items-end gap-2">
+                            <div>
+                                <label class="form-label mb-1">Saldo a favor al 1 de enero</label>
+                                <input type="number" step="0.01" min="0" class="form-control form-control-sm text-end saldo-inicial"
+                                       @bind="SaldoInicialCaptura" @bind:after="() => SaldoInicialGuardado = false" />
+                            </div>
+                            <button type="button" class="btn btn-sm btn-primary" @onclick="GuardarSaldoInicial"
+                                    disabled="@(SaldoInicialCaptura == Proyeccion.SaldoInicial)">
+                                <i class="ti @(SaldoInicialGuardado ? "ti-check" : "ti-device-floppy") me-1"></i>@(SaldoInicialGuardado ? "Guardado" : "Guardar")
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table card-table table-vcenter text-nowrap iva-mensual">
+                        <thead>
+                            <tr>
+                                <th>Mes</th>
+                                <th class="text-end">IVA cobrado</th>
+                                <th class="text-end">IVA acreditable</th>
+                                <th class="text-end">Neto del mes</th>
+                                <th class="text-end">Saldo a favor aplicado</th>
+                                <th class="text-end">IVA a pagar</th>
+                                <th class="text-end">Saldo a favor al cierre</th>
+                                <th class="text-end">Retenciones</th>
+                                <th class="text-end">Total a pagar</th>
+                                <th>Se paga a más tardar</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (MesIva m in meses)
+                            {
+                                <tr class="@(EnPeriodo(m.Mes) ? "en-periodo" : "")">
+                                    <td>@NombreMes(m.Mes)</td>
+                                    <td class="text-end">@Moneda(m.Cobrado)</td>
+                                    <td class="text-end">@Moneda(m.Acreditable)</td>
+                                    <td class="text-end @(m.Neto < 0 ? "text-green" : "")">@Moneda(m.Neto)</td>
+                                    <td class="text-end">@(m.Aplicado == 0 ? "—" : Moneda(m.Aplicado))</td>
+                                    <td class="text-end fw-bold">@Moneda(m.APagar)</td>
+                                    <td class="text-end text-green">@(m.SaldoFinal == 0 ? "—" : Moneda(m.SaldoFinal))</td>
+                                    <td class="text-end">@Moneda(m.Retenciones)</td>
+                                    <td class="text-end fw-bold">@Moneda(m.Total)</td>
+                                    <td>@m.Limite.ToString("dd/MM/yyyy")</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr class="fw-bold">
+                                <td>Total</td>
+                                <td class="text-end">@Moneda(meses.Sum(m => m.Cobrado))</td>
+                                <td class="text-end">@Moneda(meses.Sum(m => m.Acreditable))</td>
+                                <td class="text-end">@Moneda(meses.Sum(m => m.Neto))</td>
+                                <td class="text-end">@Moneda(meses.Sum(m => m.Aplicado))</td>
+                                <td class="text-end">@Moneda(meses.Sum(m => m.APagar))</td>
+                                <td class="text-end text-green">@Moneda(meses.LastOrDefault()?.SaldoFinal ?? Proyeccion.SaldoInicial)</td>
+                                <td class="text-end">@Moneda(meses.Sum(m => m.Retenciones))</td>
+                                <td class="text-end">@Moneda(meses.Sum(m => m.Total))</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        }
     };
 
     protected override void OnInitialized()
@@ -354,6 +578,10 @@
                 throw new InvalidOperationException("La fecha final no puede ser menor que la fecha inicial.");
 
             Datos = Repo.ObtenerDashboard(EmpresaContext.EmpresaId, FechaInicio, FechaFin);
+
+            // La proyección lee XML de complementos la primera vez: solo se consulta en su pestaña.
+            Proyeccion = null;
+            if (Pagina == "iva") CargarProyeccion();
         }
         catch (Exception ex)
         {

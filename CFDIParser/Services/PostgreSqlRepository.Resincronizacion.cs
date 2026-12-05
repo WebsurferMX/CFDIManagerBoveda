@@ -57,7 +57,7 @@ public partial class PostgreSqlRepository
                 rfc_prov_certif = @rfc_prov_certif, no_certificado_sat = @no_certificado_sat,
                 version_timbre = @version_timbre, sello_cfd = @sello_cfd, sello_sat = @sello_sat,
                 pago_iva_trasladado = NULL, pago_iva_retenido = NULL, pago_isr_retenido = NULL,
-                fecha_pago_nomina = NULL
+                fecha_pago_nomina = NULL, pago_doctos_leidos = FALSE
             WHERE cfdi_id = @cfdi_id;", conn, tx))
         {
             cmd.Parameters.AddWithValue("@cfdi_id", cfdiId);
@@ -108,7 +108,8 @@ public partial class PostgreSqlRepository
             DELETE FROM cfdi_impuestos WHERE concepto_id IN (SELECT concepto_id FROM cfdi_conceptos WHERE cfdi_id = @cfdi_id);
             DELETE FROM cfdi_conceptos WHERE cfdi_id = @cfdi_id;
             DELETE FROM cfdi_impuestos_globales WHERE cfdi_id = @cfdi_id;
-            DELETE FROM cfdi_relacionados WHERE cfdi_id = @cfdi_id;", conn, tx))
+            DELETE FROM cfdi_relacionados WHERE cfdi_id = @cfdi_id;
+            DELETE FROM cfdi_pagos_doctos WHERE cfdi_id = @cfdi_id;", conn, tx))
         {
             borrar.Parameters.AddWithValue("@cfdi_id", cfdiId);
             borrar.ExecuteNonQuery();

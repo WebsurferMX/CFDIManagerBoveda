@@ -427,6 +427,15 @@ using (IServiceScope scope = app.Services.CreateScope())
 
     try
     {
+        scope.ServiceProvider.GetRequiredService<PostgreSqlRepository>().AsegurarProyeccionIva();
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogError(ex, "No se pudieron crear las tablas de la proyección de IVA.");
+    }
+
+    try
+    {
         PostgreSqlRepository repoMetadatos = scope.ServiceProvider.GetRequiredService<PostgreSqlRepository>();
         repoMetadatos.AsegurarSatMetadatos();
 

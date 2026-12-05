@@ -230,3 +230,9 @@
 /* Indicadores principales: un poco más grandes que los de cada tipo. */
 .resumen .kpis-principales .kpi-degradado { padding: 1rem 1.15rem; --ancho-icono: 3.9rem; --letra: 1.6rem; }
 .resumen .kpis-principales .kpi-icono { width: 3rem; height: 3rem; font-size: 1.6rem; }
+
+.resumen .saldo-inicial { width: 9rem; }
+
+.resumen .iva-mensual tr.en-periodo td { background: color-mix(in srgb, var(--tblr-blue) 10%, transparent); }
+
+.resumen .iva-mensual tfoot td { border-top: 2px solid var(--tblr-border-color); }
