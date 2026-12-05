@@ -737,3 +737,5 @@ html[data-theme="dark"] .kpis-3d .kpi-celda > .card {
 
 html[data-theme="dark"] .kpis-3d .kpi-celda .text-uppercase { color: color-mix(in srgb, var(--k) 45%, #fff) !important; }
 html[data-theme="dark"] .kpis-3d .kpi-celda .fw-bold { color: #f1f5fb !important; }
+
+.kpi-mini-detalle { color: var(--bs-secondary-color); font-size: .58rem; font-weight: 500; }

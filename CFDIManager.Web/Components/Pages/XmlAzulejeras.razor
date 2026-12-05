@@ -337,12 +337,12 @@
                         @* Totales del envío y de SINUBE junto a la barra de progreso: no se mueven aunque la bitácora crezca. *@
                         @if (Envios.Count > 0)
                         {
-                            <div class="kpis-fila kpis-3d mb-2">
-                                @Tarjeta("Subidos", Contar("OK").ToString("N0"), "bi-check2-circle", "verde")
-                                @Tarjeta("Ya existían", Contar("EXISTE").ToString("N0"), "bi-cloud-check", "cian")
-                                @Tarjeta("Descartados", Descartados.ToString("N0"), "bi-x-octagon", Descartados > 0 ? "ambar" : "gris",
+                            <div class="kpis-mini mb-2">
+                                @Mini("Subidos", Contar("OK").ToString("N0"), "bi-check2-circle", "verde")
+                                @Mini("Ya existían", Contar("EXISTE").ToString("N0"), "bi-cloud-check", "cian")
+                                @Mini("Descartados", Descartados.ToString("N0"), "bi-x-octagon", Descartados > 0 ? "ambar" : "gris",
                                     detalle: string.Join(" · ", new[] { "OMITIDO", "IEPS", "INVALIDO", "ERROR" }.Where(e => Contar(e) > 0).Select(e => $"{TextoEstatus(e)}: {Contar(e):N0}")))
-                                @Tarjeta("Procesados", Envios.Count.ToString("N0"), "bi-list-check", "indigo")
+                                @Mini("Procesados", Envios.Count.ToString("N0"), "bi-list-check", "indigo")
                             </div>
                         }
 
@@ -359,19 +359,19 @@
 
                         @if (Revision is not null && !RevisandoFinal)
                         {
-                            <div class="kpis-fila kpis-3d">
-                                @Tarjeta("Generados", Resultado.Archivos.Count.ToString("N0"), "bi-files", "indigo")
-                                @Tarjeta("Ya en SINUBE", Revision.EnSinube.ToString("N0"), "bi-cloud-check", "cian")
+                            <div class="kpis-mini">
+                                @Mini("Generados", Resultado.Archivos.Count.ToString("N0"), "bi-files", "indigo")
+                                @Mini("Ya en SINUBE", Revision.EnSinube.ToString("N0"), "bi-cloud-check", "cian")
                                 @if (Revision.Borrados.Count > 0)
                                 {
-                                    @Tarjeta("Borrados en SINUBE", Revision.Borrados.Count.ToString("N0"), "bi-cloud-slash", "ambar",
+                                    @Mini("Borrados en SINUBE", Revision.Borrados.Count.ToString("N0"), "bi-cloud-slash", "ambar",
                                         detalle: "Subidos antes; se vuelven a subir")
                                 }
                                 @if (Revision.YaExistenSinConfirmar.Count > 0)
                                 {
-                                    @Tarjeta("Ya existe (sin confirmar)", Revision.YaExistenSinConfirmar.Count.ToString("N0"), "bi-question-circle", "gris")
+                                    @Mini("Ya existe (sin confirmar)", Revision.YaExistenSinConfirmar.Count.ToString("N0"), "bi-question-circle", "gris")
                                 }
-                                @Tarjeta("Por subir", Revision.PorSubir.Count.ToString("N0"), "bi-cloud-arrow-up", Revision.PorSubir.Count > 0 ? "ambar" : "verde",
+                                @Mini("Por subir", Revision.PorSubir.Count.ToString("N0"), "bi-cloud-arrow-up", Revision.PorSubir.Count > 0 ? "ambar" : "verde",
                                     detalle: AnticiposPorSubir.Count > 0 ? $"{AnticiposPorSubir.Count:N0} anticipos con código genérico" : null)
                             </div>
 
@@ -891,6 +891,12 @@
     /// <summary>Tarjeta de total con Bootstrap.</summary>
     // Misma tarjeta compacta con degradado que Importación a SINUBE; va dentro de una .kpis-fila (una sola línea).
     // tono: indigo, azul, cian, teal, verde, ambar, rojo o gris (clase k-tono; el color y el 3D están en el CSS de la página).
+    // KPI compacto (KpiMini) para los totales del envío y de la revisión en SINUBE.
+    private static RenderFragment Mini(string titulo, string valor, string icono, string tono, string? detalle = null) => __builder =>
+    {
+        <KpiMini Titulo="@titulo" Valor="@valor" Icono="@icono" Tono="@tono" Detalle="@detalle" />
+    };
+
     private static RenderFragment Tarjeta(string titulo, string valor, string icono, string tono, string? detalle = null) => __builder =>
     {
         <TarjetaTotal Ancho="kpi-celda" Tono="@tono" Titulo="@titulo" Valor="@valor" Icono="@icono" Detalle="@detalle" />
