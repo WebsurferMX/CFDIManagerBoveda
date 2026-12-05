@@ -81,3 +81,28 @@ html[data-theme="dark"] .marco ::deep .btn-group .btn-outline-secondary { border
 html[data-theme="dark"] .marco ::deep .rc-barra { border-color: #2a3b52; border-left-color: var(--tab); background: color-mix(in srgb, var(--tab) 10%, #121c2b); }
 html[data-theme="dark"] .marco ::deep .card { border-color: #2a3b52; }
 html[data-theme="dark"] .marco ::deep .card-header { border-bottom-color: #2a3b52; }
+
+/* Encabezado de la tarjeta de cada pestaña: banda de color de lado a lado (anula el padding del marco) */
+.marco ::deep .cabecera-tab {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    min-height: 44px;
+    margin: -.75rem -.9rem .7rem;
+    padding: .45rem .9rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--tab) 25%, transparent);
+    border-radius: calc(.6rem - 1px) calc(.6rem - 1px) 0 0;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--tab) 18%, var(--bs-body-bg)) 0%, color-mix(in srgb, var(--tab) 5%, var(--bs-body-bg)) 100%);
+}
+
+/* En Recuperar cancelados el panel usa gap: el margen inferior lo pone el gap */
+.marco ::deep .recuperar > .cabecera-tab { margin-bottom: -.25rem; }
+
+/* Logo del SAT en el encabezado de Descarga SAT */
+.marco ::deep .logo-tab { height: 1.6rem; padding: .12rem .4rem; }
+
+html[data-theme="dark"] .marco ::deep .cabecera-tab {
+    border-bottom-color: color-mix(in srgb, var(--tab) 35%, #2a3b52);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--tab) 32%, #121c2b) 0%, color-mix(in srgb, var(--tab) 8%, #121c2b) 100%);
+}

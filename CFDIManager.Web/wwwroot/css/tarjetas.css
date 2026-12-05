@@ -774,3 +774,6 @@ html[data-theme="dark"] .kpis-3d .kpi-celda .fw-bold { color: #f1f5fb !important
 
 html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .seccion-tab { color: color-mix(in srgb, var(--tab, var(--acento, #2563eb)) 35%, #fff); }
 html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .separador-tab::after { border-top-color: #2a3b52; }
+
+/* Fuera de Herramientas (p. ej. Periodo de trabajo dentro de Empresas) el encabezado de la pestaña solo separa del contenido. */
+:is(.empresas-page, .pagina-fichas) .cabecera-tab { margin-bottom: .5rem; }
