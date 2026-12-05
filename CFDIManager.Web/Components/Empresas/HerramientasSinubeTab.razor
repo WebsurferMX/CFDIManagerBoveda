@@ -1,0 +1,374 @@
+@using CFDIParser.Models
+@using CFDIParser.Services
+@using CFDIManager.Web.Services
+@using CFDIManager.Web.Services.Sinube
+
+@inject SinubeService Sinube
+@inject PostgreSqlRepository Repo
+@inject RutaXmlService Rutas
+@inject IJSRuntime JS
+
+@* Pestaña "Herramientas SINUBE" de Empresas: acceso a SINUBE, series alternas, nombre de los XML, ZIP renombrado
+   e historial de envíos de la empresa abierta. Antes era la pestaña Herramientas de Importación a SINUBE. *@
+@if (Config is not null)
+{
+    <div class="fichas">
+        @if (MensajeHerramientas is not null)
+        {
+            <div class="alert @(MensajeOk ? "alert-success" : "alert-danger") py-2 small mb-0">@MensajeHerramientas</div>
+        }
+
+        <div class="fichas-2">
+            <Ficha Titulo="Acceso a SINUBE" Icono="bi-key-fill" Color="#0e7490"
+                   Ayuda="Datos generales para firmarse a SINUBE (Parámetros → Opciones de HerramientasSinube).">
+                <Extra>
+                    @if (Config.UltimaPrueba is DateTime prueba)
+                    {
+                        <span title="@Config.ResultadoPrueba">Última prueba @prueba.ToString("dd/MM/yyyy HH:mm")</span>
+                    }
+                </Extra>
+                <ChildContent>
+                    <div class="campos">
+                        <div class="campo">
+                            <label>Empresa
+                                <i class="bi bi-info-circle ayuda ms-1" title="Clave de la empresa en SINUBE; normalmente el RFC. El RFC emisor de los XML de clientes debe coincidir."></i>
+                            </label>
+                            <input @bind="Config.Empresa" placeholder="@Empresa.Rfc" />
+                        </div>
+                        <div class="campo">
+                            <label>Sucursal</label>
+                            <input @bind="Config.Sucursal" placeholder="Matriz" />
+                        </div>
+                        <div class="campo">
+                            <label>Usuario</label>
+                            <input @bind="Config.Usuario" placeholder="correo@dominio.com" />
+                        </div>
+                        <div class="campo">
+                            <label>Contraseña para importaciones</label>
+                            <input type="password" @bind="NuevaPassword" autocomplete="new-password"
+                                   placeholder="@(string.IsNullOrEmpty(Config.Password) ? "Sin capturar" : "•••••••• (guardada; escribe para cambiarla)")" />
+                        </div>
+                        <div class="campo">
+                            <label>Ambiente</label>
+                            <select @bind="Config.Ambiente">
+                                <option value="@SinubeAmbientes.Produccion">Producción (si-nube)</option>
+                                <option value="@SinubeAmbientes.PruebasFacturanube">Pruebas (facturanube)</option>
+                                <option value="@SinubeAmbientes.PruebasSinubeFb">Pruebas (si-nube-fb)</option>
+                            </select>
+                        </div>
+                        <div class="campo">
+                            <label>Clave CIEC</label>
+                            <div class="hs-ciec @(TieneCiec ? "ok" : "falta")" style="min-height: 34px">
+                                <i class="bi @(TieneCiec ? "bi-check-circle-fill" : "bi-exclamation-circle-fill")"></i>
+                                @(TieneCiec ? "Capturada en Accesos SAT" : "Sin capturar (Accesos SAT)")
+                            </div>
+                        </div>
+                    </div>
+                </ChildContent>
+            </Ficha>
+
+            <Ficha Titulo="Series alternas cuando el folio ya existe" Icono="bi-receipt" Color="#2563eb"
+                   Ayuda="Separadas por coma, en orden. &quot;+R&quot; agrega R a la serie original (NC- → NC-R); &quot;COMFR&quot; es una serie fija. Si SINUBE ya tiene esa serie y folio, se usa la primera libre. El XML de la bóveda no cambia. En proveedores se aplica después de Revisar en SINUBE, a lo que SINUBE no tiene con su UUID; sin serie, &quot;+FR&quot; da FR.">
+                <div class="campos">
+                    <div class="campo c12">
+                        <label>Clientes (facturas, notas y pagos)</label>
+                        <input @bind="Config.SerieAlternaPagos" placeholder="Vacío: no se cambia (p. ej. +R,+RR o COMFR)" maxlength="100" />
+                    </div>
+                    <div class="campo c12">
+                        <label>Proveedores (facturas, notas y pagos)</label>
+                        <input @bind="Config.SerieAlternaProveedores" placeholder="Vacío: no se cambia (p. ej. +FR,+FRR)" maxlength="100" />
+                    </div>
+                </div>
+            </Ficha>
+
+            <Ficha Titulo="Nombre de los XML" Icono="bi-cloud-download-fill" Color="#7c3aed"
+                   Ayuda="Cómo se nombran los XML al exportarlos (ZIP renombrado).">
+                <div class="campos">
+                    <div class="campo c12">
+                        <label>Ruta de los XML</label>
+                        <input value="@Rutas.CarpetaEmpresa(Empresa.Rfc)" readonly title="Emitidos / Recibidos → Año → Mes" />
+                    </div>
+                    <div class="campo">
+                        <label>Incluir en el nombre</label>
+                        <div class="opciones">
+                            <div class="form-check">
+                                <input id="hs-uuid" type="checkbox" class="form-check-input" @bind="Config.IncluirUuid" />
+                                <label class="form-check-label" for="hs-uuid">UUID</label>
+                            </div>
+                            <div class="form-check">
+                                <input id="hs-tipo" type="checkbox" class="form-check-input" @bind="Config.IncluirTipo" />
+                                <label class="form-check-label" for="hs-tipo" title="INGRESO, EGRESO o TRASLADO al final">Tipo</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="campo">
+                        <label>Emisor / Receptor</label>
+                        <div class="opciones">
+                            <div class="form-check">
+                                <input id="hs-razon" type="radio" class="form-check-input" name="hs-persona" checked="@(Config.EmisorReceptor == "RAZON_SOCIAL")" @onchange='() => Config.EmisorReceptor = "RAZON_SOCIAL"' />
+                                <label class="form-check-label" for="hs-razon">Razón social</label>
+                            </div>
+                            <div class="form-check">
+                                <input id="hs-rfc" type="radio" class="form-check-input" name="hs-persona" checked="@(Config.EmisorReceptor != "RAZON_SOCIAL")" @onchange='() => Config.EmisorReceptor = "RFC"' />
+                                <label class="form-check-label" for="hs-rfc">RFC</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="campo c12">
+                        <label>Criterio para renombrar</label>
+                        <select @bind="Config.CriterioNombre">
+                            <option value="1">{RFC/Razón Social}-Fecha-serie-folio-UUID</option>
+                            <option value="2">Fecha-{RFC/Razón Social}-serie-folio-uuid</option>
+                            <option value="3">Fecha-serie-folio-{RFC/Razón Social}-uuid</option>
+                        </select>
+                        <small>Ejemplo: <span class="font-monospace">@EjemploNombre</span></small>
+                    </div>
+                </div>
+            </Ficha>
+
+            <Ficha Titulo="Exportar XML renombrados" Icono="bi-file-earmark-zip-fill" Color="#ea580c"
+                   Ayuda="Genera un ZIP con copias de los XML del periodo usando el criterio de nombre. Los archivos originales no se modifican.">
+                <div class="campos">
+                    <div class="campo c4">
+                        <label>Origen</label>
+                        <select value="@(ZipEmitidos ? "E" : "R")" @onchange='e => CambiarOrigenZip(e.Value?.ToString() == "E")'>
+                            <option value="E">Emitidos</option>
+                            <option value="R">Recibidos</option>
+                        </select>
+                    </div>
+                    <div class="campo c4">
+                        <label>Periodo</label>
+                        <select @bind="ZipPeriodo">
+                            @if (PeriodosZip.Count == 0)
+                            {
+                                <option value="">Sin XML</option>
+                            }
+                            @foreach (DateTime periodo in PeriodosZip)
+                            {
+                                <option value="@periodo.ToString("yyyy-MM")">@periodo.ToString("MMMM yyyy", Cultura)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="campo c4">
+                        <label>&nbsp;</label>
+                        <button type="button" class="boton principal" style="height: 34px" @onclick="DescargarZipAsync" disabled="@(GenerandoZip || string.IsNullOrEmpty(ZipPeriodo))">
+                            <i class="bi @(GenerandoZip ? "bi-hourglass-split" : "bi-download")"></i> Descargar ZIP
+                        </button>
+                    </div>
+                </div>
+            </Ficha>
+        </div>
+
+        <div class="botones">
+            <button type="button" class="boton principal" @onclick="Guardar">
+                <i class="bi bi-save-fill"></i> Guardar
+            </button>
+            <button type="button" class="boton" @onclick="ProbarAccesoAsync" disabled="@Probando">
+                <i class="bi @(Probando ? "bi-hourglass-split" : "bi-plug-fill")"></i> Probar acceso
+            </button>
+        </div>
+
+        <Ficha Titulo="Historial de envíos a SINUBE" Icono="bi-clock-history" Color="#475569" SinPadding="true">
+            <Extra>
+                <span>Últimos @Historial.Count</span>
+                <button type="button" class="boton" @onclick="CargarHistorial"><i class="bi bi-arrow-clockwise"></i> Actualizar</button>
+                <button type="button" class="boton peligro" @onclick="BorrarHistorialAsync" disabled="@(Historial.Count == 0)">
+                    <i class="bi bi-trash3"></i> Borrar
+                </button>
+            </Extra>
+            <ChildContent>
+                @if (Historial.Count == 0)
+                {
+                    <div class="renglon"><small>Todavía no se ha enviado ningún XML a SINUBE.</small></div>
+                }
+                else
+                {
+                    <div class="hs-tabla-contenedor">
+                        <table class="hs-tabla">
+                            <thead>
+                                <tr>
+                                    <th>Enviado</th>
+                                    <th>Origen</th>
+                                    <th>Estatus</th>
+                                    <th>Serie-Folio</th>
+                                    <th>RFC</th>
+                                    <th>UUID</th>
+                                    <th>Mensaje</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (SinubeEnvioDto h in Historial)
+                                {
+                                    <tr>
+                                        <td class="text-nowrap">@h.FechaEnvio.ToString("dd/MM/yyyy HH:mm")</td>
+                                        <td>@(h.Tipo == "C" ? "Cliente" : "Proveedor")</td>
+                                        <td><span class="hs-estatus @ClaseEstatus(h.Estatus)">@h.Estatus</span></td>
+                                        <td class="text-nowrap">@h.Serie@(h.Folio != "" ? "-" + h.Folio : "")</td>
+                                        <td class="font-monospace">@h.Rfc</td>
+                                        <td class="font-monospace hs-uuid">@h.Uuid</td>
+                                        <td class="hs-mensaje" title="@h.Mensaje">@h.Mensaje</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </ChildContent>
+        </Ficha>
+    </div>
+}
+
+@code {
+    private static readonly System.Globalization.CultureInfo Cultura = new("es-MX");
+
+    /// <summary>Empresa abierta en Empresas.</summary>
+    [Parameter, EditorRequired] public EmpresaDto Empresa { get; set; } = default!;
+
+    private long CargadaId;
+    private SinubeConfiguracionDto? Config;
+    private string? NuevaPassword;
+    private bool Probando;
+    private string? MensajeHerramientas;
+    private bool MensajeOk;
+    private bool TieneCiec;
+
+    private bool ZipEmitidos = true;
+    private List<DateTime> PeriodosZip = [];
+    private string ZipPeriodo = "";
+    private bool GenerandoZip;
+
+    private List<SinubeEnvioDto> Historial = [];
+
+    protected override void OnParametersSet()
+    {
+        if (Empresa is null || Empresa.EmpresaId <= 0 || Empresa.EmpresaId == CargadaId)
+            return;
+
+        CargadaId = Empresa.EmpresaId;
+        MensajeHerramientas = null;
+        NuevaPassword = null;
+        Config = Sinube.ObtenerConfiguracion(Empresa);
+        TieneCiec = !string.IsNullOrEmpty(Repo.ObtenerEmpresaSat(Empresa.EmpresaId)?.SatPassword);
+        CambiarOrigenZip(ZipEmitidos);
+        CargarHistorial();
+    }
+
+    private string EjemploNombre =>
+        Config is null
+            ? ""
+            : SinubeService.NombreXml(
+                System.Xml.Linq.XDocument.Parse(
+                    """<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Serie="A" Folio="123" Fecha="2026-10-15T10:30:00" TipoDeComprobante="I"><cfdi:Emisor Rfc="EMP010101AAA" Nombre="EMPRESA SA DE CV"/><cfdi:Receptor Rfc="CLI010101BBB" Nombre="CLIENTE SA DE CV"/><cfdi:Complemento><tfd:TimbreFiscalDigital UUID="0A1B2C3D-0000-4000-8000-000000000001"/></cfdi:Complemento></cfdi:Comprobante>"""),
+                Config,
+                emitido: true) + ".xml";
+
+    private static string ClaseEstatus(string estatus) => estatus switch
+    {
+        "OK" => "ok",
+        "EXISTE" => "existe",
+        "OMITIDO" or "NOMINA" => "omitido",
+        "IEPS" => "aviso",
+        _ => "error"
+    };
+
+    private static bool TryPeriodo(string texto, out DateTime periodo) =>
+        DateTime.TryParseExact(texto + "-01", "yyyy-MM-dd", null, System.Globalization.DateTimeStyles.None, out periodo);
+
+    private void Guardar()
+    {
+        if (Config is null)
+            return;
+
+        try
+        {
+            Sinube.GuardarConfiguracion(Config, NuevaPassword);
+            NuevaPassword = null;
+            Config = Sinube.ObtenerConfiguracion(Empresa);
+            MensajeOk = true;
+            MensajeHerramientas = "Configuración de SINUBE guardada.";
+        }
+        catch (Exception ex)
+        {
+            MensajeOk = false;
+            MensajeHerramientas = ex.Message;
+        }
+    }
+
+    private async Task ProbarAccesoAsync()
+    {
+        if (Config is null)
+            return;
+
+        Guardar();
+
+        if (!MensajeOk)
+            return;
+
+        Probando = true;
+        MensajeHerramientas = null;
+
+        try
+        {
+            (MensajeOk, MensajeHerramientas) = await Sinube.ProbarAccesoAsync(Config);
+            Config = Sinube.ObtenerConfiguracion(Empresa);
+        }
+        catch (Exception ex)
+        {
+            MensajeOk = false;
+            MensajeHerramientas = ex.Message;
+        }
+        finally
+        {
+            Probando = false;
+        }
+    }
+
+    private void CambiarOrigenZip(bool emitidos)
+    {
+        ZipEmitidos = emitidos;
+        PeriodosZip = Sinube.Periodos(Empresa, emitidos);
+        ZipPeriodo = PeriodosZip.Count > 0 ? PeriodosZip[0].ToString("yyyy-MM") : "";
+    }
+
+    private async Task DescargarZipAsync()
+    {
+        if (Config is null || !TryPeriodo(ZipPeriodo, out DateTime periodo))
+            return;
+
+        GenerandoZip = true;
+        MensajeHerramientas = null;
+
+        try
+        {
+            SinubeConfiguracionDto config = Config;
+            EmpresaDto empresa = Empresa;
+            var (contenido, nombre, _) = await Task.Run(() => Sinube.GenerarZipRenombrado(empresa, config, ZipEmitidos, periodo));
+
+            await JS.InvokeVoidAsync("descargarArchivoBase64", nombre, "application/zip", Convert.ToBase64String(contenido));
+        }
+        catch (Exception ex)
+        {
+            MensajeOk = false;
+            MensajeHerramientas = ex.Message;
+        }
+        finally
+        {
+            GenerandoZip = false;
+        }
+    }
+
+    private void CargarHistorial() => Historial = Repo.ObtenerHistorialSinube(Empresa.EmpresaId, 200);
+
+    private async Task BorrarHistorialAsync()
+    {
+        bool confirmar = await JS.InvokeAsync<bool>(
+            "confirm",
+            "¿Borrar el historial de envíos a SINUBE de esta empresa? Después se podrán volver a enviar todos los XML.");
+
+        if (!confirmar)
+            return;
+
+        Repo.BorrarHistorialSinube(Empresa.EmpresaId, null);
+        CargarHistorial();
+    }
+}

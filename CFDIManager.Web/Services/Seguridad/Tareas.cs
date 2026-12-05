@@ -66,7 +66,8 @@ public static class Tareas
                 new("Generar TXT", "bi-filetype-txt", "diot/txt")
             ]
         },
-        new("empresas", "Empresas", "Configuración", "bi-building", "configuracion/empresas", Todos),
+        // Fija: todos gestionan sus empresas; la pestaña Herramientas SINUBE pide además "exportacion-sinube".
+        new("empresas", "Empresas", "Configuración", "bi-building", "configuracion/empresas", Todos, Fija: true),
         new("usuarios", "Usuarios", "Configuración", "bi-people-fill", "configuracion/usuarios", [Roles.Administrador]),
         new("correo", "Correo", "Configuración", "bi-envelope-at-fill", "configuracion/correo", [Roles.Administrador]),
         new("herramientas", "Herramientas", "Configuración", "bi-tools", "configuracion/herramientas", [Roles.Administrador])

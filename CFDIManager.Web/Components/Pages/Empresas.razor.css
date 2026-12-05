@@ -1141,35 +1141,35 @@ html[data-theme="dark"] .rfc-cell .abrir-empresa:hover {
 
 .fila-inactiva td:not(:last-child) { opacity: .6; }
 
-/* Acciones: botones de contorno; el color de cada acción va en el icono. */
-.acciones-empresa { gap: .25rem; }
+/* Acciones: botones de color con degradado (--a1 claro arriba, --a2 oscuro abajo), tamaño compacto. */
+.acciones-empresa { gap: .3rem; }
 
 .acciones-empresa .accion {
     width: 1.85rem;
     height: 1.85rem;
-    border: 1px solid #d6dde6;
+    border: 1px solid color-mix(in srgb, var(--a2) 75%, #000);
     border-radius: .45rem;
-    background: #fff;
-    color: var(--a2);
-    box-shadow: none;
+    background: linear-gradient(160deg, var(--a1) 0%, var(--a2) 100%);
+    color: #fff;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 20%), inset 0 1px 0 rgb(255 255 255 / 28%);
 }
 
 .acciones-empresa .accion:hover:not(:disabled):not(.disabled) {
-    border-color: color-mix(in srgb, var(--a2) 45%, #fff);
-    background: color-mix(in srgb, var(--a2) 9%, #fff);
-    box-shadow: none;
-    filter: none;
-    transform: none;
+    border-color: color-mix(in srgb, var(--a2) 75%, #000);
+    background: linear-gradient(160deg, var(--a1) 0%, var(--a2) 100%);
+    filter: brightness(1.1);
+    transform: translateY(-1px);
+    box-shadow: 0 3px 6px rgb(0 0 0 / 25%), inset 0 1px 0 rgb(255 255 255 / 30%);
 }
 
 .acciones-empresa .accion:active:not(:disabled):not(.disabled) {
-    background: color-mix(in srgb, var(--a2) 16%, #fff);
-    box-shadow: none;
-    transform: none;
+    filter: brightness(.95);
+    transform: translateY(0);
+    box-shadow: inset 0 2px 3px rgb(0 0 0 / 25%);
 }
 
 .acciones-empresa .accion:disabled,
-.acciones-empresa .accion.disabled { opacity: .35; filter: grayscale(1); }
+.acciones-empresa .accion.disabled { opacity: .35; filter: grayscale(.7); box-shadow: none; }
 
 .acciones-empresa .ti { font-size: .95rem; }
 
@@ -1198,8 +1198,4 @@ html[data-theme="dark"] .verificar { border-color: #34465b; color: #9aa6b8; }
 html[data-theme="dark"] .usuario { color: #c5cdd8; }
 html[data-theme="dark"] .usuario .avatar { background: #1c2f4d; color: #a9c4f5; }
 html[data-theme="dark"] .estado.activa { color: #6ee7a0; }
-html[data-theme="dark"] .acciones-empresa .accion { border-color: #34465b; background: transparent; color: var(--a1); }
-html[data-theme="dark"] .acciones-empresa .accion:hover:not(:disabled):not(.disabled) {
-    border-color: color-mix(in srgb, var(--a1) 45%, #121c2b);
-    background: color-mix(in srgb, var(--a1) 14%, #121c2b);
-}
+html[data-theme="dark"] .acciones-empresa .accion { box-shadow: 0 1px 3px rgb(0 0 0 / 45%), inset 0 1px 0 rgb(255 255 255 / 22%); }

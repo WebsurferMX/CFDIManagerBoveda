@@ -1,0 +1,78 @@
+.hs-ciec {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .8rem;
+    font-weight: 600;
+}
+
+.hs-ciec.ok { color: #15803d; }
+.hs-ciec.falta { color: #b45309; }
+
+.hs-tabla-contenedor { max-height: 420px; overflow: auto; }
+
+.hs-tabla {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .76rem;
+}
+
+.hs-tabla th,
+.hs-tabla td {
+    padding: .4rem .6rem;
+    border-bottom: 1px solid #eef2f6;
+    text-align: left;
+    vertical-align: middle;
+}
+
+.hs-tabla th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #f3f6f9;
+    color: #5b6b7f;
+    font-size: .66rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.hs-tabla tbody tr:hover td { background: #f8fafc; }
+
+.hs-uuid { font-size: .7rem; color: #475569; }
+
+.hs-mensaje {
+    max-width: 360px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.hs-estatus {
+    display: inline-flex;
+    padding: .1rem .45rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: .66rem;
+    font-weight: 700;
+}
+
+.hs-estatus.ok { border-color: #bbe5c8; background: #effaf2; color: #166534; }
+.hs-estatus.existe { border-color: #bcdcf3; background: #eff7fd; color: #075985; }
+.hs-estatus.omitido { border-color: #d6dde6; background: #f4f6f9; color: #64748b; }
+.hs-estatus.aviso { border-color: #f3d79b; background: #fff8e6; color: #92400e; }
+.hs-estatus.error { border-color: #f5c2c2; background: #fdf1f1; color: #b91c1c; }
+
+html[data-theme="dark"] .hs-ciec.ok { color: #6ee7a0; }
+html[data-theme="dark"] .hs-ciec.falta { color: #f5d68a; }
+html[data-theme="dark"] .hs-tabla th { background: #14212e; color: #b3bbc8; }
+html[data-theme="dark"] .hs-tabla th,
+html[data-theme="dark"] .hs-tabla td { border-bottom-color: #22324a; }
+html[data-theme="dark"] .hs-tabla tbody tr:hover td { background: #16243a; }
+html[data-theme="dark"] .hs-uuid { color: #9aa6b8; }
+html[data-theme="dark"] .hs-estatus.ok { border-color: #24573a; background: #12301f; color: #a7e9bf; }
+html[data-theme="dark"] .hs-estatus.existe { border-color: #1f4866; background: #0f2536; color: #a5d4f3; }
+html[data-theme="dark"] .hs-estatus.omitido { border-color: #34465b; background: #17202d; color: #9aa6b8; }
+html[data-theme="dark"] .hs-estatus.aviso { border-color: #5e4a1c; background: #2b2210; color: #f5d68a; }
+html[data-theme="dark"] .hs-estatus.error { border-color: #5e2626; background: #301313; color: #f3a3a3; }

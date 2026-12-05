@@ -5,6 +5,14 @@ del usuario → **Acerca de**.
 
 ## 4 de diciembre de 2026
 
+### Empresas e Importación a SINUBE
+
+- **Empresas**: vista más compacta; la lista muestra la e.firma con su vencimiento y las pestañas de la empresa usan fichas.
+- La configuración de SINUBE (acceso, series alternas, nombre de los XML, ZIP renombrado e historial) pasa a
+  **Empresas → Herramientas SINUBE**.
+- **Importación a SINUBE**: tres pestañas de color (Facturas de clientes, Facturas de proveedores y Clientes sin folio)
+  y encabezado con la empresa y su destino en SINUBE.
+
 ### Proyección de IVA
 
 - Ya no cuenta los CFDI cancelados.

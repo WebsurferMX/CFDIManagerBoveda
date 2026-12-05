@@ -25,6 +25,7 @@
 @inject PeriodoTrabajoService Periodo
 @inject DescargaArchivosSatService DescargaSat
 @inject IJSRuntime JS
+@inject IAuthorizationService Autorizacion
 @implements IDisposable
 
 
@@ -74,7 +75,7 @@
         <div class="pf-barra">
             @* Cada pestaña con su color (variable --tab en el CSS). *@
             <div class="empresa-tabs">
-                @foreach ((string clave, string nombre, string icono, string color) in Pestanas)
+                @foreach ((string clave, string nombre, string icono, string color) in PestanasVisibles)
                 {
                     <button type="button"
                             class="tab-button @(TabActiva == clave ? "active" : "")"
@@ -487,7 +488,7 @@
                     }
 
                 @* Declaraciones guarda cada acuse al cargarlo; no hay nada que guardar con el formulario. *@
-                <div class="form-actions" hidden="@(TabActiva == "Declaraciones")">
+                <div class="form-actions" hidden="@(TabActiva is "Declaraciones" or "Sinube")">
                     <button type="submit"
                             class="primary-button"
                             disabled="@(Guardando || AvisoRfc is not null)">
@@ -502,6 +503,19 @@
                     </button>
                 </div>
             </EditForm>
+
+            @* Herramientas SINUBE guarda con su propio botón; fuera del formulario para que Enter no guarde la empresa. *@
+            @if (TabActiva == "Sinube" && PuedeSinube)
+            {
+                @if (Editando)
+                {
+                    <HerramientasSinubeTab Empresa="Modelo" />
+                }
+                else
+                {
+                    <div class="alert alert-info py-2 small mb-0">Guarda la empresa primero para configurar SINUBE.</div>
+                }
+            }
         </div>
     </section>
 
@@ -705,10 +719,24 @@
     protected override async Task OnInitializedAsync()
     {
         EmpresasPermitidas = await Acceso.ObtenerIdsPermitidosAsync();
+        PuedeSinube = (await Autorizacion.AuthorizeAsync(await Acceso.ObtenerUsuarioActualAsync(), "Tarea:exportacion-sinube")).Succeeded;
         CargarEmpresas();
         SeleccionarActiva();
         EmpresaContext.OnChange += EmpresaCambio;
+
+        // configuracion/empresas?tab=Sinube abre esa pestaña con la empresa activa (ligas de otras pantallas).
+        if (Editando && TabUrl is string tab && PestanasVisibles.Any(p => p.Clave == tab))
+            TabActiva = tab;
     }
+
+    [SupplyParameterFromQuery(Name = "tab")]
+    private string? TabUrl { get; set; }
+
+    // Herramientas SINUBE solo para quien tiene el permiso de Importación a SINUBE.
+    private bool PuedeSinube;
+
+    private IEnumerable<(string Clave, string Nombre, string Icono, string Color)> PestanasVisibles =>
+        Pestanas.Where(p => p.Clave != "Sinube" || PuedeSinube);
 
     /// <summary>
     /// El detalle (General, Datos fiscales, Accesos SAT, Declaraciones…) abre con la empresa activa del encabezado.
@@ -1173,6 +1201,7 @@
         ("Fiscales", "Datos fiscales", "bi-file-earmark-text", "#7c3aed"),
         ("Sat", "Accesos SAT", "bi-shield-lock", "#16a34a"),
         ("Declaraciones", "Declaraciones", "bi-calendar3", "#ea580c"),
+        ("Sinube", "Herramientas SINUBE", "bi-tools", "#0e7490"),
         ("Periodo", "Periodo de trabajo", "bi-calendar-check", "#db2777"),
         ("Analizar", "Analizar", "bi-clipboard-data", "#0891b2")
     ];

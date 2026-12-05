@@ -679,3 +679,144 @@ html[data-theme="dark"] .results-table th {
     font-weight: 700;
     text-transform: uppercase;
 }
+
+/* ==========================================================================
+   Vista compacta (04/12): encabezado en una línea con la empresa y su destino
+   en SINUBE, pestañas de color y panel con el aspecto de las fichas.
+   ========================================================================== */
+
+.sinube-page { gap: .75rem; }
+
+.page-heading.compacto {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: .5rem 1rem;
+}
+
+.page-heading.compacto h1 { font-size: 1.6rem; line-height: 1.15; }
+
+.destino { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+
+.destino-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    height: 30px;
+    padding: 0 .7rem;
+    border: 1px solid #d6e0ea;
+    border-radius: 999px;
+    background: #fff;
+    color: #0f172a;
+    font-size: .78rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.destino-chip.sinube { border-color: #a5d8e6; background: #ecfaff; color: #0e7490; }
+.destino-chip.sinube:hover { border-color: #0e7490; }
+.destino-flecha { color: #94a3b8; }
+
+/* Pestañas con color propio (--tab) */
+.sinube-tabs { gap: .15rem; border-bottom: 1px solid #d6e0ea; }
+
+.sinube-tabs .tab-button {
+    gap: .4rem;
+    margin-bottom: -1px;
+    padding: .5rem .95rem;
+    border-top: 3px solid transparent;
+    border-bottom: 2px solid transparent;
+    border-radius: .5rem .5rem 0 0;
+    font-size: .82rem;
+    font-weight: 600;
+}
+
+.sinube-tabs .tab-button .bi { color: var(--tab); font-size: .95rem; }
+
+.sinube-tabs .tab-button:hover {
+    color: var(--tab);
+    background: color-mix(in srgb, var(--tab) 8%, transparent);
+}
+
+.sinube-tabs .tab-button.active {
+    border-top-color: var(--tab);
+    border-bottom-color: var(--tab);
+    background: color-mix(in srgb, var(--tab) 12%, #fff);
+    color: color-mix(in srgb, var(--tab) 80%, #000);
+}
+
+/* Panel y resultados como fichas */
+.panel-card,
+.results-card {
+    border: 1px solid #d6e0ea;
+    border-radius: .6rem;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
+}
+
+.panel-card {
+    padding: .85rem 1rem;
+    border-top: 3px solid var(--tab, #0891b2);
+}
+
+.panel-grid { gap: 1rem 1.5rem; }
+
+.field { gap: .3rem; }
+
+.field > label {
+    color: #5b6b7f;
+    font-size: .68rem;
+    font-weight: 700;
+}
+
+.panel-card .form-select,
+.panel-card .form-control {
+    height: 34px;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-radius: .45rem;
+    font-size: .84rem;
+}
+
+.radio-list,
+.check-list { gap: .3rem; font-size: .8rem; }
+
+.hint { font-size: .68rem; }
+
+.panel-actions {
+    gap: .4rem;
+    margin-top: .85rem;
+    padding-top: .75rem;
+    border-top: 1px solid #e4ebf2;
+}
+
+.primary-button,
+.secondary-button {
+    min-height: 34px;
+    padding: 0 .9rem;
+    border-radius: .45rem;
+    font-size: .82rem;
+    font-weight: 600;
+}
+
+.primary-button { border-color: #113859; background: #113859; }
+.primary-button:hover:not(:disabled) { background: #1b4a72; }
+.secondary-button:hover:not(:disabled) { border-color: #93b4e8; background: #f1f6fd; color: #1d4ed8; }
+
+html[data-theme="dark"] .destino-chip { border-color: #34465b; background: #121c2b; color: #e8ecf7; }
+html[data-theme="dark"] .destino-chip.sinube { border-color: #1f5566; background: #0e2a33; color: #8bdcf0; }
+html[data-theme="dark"] .sinube-tabs { border-bottom-color: #2a3b52; }
+html[data-theme="dark"] .sinube-tabs .tab-button.active {
+    border-top-color: var(--tab);
+    border-bottom-color: var(--tab);
+    background: color-mix(in srgb, var(--tab) 22%, #121c2b);
+    color: #f1f5fb;
+}
+html[data-theme="dark"] .panel-card { border-top: 3px solid var(--tab, #0891b2); }
+html[data-theme="dark"] .panel-card,
+html[data-theme="dark"] .results-card { box-shadow: none; }
+html[data-theme="dark"] .panel-actions { border-top-color: #2a3b52; }
+html[data-theme="dark"] .field > label { color: #9aa6b8; }
+html[data-theme="dark"] .primary-button { border-color: #3b6fd8; background: #2c5cc5; }
+html[data-theme="dark"] .secondary-button:hover:not(:disabled) { border-color: #4d6f9c; background: #17253a; color: #e8ecf7; }

@@ -596,19 +596,18 @@ inmediato.
 ## SINUBE
 
 Si tu empresa usa SINUBE para la contabilidad, CFDI Manager le envía las facturas y concilia lo que tiene cada uno.
-El administrador captura primero el acceso en **Importación a SINUBE** → **Herramientas** (**Probar acceso** y
-**Guardar**).
+El administrador captura primero el acceso en **Empresas** → **Herramientas SINUBE** de la empresa (**Probar acceso** y
+**Guardar**). Ahí también están las series alternas, el nombre de los XML, el ZIP renombrado y el historial de envíos.
 
 ### Importación a SINUBE
 
-1. Elige la pestaña: **Importar facturas de Clientes**, **Importar facturas de Proveedores** o **Importar facturas de
-   Clientes sin folio**.
+1. Elige la pestaña: **Facturas de clientes**, **Facturas de proveedores** o **Clientes sin folio**.
 2. Elige el **Periodo**.
 3. **Revisar en SINUBE**: compara con lo que SINUBE ya tiene. Las tarjetas dicen cuántos **Ya en SINUBE**, cuántos
    **Por subir** y cuáles tienen el folio ocupado.
 4. **Importar a SINUBE**. Al terminar, la tabla de resultados dice qué se insertó, qué ya existía y qué tuvo error.
 
-Si un folio ya existe en SINUBE con otra factura, en **Herramientas** → **Series alternas cuando el folio ya existe**
+Si un folio ya existe en SINUBE con otra factura, en **Empresas** → **Herramientas SINUBE** → **Series alternas cuando el folio ya existe**
 se indica qué serie usar en su lugar.
 
 ### Conciliación SINUBE
