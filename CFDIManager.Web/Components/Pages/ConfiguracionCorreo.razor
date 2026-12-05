@@ -12,23 +12,27 @@
 
 <PageTitle>Correo</PageTitle>
 
-<div class="config-page d-flex flex-column gap-3 pb-4">
-    <header class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+<div class="config-page pagina-fichas d-flex flex-column gap-3 pb-4" style="--acento: #2563eb">
+    <header class="encabezado mb-0">
         <div>
-            <span class="eyebrow">CONFIGURACIÓN</span>
-            <h1 class="h2 mb-1">Correo</h1>
-            <p class="text-body-secondary mb-0">Servidor con el que CFDI Manager envía bienvenidas, contraseñas y reportes.</p>
+            <span class="eyebrow">Configuración</span>
+            <h1>
+                Correo
+                <i class="bi bi-info-circle ayuda" title="Servidor con el que CFDI Manager envía bienvenidas, contraseñas y reportes."></i>
+            </h1>
         </div>
 
-        <span class="badge rounded-pill fs-6 fw-semibold px-3 py-2 @(Modelo.EstaConfigurado ? "text-bg-success" : "text-bg-secondary")">
-            <i class="bi @(Modelo.EstaConfigurado ? "bi-check-circle" : "bi-pause-circle") me-1"></i>
-            @(Modelo.EstaConfigurado ? "Envío activo" : "Envío desactivado")
-        </span>
+        <div class="encabezado-derecha">
+            <span class="chip @(Modelo.EstaConfigurado ? "chip-success" : "chip-secondary")">
+                <i class="bi @(Modelo.EstaConfigurado ? "bi-check-circle" : "bi-pause-circle")"></i>
+                @(Modelo.EstaConfigurado ? "Envío activo" : "Envío desactivado")
+            </span>
+        </div>
     </header>
 
     @if (!string.IsNullOrEmpty(Exito))
     {
-        <div class="alert alert-success alert-dismissible d-flex gap-2 mb-0" role="status">
+        <div class="alert alert-success alert-dismissible d-flex gap-2 py-2 mb-0" role="status">
             <i class="bi bi-check-circle-fill"></i>
             <span>@Exito</span>
             <button type="button" class="btn-close" @onclick="() => Exito = null"></button>
@@ -37,21 +41,27 @@
 
     @if (!string.IsNullOrEmpty(Error))
     {
-        <div class="alert alert-danger alert-dismissible d-flex gap-2 mb-0" role="alert">
+        <div class="alert alert-danger alert-dismissible d-flex gap-2 py-2 mb-0" role="alert">
             <i class="bi bi-x-octagon-fill"></i>
             <span>@Error</span>
             <button type="button" class="btn-close" @onclick="() => Error = null"></button>
         </div>
     }
 
+    <section class="kpis-mini">
+        <KpiMini Titulo="@ModoTitulo" Valor="@ModoValor" Icono="bi-sliders" Tono="@ModoTono" Detalle="@ModoDetalle" IconoContenido="@ModoLogo" />
+        <KpiMini Titulo="Servidor" Valor="@(string.IsNullOrWhiteSpace(Modelo.Servidor) ? "Sin capturar" : $"{Modelo.Servidor}:{Modelo.Puerto}")" Icono="bi-hdd-network" Tono="azul" />
+        <KpiMini Titulo="Remitente" Valor="@(string.IsNullOrWhiteSpace(Modelo.RemitenteEmail) ? "Sin capturar" : Modelo.RemitenteEmail)" Icono="bi-person-badge" Tono="violeta" />
+        <KpiMini Titulo="Enviados" Valor="@Bitacora.Count(c => c.Enviado).ToString("N0")" Icono="bi-send-check" Tono="verde" Detalle="de los últimos envíos" />
+        <KpiMini Titulo="Con error" Valor="@Bitacora.Count(c => !c.Enviado).ToString("N0")" Icono="bi-send-x" Tono="@(Bitacora.Any(c => !c.Enviado) ? "rojo" : "gris")" Detalle="de los últimos envíos" />
+        <KpiMini Titulo="Último envío" Valor="@(Bitacora.Count == 0 ? "—" : Bitacora.Max(c => c.Fecha).ToString("dd MMM HH:mm", Mx))" Icono="bi-clock-history" Tono="teal" />
+    </section>
+
     <div class="row g-3">
         <div class="col-xl-7">
-            <div class="card shadow-sm h-100">
-                <div class="card-header bg-body d-flex align-items-center justify-content-between py-3">
-                    <div>
-                        <span class="eyebrow">SERVIDOR SMTP</span>
-                        <h2 class="h5 mb-0">Datos de conexión</h2>
-                    </div>
+            <div class="card tarjeta-tono h-100" style="--tono: #2563eb">
+                <div class="card-header d-flex align-items-center justify-content-between">
+                    <div class="titulo-tarjeta"><i class="bi bi-hdd-network"></i> Servidor SMTP</div>
 
                     <div class="form-check form-switch m-0">
                         <input class="form-check-input" type="checkbox" role="switch" id="habilitado" @bind="Modelo.Habilitado" />
@@ -60,26 +70,37 @@
                 </div>
 
                 <div class="card-body">
-                    <div class="d-flex flex-wrap gap-2 mb-3">
-                        <span class="small text-body-secondary align-self-center me-1">Valores comunes:</span>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" @onclick='() => Preestablecer("smtp.office365.com", 587, "STARTTLS")'>Microsoft 365</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" @onclick='() => Preestablecer("smtp.gmail.com", 587, "STARTTLS")'>Gmail / Workspace</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" @onclick='() => Preestablecer(Modelo.Servidor, 465, "SSL")'>SSL 465</button>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                        <span class="etiqueta">Valores comunes</span>
+                        <button type="button" class="preset preset-ms @(EsMicrosoft ? "activo" : "")" aria-pressed="@EsMicrosoft"
+                                @onclick='() => Preestablecer("smtp.office365.com", 587, "STARTTLS")'>
+                            @LogoMicrosoft
+                            Microsoft 365
+                        </button>
+                        <button type="button" class="preset preset-google @(EsGmail ? "activo" : "")" aria-pressed="@EsGmail"
+                                @onclick='() => Preestablecer("smtp.gmail.com", 587, "STARTTLS")'>
+                            @LogoGoogle
+                            Gmail / Workspace
+                        </button>
+                        <button type="button" class="preset preset-ssl @(EsSsl ? "activo" : "")" aria-pressed="@EsSsl"
+                                @onclick='() => Preestablecer(Modelo.Servidor, 465, "SSL")'>
+                            <i class="bi bi-shield-lock-fill"></i> SSL 465
+                        </button>
                     </div>
 
-                    <div class="row g-3">
+                    <div class="row g-2">
                         <div class="col-md-8">
-                            <label class="form-label small fw-semibold" for="servidor">Servidor</label>
+                            <label class="form-label" for="servidor">Servidor</label>
                             <input id="servidor" class="form-control" placeholder="smtp.empresa.com" @bind="Modelo.Servidor" />
                         </div>
 
                         <div class="col-md-4">
-                            <label class="form-label small fw-semibold" for="puerto">Puerto</label>
+                            <label class="form-label" for="puerto">Puerto</label>
                             <input id="puerto" type="number" class="form-control" @bind="Modelo.Puerto" />
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold" for="seguridad">Seguridad</label>
+                            <label class="form-label" for="seguridad">Seguridad</label>
                             <select id="seguridad" class="form-select" @bind="Modelo.Seguridad">
                                 <option value="AUTO">Automática</option>
                                 <option value="STARTTLS">STARTTLS (587)</option>
@@ -89,12 +110,15 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold" for="usuario-smtp">Usuario</label>
+                            <label class="form-label" for="usuario-smtp">Usuario</label>
                             <input id="usuario-smtp" class="form-control" autocomplete="off" placeholder="facturacion@empresa.com" @bind="Modelo.Usuario" />
                         </div>
 
                         <div class="col-12">
-                            <label class="form-label small fw-semibold" for="password-smtp">Contraseña</label>
+                            <label class="form-label" for="password-smtp"
+                                   title="Se guarda cifrada. En Microsoft 365 y Gmail con verificación en dos pasos usa una contraseña de aplicación.">
+                                Contraseña <i class="bi bi-info-circle"></i>
+                            </label>
                             <div class="input-group">
                                 <input id="password-smtp"
                                        type="@(VerPassword ? "text" : "password")"
@@ -106,48 +130,50 @@
                                     <i class="bi @(VerPassword ? "bi-eye-slash" : "bi-eye")"></i>
                                 </button>
                             </div>
-                            <div class="form-text">Se guarda cifrada. En Microsoft 365 y Gmail con verificación en dos pasos usa una contraseña de aplicación.</div>
                         </div>
 
-                        <div class="col-12"><hr class="my-1" /></div>
+                        <div class="col-12"><div class="separador"><span>Remitente</span></div></div>
 
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold" for="remitente">Correo remitente</label>
+                            <label class="form-label" for="remitente">Correo remitente</label>
                             <input id="remitente" type="email" class="form-control" placeholder="no-responder@empresa.com" @bind="Modelo.RemitenteEmail" />
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold" for="remitente-nombre">Nombre del remitente</label>
+                            <label class="form-label" for="remitente-nombre">Nombre del remitente</label>
                             <input id="remitente-nombre" class="form-control" @bind="Modelo.RemitenteNombre" />
                         </div>
 
                         <div class="col-12">
-                            <label class="form-label small fw-semibold" for="url">Dirección de la aplicación</label>
+                            <label class="form-label" for="url" title="Se usa en el botón &quot;Entrar a CFDI Manager&quot; de los correos de bienvenida.">
+                                Dirección de la aplicación <i class="bi bi-info-circle"></i>
+                            </label>
                             <input id="url" class="form-control" placeholder="https://cfdi.empresa.com" @bind="Modelo.UrlAplicacion" />
-                            <div class="form-text">Se usa en el botón "Entrar a CFDI Manager" de los correos de bienvenida.</div>
                         </div>
                     </div>
                 </div>
 
-                <div class="card-footer bg-body d-flex justify-content-end gap-2 py-3">
-                    <button type="button" class="btn btn-primary px-4" @onclick="Guardar" disabled="@Ocupado">
-                        <i class="bi bi-save me-2"></i>Guardar
+                <div class="card-footer d-flex justify-content-end gap-2">
+                    <button type="button" class="boton principal px-4" @onclick="Guardar" disabled="@Ocupado">
+                        <i class="bi bi-save"></i> Guardar
                     </button>
                 </div>
             </div>
         </div>
 
         <div class="col-xl-5 d-flex flex-column gap-3">
-            <div class="card shadow-sm">
+            <div class="card tarjeta-tono" style="--tono: #d97706">
+                <div class="card-header">
+                    <div class="titulo-tarjeta">
+                        <i class="bi bi-send"></i> Correo de prueba
+                        <i class="bi bi-info-circle ayuda-chica" title="Usa los datos del formulario (aunque no estén guardados) para confirmar que la conexión funciona."></i>
+                    </div>
+                </div>
                 <div class="card-body">
-                    <span class="eyebrow">PRUEBA</span>
-                    <h2 class="h5">Enviar correo de prueba</h2>
-                    <p class="small text-body-secondary">Usa los datos del formulario (aunque no estén guardados) para confirmar que la conexión funciona.</p>
-
                     <div class="input-group">
                         <span class="input-group-text"><i class="bi bi-at"></i></span>
                         <input class="form-control" placeholder="destinatario@empresa.com" @bind="DestinoPrueba" />
-                        <button type="button" class="btn btn-outline-primary" @onclick="EnviarPrueba" disabled="@Ocupado">
+                        <button type="button" class="btn btn-probar" @onclick="EnviarPrueba" disabled="@Ocupado">
                             @if (Probando)
                             {
                                 <span class="spinner-border spinner-border-sm me-1"></span>
@@ -162,28 +188,31 @@
                 </div>
             </div>
 
-            <div class="card shadow-sm">
+            <div class="card tarjeta-tono" style="--tono: #7c3aed">
+                <div class="card-header">
+                    <div class="titulo-tarjeta">
+                        <i class="bi bi-text-paragraph"></i> Pie de los correos
+                        <i class="bi bi-info-circle ayuda-chica" title="Se agrega al final de todos los correos."></i>
+                    </div>
+                </div>
                 <div class="card-body">
-                    <span class="eyebrow">TODOS LOS CORREOS</span>
-                    <h2 class="h5">Pie de los correos</h2>
                     <textarea class="form-control small" rows="4" @bind="Pie" maxlength="600"></textarea>
                     <div class="d-flex justify-content-end mt-2">
-                        <button type="button" class="btn btn-outline-primary btn-sm" @onclick="GuardarPie" disabled="@Ocupado">
-                            <i class="bi bi-save me-1"></i>Guardar pie
+                        <button type="button" class="boton chico" @onclick="GuardarPie" disabled="@Ocupado">
+                            <i class="bi bi-save"></i> Guardar pie
                         </button>
                     </div>
                 </div>
             </div>
 
-            <div class="card shadow-sm flex-grow-1">
-                <div class="card-header bg-body d-flex justify-content-between align-items-center py-3">
-                    <div>
-                        <span class="eyebrow">BITÁCORA</span>
-                        <h2 class="h5 mb-0">Últimos envíos</h2>
+            <div class="card tarjeta-tono flex-grow-1" style="--tono: #0d9488">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <div class="titulo-tarjeta"><i class="bi bi-journal-text"></i> Últimos envíos</div>
+                    <div class="botones-accion">
+                        <button type="button" class="btn-accion accion-teal" title="Actualizar" @onclick="CargarBitacora">
+                            <i class="bi bi-arrow-clockwise"></i>
+                        </button>
                     </div>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" title="Actualizar" @onclick="CargarBitacora">
-                        <i class="bi bi-arrow-clockwise"></i>
-                    </button>
                 </div>
 
                 <div class="list-group list-group-flush bitacora">
@@ -194,20 +223,20 @@
 
                     @foreach (CorreoEnviadoDto c in Bitacora)
                     {
-                        <div class="list-group-item py-2">
-                            <div class="d-flex justify-content-between gap-2">
-                                <span class="small fw-semibold text-truncate" title="@c.Asunto">
+                        <div class="list-group-item envio @(c.Enviado ? "ok" : "fallo")">
+                            <div class="d-flex justify-content-between align-items-center gap-2">
+                                <span class="fw-semibold text-truncate" title="@c.Asunto">
                                     <i class="bi @(c.Enviado ? "bi-check-circle-fill text-success" : "bi-x-circle-fill text-danger") me-1"></i>
                                     @c.Asunto
                                 </span>
-                                <span class="badge bg-body-secondary text-body border text-nowrap">@c.Tipo</span>
+                                <span class="chip chip-info text-nowrap">@c.Tipo</span>
                             </div>
-                            <div class="small text-body-secondary text-truncate" title="@c.Destinatarios">
+                            <div class="text-body-secondary text-truncate detalle" title="@c.Destinatarios">
                                 @c.Fecha.ToString("dd MMM HH:mm", Mx) · @c.Destinatarios
                             </div>
                             @if (!c.Enviado)
                             {
-                                <div class="small text-danger text-truncate" title="@c.Error">@c.Error</div>
+                                <div class="text-danger text-truncate detalle" title="@c.Error">@c.Error</div>
                             }
                         </div>
                     }
@@ -274,6 +303,44 @@
     }
 
     private void CargarBitacora() => Bitacora = Repo.ObtenerCorreosEnviados(15);
+
+    // Logos de marca de los valores comunes (botones y KPI del modo de conexión).
+    private static readonly RenderFragment LogoMicrosoft = __builder =>
+    {
+        <svg class="logo" viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="0" y="0" width="7.4" height="7.4" fill="#f25022" /><rect x="8.6" y="0" width="7.4" height="7.4" fill="#7fba00" />
+            <rect x="0" y="8.6" width="7.4" height="7.4" fill="#00a4ef" /><rect x="8.6" y="8.6" width="7.4" height="7.4" fill="#ffb900" />
+        </svg>
+    };
+
+    private static readonly RenderFragment LogoGoogle = __builder =>
+    {
+        <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#4285f4" d="M45.1 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.8-2.1 5.1-4.4 6.7v5.5h7.1c4.2-3.8 6.6-9.5 6.6-16.2z" />
+            <path fill="#34a853" d="M24 46c5.9 0 10.9-2 14.5-5.3l-7.1-5.5c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.5-3.8-12.2-9H4.5v5.7C8.1 41.1 15.5 46 24 46z" />
+            <path fill="#fbbc05" d="M11.8 28.3c-.4-1.3-.7-2.8-.7-4.3s.3-3 .7-4.3V14H4.5C3 17 2.2 20.4 2.2 24s.8 7 2.3 10l7.3-5.7z" />
+            <path fill="#ea4335" d="M24 10.7c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3C34.9 4.1 29.9 2 24 2 15.5 2 8.1 6.9 4.5 14l7.3 5.7c1.7-5.2 6.5-9 12.2-9z" />
+        </svg>
+    };
+
+    // KPI del modo de conexión: el valor común que coincide (con su logo) o "Personalizado", y la seguridad.
+    private string ModoTitulo => EsMicrosoft || EsGmail ? "Predeterminado" : "Modo de conexión";
+    private string ModoValor => EsMicrosoft ? "Microsoft 365" : EsGmail ? "Gmail / Workspace" : string.IsNullOrWhiteSpace(Modelo.Servidor) ? "Sin capturar" : "Personalizado";
+    private string ModoTono => EsMicrosoft ? "azul" : EsGmail ? "rojo" : "gris";
+    private RenderFragment? ModoLogo => EsMicrosoft ? LogoMicrosoft : EsGmail ? LogoGoogle : null;
+
+    private string ModoDetalle => Modelo.Seguridad switch
+    {
+        "STARTTLS" => "STARTTLS",
+        "SSL" => "SSL/TLS",
+        "NINGUNA" => "Sin cifrado",
+        _ => "Seguridad automática"
+    } + $" · puerto {Modelo.Puerto}";
+
+    // Botón de valores comunes que coincide con lo capturado: se muestra encendido.
+    private bool EsMicrosoft => string.Equals(Modelo.Servidor?.Trim(), "smtp.office365.com", StringComparison.OrdinalIgnoreCase);
+    private bool EsGmail => string.Equals(Modelo.Servidor?.Trim(), "smtp.gmail.com", StringComparison.OrdinalIgnoreCase);
+    private bool EsSsl => Modelo.Puerto == 465 && Modelo.Seguridad == "SSL";
 
     private void Preestablecer(string servidor, int puerto, string seguridad)
     {

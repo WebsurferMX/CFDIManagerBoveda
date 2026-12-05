@@ -1,15 +1,153 @@
-.eyebrow {
-    color: #0891b2;
-    font-size: .68rem;
-    font-weight: 800;
-    letter-spacing: .12em;
+/* Correo con estilo compacto y colores (5 dic 2026): encabezado, chips, botones y KPI (KpiMini) vienen de
+   .pagina-fichas (tarjetas.css); --acento es el color de la pantalla y --tono el de cada tarjeta. */
+
+/* Tarjetas: borde fino, franja y tinte del tono, sin sombra */
+.config-page .card {
+    border: 1px solid #d6e0ea;
+    border-radius: .6rem;
+    box-shadow: none !important;
 }
 
+.tarjeta-tono {
+    border-top: 3px solid var(--tono) !important;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--tono) 6%, var(--bs-body-bg)) 0%, var(--bs-body-bg) 45%);
+}
+
+.config-page .card-header {
+    min-height: 42px;
+    padding: .45rem .85rem;
+    border-bottom-color: #e4ebf2;
+    background: transparent;
+}
+
+.config-page .card-body { padding: .7rem .85rem; }
+.config-page .card-footer { padding: .45rem .85rem; border-top-color: #e4ebf2; background: transparent; }
+
+.titulo-tarjeta {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    color: #1e3a5f;
+    font-size: .9rem;
+    font-weight: 700;
+}
+
+.titulo-tarjeta > .bi:first-child { color: var(--tono, var(--acento)); }
+.ayuda-chica { color: #94a3b8; font-size: .8rem; cursor: help; }
+
+/* Etiquetas en mayúsculas pequeñas y controles de 34px */
+.config-page .form-label,
+.etiqueta {
+    margin-bottom: .2rem;
+    color: #5b6b7f;
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.config-page .form-label .bi { cursor: help; }
+
+.config-page .form-control:not(textarea),
+.config-page .form-select,
+.config-page .input-group-text,
+.config-page .input-group .btn { height: 34px; font-size: .84rem; }
+.config-page textarea.form-control { font-size: .8rem; }
+
+.separador {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-top: .3rem;
+    color: var(--tono, var(--acento));
+    font-size: .66rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.separador::after { content: ""; flex: 1; border-top: 1px solid #e4ebf2; }
+
+/* Botón Probar con el tono de su tarjeta */
+.btn-probar { border-color: var(--tono); background: var(--tono); color: #fff; font-weight: 600; }
+.btn-probar:hover:not(:disabled) { background: color-mix(in srgb, var(--tono) 85%, #000); color: #fff; }
+
+/* Bitácora compacta, cada envío con marca del resultado */
 .bitacora {
     max-height: 420px;
     overflow-y: auto;
 }
 
-html[data-theme="dark"] .eyebrow {
-    color: #a0e6f7;
+.bitacora .envio {
+    padding: .35rem .85rem;
+    border-left: 3px solid transparent;
+    background: transparent;
+    font-size: .8rem;
 }
+
+.bitacora .envio.ok { border-left-color: #16a34a; }
+.bitacora .envio.fallo { border-left-color: #dc2626; background: color-mix(in srgb, #dc2626 5%, transparent); }
+.bitacora .detalle { font-size: .72rem; }
+
+/* Tema oscuro */
+html[data-theme="dark"] .config-page .card { border-color: #2a3b52; }
+html[data-theme="dark"] .tarjeta-tono { border-top-color: var(--tono) !important; background: linear-gradient(180deg, color-mix(in srgb, var(--tono) 14%, #121c2b) 0%, #121c2b 45%); }
+html[data-theme="dark"] .config-page .card-header,
+html[data-theme="dark"] .config-page .card-footer { border-color: #2a3b52; }
+html[data-theme="dark"] .titulo-tarjeta { color: #e8ecf7; }
+html[data-theme="dark"] .config-page .form-label,
+html[data-theme="dark"] .etiqueta { color: #9aa6b8; }
+html[data-theme="dark"] .separador::after { border-top-color: #2a3b52; }
+
+/* Encabezados de las tarjetas con el color de cada una */
+.tarjeta-tono > .card-header {
+    border-bottom-color: color-mix(in srgb, var(--tono) 25%, transparent);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--tono) 18%, var(--bs-body-bg)) 0%, color-mix(in srgb, var(--tono) 5%, var(--bs-body-bg)) 100%);
+    border-radius: calc(.6rem - 1px) calc(.6rem - 1px) 0 0;
+}
+
+.tarjeta-tono > .card-header .titulo-tarjeta { color: color-mix(in srgb, var(--tono) 70%, #0f172a); }
+
+/* Valores comunes con los colores de cada marca; el que coincide con lo capturado queda encendido */
+.preset {
+    --marca: #64748b;
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    height: 28px;
+    padding: 0 .65rem;
+    border: 1px solid color-mix(in srgb, var(--marca) 35%, #cbd5e1);
+    border-radius: .45rem;
+    background: var(--bs-body-bg);
+    color: #1e3a5f;
+    font-size: .76rem;
+    font-weight: 600;
+    transition: background-color .15s, border-color .15s, box-shadow .15s;
+}
+
+.preset .logo { width: 14px; height: 14px; flex: none; }
+.preset-ms { --marca: #0078d4; }
+.preset-google { --marca: #4285f4; }
+.preset-ssl { --marca: #111827; }
+.preset-ssl .bi { color: #111827; }
+
+.preset:hover { border-color: var(--marca); background: color-mix(in srgb, var(--marca) 8%, var(--bs-body-bg)); }
+
+.preset.activo {
+    border-color: var(--marca);
+    background: color-mix(in srgb, var(--marca) 14%, var(--bs-body-bg));
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--marca) 30%, transparent), 0 0 10px color-mix(in srgb, var(--marca) 45%, transparent);
+    color: color-mix(in srgb, var(--marca) 75%, #0f172a);
+}
+
+.preset-ssl.activo { background: #111827; color: #fff; box-shadow: 0 0 0 2px rgb(17 24 39 / 30%), 0 0 10px rgb(17 24 39 / 45%); }
+.preset-ssl.activo .bi { color: #fff; }
+
+html[data-theme="dark"] .tarjeta-tono > .card-header { background: linear-gradient(90deg, color-mix(in srgb, var(--tono) 32%, #121c2b) 0%, color-mix(in srgb, var(--tono) 8%, #121c2b) 100%); }
+html[data-theme="dark"] .tarjeta-tono > .card-header .titulo-tarjeta { color: color-mix(in srgb, var(--tono) 35%, #fff); }
+html[data-theme="dark"] .preset { border-color: #34465b; background: #17253a; color: #c9d8ee; }
+html[data-theme="dark"] .preset:hover { border-color: var(--marca); }
+html[data-theme="dark"] .preset-ssl { --marca: #e5e7eb; }
+html[data-theme="dark"] .preset-ssl .bi { color: #e5e7eb; }
+html[data-theme="dark"] .preset.activo { border-color: var(--marca); background: color-mix(in srgb, var(--marca) 22%, #17253a); color: #fff; }
+html[data-theme="dark"] .preset-ssl.activo { border-color: #e5e7eb; background: #000; color: #fff; box-shadow: 0 0 0 2px rgb(229 231 235 / 35%), 0 0 10px rgb(229 231 235 / 30%); }

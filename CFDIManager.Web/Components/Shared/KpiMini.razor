@@ -4,7 +4,14 @@
    <span class="kpi-mini-texto"><span class="kpi-mini-titulo">…</span><span class="kpi-mini-valor">…</span></span></div> *@
 
 <div class="kpi-mini k-@Tono" title="@(Ayuda ?? $"{Titulo}: {Valor}" + (string.IsNullOrEmpty(Detalle) ? "" : $" · {Detalle}"))">
-    <span class="kpi-mini-ic"><i class="bi @Icono"></i></span>
+    @if (IconoContenido is not null)
+    {
+        <span class="kpi-mini-ic kpi-mini-logo">@IconoContenido</span>
+    }
+    else
+    {
+        <span class="kpi-mini-ic"><i class="bi @Icono"></i></span>
+    }
     <span class="kpi-mini-texto">
         <span class="kpi-mini-titulo">@Titulo</span>
         <span class="kpi-mini-valor">@Valor</span>
@@ -28,4 +35,7 @@
 
     /// <summary>Tooltip; por omisión "Título: valor".</summary>
     [Parameter] public string? Ayuda { get; set; }
+
+    /// <summary>Logo propio (p. ej. un SVG de marca) en lugar del ícono Bootstrap; va sobre círculo blanco.</summary>
+    [Parameter] public RenderFragment? IconoContenido { get; set; }
 }

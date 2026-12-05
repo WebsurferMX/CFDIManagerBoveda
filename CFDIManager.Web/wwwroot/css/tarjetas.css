@@ -630,7 +630,8 @@ html[data-theme="dark"] .pagina-fichas .pie-tabla { border-top-color: #2a3b52; c
 .k-violeta { --k: #7c3aed; }
 .k-gris    { --k: #64748b; }
 
-.kpis-mini { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+/* align-items: stretch: todos los KPI de una fila con la misma altura, tengan o no detalle. */
+.kpis-mini { display: flex; flex-wrap: wrap; align-items: stretch; gap: .35rem; }
 
 /* Sin tono propio, gris. (No va en .kpi-mini: tapaba el --k de las clases k-*, que están antes en este archivo.) */
 .kpi-mini:not([class*="k-"]) { --k: #64748b; }
@@ -689,6 +690,9 @@ html[data-theme="dark"] .kpi-mini {
 }
 
 html[data-theme="dark"] .kpi-mini-titulo { color: color-mix(in srgb, var(--k) 45%, #fff); }
+/* Logo de marca (IconoContenido) sobre círculo blanco en lugar del ícono */
+.kpi-mini-ic.kpi-mini-logo { background: #fff; border: 1px solid color-mix(in srgb, var(--k) 30%, #e2e8f0); }
+.kpi-mini-ic.kpi-mini-logo svg { width: .78rem; height: .78rem; }
 
 /* ==========================================================================
    Totales (TarjetaTotal) con relieve de color: agregar .kpis-3d al contenedor. El tono sale de
