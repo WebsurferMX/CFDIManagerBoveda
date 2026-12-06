@@ -80,6 +80,7 @@
                     <div class="btn-group btn-group-sm" role="group">
                         <button type="button" class="btn @(PortalSat == "MENSUAL" ? "btn-primary" : "btn-outline-primary")" disabled="@Trabajando" @onclick='() => CambiarPortal("MENSUAL")'>Mensuales</button>
                         <button type="button" class="btn @(PortalSat == "ANUAL" ? "btn-primary" : "btn-outline-primary")" disabled="@Trabajando" @onclick='() => CambiarPortal("ANUAL")'>Anual</button>
+                        <button type="button" class="btn @(PortalSat == "DIOT" ? "btn-primary" : "btn-outline-primary")" disabled="@Trabajando" @onclick='() => CambiarPortal("DIOT")'>DIOT</button>
                     </div>
                     <span class="dc-sat-ejercicio">Ejercicio <b>@Ejercicio</b></span>
                 </div>
@@ -141,9 +142,12 @@
                 }
 
                 <small class="dc-ayuda">
-                    @(PortalSat == "MENSUAL"
-                        ? "Mensuales y provisionales del portal nuevo del SAT (ejercicio 2025 en adelante)."
-                        : "Declaración anual del ejercicio.")
+                    @(PortalSat switch
+                    {
+                        "MENSUAL" => "Mensuales y provisionales del portal nuevo del SAT (ejercicio 2025 en adelante).",
+                        "DIOT" => "DIOT del portal nuevo del SAT (desde agosto de 2025).",
+                        _ => "Declaración anual del ejercicio."
+                    })
                     Solo se bajan los acuses que todavía no están guardados.
                 </small>
             </div>

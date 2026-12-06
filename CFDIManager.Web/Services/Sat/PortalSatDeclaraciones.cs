@@ -37,6 +37,9 @@ public sealed class PortalSatDeclaraciones : IDisposable
     private const string UrlMensual = "https://pstcdypisr.clouda.sat.gob.mx/";
     private const string UrlAnual = "https://anualpf.clouda.sat.gob.mx/";
 
+    // DIOT desde agosto de 2025: portal propio con inicio de sesión OpenID (mismo login con CIEC y captcha).
+    private const string UrlDiot = "https://pstcdi.clouda.sat.gob.mx/";
+
     private HttpClient _http;
     private readonly string? _carpetaDiagnostico;
 
@@ -58,7 +61,7 @@ public sealed class PortalSatDeclaraciones : IDisposable
     // Portal del captcha pedido; al iniciar sesión pasa a ser el de la sesión.
     private string _portalPedido = "MENSUAL";
 
-    private Uri Base => new(_portalPedido == "ANUAL" ? UrlAnual : UrlMensual);
+    private Uri Base => new(_portalPedido switch { "ANUAL" => UrlAnual, "DIOT" => UrlDiot, _ => UrlMensual });
 
     // ---------- inicio de sesión ----------
 
@@ -70,7 +73,7 @@ public sealed class PortalSatDeclaraciones : IDisposable
         PortalSesion = null;
         RfcSesion = null;
         _token = "";
-        _portalPedido = portal == "ANUAL" ? "ANUAL" : "MENSUAL";
+        _portalPedido = portal is "ANUAL" or "DIOT" ? portal : "MENSUAL";
 
         // El portal redirige al inicio de sesión con formularios que el navegador envía solo.
         (string html, Uri actual) = await GetAsync(Base, ct);
@@ -147,8 +150,18 @@ public sealed class PortalSatDeclaraciones : IDisposable
 
         if (!EsDelPortal(actual))
         {
-            (html, actual) = await GetAsync(new Uri($"https://{_accionLogin.Host}/nidp/wsfed/ep?sid=0"), ct);
+            // DIOT entra con OpenID: tras el login se vuelve a pedir el portal y el SAT regresa con la sesión.
+            Uri regreso = _portalPedido == "DIOT" ? Base : new Uri($"https://{_accionLogin.Host}/nidp/wsfed/ep?sid=0");
+            (html, actual) = await GetAsync(regreso, ct);
             (html, actual) = await SeguirFormulariosAsync(html, actual, ct);
+        }
+
+        if (_portalPedido == "DIOT")
+        {
+            await ExplorarDiotAsync(html, actual, ct);
+            PortalSesion = "DIOT";
+            RfcSesion = rfc;
+            return;
         }
 
         try
@@ -186,8 +199,68 @@ public sealed class PortalSatDeclaraciones : IDisposable
         {
             "MENSUAL" => ConsultarMensualesAsync(ejercicio, ct),
             "ANUAL" => ConsultarAnualesAsync(ejercicio, ct),
+            "DIOT" => throw new InvalidOperationException(
+                "Sesión abierta en el portal de la DIOT. Se guardaron sus pantallas en el diagnóstico; la descarga de los acuses todavía no está lista."),
             _ => throw new SesionSatExpiradaException()
         };
+
+    /// <summary>
+    /// Primer paso de la DIOT: guarda el inicio del portal, sus scripts y las páginas que enlaza,
+    /// para ver cómo consulta las DIOT presentadas y cómo entrega el acuse.
+    /// </summary>
+    private async Task ExplorarDiotAsync(string html, Uri actual, CancellationToken ct)
+    {
+        Diagnostico("diot-3-inicio.html", $"<!-- {actual} -->\n{html}");
+
+        if (!EsDelPortal(actual))
+            throw new InvalidOperationException("El SAT aceptó la contraseña pero no abrió el portal de la DIOT. Intenta de nuevo.");
+
+        var doc = new HtmlDocument();
+        doc.LoadHtml(html);
+
+        IEnumerable<Uri> Enlaces(string xpath, string atributo) =>
+            (doc.DocumentNode.SelectNodes(xpath) ?? Enumerable.Empty<HtmlNode>())
+                .Select(n => HtmlEntity.DeEntitize(n.GetAttributeValue(atributo, "")))
+                .Where(v => v != "" && !v.StartsWith('#') && !v.StartsWith("javascript", StringComparison.OrdinalIgnoreCase) && !v.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+                .Select(v => Uri.TryCreate(actual, v, out Uri? u) ? u : null)
+                .OfType<Uri>()
+                .Where(EsDelPortal)
+                .DistinctBy(u => u.AbsoluteUri);
+
+        int n = 0;
+
+        // Scripts y configuración de la aplicación (si es de una sola página, ahí están las direcciones).
+        foreach (Uri js in Enlaces("//script[@src]", "src").Take(40))
+        {
+            try
+            {
+                string texto = await _http.GetStringAsync(js, ct);
+                Diagnostico($"diot-js-{++n:00}-{Path.GetFileName(js.AbsolutePath)}.txt", $"// {js}\n{texto}");
+            }
+            catch (HttpRequestException)
+            {
+                // Un script que no se baja no impide revisar los demás.
+            }
+        }
+
+        n = 0;
+
+        // Páginas del menú, sin las de cerrar sesión.
+        foreach (Uri pagina in Enlaces("//a[@href]", "href")
+                     .Where(u => !Regex.IsMatch(u.AbsoluteUri, "logout|logoff|salir|cerrar|signout", RegexOptions.IgnoreCase))
+                     .Take(15))
+        {
+            try
+            {
+                (string h, Uri u) = await GetAsync(pagina, ct);
+                Diagnostico($"diot-4-pagina-{++n:00}.html", $"<!-- {pagina} -> {u} -->\n{h}");
+            }
+            catch (HttpRequestException)
+            {
+                // Igual que arriba.
+            }
+        }
+    }
 
     private async Task<List<DeclaracionPortalSat>> ConsultarMensualesAsync(int ejercicio, CancellationToken ct)
     {
