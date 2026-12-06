@@ -537,6 +537,9 @@
         {
             Resultado = await Descarga.DescargarDeclaracionesAsync(EmpresaId, Rfc, EjercicioSat, progreso);
             Lista = Archivos.ObtenerDeclaraciones(EmpresaId);
+
+            if (PortalSat == "DIOT")
+                CalcularBoveda();
         }
         catch (SesionSatExpiradaException ex)
         {

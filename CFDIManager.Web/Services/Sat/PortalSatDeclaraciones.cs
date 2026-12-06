@@ -22,6 +22,9 @@ public sealed class DeclaracionPortalSat
     public string NumeroOperacion { get; init; } = "";
     public DateTime? FechaPresentacion { get; init; }
 
+    /// <summary>Solo DIOT: IdPeriodo del portal, que pide RecuperarArchivo.</summary>
+    public string IdPeriodo { get; init; } = "";
+
     /// <summary>Solo anuales: liga del acuse que pide GeneraArchivoPdf.</summary>
     public string UriBlob { get; init; } = "";
     public string TipoDocumento { get; init; } = "";
@@ -156,17 +159,9 @@ public sealed class PortalSatDeclaraciones : IDisposable
             (html, actual) = await SeguirFormulariosAsync(html, actual, ct);
         }
 
-        if (_portalPedido == "DIOT")
-        {
-            await ExplorarDiotAsync(html, actual, ct);
-            PortalSesion = "DIOT";
-            RfcSesion = rfc;
-            return;
-        }
-
         try
         {
-            (html, actual) = await AbrirConsultaAsync("1", ct);
+            (html, actual) = await AbrirConsultaAsync(_portalPedido == "DIOT" ? "3" : "1", ct);
         }
         catch (SesionSatExpiradaException)
         {
@@ -199,67 +194,108 @@ public sealed class PortalSatDeclaraciones : IDisposable
         {
             "MENSUAL" => ConsultarMensualesAsync(ejercicio, ct),
             "ANUAL" => ConsultarAnualesAsync(ejercicio, ct),
-            "DIOT" => throw new InvalidOperationException(
-                "Sesión abierta en el portal de la DIOT. Se guardaron sus pantallas en el diagnóstico; la descarga de los acuses todavía no está lista."),
+            "DIOT" => ConsultarDiotAsync(ejercicio, ct),
             _ => throw new SesionSatExpiradaException()
         };
 
-    /// <summary>
-    /// Primer paso de la DIOT: guarda el inicio del portal, sus scripts y las páginas que enlaza,
-    /// para ver cómo consulta las DIOT presentadas y cómo entrega el acuse.
-    /// </summary>
-    private async Task ExplorarDiotAsync(string html, Uri actual, CancellationToken ct)
+    // Concepto de la DIOT en el catálogo de "Impresión de acuse" del portal de declaraciones informativas.
+    private const string ConceptoDiot = "9006";
+
+    /// <summary>DIOT presentadas del ejercicio (pantalla "Reimpresión del Acuse de Recibo", /Consulta/Consulta/3).</summary>
+    private async Task<List<DeclaracionPortalSat>> ConsultarDiotAsync(int ejercicio, CancellationToken ct)
     {
-        Diagnostico("diot-3-inicio.html", $"<!-- {actual} -->\n{html}");
-
-        if (!EsDelPortal(actual))
-            throw new InvalidOperationException("El SAT aceptó la contraseña pero no abrió el portal de la DIOT. Intenta de nuevo.");
-
-        var doc = new HtmlDocument();
-        doc.LoadHtml(html);
-
-        IEnumerable<Uri> Enlaces(string xpath, string atributo) =>
-            (doc.DocumentNode.SelectNodes(xpath) ?? Enumerable.Empty<HtmlNode>())
-                .Select(n => HtmlEntity.DeEntitize(n.GetAttributeValue(atributo, "")))
-                .Where(v => v != "" && !v.StartsWith('#') && !v.StartsWith("javascript", StringComparison.OrdinalIgnoreCase) && !v.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
-                .Select(v => Uri.TryCreate(actual, v, out Uri? u) ? u : null)
-                .OfType<Uri>()
-                .Where(EsDelPortal)
-                .DistinctBy(u => u.AbsoluteUri);
-
-        int n = 0;
-
-        // Scripts y configuración de la aplicación (si es de una sola página, ahí están las direcciones).
-        foreach (Uri js in Enlaces("//script[@src]", "src").Take(40))
+        string datos = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new Dictionary<string, object>
         {
-            try
-            {
-                string texto = await _http.GetStringAsync(js, ct);
-                Diagnostico($"diot-js-{++n:00}-{Path.GetFileName(js.AbsolutePath)}.txt", $"// {js}\n{texto}");
-            }
-            catch (HttpRequestException)
-            {
-                // Un script que no se baja no impide revisar los demás.
-            }
+            ["tipoDocumento"] = "3",
+            ["idDeclaracion"] = "001",
+            ["tipoConcepto"] = ConceptoDiot,
+            ["tipoDeclaracion"] = "",
+            ["tipoComplementaria"] = "",
+            ["ejercicio"] = ejercicio.ToString(CultureInfo.InvariantCulture),
+            ["periodicidad"] = "",
+            ["periodo"] = "",
+            ["fechaCausacion"] = "",
+            ["fechaPresentacion"] = "",
+            ["numeroOperacion"] = 0,
+            ["lineaCaptura"] = "",
+            ["conceptos"] = Array.Empty<object>()
+        })));
+
+        await AbrirConsultaAsync("3", ct);
+
+        // La pantalla pide sus catálogos antes de buscar; se hace igual por si el servidor lo espera.
+        try
+        {
+            await PostAjaxAsync(new Uri(Base, "Consulta/Catalogo"), new Dictionary<string, string> { ["__RequestVerificationToken"] = _token }, ct);
+        }
+        catch (HttpRequestException)
+        {
+            // Si el catálogo falla, la búsqueda dirá si hacía falta.
         }
 
-        n = 0;
+        string cuerpo = "";
 
-        // Páginas del menú, sin las de cerrar sesión.
-        foreach (Uri pagina in Enlaces("//a[@href]", "href")
-                     .Where(u => !Regex.IsMatch(u.AbsoluteUri, "logout|logoff|salir|cerrar|signout", RegexOptions.IgnoreCase))
-                     .Take(15))
+        for (int intento = 1; intento <= 3; intento++)
         {
-            try
+            cuerpo = await PostAjaxAsync(new Uri(Base, "Consulta/Buscar"), new Dictionary<string, string>
             {
-                (string h, Uri u) = await GetAsync(pagina, ct);
-                Diagnostico($"diot-4-pagina-{++n:00}.html", $"<!-- {pagina} -> {u} -->\n{h}");
-            }
-            catch (HttpRequestException)
-            {
-                // Igual que arriba.
-            }
+                ["__RequestVerificationToken"] = _token,
+                ["data"] = datos
+            }, ct);
+
+            if (!cuerpo.TrimStart().StartsWith('<'))
+                break;
+
+            await AbrirConsultaAsync("3", ct);
         }
+
+        Diagnostico($"diot-4-buscar-{ejercicio}.json", cuerpo);
+
+        if (cuerpo.TrimStart().StartsWith('<'))
+            throw new SesionSatExpiradaException();
+
+        using JsonDocument json = JsonDocument.Parse(cuerpo);
+
+        if (!json.RootElement.TryGetProperty("Declaraciones", out JsonElement lista))
+            return [];
+
+        using JsonDocument? interno = lista.ValueKind == JsonValueKind.String ? JsonDocument.Parse(lista.GetString() is { Length: > 0 } s ? s : "[]") : null;
+        JsonElement arreglo = interno?.RootElement ?? lista;
+
+        if (arreglo.ValueKind != JsonValueKind.Array)
+            return [];
+
+        var resultado = new List<DeclaracionPortalSat>();
+
+        foreach (JsonElement d in arreglo.EnumerateArray())
+        {
+            string periodo = Valor(d, "Periodo");
+            string idPeriodo = Valor(d, "IdPeriodo");
+            string tipo = Valor(d, "TipoDeclaracion");
+            string complementaria = Valor(d, "TipoComplementaria");
+            string estado = Valor(d, "EstadoDeclaracion");
+            int mes = Mes(periodo);
+
+            if (mes == 0 && int.TryParse(idPeriodo, out int m) && m is >= 1 and <= 12)
+                mes = m;
+
+            tipo = complementaria != "" && !Normalizar(tipo).Contains(Normalizar(complementaria)) ? $"{tipo} - {complementaria}".Trim(' ', '-') : tipo;
+
+            resultado.Add(new DeclaracionPortalSat
+            {
+                Tipo = "DIOT",
+                Ejercicio = ejercicio,
+                Periodo = mes,
+                PeriodoTexto = periodo,
+                IdPeriodo = idPeriodo,
+                TipoDeclaracion = estado is "" or "1" ? tipo : $"{tipo} (anulada)",
+                NumeroOperacion = Valor(d, "NumeroOperacion"),
+                FechaPresentacion = Fecha(Valor(d, "FechaDeclaracion", "FechaPresentacion")),
+                TipoDocumento = "3"
+            });
+        }
+
+        return resultado.Where(d => d.NumeroOperacion != "").ToList();
     }
 
     private async Task<List<DeclaracionPortalSat>> ConsultarMensualesAsync(int ejercicio, CancellationToken ct)
@@ -421,7 +457,10 @@ public sealed class PortalSatDeclaraciones : IDisposable
         Uri url = d.Tipo == "ANUAL"
             ? new Uri(Base, $"GeneraArchivo/GeneraArchivoPdf?enLinea=0&numeroOperacion={d.NumeroOperacion}&tipoDocumento={(d.TipoDocumento == "2" ? 2 : 1)}" +
                             $"&uriBlob={Uri.EscapeDataString(d.UriBlob)}&ejercicio={d.Ejercicio}")
-            : new Uri(Base, $"Consulta/RecuperarArchivo?enLinea=0&tipoDocumento=3&numeroOperacion={d.NumeroOperacion}&ejercicio={d.Ejercicio}");
+            : d.Tipo == "DIOT"
+                ? new Uri(Base, $"Consulta/RecuperarArchivo?enLinea=0&tipoDocumento=3&numeroOperacion={d.NumeroOperacion}&ejercicio={d.Ejercicio}" +
+                                $"&tipoArchivo=0&periodo={Uri.EscapeDataString(d.IdPeriodo)}&tipoConcepto={ConceptoDiot}")
+                : new Uri(Base, $"Consulta/RecuperarArchivo?enLinea=0&tipoDocumento=3&numeroOperacion={d.NumeroOperacion}&ejercicio={d.Ejercicio}");
 
         for (int intento = 1; intento <= 3; intento++)
         {
@@ -451,7 +490,7 @@ public sealed class PortalSatDeclaraciones : IDisposable
     /// <summary>Abre la pantalla de consulta (enviando los formularios intermedios) y toma su token antifalsificación.</summary>
     private async Task<(string Html, Uri Url)> AbrirConsultaAsync(string tipoDocumento, CancellationToken ct)
     {
-        Uri consulta = new(Base, $"Consulta/Consulta?tipoDocumento={tipoDocumento}");
+        Uri consulta = UrlConsulta(tipoDocumento);
         (string html, Uri actual) = await GetAsync(consulta, ct);
         (html, actual) = await SeguirFormulariosAsync(html, actual, ct);
 
@@ -557,7 +596,7 @@ public sealed class PortalSatDeclaraciones : IDisposable
     {
         using var solicitud = new HttpRequestMessage(HttpMethod.Post, url) { Content = new FormUrlEncodedContent(campos) };
         solicitud.Headers.Add("X-Requested-With", "XMLHttpRequest");
-        solicitud.Headers.Referrer = referer ?? new Uri(Base, "Consulta/Consulta?tipoDocumento=3");
+        solicitud.Headers.Referrer = referer ?? UrlConsulta("3");
         solicitud.Headers.Add("Origin", Base.GetLeftPart(UriPartial.Authority));
 
         using HttpResponseMessage r = await _http.SendAsync(solicitud, ct);
@@ -565,6 +604,10 @@ public sealed class PortalSatDeclaraciones : IDisposable
     }
 
     // ---------- utilerías ----------
+
+    // El portal de la DIOT lleva el tipo de documento en la ruta (/Consulta/Consulta/3).
+    private Uri UrlConsulta(string tipoDocumento) =>
+        new(Base, _portalPedido == "DIOT" ? $"Consulta/Consulta/{tipoDocumento}" : $"Consulta/Consulta?tipoDocumento={tipoDocumento}");
 
     private bool EsDelPortal(Uri url) => url.Host.Equals(Base.Host, StringComparison.OrdinalIgnoreCase);
 

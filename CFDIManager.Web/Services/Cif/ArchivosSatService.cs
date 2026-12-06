@@ -229,7 +229,8 @@ public sealed class ArchivosSatService
         if (validarContenido && tipo == "DIOT" && !esDiot)
             throw new InvalidOperationException("El PDF no es un acuse de la DIOT (declaración informativa de operaciones con terceros).");
 
-        tipo = esDiot ? "DIOT" : tipo == "ANUAL" ? "ANUAL" : "MENSUAL";
+        // Bajada del portal de la DIOT: es DIOT aunque no se pueda leer el texto del PDF.
+        tipo = esDiot || tipo == "DIOT" ? "DIOT" : tipo == "ANUAL" ? "ANUAL" : "MENSUAL";
 
         if (Regex.Match(mayusculas, @"EJERCICIO(?:\s+FISCAL)?:?\s*(20\d{2})") is { Success: true } e)
             ejercicio = int.Parse(e.Groups[1].Value, CultureInfo.InvariantCulture);
@@ -368,7 +369,7 @@ public sealed class ArchivosSatService
         if (numeroOperacion != "") guardada.NumeroOperacion = numeroOperacion;
         if (guardada.TipoDeclaracion == "" && tipoDeclaracion != "") guardada.TipoDeclaracion = tipoDeclaracion;
         if (fechaPresentacion is not null) guardada.FechaPresentacion = fechaPresentacion;
-        if (guardada.Tipo == "MENSUAL" && periodo is >= 1 and <= 12) guardada.Periodo = periodo;
+        if (guardada.Tipo is "MENSUAL" or "DIOT" && periodo is >= 1 and <= 12) guardada.Periodo = periodo;
 
         GuardarIndice(empresaId, lista);
         return guardada;
