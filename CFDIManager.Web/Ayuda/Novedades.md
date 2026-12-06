@@ -7,8 +7,12 @@ del usuario → **Acerca de**.
 
 ### Declaraciones: acuses del SAT
 
+- Dos tarjetas arriba de la pestaña, **Mensuales y anual** y **DIOT**, con cuántos acuses tiene cada una; se ve una
+  sección a la vez. Van en el naranja de la pestaña y la elegida se resalta en un tono más oscuro.
 - **Mensuales**: vuelve a funcionar la descarga del portal del SAT, que marcaba "El SAT aceptó la contraseña pero no
   abrió el portal de declaraciones".
+- **Anual**: en personas físicas ahora se baja el **acuse de recibo**, igual que en morales; antes se bajaba la
+  declaración completa. Si ya tenías guardada la declaración, bórrala y vuelve a descargar.
 - **DIOT**: la tarjeta de DIOT tiene su propio **Descargar del SAT**. Con la contraseña SAT y el captcha baja los acuses
   del ejercicio del portal nuevo de la DIOT (desde agosto de 2025), sin repetir los que ya tienes.
 - Los íconos de Excel, PDF y eliminar van en una sola línea en las tablas de acuses. El Excel de conciliación de la
