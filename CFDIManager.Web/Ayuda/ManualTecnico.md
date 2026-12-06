@@ -207,7 +207,7 @@ la tarjeta de su portal y usa `EjercicioSat` (el de la tarjeta de DIOT o el de d
 | Portal | Dirección | Consulta | Acuse |
 |---|---|---|---|
 | `MENSUAL` | `pstcdypisr.clouda.sat.gob.mx` (WS-Federation) | `/Consulta/Consulta?tipoDocumento=3` → `POST /Consulta/Buscar` (`idDeclaracion` 001) | `/Consulta/RecuperarArchivo?…&tipoDocumento=3` |
-| `ANUAL` | `anualpf.clouda.sat.gob.mx` | `POST /Consulta/Buscar?Length=8` (HTML con paneles) | `/GeneraArchivo/GeneraArchivoPdf?…&uriBlob=` |
+| `ANUAL` | `anualpf.clouda.sat.gob.mx` (OpenID en `login.mat.sat.gob.mx`; físicas y morales) | `/Consulta/Consulta?tipoDocumento=3` → `POST /Consulta/Buscar?Length=8` (HTML con paneles); con 3 sale el acuse (`contenedoracuse`), con 1 la declaración completa, que solo se usa si 3 no regresa nada | `/GeneraArchivo/GeneraArchivoPdf?…&uriBlob=` |
 | `DIOT` | `pstcdi.clouda.sat.gob.mx` (OpenID, `form_post`) | `/Consulta/Consulta/3` → `/Consulta/Catalogo` → `POST /Consulta/Buscar` (`tipoConcepto` 9006) | `/Consulta/RecuperarArchivo?…&periodo=<IdPeriodo>&tipoConcepto=9006` |
 
 - El login es `loginda.siat.sat.gob.mx` (`id=ciec`, campos `Ecom_User_ID`, `Ecom_Password`, `userCaptcha`). Tras el
@@ -224,7 +224,7 @@ la tarjeta de su portal y usa `EjercicioSat` (el de la tarjeta de DIOT o el de d
   queda DIOT aunque no se lea el texto. Se omiten los números de operación ya guardados (`TieneOperacion`).
 - Diagnóstico en `Storage\Diagnostico\SatDeclaraciones`: `<portal>-1-captcha.html`, `-2-login.html`,
   `-3-consulta.html` (`-3b-inicio.html` si falla), `mensual-4-buscar-<año>.json`, `diot-4-buscar-<año>.json`,
-  `anual-4-buscar-<año>.html`, y para cada uno `<archivo>-saltos.txt` con los saltos HTTP hasta ese paso.
+  `anual-4-buscar-<año>-doc<3|1>.html`, y para cada uno `<archivo>-saltos.txt` con los saltos HTTP hasta ese paso.
 - La comparación de la tarjeta de DIOT es `DiotBovedaService` (ver [DIOT](#diot)); sin CFDI recibidos en el mes
   (`HayXml`) el Excel se deshabilita.
 
