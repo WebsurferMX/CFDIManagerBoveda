@@ -26,7 +26,23 @@ public sealed class VisorNominaSat
     public List<MesVisorNominaSat> Sueldos { get; init; } = [];
     public List<MesVisorNominaSat> Asimilados { get; init; } = [];
 
-    public static VisorNominaSat Leer(string html, int ejercicio)
+    // Encabezado del "Acumulado Anual Total" (Home/Constancia).
+    public string MesInicial { get; init; } = "";
+    public string MesFinal { get; init; } = "";
+    public string Rfc { get; init; } = "";
+    public string Nombre { get; init; } = "";
+
+    /// <summary>Tabla Concepto / Salarios / Total sueldos / Total pagado por nómina, con los textos tal como los da el SAT.</summary>
+    public List<string[]> Resumen { get; init; } = [];
+
+    /// <summary>Respuestas del SAT: la consulta global y la pantalla de "Detalle anual" (vacía si no se pudo abrir).</summary>
+    public string HtmlConsulta { get; init; } = "";
+    public string HtmlDetalle { get; init; } = "";
+
+    /// <summary>Cuándo se consultó al SAT.</summary>
+    public DateTime Consultado { get; init; }
+
+    public static VisorNominaSat Leer(string html, int ejercicio, string htmlDetalle = "", DateTime? consultado = null)
     {
         var doc = new HtmlDocument();
         doc.LoadHtml(html);
@@ -34,12 +50,72 @@ public sealed class VisorNominaSat
         if (doc.DocumentNode.SelectSingleNode("//*[@id='modalSueldosYSalarios']") is null)
             throw new InvalidOperationException($"El visor de nómina del SAT no regresó el detalle del ejercicio {ejercicio}. Intenta de nuevo más tarde.");
 
+        // Periodo (año, mes inicial, mes final), RFC y nombre, en ese orden, en las celdas con borde del encabezado.
+        var encabezado = (doc.DocumentNode.SelectNodes("//div[contains(@class,'divcontexto')]//div[contains(@class,'celdaconborde')]")
+                          ?? Enumerable.Empty<HtmlNode>()).Select(Texto).ToList();
+        string Dato(int i) => i < encabezado.Count ? encabezado[i] : "";
+
         return new VisorNominaSat
         {
             Ejercicio = ejercicio,
             Sueldos = Tabla(doc, "modalSueldosYSalarios"),
-            Asimilados = Tabla(doc, "modalAsimiladosSalarios")
+            Asimilados = Tabla(doc, "modalAsimiladosSalarios"),
+            MesInicial = Dato(1),
+            MesFinal = Dato(2),
+            Rfc = Dato(3),
+            Nombre = Dato(4),
+            Resumen = TablaResumen(doc),
+            HtmlConsulta = html,
+            HtmlDetalle = htmlDetalle,
+            Consultado = consultado ?? DateTime.Now
         };
+    }
+
+    // ---------- guardado por empresa y ejercicio (Storage\ArchivosSat\<empresa>\VisorNomina) ----------
+
+    private static string Carpeta(long empresaId) => CarpetaStorage.Ruta("ArchivosSat", empresaId.ToString(), "VisorNomina");
+
+    public void Guardar(long empresaId)
+    {
+        string carpeta = Carpeta(empresaId);
+        Directory.CreateDirectory(carpeta);
+        File.WriteAllText(Path.Combine(carpeta, $"{Ejercicio}-consulta.html"), HtmlConsulta);
+        string detalle = Path.Combine(carpeta, $"{Ejercicio}-detalle.html");
+        if (HtmlDetalle != "")
+            File.WriteAllText(detalle, HtmlDetalle);
+        else if (File.Exists(detalle))
+            File.Delete(detalle);
+    }
+
+    /// <summary>Lo último que se trajo del SAT para la empresa y el ejercicio, o null.</summary>
+    public static VisorNominaSat? Cargar(long empresaId, int ejercicio)
+    {
+        string consulta = Path.Combine(Carpeta(empresaId), $"{ejercicio}-consulta.html");
+        if (!File.Exists(consulta))
+            return null;
+
+        string detalle = Path.Combine(Carpeta(empresaId), $"{ejercicio}-detalle.html");
+        try
+        {
+            return Leer(File.ReadAllText(consulta), ejercicio, File.Exists(detalle) ? File.ReadAllText(detalle) : "", File.GetLastWriteTime(consulta));
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    private static string Texto(HtmlNode n) => HtmlEntity.DeEntitize(n.InnerText).Trim();
+
+    private static List<string[]> TablaResumen(HtmlDocument doc)
+    {
+        HtmlNode? tabla = doc.DocumentNode.SelectNodes("//table")?.FirstOrDefault(t =>
+            (t.SelectNodes(".//thead//th") ?? Enumerable.Empty<HtmlNode>()).Any(th => Texto(th).Contains("pagado por nómina", StringComparison.OrdinalIgnoreCase)));
+
+        return tabla?.SelectNodes(".//tbody/tr")?
+            .Select(tr => (tr.SelectNodes("td") ?? Enumerable.Empty<HtmlNode>()).Select(Texto).ToArray())
+            .Where(c => c.Length >= 4)
+            .ToList() ?? [];
     }
 
     private static List<MesVisorNominaSat> Tabla(HtmlDocument doc, string id)

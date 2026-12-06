@@ -142,7 +142,39 @@ public sealed class PortalSatDocumentos : IDisposable
         Respuesta consulta = await LeerAsync(http, solicitud.RequestUri!, ct);
         Diagnostico($"visor-4-consulta-{ejercicio}.html", consulta);
 
-        return VisorNominaSat.Leer(consulta.Html, ejercicio);
+        VisorNominaSat visor = VisorNominaSat.Leer(consulta.Html, ejercicio);
+        string detalle = await DetalleAnualVisorAsync(consulta, ejercicio, ct);
+        return VisorNominaSat.Leer(consulta.Html, ejercicio, detalle, visor.Consultado);
+    }
+
+    /// <summary>
+    /// Botón "Detalle anual" de la consulta: formulario ajax a /Home/DetalleAnualCFDIParametros con campos ocultos que cifra
+    /// el SAT (rfc, ejercicio, esGlobal, pInicial, pFinal); se reenvían tal cual. Vacío si no se pudo abrir.
+    /// </summary>
+    private async Task<string> DetalleAnualVisorAsync(Respuesta consulta, int ejercicio, CancellationToken ct)
+    {
+        var doc = new HtmlDocument();
+        doc.LoadHtml(consulta.Html);
+        HtmlNode? form = doc.DocumentNode.SelectSingleNode("//form[contains(@action,'DetalleAnualCFDIParametros')]");
+        if (form is null)
+            return "";
+
+        try
+        {
+            var destino = new Uri(consulta.Url, HtmlEntity.DeEntitize(form.GetAttributeValue("action", "")));
+            using var solicitud = new HttpRequestMessage(HttpMethod.Post, destino) { Content = new FormUrlEncodedContent(Campos(form, soloOcultos: true)) };
+            solicitud.Headers.Referrer = consulta.Url;
+            solicitud.Headers.Add("X-Requested-With", "XMLHttpRequest");
+
+            using HttpResponseMessage http = await _http.SendAsync(solicitud, ct);
+            Respuesta detalle = await LeerAsync(http, destino, ct);
+            Diagnostico($"visor-5-detalle-{ejercicio}.html", detalle);
+            return http.IsSuccessStatusCode && !detalle.Url.AbsolutePath.Contains("/Error/", StringComparison.OrdinalIgnoreCase) ? detalle.Html : "";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            return "";
+        }
     }
 
 

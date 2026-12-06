@@ -89,9 +89,13 @@ public sealed class DescargaArchivosSatService : IDisposable
         return _constancias.Cargar(empresaId, rfc, pdf, $"{rfc}-constancia-{DateTime.Today:yyyyMMdd}.pdf");
     }
 
-    /// <summary>Lee del visor de nómina del patrón del SAT el detalle mes por mes del ejercicio (sueldos y asimilados), con el ISR enterado.</summary>
-    public Task<VisorNominaSat> LeerVisorNominaAsync(long empresaId, string rfc, string captcha, int ejercicio, CancellationToken ct = default) =>
-        _documentos.LeerVisorNominaAsync(rfc, Ciec(empresaId), captcha, ejercicio, ct);
+    /// <summary>Lee el visor de nómina del patrón del SAT del ejercicio (acumulado, detalle anual y mes por mes con el ISR enterado) y lo guarda.</summary>
+    public async Task<VisorNominaSat> LeerVisorNominaAsync(long empresaId, string rfc, string captcha, int ejercicio, CancellationToken ct = default)
+    {
+        VisorNominaSat visor = await _documentos.LeerVisorNominaAsync(rfc, Ciec(empresaId), captcha, ejercicio, ct);
+        visor.Guardar(empresaId);
+        return visor;
+    }
 
     // ---------- Portal de declaraciones ----------
 

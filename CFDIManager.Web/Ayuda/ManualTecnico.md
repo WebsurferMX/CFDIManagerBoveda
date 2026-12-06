@@ -223,7 +223,11 @@ teclear (también en Declaraciones).
   `Home/Constancia`, guardada en `Storage\Diagnostico\SatDocumentos\visor-4-consulta-<año>.html`) trae los modales
   `#modalSueldosYSalarios` y `#modalAsimiladosSalarios`. `VisorNominaSat` lee esas tablas ubicando las columnas por
   encabezado (la de asimilados no trae nómina exenta). Se guardan los 12 meses de sueldos tal como vienen (en blanco =
-  sin entero) en `configuracion_app`, clave `isr_enterado:<empresa_id>:<año>` (`1=importe;2=importe…`). Asimilados
+  sin entero) en `configuracion_app`, clave `isr_enterado:<empresa_id>:<año>` (`1=importe;2=importe…`). La misma
+  consulta reenvía el formulario "Detalle anual" (`/Home/DetalleAnualCFDIParametros`, campos ocultos cifrados por el SAT,
+  tal cual) y las dos respuestas se guardan en `StorageArchivosSat<empresa>VisorNomina<año>-consulta.html` y
+  `-detalle.html` (`VisorNominaSat.Guardar/Cargar`); Acumulado Anual Total muestra de ahí el periodo, RFC y la tabla
+  resumen del SAT (si no hay consulta guardada, la de la bóveda). Asimilados
   queda sin enterado y su diferencia es su ISR retenido.
 - **Pestañas** (en tonos verdes, como las nóminas en Administración de XML): Sueldos, salarios y asimilados (la
   principal y la que abre; siempre el ejercicio completo: KPI por grupo, información adicional de viáticos y PTU, y

@@ -198,6 +198,7 @@
             Total = new TotalesNomina(Ejercicio.Recibos);
             Meses = Enumerable.Range(1, 12).Select(m => new TotalesNomina(Ejercicio.Recibos.Where(r => r.FechaPago.Month == m).ToList())).ToArray();
             Enterado = Visor.IsrEnterado(empresa, anio);
+            Sat = VisorNominaSat.Cargar(empresa, anio);
             if (!recargar) MesFiltro = MesInicial();
         }
         catch (Exception ex)
@@ -504,20 +505,30 @@
         TotalesNomina t = Total;
         decimal difSueldos = t.IsrSueldos - EnteradoTotal;
 
+        @PanelSat()
+
         <div class="card vn-anual">
             <div class="vn-anual-titulo">
                 <span><i class="bi bi-diagram-3 me-2"></i>Acumulado Anual Total</span>
-                <span class="vn-anual-ejercicio">Ejercicio @Anio · @NombreMes(primero)–@NombreMes(ultimo)</span>
+                <span class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="vn-anual-ejercicio">
+                        Ejercicio @Anio · @(Sat is not null ? $"{Sat.MesInicial}–{Sat.MesFinal}" : $"{NombreMes(primero)}–{NombreMes(ultimo)}")
+                    </span>
+                    <span class="vn-anual-ejercicio" title="@(Sat is not null ? "Datos del visor de nómina del SAT" : "Datos de los recibos de la bóveda")">
+                        <i class="bi @(Sat is not null ? "bi-bank" : "bi-archive") me-1"></i>@(Sat is not null ? $"SAT · {Sat.Consultado:dd/MM/yyyy HH:mm}" : "Bóveda")
+                    </span>
+                    @BotonSat("Traer del SAT", "btn-light")
+                </span>
             </div>
             <div class="card-body">
                 <div class="row g-2 mb-3">
                     @foreach (var (etiqueta, valor, ancho) in new[]
                     {
-                        ("RFC", Ejercicio!.RfcRetenedor, "col-6 col-lg-2"),
-                        ("Nombre, denominación o razón social", Ejercicio.NombreRetenedor, "col-12 col-lg-4"),
+                        ("RFC", Sat?.Rfc is { Length: > 0 } rfcSat ? rfcSat : Ejercicio!.RfcRetenedor, "col-6 col-lg-2"),
+                        ("Nombre, denominación o razón social", Sat?.Nombre is { Length: > 0 } nombreSat ? nombreSat : Ejercicio!.NombreRetenedor, "col-12 col-lg-4"),
                         ("Trabajadores", t.Trabajadores.ToString("N0"), "col-4 col-lg-2"),
-                        ("Recibos vigentes", Ejercicio.Recibos.Count.ToString("N0"), "col-4 col-lg-2"),
-                        ("Cancelados", Ejercicio.Cancelados.ToString("N0"), "col-4 col-lg-2")
+                        ("Recibos vigentes", Ejercicio!.Recibos.Count.ToString("N0"), "col-4 col-lg-2"),
+                        ("Cancelados", Ejercicio!.Cancelados.ToString("N0"), "col-4 col-lg-2")
                     })
                     {
                         <div class="@ancho">
@@ -540,6 +551,21 @@
                             </tr>
                         </thead>
                         <tbody>
+                            @if (Sat is { Resumen.Count: > 0 })
+                            {
+                                @foreach (string[] fila in Sat.Resumen)
+                                {
+                                    bool dif = fila[0].StartsWith("Diferencia", StringComparison.OrdinalIgnoreCase);
+                                    <tr class="@(dif ? "fw-bold table-light" : "")">
+                                        <td>@fila[0]</td>
+                                        <td class="text-end font-monospace">@fila[1]</td>
+                                        <td class="text-end font-monospace">@fila[2]</td>
+                                        <td class="text-end font-monospace">@fila[3]</td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
                             @foreach (var (concepto, salarios, sueldos, nomina, entero) in new (string, decimal?, decimal?, decimal?, bool)[]
                             {
                                 ("Total pagado", t.ImporteSueldos, t.ImporteSueldos, t.ImporteSueldos + t.ImporteAsimilados, false),
@@ -560,6 +586,7 @@
                                     <td class="text-end font-monospace">@F(nomina)</td>
                                 </tr>
                             }
+                            }
                         </tbody>
                     </table>
                 </div>
@@ -568,7 +595,7 @@
 
         <div class="card vn-arbol-card">
             <div class="card-header d-flex align-items-center justify-content-between">
-                <span class="fw-semibold"><i class="bi bi-list-nested me-2 text-success"></i>Acumulado anual</span>
+                <span class="fw-semibold"><i class="bi bi-list-nested me-2 text-success"></i>Acumulado anual <span class="badge text-bg-light border ms-1" title="Datos de los recibos de la bóveda"><i class="bi bi-archive me-1"></i>Bóveda</span></span>
                 <span class="d-flex gap-2">
                     <button type="button" class="btn btn-sm btn-outline-success" @onclick="() => ArbolTodo(true)"><i class="bi bi-arrows-expand me-1"></i>Expandir todo</button>
                     <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => ArbolTodo(false)"><i class="bi bi-arrows-collapse me-1"></i>Contraer todo</button>
@@ -627,6 +654,8 @@
     {
         decimal totalNomina = Total.ImporteSueldos + Total.ImporteAsimilados;
 
+        @PanelSat()
+
         <div class="card vn-anual">
             <div class="vn-anual-titulo">
                 <span><i class="bi bi-clipboard-data me-2"></i>Sueldos, salarios y asimilados</span>
@@ -672,21 +701,6 @@
         </div>
 
         <div class="row g-3">
-        @if (SatAbierto)
-        {
-            <div class="col-12"><div class="card vn-sat">
-                <div class="card-body">
-                    <div class="vn-grupo"><i class="bi bi-cloud-download"></i>Visor de nómina del patrón (SAT) · @EmpresaContext.Rfc</div>
-                    <CaptchaSat PedirCaptcha="() => DescargaSat.ObtenerCaptchaDocumentoAsync(PortalSatDocumentos.VisorNomina)"
-                                Enviar="TraerIsrSat" TextoBoton="Traer ISR enterado" TextoEnviando="Leyendo el visor del SAT…" Icono="bi-cloud-download" />
-                    @if (SatMensaje is not null)
-                    {
-                        <div class="small text-success mt-2"><i class="bi bi-check-circle me-1"></i>@SatMensaje</div>
-                    }
-                </div>
-            </div></div>
-        }
-
             <div class="col-12 col-xxl-6">
                 @DetalleDeclaracion("Total de nómina por sueldos y salarios", "bi-briefcase", "#15803d", asimilados: false)
             </div>
@@ -793,9 +807,7 @@
                 @if (!asimilados)
                 {
                     <div class="d-flex flex-wrap align-items-center gap-2 px-3 py-2 vn-decl-pie">
-                        <button type="button" class="btn btn-sm btn-outline-primary" @onclick="() => { SatAbierto = !SatAbierto; SatMensaje = null; }">
-                            <i class="bi bi-cloud-download me-1"></i>Traer ISR enterado del SAT
-                        </button>
+                        @BotonSat("Traer ISR enterado del SAT")
                     </div>
                 }
             </div>
@@ -803,6 +815,34 @@
     };
 
     private static string Porcentaje(decimal parte, decimal total) => total == 0 ? "0.0%" : (parte / total).ToString("P1", Mx);
+
+    private VisorNominaSat? Sat;
+
+    // Inicio de sesión en el visor de nómina del SAT (captcha); lo usan Sueldos, salarios y asimilados y Acumulado Anual Total.
+    private RenderFragment PanelSat() => __builder =>
+    {
+        if (!SatAbierto)
+            return;
+
+        <div class="card vn-sat">
+            <div class="card-body">
+                <div class="vn-grupo"><i class="bi bi-cloud-download"></i>Visor de nómina del patrón (SAT) · @EmpresaContext.Rfc · @Anio</div>
+                <CaptchaSat PedirCaptcha="() => DescargaSat.ObtenerCaptchaDocumentoAsync(PortalSatDocumentos.VisorNomina)"
+                            Enviar="TraerIsrSat" TextoBoton="Traer del SAT" TextoEnviando="Leyendo el visor del SAT…" Icono="bi-cloud-download" />
+                @if (SatMensaje is not null)
+                {
+                    <div class="small text-success mt-2"><i class="bi bi-check-circle me-1"></i>@SatMensaje</div>
+                }
+            </div>
+        </div>
+    };
+
+    private RenderFragment BotonSat(string texto, string clase = "btn-outline-success") => __builder =>
+    {
+        <button type="button" class="btn btn-sm @clase" @onclick="() => { SatAbierto = !SatAbierto; SatMensaje = null; }">
+            <i class="bi bi-cloud-download me-1"></i>@texto
+        </button>
+    };
 
     private bool SatAbierto;
     private string? SatMensaje;
@@ -817,6 +857,7 @@
         if (anio != Anio)
             return;
 
+        Sat = sat;
         Enterado = new decimal?[12];
         foreach (MesVisorNominaSat m in sat.Sueldos)
             Enterado[m.Mes - 1] = m.IsrEnterado;
@@ -826,7 +867,7 @@
 
         decimal nominaSat = sat.Sueldos.Sum(m => m.TotalNomina), isrSat = sat.Sueldos.Sum(m => m.IsrRetenido);
         decimal enteradoAsimilados = sat.Asimilados.Sum(m => m.IsrEnterado ?? 0);
-        SatMensaje = $"ISR enterado del SAT ({anio}): {meses} meses guardados. En el SAT: nómina {M(nominaSat)}, ISR retenido {M(isrSat)}, " +
+        SatMensaje = $"Visor del SAT ({anio}) guardado{(sat.HtmlDetalle == "" ? "" : " con el detalle anual")}; ISR enterado de {meses} meses. En el SAT: nómina {M(nominaSat)}, ISR retenido {M(isrSat)}, " +
                      $"enterado {M(sat.Sueldos.Sum(m => m.IsrEnterado ?? 0))}" +
                      (enteradoAsimilados != 0 ? $"; asimilados enterado {M(enteradoAsimilados)}" : "") + ".";
         StateHasChanged();
