@@ -120,7 +120,7 @@
 .dc-acciones button { color: #b91c1c; }
 .dc-acciones button.excel { color: #15803d; }
 .dc-acciones button:disabled { opacity: 0.35; cursor: default; }
-.dc-excel { padding-right: 0 !important; }
+.dc-acciones-celda { width: 1%; white-space: nowrap; }
 
 .dc-dif { padding: 0.05rem 0.4rem; border-radius: 999px; font-weight: 600; }
 .dc-dif.cuadra { background: #dcfce7; color: #166534; }

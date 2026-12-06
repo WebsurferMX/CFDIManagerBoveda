@@ -244,11 +244,10 @@
                                 {
                                     <td class="num dc-sin-xml" colspan="2">Sin XML en la bóveda</td>
                                 }
-                                <td class="dc-acciones dc-excel">
-                                    <button type="button" class="excel" title="Excel de conciliación por proveedor" disabled="@(!Bovedas.ContainsKey(d.Periodo))"
-                                            @onclick="() => ExcelDiot(d)"><i class="bi bi-file-earmark-excel"></i></button>
-                                </td>
-                                @Acciones(d)
+                                @{ bool conXml = Bovedas.TryGetValue(d.Periodo, out DiotBoveda? bx) && bx.HayXml; }
+                                @Acciones(d, @<button type="button" class="excel" disabled="@(!conXml)"
+                                                      title="@(conXml ? "Excel de conciliación por proveedor" : "Sin XML recibidos en la bóveda para este mes")"
+                                                      @onclick="() => ExcelDiot(d)"><i class="bi bi-file-earmark-excel"></i></button>)
                             </tr>
                         }
                     </tbody>
@@ -401,10 +400,14 @@
                 </div>;
     }
 
-    private RenderFragment Acciones(DeclaracionSatDto d) =>
-        @<td class="dc-acciones">
-            <a href="@($"api/empresa/{EmpresaId}/archivos-sat/declaracion-{d.Id}")" target="_blank" title="Ver PDF"><i class="bi bi-file-earmark-pdf"></i></a>
-            <button type="button" title="Eliminar" @onclick="() => Eliminar(d)"><i class="bi bi-trash3"></i></button>
+    // El flex va en un div: con display:flex en el td deja de ser celda y los íconos se apilan.
+    private RenderFragment Acciones(DeclaracionSatDto d, RenderFragment? antes = null) =>
+        @<td class="dc-acciones-celda">
+            <div class="dc-acciones">
+                @antes
+                <a href="@($"api/empresa/{EmpresaId}/archivos-sat/declaracion-{d.Id}")" target="_blank" title="Ver PDF"><i class="bi bi-file-earmark-pdf"></i></a>
+                <button type="button" title="Eliminar" @onclick="() => Eliminar(d)"><i class="bi bi-trash3"></i></button>
+            </div>
         </td>;
 
     protected override void OnParametersSet()
