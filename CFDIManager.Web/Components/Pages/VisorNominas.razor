@@ -406,7 +406,14 @@
     // ejercicio completo (no cambia con el mes elegido). El ISR enterado es el que se trajo del SAT.
 
     private sealed record NodoAcum(string Concepto, decimal? Monto = null, string Signo = "", bool Entero = false,
-        decimal? Total = null, NodoAcum[]? Hijos = null, bool Resaltar = false);
+        decimal? Total = null, NodoAcum[]? Hijos = null, bool Resaltar = false, string? MontoTexto = null, string? TotalTexto = null);
+
+    // El árbol del "Acumulado Anual" del SAT (Detalle anual), con los importes tal como los da el SAT.
+    private bool ArbolDelSat => Sat is { Arbol.Count: > 0 };
+
+    private static NodoAcum DelSat(NodoVisorNominaSat n) => n.Hijos.Count > 0
+        ? new(n.Concepto, TotalTexto: n.Monto, Hijos: n.Hijos.Select(DelSat).ToArray())
+        : new(n.Concepto, Signo: n.Signo, Resaltar: n.Signo.Contains('='), MontoTexto: n.Monto);
 
     private bool ArbolAbierto = true;
     private int ArbolVersion;
@@ -526,9 +533,10 @@
                     {
                         ("RFC", Sat?.Rfc is { Length: > 0 } rfcSat ? rfcSat : Ejercicio!.RfcRetenedor, "col-6 col-lg-2"),
                         ("Nombre, denominación o razón social", Sat?.Nombre is { Length: > 0 } nombreSat ? nombreSat : Ejercicio!.NombreRetenedor, "col-12 col-lg-4"),
-                        ("Trabajadores", t.Trabajadores.ToString("N0"), "col-4 col-lg-2"),
-                        ("Recibos vigentes", Ejercicio!.Recibos.Count.ToString("N0"), "col-4 col-lg-2"),
-                        ("Cancelados", Ejercicio!.Cancelados.ToString("N0"), "col-4 col-lg-2")
+                        ("Trabajadores", Sat?.DetalleTrabajadores is { Length: > 0 } trabSat ? trabSat : t.Trabajadores.ToString("N0"), "col-4 col-lg-2"),
+                        (Sat?.DetalleVigentes is { Length: > 0 } ? "Comprobantes vigentes" : "Recibos vigentes",
+                            Sat?.DetalleVigentes is { Length: > 0 } vigSat ? vigSat : Ejercicio!.Recibos.Count.ToString("N0"), "col-4 col-lg-2"),
+                        ("Cancelados", Sat?.DetalleCancelados is { Length: > 0 } cancSat ? cancSat : Ejercicio!.Cancelados.ToString("N0"), "col-4 col-lg-2")
                     })
                     {
                         <div class="@ancho">
@@ -595,7 +603,20 @@
 
         <div class="card vn-arbol-card">
             <div class="card-header d-flex align-items-center justify-content-between">
-                <span class="fw-semibold"><i class="bi bi-list-nested me-2 text-success"></i>Acumulado anual <span class="badge text-bg-light border ms-1" title="Datos de los recibos de la bóveda"><i class="bi bi-archive me-1"></i>Bóveda</span></span>
+                <span class="fw-semibold"><i class="bi bi-list-nested me-2 text-success"></i>Acumulado anual
+                    @if (ArbolDelSat)
+                    {
+                        <span class="badge text-bg-success ms-1" title="Detalle anual del visor de nómina del SAT"><i class="bi bi-bank me-1"></i>SAT</span>
+                        @if (Sat!.DetalleInformacion.Length > 0)
+                        {
+                            <span class="small text-body-secondary ms-2">Información considerada: @Sat.DetalleInformacion</span>
+                        }
+                    }
+                    else
+                    {
+                        <span class="badge text-bg-light border ms-1" title="Datos de los recibos de la bóveda"><i class="bi bi-archive me-1"></i>Bóveda</span>
+                    }
+                </span>
                 <span class="d-flex gap-2">
                     <button type="button" class="btn btn-sm btn-outline-success" @onclick="() => ArbolTodo(true)"><i class="bi bi-arrows-expand me-1"></i>Expandir todo</button>
                     <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => ArbolTodo(false)"><i class="bi bi-arrows-collapse me-1"></i>Contraer todo</button>
@@ -606,7 +627,7 @@
                     <div class="vn-arbol-encabezado">
                         <span>Concepto</span><span></span><span class="text-end">Monto</span><span class="text-end">Total</span>
                     </div>
-                    @foreach (NodoAcum n in ArbolAcumulado())
+                    @foreach (NodoAcum n in ArbolDelSat ? Sat!.Arbol.Select(DelSat).ToArray() : ArbolAcumulado())
                     {
                         @Nodo(n, 0)
                     }
@@ -627,7 +648,7 @@
                         <i class="bi bi-dash-circle vn-arbol-menos"></i><i class="bi bi-plus-circle vn-arbol-mas"></i>@n.Concepto
                     </span>
                     <span></span><span></span>
-                    <span class="text-end font-monospace fw-semibold">@F(n.Total)</span>
+                    <span class="text-end font-monospace fw-semibold">@(n.TotalTexto ?? F(n.Total))</span>
                 </summary>
                 @foreach (NodoAcum h in n.Hijos)
                 {
@@ -640,8 +661,8 @@
             <div class="vn-arbol-fila nivel-@nivel @(n.Resaltar ? "vn-arbol-total" : "")">
                 <span class="vn-arbol-concepto">@n.Concepto</span>
                 <span class="text-center text-body-secondary">@n.Signo</span>
-                <span class="text-end font-monospace">@F(n.Monto)</span>
-                <span class="text-end font-monospace fw-semibold">@F(n.Total)</span>
+                <span class="text-end font-monospace">@(n.MontoTexto ?? F(n.Monto))</span>
+                <span class="text-end font-monospace fw-semibold">@(n.TotalTexto ?? F(n.Total))</span>
             </div>
         }
     };

@@ -227,7 +227,12 @@ teclear (también en Declaraciones).
   consulta reenvía el formulario "Detalle anual" (`/Home/DetalleAnualCFDIParametros`, campos ocultos cifrados por el SAT,
   tal cual) y las dos respuestas se guardan en `Storage\ArchivosSat\<empresa>\VisorNomina\<año>-consulta.html` y
   `-detalle.html` (`VisorNominaSat.Guardar/Cargar`); Acumulado Anual Total muestra de ahí el periodo, RFC y la tabla
-  resumen del SAT (si no hay consulta guardada, la de la bóveda). Asimilados
+  resumen del SAT (si no hay consulta guardada, la de la bóveda). Del detalle, `VisorNominaSat.LeerArbol` arma `Arbol`
+  (`NodoVisorNominaSat`): dentro de `#grupoAnual-Retenedor` cada padre es `div.table_header-title-row` (id X) con su
+  total en `#monto-X` y sus hijos en `#panel-X` (hojas `div.table_collapsRows-tcell`: concepto, signo, monto; padres
+  anidados en `div.table_nested`), y un elemento pertenece al `panel-*` más cercano; también lee trabajadores,
+  comprobantes vigentes, cancelados e información considerada. Si hay árbol del SAT, la pestaña lo muestra con
+  `DelSat` (importes como texto del SAT) en lugar de `ArbolAcumulado()`. Asimilados
   queda sin enterado y su diferencia es su ISR retenido.
 - **Pestañas** (en tonos verdes, como las nóminas en Administración de XML): Sueldos, salarios y asimilados (la
   principal y la que abre; siempre el ejercicio completo: KPI por grupo, información adicional de viáticos y PTU, y

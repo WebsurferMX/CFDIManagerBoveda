@@ -13,6 +13,9 @@ public sealed record MesVisorNominaSat(
     decimal? Diferencia,
     int Trabajadores);
 
+/// <summary>Un renglón del "Acumulado Anual" (Detalle anual) del SAT: un padre con su total e hijos, o una hoja con signo y monto.</summary>
+public sealed record NodoVisorNominaSat(string Concepto, string Signo, string Monto, List<NodoVisorNominaSat> Hijos);
+
 /// <summary>
 /// Lo que el visor de nómina del patrón del SAT trae de un ejercicio (pantalla Home/Constancia): el detalle mes por mes de
 /// sueldos y salarios (#modalSueldosYSalarios) y de asimilados (#modalAsimiladosSalarios). El ISR enterado sale de los
@@ -42,6 +45,15 @@ public sealed class VisorNominaSat
     /// <summary>Cuándo se consultó al SAT.</summary>
     public DateTime Consultado { get; init; }
 
+    // Encabezado del "Acumulado Anual" (Detalle anual): número de trabajadores, comprobantes vigentes y cancelados, periodo.
+    public string DetalleTrabajadores { get; init; } = "";
+    public string DetalleVigentes { get; init; } = "";
+    public string DetalleCancelados { get; init; } = "";
+    public string DetalleInformacion { get; init; } = "";
+
+    /// <summary>Árbol del "Acumulado Anual" tal como lo presenta el SAT (vacío si no se trajo el detalle anual).</summary>
+    public List<NodoVisorNominaSat> Arbol { get; init; } = [];
+
     public static VisorNominaSat Leer(string html, int ejercicio, string htmlDetalle = "", DateTime? consultado = null)
     {
         var doc = new HtmlDocument();
@@ -55,6 +67,14 @@ public sealed class VisorNominaSat
                           ?? Enumerable.Empty<HtmlNode>()).Select(Texto).ToList();
         string Dato(int i) => i < encabezado.Count ? encabezado[i] : "";
 
+        var detalle = new HtmlDocument();
+        detalle.LoadHtml(htmlDetalle);
+
+        // Segundo renglón de datos del encabezado: trabajadores, vigentes, cancelados e información considerada.
+        var datosDetalle = (detalle.DocumentNode.SelectNodes("//div[contains(@class,'table_detail-tbody')]") ?? Enumerable.Empty<HtmlNode>())
+            .Skip(1).FirstOrDefault()?.SelectNodes("div")?.Select(Texto).ToList() ?? [];
+        string DatoDetalle(int i) => i < datosDetalle.Count ? datosDetalle[i] : "";
+
         return new VisorNominaSat
         {
             Ejercicio = ejercicio,
@@ -67,9 +87,61 @@ public sealed class VisorNominaSat
             Resumen = TablaResumen(doc),
             HtmlConsulta = html,
             HtmlDetalle = htmlDetalle,
-            Consultado = consultado ?? DateTime.Now
+            Consultado = consultado ?? DateTime.Now,
+            DetalleTrabajadores = DatoDetalle(0),
+            DetalleVigentes = DatoDetalle(1),
+            DetalleCancelados = DatoDetalle(2),
+            DetalleInformacion = DatoDetalle(3),
+            Arbol = LeerArbol(detalle)
         };
     }
+
+    // ---------- árbol del Detalle anual ----------
+    // Cada padre es un div.table_header-title-row (id X) con su total en #monto-X y sus hijos dentro de #panel-X: hojas
+    // div.table_collapsRows-tcell (concepto, signo, monto) y otros padres anidados. Un elemento es hijo directo del panel
+    // más cercano que lo contiene.
+
+    private static List<NodoVisorNominaSat> LeerArbol(HtmlDocument doc)
+    {
+        HtmlNode raiz = doc.DocumentNode.SelectSingleNode("//*[@id='grupoAnual-Retenedor']") ?? doc.DocumentNode;
+        return Hijos(doc, raiz, null);
+    }
+
+    private static List<NodoVisorNominaSat> Hijos(HtmlDocument doc, HtmlNode contenedor, HtmlNode? panel)
+    {
+        var nodos = new List<NodoVisorNominaSat>();
+
+        foreach (HtmlNode e in contenedor.Descendants("div"))
+        {
+            bool padre = Clase(e, "table_header-title-row"), hoja = Clase(e, "table_collapsRows-tcell");
+            if (!padre && !hoja || PanelDe(e) != panel)
+                continue;
+
+            if (hoja)
+            {
+                // Concepto, signo ((+), (–) o (=)) y monto, en ese orden.
+                var celdas = e.Elements("div").Select(Texto).ToList();
+                string Celda(int i) => i < celdas.Count ? celdas[i] : "";
+                nodos.Add(new(Celda(0), Celda(1), Celda(2), []));
+            }
+            else
+            {
+                HtmlNode? titulo = e.Elements("div").FirstOrDefault(c => Clase(c, "col-xs-10"));
+                HtmlNode? monto = doc.GetElementbyId($"monto-{e.Id}");
+                HtmlNode? subpanel = doc.GetElementbyId($"panel-{e.Id}");
+                nodos.Add(new(titulo is null ? "" : Texto(titulo), "", monto is null ? "" : Texto(monto),
+                    subpanel is null ? [] : Hijos(doc, subpanel, subpanel)));
+            }
+        }
+
+        return nodos;
+    }
+
+    private static HtmlNode? PanelDe(HtmlNode e) =>
+        e.Ancestors("div").FirstOrDefault(a => a.Id.StartsWith("panel-", StringComparison.Ordinal));
+
+    private static bool Clase(HtmlNode e, string clase) =>
+        e.GetAttributeValue("class", "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(clase, StringComparer.Ordinal);
 
     // ---------- guardado por empresa y ejercicio (Storage\ArchivosSat\<empresa>\VisorNomina) ----------
 

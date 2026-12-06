@@ -470,8 +470,9 @@ de pago. Los recibos cancelados no se cuentan.
    **Traer ISR enterado del SAT**, escribe el captcha y **Traer ISR enterado** (usa la contraseña SAT guardada de la
    empresa y el ejercicio elegido arriba). No se captura a mano; un mes que el SAT aún no tiene enterado sale en
    blanco.
-3. **Acumulado Anual Total**: como el del visor de nómina del SAT, con los recibos de la bóveda del ejercicio
-   completo. Arriba, la tabla de Total pagado, exento, subsidio, trabajadores, ISR retenido, enterado y diferencia por
+3. **Acumulado Anual Total**: el del visor de nómina del SAT. Con **Traer del SAT** (captcha) trae la tabla y el
+   árbol tal como los presenta el SAT (etiqueta **SAT** con la fecha de consulta); si aún no se ha traído, se arma con
+   los recibos de la bóveda del ejercicio completo (etiqueta **Bóveda**). Arriba, la tabla de Total pagado, exento, subsidio, trabajadores, ISR retenido, enterado y diferencia por
    salarios, total sueldos y total pagado por nómina; abajo, el **Acumulado anual** en árbol (detalle de la nómina,
    subsidio para el empleo, ISR retenido, resumen de pagos y del impuesto retenido y enterado). Da clic en un concepto
    con ⊖ para contraerlo y en ⊕ para abrirlo, o usa **Expandir todo** / **Contraer todo**.
