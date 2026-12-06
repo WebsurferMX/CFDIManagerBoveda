@@ -261,6 +261,13 @@ teclear (también en Declaraciones).
   deducciones 073 a 100 y 102 a 106 de los recibos de sueldos, ajuste al subsidio causado = 107, al entregado = 071; los
   ajustes exentos y los del ISR no se pueden identificar en el CFDI y salen en cero), Acumulado anual (sigue el mes
   elegido arriba), Detalle mensual y Trabajadores. Al abrir se elige el mes del periodo de trabajo (`MesInicial`).
+- **Traer del SAT (interfaz)**: `BotonSat()` abre y cierra `PanelSat()` (captcha `CaptchaSat` con `LogoSat`, que pinta
+  `img/logo-sat.png` con la clase global `.logo-sat-boton` de `tarjetas.css` en lugar del ícono). `TraerIsrSat` guarda
+  el ISR enterado, recalcula `ReportesSat()` (PDF en disco), cierra el panel (`SatAbierto = false`) y deja el resultado
+  en `SatMensaje`, que `PanelSat()` pinta como chip `.vn-chip-sat` con cerrar. Estilos del visor en
+  `VisorNominas.razor.css`: botones `.vn-btn-degradado` (variantes `.vn-btn-teal`, `.vn-btn-esmeralda`, `.vn-btn-gris`;
+  `.vn-btn-claro` sobre el encabezado verde), KPI `.vn-kpi` con `--k1`/`--k2`, chips del encabezado
+  `.vn-anual-ejercicio`, íconos `.vn-icono-pdf` (rojo Adobe) y `.vn-icono-excel` (verde Excel) sobre placa blanca.
 - **Excel**: hojas Dashboard (fórmulas sobre las tablas `TblRecibos` y `TblTrabajadores` y el renglón de ISR enterado),
   Detalle mensual, Trabajadores y Recibos; el gráfico se agrega con OpenXML (`AgregarGraficoDashboard`).
 

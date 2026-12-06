@@ -466,10 +466,9 @@ de pago. Los recibos cancelados no se cuentan.
    en la declaración anual, sin importar el mes elegido. Indicadores de **Sueldos y salarios** y de **Asimilados a salarios** (total de nómina, ISR retenido,
    ISR enterado y diferencia), la **Información adicional** de viáticos y PTU (exento y gravado) y abajo dos tablas
    mes por mes, una de sueldos y otra de asimilados, con total de nómina, nómina exenta, ISR retenido, ISR enterado,
-   diferencia y número de trabajadores. El **ISR enterado** se trae del visor de nómina del SAT: da clic en
-   **Traer ISR enterado del SAT**, escribe el captcha y **Traer ISR enterado** (usa la contraseña SAT guardada de la
-   empresa y el ejercicio elegido arriba). No se captura a mano; un mes que el SAT aún no tiene enterado sale en
-   blanco.
+   diferencia y número de trabajadores. El **ISR enterado** se trae del visor de nómina del SAT con **Traer ISR
+   enterado del SAT** (ver **Datos del SAT** abajo). No se captura a mano; un mes que el SAT aún no tiene enterado
+   sale en blanco.
 3. **Acumulado Anual Total**: el del visor de nómina del SAT. Con **Traer del SAT** (captcha) trae la tabla y el
    árbol tal como los presenta el SAT (etiqueta **SAT** con la fecha de consulta); si aún no se ha traído, se arma con
    los recibos de la bóveda del ejercicio completo (etiqueta **Bóveda**). Arriba, la tabla de Total pagado, exento, subsidio, trabajadores, ISR retenido, enterado y diferencia por
@@ -483,9 +482,6 @@ de pago. Los recibos cancelados no se cuentan.
    solo con las cifras del mes elegido (con **Todo el año**, la columna TOTAL). Si el SAT todavía no tiene ese mes, lo
    indica con su información considerada. **Ver el de la bóveda** muestra el acumulado armado con los recibos (sueldos,
    ISR retenido, subsidio, PTU y neto pagado, con el **ISR retenido y enterado**).
-
-En los encabezados con datos del SAT, el chip **Actualizado por el SAT** da la fecha de corte de la información del
-visor (su "Última actualización").
 5. **Detalle mensual**: como la pantalla "Detalle mensual" del visor de nómina del SAT. Arriba, el número de
    comprobantes de nómina emitidos (trabajadores, vigentes, cancelados e información considerada); abajo, la tabla de
    conceptos con el total y un importe por mes, con su signo (–), (+) o (=). Da clic en un concepto con ⊖ para
@@ -498,6 +494,14 @@ visor (su "Última actualización").
 ![Recibos de un trabajador](ayuda/img/visor-nominas-trabajador.png)
 
 Con **Excel** descargas todo el visor.
+
+**Datos del SAT.** Los botones **Traer del SAT** (con el logo del SAT) abren el captcha del visor de nómina del patrón;
+escribe el texto y da clic en **Traer del SAT** (usa la contraseña SAT guardada de la empresa y el ejercicio elegido
+arriba). Se traen de una vez el ISR enterado, el Acumulado Anual Total con su árbol, el Detalle mensual y los tres
+reportes PDF. Al terminar, el captcha se oculta y el resultado queda en un chip verde (fecha de consulta, ISR enterado,
+nómina, retenido, enterado y cuántos reportes PDF llegaron); ciérralo con la ×. En los encabezados con datos del SAT,
+el chip **Actualizado por el SAT** da la fecha de corte de la información del visor (su "Última actualización"): lo
+timbrado o enterado después de esa fecha todavía no aparece.
 
 ## Importar XML
 

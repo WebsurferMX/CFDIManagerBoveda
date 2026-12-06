@@ -22,7 +22,10 @@ del usuario → **Acerca de**.
   con su botón entre las tarjetas del Acumulado Anual Total.
 - La pestaña **Detalle mensual** se ve como la del SAT: comprobantes emitidos, conceptos por mes con su signo y
   secciones que se contraen, con botones **PDF** y **Excel**. **Ver el de la bóveda** muestra el armado con los recibos.
-- Colores verdes con degradado en los botones, chips e indicadores del visor.
+- La pestaña **Acumulado** muestra la misma tabla del Detalle mensual del SAT solo con el mes elegido (con **Todo el
+  año**, el TOTAL); si el SAT aún no tiene ese mes, lo indica.
+- Chip **Actualizado por el SAT** con la fecha de corte de la información del visor del SAT.
+- Colores verdes con degradado en los botones, chips e indicadores del visor; íconos de PDF y Excel con sus colores.
 
 ### Resumen fiscal
 
