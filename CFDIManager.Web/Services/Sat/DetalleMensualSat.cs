@@ -50,7 +50,7 @@ public sealed class DetalleMensualSat
         var meses = encabezadoTabla.Elements("div").Skip(2).FirstOrDefault()?
             .SelectNodes(".//div[contains(@class,'columna-mensual')]")?.Select(Texto).Where(t => t != "").ToList() ?? [];
 
-        HtmlNode raiz = encabezadoTabla.ParentNode;
+        HtmlNode raiz = encabezadoTabla.ParentNode ?? doc.DocumentNode;
         return new DetalleMensualSat
         {
             Rfc = Dato(0, 0),
