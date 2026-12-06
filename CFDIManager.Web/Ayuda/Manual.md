@@ -493,6 +493,13 @@ de pago. Los recibos cancelados no se cuentan.
 
 ![Recibos de un trabajador](ayuda/img/visor-nominas-trabajador.png)
 
+   En la columna **Acumulado anual por patrón** hay un botón por cada patrón que le timbró nómina al trabajador en el
+   ejercicio, entre las empresas de la bóveda que puedes ver (la empresa activa en verde, las demás en teal). Cada
+   botón abre el **Acumulado Anual por Patrón**, como la pantalla del visor de nómina del trabajador en el SAT: RFC y
+   nombre del contribuyente, RFC, nombre y periodo del retenedor, y el árbol de ingresos por sueldos y salarios (con
+   los exentos: aguinaldo, prima vacacional, prima dominical y PTU), subsidio para el empleo e impuesto retenido. Se
+   arma con los recibos vigentes de la bóveda de ese patrón; **Regresar** lo cierra.
+
 Con **Excel** descargas todo el visor.
 
 **Datos del SAT.** Los botones **Traer del SAT** (con el logo del SAT) abren el captcha del visor de nómina del patrón;

@@ -57,4 +57,37 @@ public partial class PostgreSqlRepository
             anios.Add(dr.GetInt32(0));
         return anios;
     }
+
+    /// <summary>
+    /// Patrones que le timbraron nómina vigente a cada trabajador (por RFC) en el ejercicio, en cualquier empresa de la
+    /// bóveda: fecha de pago de la nómina (o de emisión si no se tiene) dentro del año.
+    /// </summary>
+    public List<PatronNominaDto> ObtenerPatronesNomina(IReadOnlyCollection<string> rfcsTrabajadores, int anio)
+    {
+        var lista = new List<PatronNominaDto>();
+        if (rfcsTrabajadores.Count == 0)
+            return lista;
+
+        using var conn = new NpgsqlConnection(_connectionString);
+        conn.Open();
+
+        using var cmd = new NpgsqlCommand(@"
+            SELECT UPPER(r.rfc), UPPER(em.rfc), MAX(COALESCE(em.nombre, '')), c.empresa_id
+            FROM cfdi c
+            JOIN personas_fiscales r ON r.persona_id = c.receptor_id
+            JOIN personas_fiscales em ON em.persona_id = c.emisor_id
+            WHERE c.clasificacion = 'EMITIDO' AND c.tipo_cfdi = 'N'
+              AND UPPER(r.rfc) = ANY(@rfcs)
+              AND EXTRACT(YEAR FROM COALESCE(c.fecha_pago_nomina, c.fecha_emision)) = @anio
+              AND COALESCE(c.estado_sat, '') NOT ILIKE 'cancel%'
+            GROUP BY UPPER(r.rfc), UPPER(em.rfc), c.empresa_id
+            ORDER BY 1, 2;", conn);
+        cmd.Parameters.AddWithValue("rfcs", rfcsTrabajadores.Select(r => r.ToUpperInvariant()).Distinct().ToArray());
+        cmd.Parameters.AddWithValue("anio", anio);
+
+        using var dr = cmd.ExecuteReader();
+        while (dr.Read())
+            lista.Add(new PatronNominaDto(dr.GetString(0), dr.GetString(1), dr.GetString(2), dr.GetInt64(3)));
+        return lista;
+    }
 }

@@ -6,12 +6,14 @@
 @using CFDIManager.Web.Services
 @using CFDIManager.Web.Services.AdministracionXml
 @using CFDIManager.Web.Services.Sat
+@using CFDIParser.Models
 
 @inject EmpresaContext EmpresaContext
 @inject VisorNominaService Visor
 @inject PeriodoTrabajoService Periodo
 @inject IJSRuntime JS
 @inject CFDIManager.Web.Services.Sat.DescargaArchivosSatService DescargaSat
+@inject CFDIManager.Web.Services.Seguridad.AccesoEmpresasService Acceso
 
 <PageTitle>Visor de nóminas</PageTitle>
 
@@ -133,6 +135,11 @@
     @DetalleTrabajador(Seleccionado)
 }
 
+@if (AcumPatron is not null)
+{
+    @AcumuladoPatron()
+}
+
 @code {
     private static readonly CultureInfo Mx = CultureInfo.GetCultureInfo("es-MX");
 
@@ -195,6 +202,10 @@
             long empresa = EmpresaContext.EmpresaId;
             int anio = Anio;
             Ejercicio = await Task.Run(() => Visor.Leer(empresa, anio, recargar));
+            var rfcs = Ejercicio.Recibos.Select(r => r.Rfc).Distinct().ToList();
+            PatronesPorTrabajador = await Task.Run(() => Visor.Patrones(empresa, anio, rfcs, recargar));
+            Permitidos = await Acceso.ObtenerIdsPermitidosAsync();
+            AcumPatron = null;
             Total = new TotalesNomina(Ejercicio.Recibos);
             Meses = Enumerable.Range(1, 12).Select(m => new TotalesNomina(Ejercicio.Recibos.Where(r => r.FechaPago.Month == m).ToList())).ToArray();
             Enterado = Visor.IsrEnterado(empresa, anio);
@@ -1375,6 +1386,7 @@
                                 <th class="text-end">ISR retenido</th>
                                 <th class="text-end">Subsidio</th>
                                 <th class="text-end">Neto pagado</th>
+                                <th>Acumulado anual por patrón</th>
                                 <th></th>
                             </tr>
                         </thead>
@@ -1392,6 +1404,17 @@
                                     <td class="text-end font-monospace text-success">@M(g.Sum(r => r.IsrRetenido))</td>
                                     <td class="text-end font-monospace text-success-emphasis">@M(g.Sum(r => r.SubsidioPagado))</td>
                                     <td class="text-end font-monospace text-success fw-semibold">@M(g.Sum(r => r.Neto))</td>
+                                    <td @onclick:stopPropagation>
+                                        <span class="d-flex flex-wrap gap-1">
+                                            @foreach (PatronNominaDto p in PatronesDe(g.Key))
+                                            {
+                                                <button type="button" class="btn btn-sm vn-btn-degradado vn-btn-patron @(p.EmpresaId == EmpresaContext.EmpresaId ? "" : "vn-btn-teal")"
+                                                        disabled="@CargandoPatron" @onclick="() => AbrirAcumPatron(p)" title="Acumulado anual por patrón · @p.NombrePatron">
+                                                    <i class="bi bi-building me-1"></i>@p.RfcPatron
+                                                </button>
+                                            }
+                                        </span>
+                                    </td>
                                     <td class="text-end"><i class="bi bi-chevron-right text-body-secondary"></i></td>
                                 </tr>
                             }
@@ -1405,9 +1428,174 @@
                                 <td class="text-end font-monospace">@M(grupos.Sum(g => g.Sum(r => r.SubsidioPagado)))</td>
                                 <td class="text-end font-monospace">@M(grupos.Sum(g => g.Sum(r => r.Neto)))</td>
                                 <td></td>
+                                <td></td>
                             </tr>
                         </tfoot>
                     </table>
+                </div>
+            </div>
+        </div>
+    };
+
+    // ---------- Acumulado Anual por Patrón ----------
+    // Como la pantalla del visor de nómina del trabajador en el SAT: por cada patrón que le timbró nómina en el año (en
+    // cualquier empresa de la bóveda que el usuario puede ver), el acumulado de sus recibos con ese patrón.
+
+    private Dictionary<string, List<PatronNominaDto>> PatronesPorTrabajador = [];
+    private HashSet<long>? Permitidos;
+    private (PatronNominaDto Patron, List<ReciboNomina> Recibos)? AcumPatron;
+    private bool CargandoPatron;
+
+    // La empresa activa primero; sin datos de la consulta, al menos ella.
+    private List<PatronNominaDto> PatronesDe(string rfc)
+    {
+        var lista = (PatronesPorTrabajador.GetValueOrDefault(rfc) ?? [])
+            .Where(p => Permitidos is null || Permitidos.Contains(p.EmpresaId))
+            .OrderBy(p => p.EmpresaId == EmpresaContext.EmpresaId ? 0 : 1).ThenBy(p => p.RfcPatron)
+            .ToList();
+        if (lista.Count == 0 && Ejercicio is not null)
+            lista.Add(new PatronNominaDto(rfc, Ejercicio.RfcRetenedor, Ejercicio.NombreRetenedor, EmpresaContext.EmpresaId));
+        return lista;
+    }
+
+    private async Task AbrirAcumPatron(PatronNominaDto p)
+    {
+        CargandoPatron = true;
+        try
+        {
+            int anio = Anio;
+            List<ReciboNomina> recibos = await Task.Run(() => Visor.RecibosPorPatron(p, anio));
+            AcumPatron = (p, recibos);
+            ArbolTodo(true);
+        }
+        finally
+        {
+            CargandoPatron = false;
+        }
+    }
+
+    private static NodoAcum[] ArbolPatron(TotalesNomina t)
+    {
+        decimal subsidioNeto = t.SubsidioCausado - t.AjusteSubsidioCausado;
+        decimal isrTotal = t.IsrRetenido + t.IsrEjercicioAnterior - t.SaldoFavorCompensado - t.ReintegroIsr;
+
+        var arbol = new List<NodoAcum>
+        {
+            new("Total de ingresos por sueldos y salarios", Total: t.ImporteSueldos, Hijos:
+            [
+                new("Ingresos por sueldos y salarios", t.ImporteSueldos + t.AjustesSueldos),
+                new("Total ajustes sueldos y salarios (gravados y exentos)", t.AjustesSueldos, "(–)"),
+                new("Total de ingresos por sueldos y salarios", t.ImporteSueldos, "(=)", Resaltar: true),
+                new("Total de ingresos exentos por sueldos y salarios", Total: t.ExentoSueldos, Hijos:
+                [
+                    new("Ingresos exentos por sueldos y salarios", t.ExentoSueldos),
+                    new("Total ajustes sueldos y salarios exentos", 0, "(–)"),
+                    new("Total de ingresos exentos por sueldos y salarios", t.ExentoSueldos, "(=)", Resaltar: true),
+                    new("Aguinaldo exento", t.AguinaldoExento),
+                    new("Prima vacacional exenta", t.PrimaVacacionalExenta),
+                    new("Prima dominical exenta", t.PrimaDominicalExenta),
+                    new("PTU exenta", t.PtuExenta)
+                ])
+            ])
+        };
+
+        if (t.ImporteAsimilados != 0)
+            arbol.Add(new("Total de ingresos por asimilados a salarios", Total: t.ImporteAsimilados, Hijos:
+            [
+                new("Ingresos por asimilados a salarios", t.ImporteAsimilados),
+                new("Ingresos exentos por asimilados a salarios", t.ExentoAsimilados)
+            ]));
+
+        arbol.Add(new("Subsidio para el empleo", Hijos:
+        [
+            new("Total del subsidio para el empleo que le correspondió", Total: subsidioNeto, Hijos:
+            [
+                new("Subsidio para el empleo que le correspondió", t.SubsidioCausado),
+                new("Total ajustes al subsidio para el empleo que le correspondió", t.AjusteSubsidioCausado, "(–)"),
+                new("Total del subsidio para el empleo que le correspondió", subsidioNeto, "(=)", Resaltar: true)
+            ])
+        ]));
+
+        arbol.Add(new("Total de impuesto retenido", Total: isrTotal, Hijos:
+        [
+            new("Total del impuesto retenido", t.IsrRetenido),
+            new("Total ajustes impuesto retenido", 0, "(–)"),
+            new("Total ISR retenido de ejercicio anterior", t.IsrEjercicioAnterior, "(+)"),
+            new("Total aplicación de saldo a favor por compensación anual", t.SaldoFavorCompensado, "(–)"),
+            new("Total reintegro de ISR retenido en exceso de ejercicio anterior", t.ReintegroIsr, "(–)"),
+            new("Total de impuesto retenido", isrTotal, "(=)", Resaltar: true)
+        ]));
+
+        return [.. arbol];
+    }
+
+    private RenderFragment AcumuladoPatron() => __builder =>
+    {
+        var (p, recibos) = AcumPatron!.Value;
+        var t = new TotalesNomina(recibos);
+        string nombre = recibos.LastOrDefault()?.Nombre ?? Ejercicio?.Recibos.FirstOrDefault(r => r.Rfc == p.RfcTrabajador)?.Nombre ?? "";
+        var meses = recibos.Select(r => r.FechaPago.Month).Distinct().Order().ToList();
+        string periodo = meses.Count == 0 ? "" : meses.Count == 1 ? $"{NombreMes(meses[0])} {Anio}" : $"{NombreMes(meses[0])}-{NombreMes(meses[^1])} {Anio}";
+
+        <div class="modal d-block vn-modal" tabindex="-1" role="dialog" @onclick="() => AcumPatron = null">
+            <div class="modal-dialog modal-xl modal-dialog-scrollable" @onclick:stopPropagation>
+                <div class="modal-content">
+                    <div class="vn-anual-titulo">
+                        <span><i class="bi bi-person-vcard me-2"></i>Acumulado Anual por Patrón</span>
+                        <span class="d-flex flex-wrap align-items-center gap-2">
+                            <span class="vn-anual-ejercicio">Ejercicio @Anio</span>
+                            <span class="vn-anual-ejercicio" title="Recibos vigentes de la bóveda de @p.NombrePatron">
+                                <i class="bi bi-archive me-1"></i>Bóveda · @recibos.Count @(recibos.Count == 1 ? "recibo" : "recibos")
+                            </span>
+                            <button type="button" class="btn-close btn-close-white" aria-label="Cerrar" @onclick="() => AcumPatron = null"></button>
+                        </span>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row g-2 mb-3">
+                            @foreach (var (etiqueta, icono, valor, ancho, color) in new[]
+                            {
+                                ("RFC del contribuyente", "bi-person-vcard", p.RfcTrabajador, "col-12 col-md-4", "vn-kpi-bosque"),
+                                ("Nombre del contribuyente", "bi-person", nombre, "col-12 col-md-8", "vn-kpi-verde"),
+                                ("RFC del retenedor", "bi-building", p.RfcPatron, "col-12 col-md-4", "vn-kpi-esmeralda"),
+                                ("Nombre, denominación o razón social", "bi-buildings", p.NombrePatron, "col-12 col-md-5", "vn-kpi-teal"),
+                                ("Periodo", "bi-calendar-range", periodo, "col-12 col-md-3", "vn-kpi-gris")
+                            })
+                            {
+                                <div class="@ancho">
+                                    <div class="vn-kpi vn-kpi-dato @color">
+                                        <div class="vn-kpi-etiqueta text-truncate"><i class="bi @icono"></i>@etiqueta</div>
+                                        <div class="vn-kpi-dato-valor text-truncate" title="@valor">@(valor == "" ? "—" : valor)</div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="card vn-arbol-card mb-0">
+                            <div class="card-header d-flex align-items-center justify-content-between">
+                                <span class="fw-semibold"><i class="bi bi-list-nested me-2 text-success"></i>Acumulado anual</span>
+                                <span class="d-flex gap-2">
+                                    <button type="button" class="btn btn-sm vn-btn-degradado" @onclick="() => ArbolTodo(true)"><i class="bi bi-arrows-expand me-1"></i>Expandir todo</button>
+                                    <button type="button" class="btn btn-sm vn-btn-degradado vn-btn-gris" @onclick="() => ArbolTodo(false)"><i class="bi bi-arrows-collapse me-1"></i>Contraer todo</button>
+                                </span>
+                            </div>
+                            <div class="card-body p-0">
+                                <div class="vn-arbol" @key="ArbolVersion">
+                                    <div class="vn-arbol-encabezado">
+                                        <span>Concepto</span><span></span><span class="text-end">Monto</span><span class="text-end">Total</span>
+                                    </div>
+                                    @foreach (NodoAcum n in ArbolPatron(t))
+                                    {
+                                        @Nodo(n, 0)
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn vn-btn-degradado vn-btn-gris" @onclick="() => AcumPatron = null">
+                            <i class="bi bi-arrow-left me-1"></i>Regresar
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>

@@ -13,3 +13,6 @@ public sealed class NominaCfdiDto
 
     public string RutaXml { get; set; } = "";
 }
+
+/// <summary>Un patrón (empresa de la bóveda) que le timbró nómina a un trabajador en el ejercicio.</summary>
+public sealed record PatronNominaDto(string RfcTrabajador, string RfcPatron, string NombrePatron, long EmpresaId);

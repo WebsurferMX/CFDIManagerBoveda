@@ -491,3 +491,12 @@ html[data-theme="dark"] .vn-ms-tabla td { border-bottom-color: #244233; }
     color: #14532d;
     font-weight: 600;
 }
+
+/* Botones de patrón en Trabajadores (Acumulado anual por patrón) */
+.vn-btn-patron {
+    --bs-btn-padding-y: .1rem;
+    --bs-btn-padding-x: .45rem;
+    --bs-btn-font-size: .7rem;
+    font-family: var(--bs-font-monospace);
+    white-space: nowrap;
+}

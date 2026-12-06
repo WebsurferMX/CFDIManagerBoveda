@@ -25,6 +25,8 @@ del usuario → **Acerca de**.
 - La pestaña **Acumulado** muestra la misma tabla del Detalle mensual del SAT solo con el mes elegido (con **Todo el
   año**, el TOTAL); si el SAT aún no tiene ese mes, lo indica.
 - Chip **Actualizado por el SAT** con la fecha de corte de la información del visor del SAT.
+- **Trabajadores**: botón **Acumulado anual por patrón** por cada patrón que le timbró nómina al trabajador en el año
+  (también de otras empresas de la bóveda), con el acumulado como lo presenta el SAT al trabajador.
 - Colores verdes con degradado en los botones, chips e indicadores del visor; íconos de PDF y Excel con sus colores.
 
 ### Resumen fiscal

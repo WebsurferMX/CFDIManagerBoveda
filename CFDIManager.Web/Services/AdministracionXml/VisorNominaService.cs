@@ -185,6 +185,32 @@ public partial class VisorNominaService(PostgreSqlRepository repo, IMemoryCache 
         })!;
     }
 
+    /// <summary>
+    /// Patrones de la bóveda (cualquier empresa) que les timbraron nómina en el año a los trabajadores de la empresa, por
+    /// RFC del trabajador. Se guardan 5 min.
+    /// </summary>
+    public Dictionary<string, List<PatronNominaDto>> Patrones(long empresaId, int anio, IReadOnlyCollection<string> rfcs, bool recargar = false)
+    {
+        string llave = $"visor-nomina-patrones:{empresaId}:{anio}";
+        if (recargar)
+            cache.Remove(llave);
+
+        return cache.GetOrCreate(llave, entrada =>
+        {
+            entrada.AbsoluteExpirationRelativeToNow = Vigencia;
+            return repo.ObtenerPatronesNomina(rfcs, anio)
+                .GroupBy(p => p.RfcTrabajador)
+                .ToDictionary(g => g.Key, g => g.ToList());
+        })!;
+    }
+
+    /// <summary>Recibos vigentes del trabajador con el patrón en el año (se leen de la bóveda de la empresa del patrón).</summary>
+    public List<ReciboNomina> RecibosPorPatron(PatronNominaDto patron, int anio) =>
+        Leer(patron.EmpresaId, anio).Recibos
+            .Where(r => r.Rfc == patron.RfcTrabajador && r.RfcEmisor == patron.RfcPatron)
+            .OrderBy(r => r.FechaPago)
+            .ToList();
+
     private static ReciboNomina? LeerRecibo(NominaCfdiDto c)
     {
         XElement raiz;

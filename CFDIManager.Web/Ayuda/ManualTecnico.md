@@ -268,6 +268,14 @@ teclear (también en Declaraciones).
   `VisorNominas.razor.css`: botones `.vn-btn-degradado` (variantes `.vn-btn-teal`, `.vn-btn-esmeralda`, `.vn-btn-gris`;
   `.vn-btn-claro` sobre el encabezado verde), KPI `.vn-kpi` con `--k1`/`--k2`, chips del encabezado
   `.vn-anual-ejercicio`, íconos `.vn-icono-pdf` (rojo Adobe) y `.vn-icono-excel` (verde Excel) sobre placa blanca.
+- **Acumulado Anual por Patrón** (Trabajadores): `PostgreSqlRepository.ObtenerPatronesNomina(rfcs, año)` da por RFC del
+  trabajador los patrones (`PatronNominaDto`: RFC y nombre del emisor, `empresa_id`) con nómina emitida vigente en el
+  año en cualquier bóveda (`cfdi` con `personas_fiscales` del receptor y del emisor; año de `fecha_pago_nomina` o, si
+  no hay, de `fecha_emision`). `VisorNominaService.Patrones` lo guarda 5 min por empresa y año; la página filtra con
+  `AccesoEmpresasService.ObtenerIdsPermitidosAsync` (null = todas) y pone la empresa activa primero. El botón llama a
+  `VisorNominaService.RecibosPorPatron` (los recibos del trabajador con ese emisor en `Leer` de la empresa del patrón) y
+  `AcumuladoPatron()` pinta el modal con KPI del contribuyente y del retenedor y el árbol `ArbolPatron` (mismo `Nodo`
+  del Acumulado Anual Total).
 - **Excel**: hojas Dashboard (fórmulas sobre las tablas `TblRecibos` y `TblTrabajadores` y el renglón de ISR enterado),
   Detalle mensual, Trabajadores y Recibos; el gráfico se agrega con OpenXML (`AgregarGraficoDashboard`).
 
