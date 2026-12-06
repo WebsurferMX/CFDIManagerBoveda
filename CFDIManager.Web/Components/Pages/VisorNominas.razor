@@ -5,11 +5,13 @@
 @using System.Globalization
 @using CFDIManager.Web.Services
 @using CFDIManager.Web.Services.AdministracionXml
+@using CFDIManager.Web.Services.Sat
 
 @inject EmpresaContext EmpresaContext
 @inject VisorNominaService Visor
 @inject PeriodoTrabajoService Periodo
 @inject IJSRuntime JS
+@inject CFDIManager.Web.Services.Sat.DescargaArchivosSatService DescargaSat
 
 <PageTitle>Visor de nóminas</PageTitle>
 
@@ -454,6 +456,21 @@
         </div>
 
         <div class="row g-3">
+        @if (SatAbierto)
+        {
+            <div class="col-12"><div class="card vn-sat">
+                <div class="card-body">
+                    <div class="vn-grupo"><i class="bi bi-cloud-download"></i>Visor de nómina del patrón (SAT) · @EmpresaContext.Rfc</div>
+                    <CaptchaSat PedirCaptcha="() => DescargaSat.ObtenerCaptchaDocumentoAsync(PortalSatDocumentos.VisorNomina)"
+                                Enviar="ExplorarSat" TextoBoton="Entrar al visor" TextoEnviando="Leyendo el visor…" Icono="bi-cloud-download" />
+                    @if (SatMensaje is not null)
+                    {
+                        <div class="small text-success mt-2"><i class="bi bi-check-circle me-1"></i>@SatMensaje</div>
+                    }
+                </div>
+            </div></div>
+        }
+
             <div class="col-12 col-xxl-6">
                 @DetalleDeclaracion("Total de nómina por sueldos y salarios", "bi-briefcase", "#0084be", asimilados: false)
             </div>
@@ -575,6 +592,9 @@
                         <button type="button" class="btn btn-sm btn-primary" @onclick="GuardarEnterado"><i class="bi bi-save me-1"></i>Guardar ISR enterado</button>
                         <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="EnteradoIgualRetenido"
                                 title="Llena los meses sin captura que tienen recibos con su ISR retenido"><i class="bi bi-magic me-1"></i>Enterado = retenido</button>
+                        <button type="button" class="btn btn-sm btn-outline-primary" @onclick="() => { SatAbierto = !SatAbierto; SatMensaje = null; }">
+                            <i class="bi bi-cloud-download me-1"></i>Traer del SAT
+                        </button>
                         @if (EnteradoGuardado)
                         {
                             <span class="small text-success"><i class="bi bi-check-circle me-1"></i>Guardado</span>
@@ -586,6 +606,16 @@
     };
 
     private static string Porcentaje(decimal parte, decimal total) => total == 0 ? "0.0%" : (parte / total).ToString("P1", Mx);
+
+    private bool SatAbierto;
+    private string? SatMensaje;
+
+    // Primer paso del ISR enterado desde el SAT: entra al visor y guarda sus pantallas para conocer cómo entrega los datos.
+    private async Task ExplorarSat(string captcha)
+    {
+        SatMensaje = null;
+        SatMensaje = await DescargaSat.ExplorarVisorNominaAsync(EmpresaContext.EmpresaId, EmpresaContext.Rfc, captcha);
+    }
 
     private void CapturarEnterado(int mes, string? texto)
     {

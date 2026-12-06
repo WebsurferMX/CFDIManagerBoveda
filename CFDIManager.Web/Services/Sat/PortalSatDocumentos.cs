@@ -18,6 +18,10 @@ public sealed class PortalSatDocumentos : IDisposable
     private const string UrlConstancia = "https://rfcampc.siat.sat.gob.mx/app/seg/cont/accesoC?url=/PTSC/IdcSiat/IdcGeneraConstancia.jsf";
     private const string UrlOpinion = "https://ptsc32d.clouda.sat.gob.mx/?/reporteOpinion32DContribuyente";
 
+    /// <summary>Visor de comprobantes de nómina del patrón (login loginda, WS-Federation, id=ciec).</summary>
+    public const string VisorNomina = "VISOR_NOMINA";
+    private const string UrlVisorNomina = "https://ptscdanvisoret.clouda.sat.gob.mx/";
+
     private HttpClient _http;
     private readonly string? _carpetaDiagnostico;
 
@@ -31,16 +35,16 @@ public sealed class PortalSatDocumentos : IDisposable
         _carpetaDiagnostico = carpetaDiagnostico;
     }
 
-    private Uri Inicio => new(_documento == Opinion ? UrlOpinion : UrlConstancia);
+    private Uri Inicio => new(_documento switch { Opinion => UrlOpinion, VisorNomina => UrlVisorNomina, _ => UrlConstancia });
 
-    private string Prefijo => _documento == Opinion ? "opinion" : "constancia";
+    private string Prefijo => _documento switch { Opinion => "opinion", VisorNomina => "visor", _ => "constancia" };
 
-    /// <summary>Sesión nueva para el documento (<see cref="Constancia"/> u <see cref="Opinion"/>); regresa el captcha como data URI.</summary>
+    /// <summary>Sesión nueva para el documento (<see cref="Constancia"/>, <see cref="Opinion"/> o <see cref="VisorNomina"/>); regresa el captcha como data URI.</summary>
     public async Task<string> ObtenerCaptchaAsync(string documento, CancellationToken ct = default)
     {
         _http.Dispose();
         _http = CrearCliente();
-        _documento = documento == Opinion ? Opinion : Constancia;
+        _documento = documento is Opinion or VisorNomina ? documento : Constancia;
         _accionLogin = null;
 
         Respuesta r = await GetAsync(Inicio, ct);
@@ -87,6 +91,83 @@ public sealed class PortalSatDocumentos : IDisposable
     /// <summary>Inicia sesión con el captcha de <see cref="ObtenerCaptchaAsync"/> y regresa el PDF del documento.</summary>
     public async Task<byte[]> DescargarAsync(string rfc, string ciec, string captcha, CancellationToken ct = default)
     {
+        Respuesta r = await IniciarSesionAsync(rfc, ciec, captcha, ct);
+
+        if (r.EsPdf)
+            return r.Bytes;
+
+        // La pantalla puede traer el PDF incrustado, una liga al PDF o un botón para generarlo.
+        for (int paso = 0; paso < 3; paso++)
+        {
+            if (PdfIncrustado(r.Html) is byte[] incrustado)
+                return incrustado;
+
+            if (await PdfLigadoAsync(r, ct) is byte[] ligado)
+                return ligado;
+
+            if (BotonGenerar(r.Html) is not (HtmlNode form, HtmlNode boton))
+                break;
+
+            r = await EnviarBotonAsync(r, form, boton, ct);
+            Diagnostico($"{Prefijo}-4-generar-{paso + 1}.html", r);
+
+            if (r.EsPdf)
+                return r.Bytes;
+        }
+
+        throw new InvalidOperationException(_documento == Opinion
+            ? "El SAT abrió la opinión de cumplimiento pero no entregó el PDF. Intenta de nuevo más tarde."
+            : "El SAT abrió la constancia pero no entregó el PDF. Intenta de nuevo más tarde.");
+    }
+
+    /// <summary>
+    /// Exploración del visor de nómina del patrón (paso previo a leer el ISR enterado): entra con el captcha y guarda en
+    /// el diagnóstico la pantalla de la aplicación, sus scripts y las páginas que liga dentro del mismo sitio. Regresa un
+    /// resumen de lo guardado. No guarda la CIEC.
+    /// </summary>
+    public async Task<string> ExplorarVisorNominaAsync(string rfc, string ciec, string captcha, CancellationToken ct = default)
+    {
+        if (_documento != VisorNomina)
+            throw new InvalidOperationException("Pide primero el captcha del visor de nómina.");
+
+        Respuesta r = await IniciarSesionAsync(rfc, ciec, captcha, ct);
+
+        var doc = new HtmlDocument();
+        doc.LoadHtml(r.Html);
+
+        var recursos = new List<string>();
+        foreach (HtmlNode n in doc.DocumentNode.SelectNodes("//script[@src]|//iframe[@src]|//frame[@src]") ?? Enumerable.Empty<HtmlNode>())
+            recursos.Add(HtmlEntity.DeEntitize(n.GetAttributeValue("src", "")));
+        foreach (HtmlNode n in doc.DocumentNode.SelectNodes("//a[@href]|//form[@action]") ?? Enumerable.Empty<HtmlNode>())
+            recursos.Add(HtmlEntity.DeEntitize(n.GetAttributeValue("href", n.GetAttributeValue("action", ""))));
+
+        int guardados = 0;
+        foreach (string liga in recursos.Distinct())
+        {
+            if (guardados >= 40 || liga == "" || liga.StartsWith('#') || liga.StartsWith("javascript:", StringComparison.OrdinalIgnoreCase) ||
+                !Uri.TryCreate(r.Url, liga, out Uri? url) || !EsDeLaAplicacion(url) || url.AbsolutePath.Contains("logout", StringComparison.OrdinalIgnoreCase) ||
+                url.AbsolutePath.Contains("salir", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            try
+            {
+                Respuesta recurso = await GetAsync(url, ct);
+                string nombre = Regex.Replace(url.PathAndQuery.Trim('/'), @"[^\w.-]+", "_");
+                if (nombre.Length > 80) nombre = nombre[..80];
+                Diagnostico($"visor-5-{++guardados:00}-{(nombre == "" ? "raiz" : nombre)}.txt", recurso);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                // Se sigue con los demás recursos.
+            }
+        }
+
+        return $"Sesión abierta en {r.Url.Host}: pantalla principal y {guardados} recursos guardados en el diagnóstico.";
+    }
+
+    /// <summary>Manda RFC, CIEC y captcha y sigue los formularios hasta la aplicación del documento.</summary>
+    private async Task<Respuesta> IniciarSesionAsync(string rfc, string ciec, string captcha, CancellationToken ct)
+    {
         if (_accionLogin is null)
             throw new InvalidOperationException("Pide primero el captcha.");
 
@@ -119,34 +200,10 @@ public sealed class PortalSatDocumentos : IDisposable
 
         Diagnostico($"{Prefijo}-3-aplicacion.html", r);
 
-        if (r.EsPdf)
-            return r.Bytes;
-
-        if (!EsDeLaAplicacion(r.Url))
+        if (!r.EsPdf && !EsDeLaAplicacion(r.Url))
             throw new InvalidOperationException("El SAT aceptó la contraseña pero no abrió la aplicación. Intenta de nuevo.");
 
-        // La pantalla puede traer el PDF incrustado, una liga al PDF o un botón para generarlo.
-        for (int paso = 0; paso < 3; paso++)
-        {
-            if (PdfIncrustado(r.Html) is byte[] incrustado)
-                return incrustado;
-
-            if (await PdfLigadoAsync(r, ct) is byte[] ligado)
-                return ligado;
-
-            if (BotonGenerar(r.Html) is not (HtmlNode form, HtmlNode boton))
-                break;
-
-            r = await EnviarBotonAsync(r, form, boton, ct);
-            Diagnostico($"{Prefijo}-4-generar-{paso + 1}.html", r);
-
-            if (r.EsPdf)
-                return r.Bytes;
-        }
-
-        throw new InvalidOperationException(_documento == Opinion
-            ? "El SAT abrió la opinión de cumplimiento pero no entregó el PDF. Intenta de nuevo más tarde."
-            : "El SAT abrió la constancia pero no entregó el PDF. Intenta de nuevo más tarde.");
+        return r;
     }
 
     public void Dispose() => _http.Dispose();
