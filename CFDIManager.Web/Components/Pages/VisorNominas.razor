@@ -106,6 +106,10 @@
             {
                 @Anual()
             }
+            else if (Pestana == "declaracion")
+            {
+                @Declaracion()
+            }
             else if (Pestana == "mensual")
             {
                 @Mensual()
@@ -129,6 +133,7 @@
     private static readonly (string Clave, string Titulo, string Icono, string Color)[] Pestanas =
     [
         ("anual", "Acumulado anual", "bi-bar-chart-line", "#2563eb"),
+        ("declaracion", "Sueldos, salarios y asimilados", "bi-clipboard-data", "#0084be"),
         ("mensual", "Detalle mensual", "bi-calendar3", "#0d9488"),
         ("trabajadores", "Trabajadores", "bi-people", "#7c3aed")
     ];
@@ -271,8 +276,6 @@
     {
         decimal diferencia = Vista.IsrRetenido - EnteradoVista;
 
-        @DeclaracionAnual()
-
         <div class="card shadow-sm">
             <div class="card-body">
                 <div class="row g-2 mb-3">
@@ -398,85 +401,29 @@
         </details>
     };
 
-    // Cifras del ejercicio completo como las presenta la declaración anual (Sueldos, salarios y asimilados): no cambian con el mes elegido.
-    private RenderFragment DeclaracionAnual() => __builder =>
+    // ---------- Sueldos, salarios y asimilados ----------
+    // Ejercicio completo como lo presenta la declaración anual (datos del retenedor): no cambia con el mes elegido.
+    // El ISR enterado capturado se asigna a sueldos y salarios, como en la declaración.
+
+    private RenderFragment Declaracion() => __builder =>
     {
-        decimal difSueldos = Total.IsrSueldos - EnteradoTotal;
+        decimal totalNomina = Total.ImporteSueldos + Total.ImporteAsimilados;
 
         <div class="card vn-anual">
             <div class="vn-anual-titulo">
                 <span><i class="bi bi-clipboard-data me-2"></i>Sueldos, salarios y asimilados</span>
-                <span class="vn-anual-ejercicio">Ejercicio @Anio</span>
+                <span class="d-flex flex-wrap gap-2">
+                    <span class="vn-anual-ejercicio">Total de nómina @M(totalNomina) · @Total.Trabajadores.ToString("N0") trabajadores</span>
+                    <span class="vn-anual-ejercicio">Ejercicio @Anio</span>
+                </span>
             </div>
             <div class="card-body">
-                <div class="row g-2 mb-3">
-                    <div class="col-12 col-md-6 col-xl-3">
-                        <div class="vn-kpi vn-kpi-azul">
-                            <div class="vn-kpi-etiqueta"><i class="bi bi-cash-stack"></i>Total de nómina</div>
-                            <div class="vn-kpi-valor">@M(Total.ImporteSueldos + Total.ImporteAsimilados)</div>
-                            <div class="vn-kpi-pie"><i class="bi bi-people"></i>@Total.Trabajadores.ToString("N0") trabajadores</div>
-                        </div>
-                    </div>
-                    <div class="col-6 col-xl-3">
-                        <div class="vn-kpi vn-kpi-indigo">
-                            <div class="vn-kpi-etiqueta"><i class="bi bi-bank"></i>ISR retenido</div>
-                            <div class="vn-kpi-valor">@M(Total.IsrRetenido)</div>
-                            <div class="vn-kpi-pie">@Porcentaje(Total.IsrRetenido, Total.ImporteSueldos + Total.ImporteAsimilados) de la nómina</div>
-                        </div>
-                    </div>
-                    <div class="col-6 col-xl-3">
-                        <div class="vn-kpi vn-kpi-verde">
-                            <div class="vn-kpi-etiqueta"><i class="bi bi-check2-circle"></i>ISR enterado</div>
-                            <div class="vn-kpi-valor">@M(EnteradoTotal)</div>
-                            <div class="vn-kpi-pie">@Enterado.Count(v => v is not null) de 12 meses capturados</div>
-                        </div>
-                    </div>
-                    <div class="col-12 col-md-6 col-xl-3">
-                        <div class="vn-kpi @(Total.IsrRetenido - EnteradoTotal > 1 ? "vn-kpi-ambar" : "vn-kpi-gris")">
-                            <div class="vn-kpi-etiqueta"><i class="bi bi-arrow-left-right"></i>Diferencia</div>
-                            <div class="vn-kpi-valor">@M(Total.IsrRetenido - EnteradoTotal)</div>
-                            <div class="vn-kpi-pie">@(Total.IsrRetenido - EnteradoTotal > 1 ? "ISR por enterar" : "Retenido − enterado")</div>
-                        </div>
-                    </div>
-                </div>
+                @KpisGrupo("Sueldos y salarios", "bi-briefcase", Total.ImporteSueldos, Total.TrabajadoresNomina, Total.IsrSueldos, EnteradoTotal,
+                    $"{Enterado.Count(v => v is not null)} de 12 meses capturados", "vn-kpi-azul", "vn-kpi-indigo", "vn-kpi-verde")
+                @KpisGrupo("Asimilados a salarios", "bi-person-badge", Total.ImporteAsimilados, Total.TrabajadoresAsimilados, Total.IsrAsimilados, 0,
+                    "Sin captura", "vn-kpi-violeta", "vn-kpi-morado", "vn-kpi-teal")
 
-                <div class="table-responsive">
-                    <table class="table table-sm align-middle mb-0 vn-tabla vn-anual-tabla">
-                        <thead>
-                            <tr>
-                                <th>Concepto</th>
-                                <th class="text-end">Importe</th>
-                                <th class="text-end">ISR retenido</th>
-                                <th class="text-end">ISR enterado</th>
-                                <th class="text-end">Diferencia</th>
-                                <th class="text-center">Trabajadores</th>
-                                <th></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td class="fw-semibold"><i class="bi bi-briefcase me-2 text-primary"></i>Sueldos y salarios</td>
-                                <td class="text-end font-monospace">@M(Total.ImporteSueldos)</td>
-                                <td class="text-end font-monospace text-primary">@M(Total.IsrSueldos)</td>
-                                <td class="text-end font-monospace text-success">@M(EnteradoTotal)</td>
-                                <td class="text-end font-monospace fw-semibold @(difSueldos > 1 ? "text-warning-emphasis" : difSueldos < -1 ? "text-danger" : "")">@M(difSueldos)</td>
-                                <td class="text-center"><span class="badge rounded-pill text-bg-light border">@Total.TrabajadoresNomina.ToString("N0")</span></td>
-                                <td class="text-end"><button type="button" class="btn btn-sm btn-link p-0" @onclick="VerDetalleAnual">Ver detalle</button></td>
-                            </tr>
-                            <tr class="@(Total.ImporteAsimilados == 0 ? "text-body-tertiary" : "")">
-                                <td class="fw-semibold"><i class="bi bi-person-badge me-2 text-secondary"></i>Asimilados a salarios</td>
-                                <td class="text-end font-monospace">@M(Total.ImporteAsimilados)</td>
-                                <td class="text-end font-monospace">@M(Total.IsrAsimilados)</td>
-                                <td class="text-end font-monospace">—</td>
-                                <td class="text-end font-monospace">@M(Total.IsrAsimilados)</td>
-                                <td class="text-center"><span class="badge rounded-pill text-bg-light border">@Total.TrabajadoresAsimilados.ToString("N0")</span></td>
-                                <td class="text-end"><button type="button" class="btn btn-sm btn-link p-0" @onclick="VerDetalleAnual">Ver detalle</button></td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <div class="vn-etiqueta mt-3 mb-2">Información adicional</div>
+                <div class="vn-grupo"><i class="bi bi-info-circle"></i>Información adicional</div>
                 <div class="row g-2">
                     @foreach (var (concepto, icono, exento, gravado) in new[]
                     {
@@ -505,15 +452,116 @@
                 </div>
             </div>
         </div>
+
+        <div class="row g-3">
+            <div class="col-12 col-xxl-6">
+                @DetalleDeclaracion("Total de nómina por sueldos y salarios", "bi-briefcase", "#0084be", asimilados: false)
+            </div>
+            <div class="col-12 col-xxl-6">
+                @DetalleDeclaracion("Total de nómina por asimilados a salarios", "bi-person-badge", "#7c3aed", asimilados: true)
+            </div>
+        </div>
+    };
+
+    private RenderFragment KpisGrupo(string titulo, string icono, decimal importe, int trabajadores, decimal isr, decimal enterado, string pieEnterado,
+        string colorImporte, string colorIsr, string colorEnterado) => __builder =>
+    {
+        decimal diferencia = isr - enterado;
+
+        <div class="vn-grupo"><i class="bi @icono"></i>@titulo</div>
+        <div class="row g-2 mb-3">
+            <div class="col-6 col-xl-3">
+                <div class="vn-kpi @colorImporte">
+                    <div class="vn-kpi-etiqueta"><i class="bi bi-cash-stack"></i>Total de nómina</div>
+                    <div class="vn-kpi-valor">@M(importe)</div>
+                    <div class="vn-kpi-pie"><i class="bi bi-people"></i>@trabajadores.ToString("N0") trabajadores</div>
+                </div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="vn-kpi @colorIsr">
+                    <div class="vn-kpi-etiqueta"><i class="bi bi-bank"></i>ISR retenido</div>
+                    <div class="vn-kpi-valor">@M(isr)</div>
+                    <div class="vn-kpi-pie">@Porcentaje(isr, importe) de la nómina</div>
+                </div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="vn-kpi @colorEnterado">
+                    <div class="vn-kpi-etiqueta"><i class="bi bi-check2-circle"></i>ISR enterado</div>
+                    <div class="vn-kpi-valor">@M(enterado)</div>
+                    <div class="vn-kpi-pie">@pieEnterado</div>
+                </div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="vn-kpi @(diferencia > 1 ? "vn-kpi-ambar" : "vn-kpi-gris")">
+                    <div class="vn-kpi-etiqueta"><i class="bi bi-arrow-left-right"></i>Diferencia</div>
+                    <div class="vn-kpi-valor">@M(diferencia)</div>
+                    <div class="vn-kpi-pie">@(diferencia > 1 ? "ISR por enterar" : "Retenido − enterado")</div>
+                </div>
+            </div>
+        </div>
+    };
+
+    // Mes por mes como el "Ver detalle" de la declaración; los 12 meses siempre, en ceros si no hay recibos.
+    private RenderFragment DetalleDeclaracion(string titulo, string icono, string color, bool asimilados) => __builder =>
+    {
+        decimal Importe(TotalesNomina t) => asimilados ? t.ImporteAsimilados : t.ImporteSueldos;
+        decimal Exento(TotalesNomina t) => asimilados ? t.ExentoAsimilados : t.ExentoSueldos;
+        decimal Isr(TotalesNomina t) => asimilados ? t.IsrAsimilados : t.IsrSueldos;
+        int Trab(TotalesNomina t) => asimilados ? t.TrabajadoresAsimilados : t.TrabajadoresNomina;
+        decimal? EnteradoMes(int i) => asimilados ? null : Enterado[i];
+        decimal enteradoTotal = asimilados ? 0 : EnteradoTotal;
+
+        <div class="card vn-detalle-decl h-100" style="--tono: @color">
+            <div class="vn-detalle-titulo"><i class="bi @icono me-2"></i>@titulo</div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0 vn-tabla vn-decl-tabla">
+                        <thead>
+                            <tr>
+                                <th>Mes</th>
+                                <th class="text-end">Total de nómina</th>
+                                <th class="text-end">Nómina exenta</th>
+                                <th class="text-end">ISR retenido</th>
+                                <th class="text-end">ISR enterado</th>
+                                <th class="text-end">Diferencia</th>
+                                <th class="text-center">Trabajadores</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (int i = 0; i < 12; i++)
+                            {
+                                TotalesNomina t = Meses[i];
+                                decimal? ent = EnteradoMes(i);
+                                decimal? dif = ent is decimal e ? Isr(t) - e : null;
+                                <tr class="@(Importe(t) == 0 ? "text-body-tertiary" : "")">
+                                    <td>@NombreMes(i + 1)</td>
+                                    <td class="text-end font-monospace">@M(Importe(t))</td>
+                                    <td class="text-end font-monospace">@M(Exento(t))</td>
+                                    <td class="text-end font-monospace">@M(Isr(t))</td>
+                                    <td class="text-end font-monospace">@(ent is decimal en ? M(en) : "")</td>
+                                    <td class="text-end font-monospace @(dif is > 1 ? "text-warning-emphasis fw-semibold" : dif is < -1 ? "text-danger" : "")">@(dif is decimal d ? M(d) : "")</td>
+                                    <td class="text-center">@Trab(t)</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td>Totales</td>
+                                <td class="text-end font-monospace">@M(Importe(Total))</td>
+                                <td class="text-end font-monospace">@M(Exento(Total))</td>
+                                <td class="text-end font-monospace">@M(Isr(Total))</td>
+                                <td class="text-end font-monospace">@M(enteradoTotal)</td>
+                                <td class="text-end font-monospace">@M(Isr(Total) - enteradoTotal)</td>
+                                <td class="text-center">@Trab(Total)</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
     };
 
     private static string Porcentaje(decimal parte, decimal total) => total == 0 ? "0.0%" : (parte / total).ToString("P1", Mx);
-
-    private void VerDetalleAnual()
-    {
-        MesFiltro = 0;
-        Pestana = "mensual";
-    }
 
     private RenderFragment Tabla(string? titulo, (string Concepto, string Valor, bool Total)[] filas) => __builder =>
     {

@@ -182,14 +182,15 @@ html[data-theme="dark"] .vn-mensual tr.table-light .vn-concepto { --bs-table-bg:
 .vn-kpi-verde { --k1: #16a34a; --k2: #14532d; }
 .vn-kpi-ambar { --k1: #d97706; --k2: #92400e; }
 .vn-kpi-gris { --k1: #64748b; --k2: #334155; }
+.vn-kpi-violeta { --k1: #7c3aed; --k2: #4c1d95; }
+.vn-kpi-morado { --k1: #9333ea; --k2: #581c87; }
+.vn-kpi-teal { --k1: #0d9488; --k2: #134e4a; }
 
 .vn-kpi-etiqueta { font-size: .68rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .9; }
 .vn-kpi-etiqueta .bi, .vn-kpi-pie .bi { margin-right: .35rem; }
 .vn-kpi-valor { font-size: 1.35rem; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
 .vn-kpi-pie { font-size: .72rem; opacity: .85; }
 
-.vn-anual-tabla td:first-child { white-space: nowrap; }
-.vn-anual-tabla .btn-link { font-size: .78rem; text-decoration: none; }
 
 .vn-adicional {
     display: grid;
@@ -208,3 +209,37 @@ html[data-theme="dark"] .vn-mensual tr.table-light .vn-concepto { --bs-table-bg:
 .vn-adicional-concepto .bi { margin-right: .4rem; color: #0d9488; }
 
 html[data-theme="dark"] .vn-adicional { border-color: #2a3b52; border-left-color: #0d9488; }
+
+/* Título de cada grupo de KPI (sueldos, asimilados, información adicional) */
+.vn-grupo {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    margin-bottom: .45rem;
+    color: #0b2e4f;
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+}
+
+html[data-theme="dark"] .vn-grupo { color: #cfe3f5; }
+
+/* Detalle mes por mes (sueldos y asimilados) */
+.vn-detalle-decl { overflow: hidden; }
+
+.vn-detalle-titulo {
+    padding: .55rem .85rem;
+    background: linear-gradient(90deg, var(--tono), color-mix(in srgb, var(--tono) 55%, #0b2e4f));
+    color: #fff;
+    font-weight: 600;
+    font-size: .88rem;
+    text-align: center;
+}
+
+.vn-decl-tabla { white-space: nowrap; }
+.vn-decl-tabla td:first-child, .vn-decl-tabla th:first-child { padding-left: .85rem; }
+.vn-decl-tabla tbody tr:nth-child(even) > * { background: #f8fafc; }
+.vn-decl-tabla tfoot > tr > * { font-weight: 700; border-top: 2px solid var(--tono); }
+
+html[data-theme="dark"] .vn-decl-tabla tbody tr:nth-child(even) > * { background: #111c2a; }
