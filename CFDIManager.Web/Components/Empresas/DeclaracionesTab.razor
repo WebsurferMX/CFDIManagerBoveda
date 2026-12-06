@@ -60,7 +60,7 @@
 
             @if (TieneCiec)
             {
-                <button type="button" class="btn btn-sm text-nowrap @(PanelSat ? "btn-primary" : "btn-outline-primary")" @onclick="AlternarPanelSat">
+                <button type="button" class="btn btn-sm text-nowrap @(PanelSat && PortalSat != "DIOT" ? "btn-primary" : "btn-outline-primary")" @onclick='() => AlternarPanelSat(PortalSat == "DIOT" ? "MENSUAL" : PortalSat)'>
                     <i class="bi bi-cloud-arrow-down me-1"></i>Descargar del SAT
                 </button>
             }
@@ -73,84 +73,9 @@
             }
         </small>
 
-        @if (PanelSat)
+        @if (PanelSat && PortalSat != "DIOT")
         {
-            <div class="dc-sat">
-                <div class="dc-sat-fila">
-                    <div class="btn-group btn-group-sm" role="group">
-                        <button type="button" class="btn @(PortalSat == "MENSUAL" ? "btn-primary" : "btn-outline-primary")" disabled="@Trabajando" @onclick='() => CambiarPortal("MENSUAL")'>Mensuales</button>
-                        <button type="button" class="btn @(PortalSat == "ANUAL" ? "btn-primary" : "btn-outline-primary")" disabled="@Trabajando" @onclick='() => CambiarPortal("ANUAL")'>Anual</button>
-                        <button type="button" class="btn @(PortalSat == "DIOT" ? "btn-primary" : "btn-outline-primary")" disabled="@Trabajando" @onclick='() => CambiarPortal("DIOT")'>DIOT</button>
-                    </div>
-                    <span class="dc-sat-ejercicio">Ejercicio <b>@Ejercicio</b></span>
-                </div>
-
-                @if (!Descarga.SesionActiva(EmpresaId, PortalSat))
-                {
-                    <div class="dc-sat-fila">
-                        <div class="dc-captcha">
-                            @if (Captcha != "")
-                            {
-                                <img src="@Captcha" alt="Captcha del SAT" />
-                            }
-                            else
-                            {
-                                <span>@(Trabajando ? "Pidiendo captcha al SAT…" : "Sin captcha")</span>
-                            }
-                        </div>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" disabled="@Trabajando" title="Pedir otro captcha" @onclick="PedirCaptcha">
-                            <i class="bi bi-arrow-clockwise"></i>
-                        </button>
-                        @* form apunta a un formulario inexistente: dentro de Empresas, Enter no debe guardar la empresa. *@
-                        <input class="form-control form-control-sm dc-captcha-texto" placeholder="Texto del captcha" maxlength="10" autocomplete="off"
-                               form="captcha-declaraciones-sin-formulario"
-                               value="@TextoCaptcha" @oninput="EscribirCaptcha" @onkeydown="TeclaCaptcha" disabled="@(Trabajando || Captcha == "")" />
-                        <button type="button" class="btn btn-sm btn-primary text-nowrap" disabled="@(Trabajando || Captcha == "" || TextoCaptcha.Trim() == "")" @onclick="Entrar">
-                            <i class="bi bi-box-arrow-in-right me-1"></i>Entrar y descargar @Ejercicio
-                        </button>
-                    </div>
-                }
-                else
-                {
-                    <div class="dc-sat-fila">
-                        <span class="dc-sat-sesion"><i class="bi bi-check-circle-fill"></i> Sesión abierta en el portal del SAT</span>
-                        <button type="button" class="btn btn-sm btn-primary text-nowrap" disabled="@Trabajando" @onclick="DescargarAcuses">
-                            <i class="bi bi-cloud-arrow-down me-1"></i>Descargar acuses @Ejercicio
-                        </button>
-                    </div>
-                }
-
-                @if (Trabajando && MensajeSat != "")
-                {
-                    <div class="dc-sat-progreso"><span class="spinner-border spinner-border-sm me-2"></span>@MensajeSat</div>
-                }
-
-                @if (ErrorSat != "")
-                {
-                    <div class="alert alert-danger py-2 small mb-0"><i class="bi bi-exclamation-triangle me-1"></i>@ErrorSat</div>
-                }
-
-                @if (Resultado is not null)
-                {
-                    <div class="alert @(Resultado.Errores.Count > 0 ? "alert-warning" : "alert-success") py-2 small mb-0">
-                        <i class="bi bi-info-circle me-1"></i>@Resultado.Resumen
-                        @foreach (string e in Resultado.Errores.Take(5))
-                        {
-                            <div>@e</div>
-                        }
-                    </div>
-                }
-
-                <small class="dc-ayuda">
-                    @(PortalSat switch
-                    {
-                        "MENSUAL" => "Mensuales y provisionales del portal nuevo del SAT (ejercicio 2025 en adelante).",
-                        "DIOT" => "DIOT del portal nuevo del SAT (desde agosto de 2025).",
-                        _ => "Declaración anual del ejercicio."
-                    })
-                    Solo se bajan los acuses que todavía no están guardados.
-                </small>
-            </div>
+            @PanelSatHtml
         }
 
         @if (Error != "")
@@ -231,7 +156,19 @@
                     <i class="bi bi-upload me-1"></i>@(CargandoDiot ? "Leyendo…" : "Cargar acuse DIOT (PDF)")
                     <InputFile class="d-none" accept=".pdf,application/pdf" OnChange="CargarDiot" disabled="@CargandoDiot" />
                 </label>
+
+                @if (TieneCiec)
+                {
+                    <button type="button" class="btn btn-sm text-nowrap @(PanelSat && PortalSat == "DIOT" ? "btn-primary" : "btn-outline-primary")" @onclick='() => AlternarPanelSat("DIOT")'>
+                        <i class="bi bi-cloud-arrow-down me-1"></i>Descargar del SAT
+                    </button>
+                }
             </div>
+
+            @if (PanelSat && PortalSat == "DIOT")
+            {
+                @PanelSatHtml
+            }
 
             @if (ErrorDiot != "")
             {
@@ -322,6 +259,89 @@
 </div>
 
 @code {
+    // Panel de descarga del SAT: va en la tarjeta de declaraciones o en la de DIOT, según el portal.
+    private RenderFragment PanelSatHtml => __builder =>
+    {
+        <div class="dc-sat">
+            <div class="dc-sat-fila">
+                @if (PortalSat != "DIOT")
+                {
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn @(PortalSat == "MENSUAL" ? "btn-primary" : "btn-outline-primary")" disabled="@Trabajando" @onclick='() => CambiarPortal("MENSUAL")'>Mensuales</button>
+                        <button type="button" class="btn @(PortalSat == "ANUAL" ? "btn-primary" : "btn-outline-primary")" disabled="@Trabajando" @onclick='() => CambiarPortal("ANUAL")'>Anual</button>
+                    </div>
+                }
+                <span class="dc-sat-ejercicio">Ejercicio <b>@EjercicioSat</b></span>
+            </div>
+
+            @if (!Descarga.SesionActiva(EmpresaId, PortalSat))
+            {
+                <div class="dc-sat-fila">
+                    <div class="dc-captcha">
+                        @if (Captcha != "")
+                        {
+                            <img src="@Captcha" alt="Captcha del SAT" />
+                        }
+                        else
+                        {
+                            <span>@(Trabajando ? "Pidiendo captcha al SAT…" : "Sin captcha")</span>
+                        }
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" disabled="@Trabajando" title="Pedir otro captcha" @onclick="PedirCaptcha">
+                        <i class="bi bi-arrow-clockwise"></i>
+                    </button>
+                    @* form apunta a un formulario inexistente: dentro de Empresas, Enter no debe guardar la empresa. *@
+                    <input class="form-control form-control-sm dc-captcha-texto" placeholder="Texto del captcha" maxlength="10" autocomplete="off"
+                           form="captcha-declaraciones-sin-formulario"
+                           value="@TextoCaptcha" @oninput="EscribirCaptcha" @onkeydown="TeclaCaptcha" disabled="@(Trabajando || Captcha == "")" />
+                    <button type="button" class="btn btn-sm btn-primary text-nowrap" disabled="@(Trabajando || Captcha == "" || TextoCaptcha.Trim() == "")" @onclick="Entrar">
+                        <i class="bi bi-box-arrow-in-right me-1"></i>Entrar y descargar @EjercicioSat
+                    </button>
+                </div>
+            }
+            else
+            {
+                <div class="dc-sat-fila">
+                    <span class="dc-sat-sesion"><i class="bi bi-check-circle-fill"></i> Sesión abierta en el portal del SAT</span>
+                    <button type="button" class="btn btn-sm btn-primary text-nowrap" disabled="@Trabajando" @onclick="DescargarAcuses">
+                        <i class="bi bi-cloud-arrow-down me-1"></i>Descargar acuses @EjercicioSat
+                    </button>
+                </div>
+            }
+
+            @if (Trabajando && MensajeSat != "")
+            {
+                <div class="dc-sat-progreso"><span class="spinner-border spinner-border-sm me-2"></span>@MensajeSat</div>
+            }
+
+            @if (ErrorSat != "")
+            {
+                <div class="alert alert-danger py-2 small mb-0"><i class="bi bi-exclamation-triangle me-1"></i>@ErrorSat</div>
+            }
+
+            @if (Resultado is not null)
+            {
+                <div class="alert @(Resultado.Errores.Count > 0 ? "alert-warning" : "alert-success") py-2 small mb-0">
+                    <i class="bi bi-info-circle me-1"></i>@Resultado.Resumen
+                    @foreach (string e in Resultado.Errores.Take(5))
+                    {
+                        <div>@e</div>
+                    }
+                </div>
+            }
+
+            <small class="dc-ayuda">
+                @(PortalSat switch
+                {
+                    "MENSUAL" => "Mensuales y provisionales del portal nuevo del SAT (ejercicio 2025 en adelante).",
+                    "DIOT" => "DIOT del portal nuevo del SAT (desde agosto de 2025).",
+                    _ => "Declaración anual del ejercicio."
+                })
+                Solo se bajan los acuses que todavía no están guardados.
+            </small>
+        </div>
+    };
+
     private static readonly System.Globalization.CultureInfo Mx = new("es-MX");
 
     [Parameter] public long EmpresaId { get; set; }
@@ -411,11 +431,27 @@
 
     // ---------- Descarga del SAT ----------
 
-    private async Task AlternarPanelSat()
-    {
-        PanelSat = !PanelSat;
+    // DIOT usa el ejercicio de su tarjeta; mensuales y anual, el de la de declaraciones.
+    private int EjercicioSat => PortalSat == "DIOT" ? EjercicioDiot : Ejercicio;
 
-        if (PanelSat && !Descarga.SesionActiva(EmpresaId, PortalSat) && Captcha == "")
+    /// <summary>Abre o cierra el panel del SAT; desde la otra tarjeta lo mueve a ella con su portal.</summary>
+    private async Task AlternarPanelSat(string portal)
+    {
+        if (PanelSat && (PortalSat == "DIOT") == (portal == "DIOT"))
+        {
+            PanelSat = false;
+            return;
+        }
+
+        PanelSat = true;
+
+        if (PortalSat != portal)
+        {
+            await CambiarPortal(portal);
+            return;
+        }
+
+        if (!Descarga.SesionActiva(EmpresaId, PortalSat) && Captcha == "")
             await PedirCaptcha();
     }
 
@@ -499,7 +535,7 @@
 
         try
         {
-            Resultado = await Descarga.DescargarDeclaracionesAsync(EmpresaId, Rfc, Ejercicio, progreso);
+            Resultado = await Descarga.DescargarDeclaracionesAsync(EmpresaId, Rfc, EjercicioSat, progreso);
             Lista = Archivos.ObtenerDeclaraciones(EmpresaId);
         }
         catch (SesionSatExpiradaException ex)
