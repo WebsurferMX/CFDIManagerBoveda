@@ -198,6 +198,33 @@ El componente `Components\Sat\CaptchaSat.razor` sirve a los dos portales: sin pa
 (`DescargaCiecService`); con `PedirCaptcha` y `Enviar`, cualquier otro. El texto del captcha se pasa a mayúsculas al
 teclear (también en Declaraciones).
 
+## Visor de nóminas
+
+`Services\AdministracionXml\VisorNominaService.cs` (+ `.Dashboard.cs` para el Excel) y
+`Components\Pages\VisorNominas.razor` (ruta `administracion-xml/nominas`; tarea `administracion-xml`).
+
+- **Lectura**: `Leer(empresa, año)` toma los recibos de nómina emitidos de diciembre anterior a marzo siguiente
+  (`ObtenerNominasEmitidas`), lee cada XML (Complemento Nómina 1.2) y se queda con los de `FechaPago` en el año; los
+  cancelados en el SAT y los XML ilegibles se cuentan aparte. Caché de 5 minutos por empresa y año (**Recargar** la
+  limpia).
+- **Clasificación** (`ReciboNomina`): régimen 05 a 11 = asimilados, el resto sueldos. Percepción 003 = PTU; 022, 023 y
+  025 = indemnizaciones; 039 y 044 = jubilaciones; 050 = viáticos (siguen contando en sueldos y además se separan);
+  `TotalExento` = suma de `ImporteExento` de todas las percepciones. Deducción 002 = ISR; 101 = ISR de ejercicio
+  anterior; 071 y 107 = ajustes al subsidio. Otro pago 002 = subsidio, 004 = saldo a favor compensado, 001 =
+  reintegro de ISR.
+- **Totales** (`TotalesNomina`): del año, de un mes o de un trabajador. Para la pestaña **Sueldos, salarios y
+  asimilados** (como la declaración anual, datos del retenedor): `ImporteSueldos`/`ImporteAsimilados` = `TotalPercepciones`
+  de los comprobantes por régimen, `ExentoSueldos`/`ExentoAsimilados`, `IsrSueldos`/`IsrAsimilados`,
+  `TrabajadoresNomina`/`TrabajadoresAsimilados` (RFC distintos).
+- **ISR enterado**: se captura por mes en Detalle mensual y se guarda en `configuracion_app` con clave
+  `isr_enterado:<empresa_id>:<año>` (`1=importe;2=importe…`). En la pestaña Sueldos, salarios y asimilados se asigna a
+  sueldos; asimilados queda sin enterado y su diferencia es su ISR retenido.
+- **Pestañas**: Acumulado anual (sigue el mes elegido arriba), Sueldos, salarios y asimilados (siempre el ejercicio
+  completo: KPI por grupo, información adicional de viáticos y PTU, y dos tarjetas con los 12 meses aunque estén en
+  ceros), Detalle mensual y Trabajadores. Al abrir se elige el mes del periodo de trabajo (`MesInicial`).
+- **Excel**: hojas Dashboard (fórmulas sobre las tablas `TblRecibos` y `TblTrabajadores` y el renglón de ISR enterado),
+  Detalle mensual, Trabajadores y Recibos; el gráfico se agrega con OpenXML (`AgregarGraficoDashboard`).
+
 ## DIOT
 
 `Services\Diot\DiotService.cs` y `Components\Pages\Diot.razor` (rutas `diot/proveedores`, `diot/calcular`, `diot/conciliar`,
