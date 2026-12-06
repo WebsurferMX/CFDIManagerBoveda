@@ -125,44 +125,81 @@ public sealed class PortalSatDocumentos : IDisposable
     /// el diagnóstico la pantalla de la aplicación, sus scripts y las páginas que liga dentro del mismo sitio. Regresa un
     /// resumen de lo guardado. No guarda la CIEC.
     /// </summary>
-    public async Task<string> ExplorarVisorNominaAsync(string rfc, string ciec, string captcha, CancellationToken ct = default)
+    public async Task<string> ExplorarVisorNominaAsync(string rfc, string ciec, string captcha, int ejercicio, CancellationToken ct = default)
     {
         if (_documento != VisorNomina)
             throw new InvalidOperationException("Pide primero el captcha del visor de nómina.");
 
         Respuesta r = await IniciarSesionAsync(rfc, ciec, captcha, ct);
+        var vistos = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { r.Url.AbsoluteUri };
 
+        // Consulta global del ejercicio (formulario de Home/Inicio, se manda por ajax).
+        var consulta = new Uri(r.Url, "/Home/ConsultaInformacion");
+        Respuesta global = await PostAjaxAsync(consulta, new() { ["TipoConsulta"] = "0", ["Ejercicio"] = ejercicio.ToString() }, r.Url, ct);
+        Diagnostico($"visor-6-consulta-{ejercicio}.txt", global);
+
+        int guardados = await GuardarRecursosAsync(global, "visor-7", vistos, ct);
+
+        // Si la respuesta manda a otra página (JSON con url o redirect), se abre y se guardan sus recursos.
+        foreach (Match m in Regex.Matches(global.Html, @"[""'](/[A-Za-z][\w/]*)[""']"))
+        {
+            if (!Uri.TryCreate(r.Url, m.Groups[1].Value, out Uri? url) || !EsSegura(url) || !vistos.Add(url.AbsoluteUri) || guardados >= 60)
+                continue;
+
+            Respuesta pagina = await GetAsync(url, ct);
+            Diagnostico($"visor-8-{++guardados:00}-{NombreArchivo(url)}.txt", pagina);
+            guardados += await GuardarRecursosAsync(pagina, "visor-9", vistos, ct);
+        }
+
+        return $"Visor del SAT leído ({ejercicio}): {guardados} pantallas y scripts guardados para el siguiente paso.";
+    }
+
+    /// <summary>Guarda los scripts propios (no de terceros) que trae la página.</summary>
+    private async Task<int> GuardarRecursosAsync(Respuesta r, string prefijo, HashSet<string> vistos, CancellationToken ct)
+    {
         var doc = new HtmlDocument();
         doc.LoadHtml(r.Html);
-
-        var recursos = new List<string>();
-        foreach (HtmlNode n in doc.DocumentNode.SelectNodes("//script[@src]|//iframe[@src]|//frame[@src]") ?? Enumerable.Empty<HtmlNode>())
-            recursos.Add(HtmlEntity.DeEntitize(n.GetAttributeValue("src", "")));
-        foreach (HtmlNode n in doc.DocumentNode.SelectNodes("//a[@href]|//form[@action]") ?? Enumerable.Empty<HtmlNode>())
-            recursos.Add(HtmlEntity.DeEntitize(n.GetAttributeValue("href", n.GetAttributeValue("action", ""))));
-
         int guardados = 0;
-        foreach (string liga in recursos.Distinct())
+
+        foreach (HtmlNode n in doc.DocumentNode.SelectNodes("//script[@src]|//iframe[@src]") ?? Enumerable.Empty<HtmlNode>())
         {
-            if (guardados >= 40 || liga == "" || liga.StartsWith('#') || liga.StartsWith("javascript:", StringComparison.OrdinalIgnoreCase) ||
-                !Uri.TryCreate(r.Url, liga, out Uri? url) || !EsDeLaAplicacion(url) || url.AbsolutePath.Contains("logout", StringComparison.OrdinalIgnoreCase) ||
-                url.AbsolutePath.Contains("salir", StringComparison.OrdinalIgnoreCase))
+            string liga = HtmlEntity.DeEntitize(n.GetAttributeValue("src", ""));
+            if (guardados >= 30 || liga == "" || liga.Contains("3rdparty", StringComparison.OrdinalIgnoreCase) || liga.Contains("jquery", StringComparison.OrdinalIgnoreCase) ||
+                !Uri.TryCreate(r.Url, liga, out Uri? url) || !EsSegura(url) || !vistos.Add(url.AbsoluteUri))
                 continue;
 
             try
             {
-                Respuesta recurso = await GetAsync(url, ct);
-                string nombre = Regex.Replace(url.PathAndQuery.Trim('/'), @"[^\w.-]+", "_");
-                if (nombre.Length > 80) nombre = nombre[..80];
-                Diagnostico($"visor-5-{++guardados:00}-{(nombre == "" ? "raiz" : nombre)}.txt", recurso);
+                Diagnostico($"{prefijo}-{++guardados:00}-{NombreArchivo(url)}.txt", await GetAsync(url, ct));
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
             {
-                // Se sigue con los demás recursos.
+                // Se sigue con los demás.
             }
         }
 
-        return $"Sesión abierta en {r.Url.Host}: pantalla principal y {guardados} recursos guardados en el diagnóstico.";
+        return guardados;
+    }
+
+    // Del mismo sitio y sin cerrar la sesión.
+    private bool EsSegura(Uri url) =>
+        EsDeLaAplicacion(url) && !url.AbsolutePath.Contains("logout", StringComparison.OrdinalIgnoreCase) &&
+        !url.AbsolutePath.Contains("salir", StringComparison.OrdinalIgnoreCase);
+
+    private static string NombreArchivo(Uri url)
+    {
+        string nombre = Regex.Replace(url.PathAndQuery.Trim('/'), @"[^\w.-]+", "_");
+        return nombre == "" ? "raiz" : nombre.Length > 80 ? nombre[..80] : nombre;
+    }
+
+    private async Task<Respuesta> PostAjaxAsync(Uri url, Dictionary<string, string> campos, Uri referer, CancellationToken ct)
+    {
+        using var solicitud = new HttpRequestMessage(HttpMethod.Post, url) { Content = new FormUrlEncodedContent(campos) };
+        solicitud.Headers.Referrer = referer;
+        solicitud.Headers.Add("X-Requested-With", "XMLHttpRequest");
+
+        using HttpResponseMessage r = await _http.SendAsync(solicitud, ct);
+        return await LeerAsync(r, url, ct);
     }
 
     /// <summary>Manda RFC, CIEC y captcha y sigue los formularios hasta la aplicación del documento.</summary>

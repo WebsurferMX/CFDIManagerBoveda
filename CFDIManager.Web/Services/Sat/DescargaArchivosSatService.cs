@@ -90,8 +90,8 @@ public sealed class DescargaArchivosSatService : IDisposable
     }
 
     /// <summary>Entra al visor de nómina del patrón del SAT y guarda sus pantallas en Diagnostico\SatDocumentos (visor-*).</summary>
-    public Task<string> ExplorarVisorNominaAsync(long empresaId, string rfc, string captcha, CancellationToken ct = default) =>
-        _documentos.ExplorarVisorNominaAsync(rfc, Ciec(empresaId), captcha, ct);
+    public Task<string> ExplorarVisorNominaAsync(long empresaId, string rfc, string captcha, int ejercicio, CancellationToken ct = default) =>
+        _documentos.ExplorarVisorNominaAsync(rfc, Ciec(empresaId), captcha, ejercicio, ct);
 
     // ---------- Portal de declaraciones ----------
 
