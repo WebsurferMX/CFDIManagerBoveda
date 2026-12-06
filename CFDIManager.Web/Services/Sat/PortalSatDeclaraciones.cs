@@ -415,6 +415,11 @@ public sealed class PortalSatDeclaraciones : IDisposable
             if (form is null)
                 break;
 
+            // Página del portal ya abierta (trae el token antifalsificación): sus formularios son de la
+            // pantalla. Solo se sigue el regreso de la sesión (WS-Federation, con wresult).
+            if (Token(html) != "" && form.SelectSingleNode(".//input[@name='wresult']") is null)
+                break;
+
             string accion = HtmlEntity.DeEntitize(form.GetAttributeValue("action", ""));
 
             // El login de anuales manda sola la opción de e.firma (responde 500 sin certificado): se pide la de contraseña.
@@ -441,6 +446,14 @@ public sealed class PortalSatDeclaraciones : IDisposable
 
         if (form.SelectSingleNode(".//select|.//textarea") is not null)
             return false;
+
+        // El formulario del token antifalsificación (__AjaxAntiForgeryForm) es de la página, no se envía solo:
+        // enviarlo da 404 en /Consulta/Consulta y en el inicio del portal.
+        if (form.GetAttributeValue("id", "").Equals("__AjaxAntiForgeryForm", StringComparison.OrdinalIgnoreCase) ||
+            (inputs.Count > 0 && inputs.All(i => i.GetAttributeValue("name", "") == "__RequestVerificationToken")))
+        {
+            return false;
+        }
 
         if (inputs.Count == 0)
             return html.Contains(".submit()", StringComparison.OrdinalIgnoreCase);
