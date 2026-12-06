@@ -470,11 +470,16 @@ de pago. Los recibos cancelados no se cuentan.
    **Traer ISR enterado del SAT**, escribe el captcha y **Traer ISR enterado** (usa la contraseña SAT guardada de la
    empresa y el ejercicio elegido arriba). No se captura a mano; un mes que el SAT aún no tiene enterado sale en
    blanco.
-3. **Acumulado anual**: sueldos, ISR retenido, subsidio, PTU y neto pagado, con el detalle de la nómina y el
+3. **Acumulado Anual Total**: como el del visor de nómina del SAT, con los recibos de la bóveda del ejercicio
+   completo. Arriba, la tabla de Total pagado, exento, subsidio, trabajadores, ISR retenido, enterado y diferencia por
+   salarios, total sueldos y total pagado por nómina; abajo, el **Acumulado anual** en árbol (detalle de la nómina,
+   subsidio para el empleo, ISR retenido, resumen de pagos y del impuesto retenido y enterado). Da clic en un concepto
+   con ⊖ para contraerlo y en ⊕ para abrirlo, o usa **Expandir todo** / **Contraer todo**.
+4. **Acumulado anual**: sueldos, ISR retenido, subsidio, PTU y neto pagado, con el detalle de la nómina y el
    **ISR retenido y enterado**.
-4. **Detalle mensual**: los mismos datos mes por mes, con el ISR enterado que trajo el SAT y la diferencia contra lo
+5. **Detalle mensual**: los mismos datos mes por mes, con el ISR enterado que trajo el SAT y la diferencia contra lo
    retenido.
-5. **Trabajadores**: un renglón por trabajador. Da clic en uno para ver sus recibos, con el PDF y XML de cada uno:
+6. **Trabajadores**: un renglón por trabajador. Da clic en uno para ver sus recibos, con el PDF y XML de cada uno:
 
 ![Recibos de un trabajador](ayuda/img/visor-nominas-trabajador.png)
 

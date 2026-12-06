@@ -227,8 +227,11 @@ teclear (también en Declaraciones).
   queda sin enterado y su diferencia es su ISR retenido.
 - **Pestañas** (en tonos verdes, como las nóminas en Administración de XML): Sueldos, salarios y asimilados (la
   principal y la que abre; siempre el ejercicio completo: KPI por grupo, información adicional de viáticos y PTU, y
-  dos tarjetas con los 12 meses aunque estén en ceros), Acumulado anual (sigue el mes elegido arriba), Detalle mensual
-  y Trabajadores. Al abrir se elige el mes del periodo de trabajo (`MesInicial`).
+  dos tarjetas con los 12 meses aunque estén en ceros), Acumulado Anual Total (ejercicio completo: tabla resumen y
+  árbol `NodoAcum` de `<details>` nativos que se contraen, con Expandir/Contraer todo; ajustes a percepciones =
+  deducciones 073 a 100 y 102 a 106 de los recibos de sueldos, ajuste al subsidio causado = 107, al entregado = 071; los
+  ajustes exentos y los del ISR no se pueden identificar en el CFDI y salen en cero), Acumulado anual (sigue el mes
+  elegido arriba), Detalle mensual y Trabajadores. Al abrir se elige el mes del periodo de trabajo (`MesInicial`).
 - **Excel**: hojas Dashboard (fórmulas sobre las tablas `TblRecibos` y `TblTrabajadores` y el renglón de ISR enterado),
   Detalle mensual, Trabajadores y Recibos; el gráfico se agrega con OpenXML (`AgregarGraficoDashboard`).
 

@@ -245,3 +245,56 @@ html[data-theme="dark"] .vn-decl-tabla tbody tr:nth-child(even) > * { background
 
 .vn-decl-pie { border-top: 1px solid #dfece3; }
 html[data-theme="dark"] .vn-decl-pie { border-top-color: #244233; }
+
+/* ==========================================================================
+   Acumulado Anual Total: tabla resumen y árbol padre/hijos que se contrae (como el visor del SAT)
+   ========================================================================== */
+.vn-acum-resumen td:first-child { white-space: nowrap; }
+
+.vn-arbol { font-size: .82rem; }
+
+.vn-arbol-encabezado,
+.vn-arbol-fila {
+    display: grid;
+    grid-template-columns: minmax(16rem, 1fr) 3rem 10rem 10rem;
+    align-items: center;
+    gap: .5rem;
+    padding: .3rem .85rem;
+    border-bottom: 1px solid #e8f2eb;
+}
+
+.vn-arbol-encabezado {
+    background: #f0f8f2;
+    color: #4b6352;
+    font-size: .66rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.vn-arbol-padre { cursor: pointer; list-style: none; font-weight: 600; }
+.vn-arbol-padre::-webkit-details-marker { display: none; }
+.vn-arbol-padre:hover { background: #f3faf5; }
+.vn-arbol-padre.nivel-0 { background: #e6f5ea; color: #14532d; }
+
+.vn-arbol-concepto { display: flex; align-items: center; gap: .45rem; min-width: 0; }
+.vn-arbol-concepto .bi { color: #16a34a; }
+
+/* Sangría por nivel; las hojas se alinean con el texto del padre (después del ícono). */
+.nivel-1 > .vn-arbol-concepto { padding-left: 1.4rem; }
+.nivel-2 > .vn-arbol-concepto { padding-left: 2.8rem; }
+.nivel-3 > .vn-arbol-concepto { padding-left: 4.2rem; }
+.vn-arbol-fila:not(.vn-arbol-padre) > .vn-arbol-concepto { margin-left: 1.35rem; }
+
+/* ⊖ abierto, ⊕ cerrado */
+.vn-arbol-nodo[open] > summary .vn-arbol-mas { display: none; }
+.vn-arbol-nodo:not([open]) > summary .vn-arbol-menos { display: none; }
+
+.vn-arbol-total { font-weight: 700; background: #f6fbf7; }
+
+html[data-theme="dark"] .vn-arbol-encabezado { background: #10241a; color: #b5c9bb; }
+html[data-theme="dark"] .vn-arbol-encabezado,
+html[data-theme="dark"] .vn-arbol-fila { border-bottom-color: #1d382a; }
+html[data-theme="dark"] .vn-arbol-padre:hover { background: #12291d; }
+html[data-theme="dark"] .vn-arbol-padre.nivel-0 { background: #173a26; color: #bbf7d0; }
+html[data-theme="dark"] .vn-arbol-total { background: #0f1f16; }

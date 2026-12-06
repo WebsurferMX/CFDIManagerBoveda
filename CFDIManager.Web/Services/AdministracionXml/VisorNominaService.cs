@@ -58,6 +58,13 @@ public sealed class ReciboNomina
     public decimal SubsidioCausado { get; init; }
     public decimal SubsidioPagado { get; init; }
     public decimal AjusteSubsidio { get; init; }
+
+    /// <summary>Deducción 107 (ajuste al subsidio causado) y 071 (ajuste al subsidio entregado); AjusteSubsidio es su suma.</summary>
+    public decimal AjusteSubsidioCausado { get; init; }
+    public decimal AjusteSubsidioEntregado { get; init; }
+
+    /// <summary>Ajustes a percepciones de ejercicios o periodos anteriores (c_TipoDeduccion 073 a 100 y 102 a 106).</summary>
+    public decimal AjustesPercepciones { get; init; }
     public decimal SaldoFavorCompensado { get; init; }
     public decimal ReintegroIsr { get; init; }
 
@@ -104,6 +111,9 @@ public sealed class TotalesNomina(IReadOnlyCollection<ReciboNomina> recibos)
     public decimal SubsidioCausado => S(r => r.SubsidioCausado);
     public decimal AjusteSubsidio => S(r => r.AjusteSubsidio);
     public decimal SubsidioNeto => SubsidioCausado - AjusteSubsidio;
+    public decimal AjusteSubsidioCausado => S(r => r.AjusteSubsidioCausado);
+    public decimal AjusteSubsidioEntregado => S(r => r.AjusteSubsidioEntregado);
+    public decimal AjustesSueldos => recibos.Where(r => !r.EsAsimilado).Sum(r => r.AjustesPercepciones);
     public decimal SubsidioPagado => S(r => r.SubsidioPagado);
     public decimal IsrRetenido => S(r => r.IsrRetenido);
     public decimal IsrEjercicioAnterior => S(r => r.IsrEjercicioAnterior);
@@ -269,6 +279,9 @@ public partial class VisorNominaService(PostgreSqlRepository repo, IMemoryCache 
             IsrRetenido = Deduccion("002"),
             IsrEjercicioAnterior = Deduccion("101"),
             AjusteSubsidio = Deduccion("071", "107"),
+            AjusteSubsidioCausado = Deduccion("107"),
+            AjusteSubsidioEntregado = Deduccion("071"),
+            AjustesPercepciones = deducciones.Where(d => int.TryParse(A(d, "TipoDeduccion"), out int t) && t is >= 73 and <= 106 and not 101).Sum(d => N(d, "Importe")),
             SubsidioCausado = causado,
             SubsidioPagado = OtroPago("002"),
             SaldoFavorCompensado = OtroPago("004"),

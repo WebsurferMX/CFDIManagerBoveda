@@ -108,6 +108,10 @@
             {
                 @Anual()
             }
+            else if (Pestana == "total")
+            {
+                @AcumuladoTotal()
+            }
             else if (Pestana == "declaracion")
             {
                 @Declaracion()
@@ -135,6 +139,7 @@
     private static readonly (string Clave, string Titulo, string Icono, string Color)[] Pestanas =
     [
         ("declaracion", "Sueldos, salarios y asimilados", "bi-clipboard-data", "#15803d"),
+        ("total", "Acumulado Anual Total", "bi-diagram-3", "#166534"),
         ("anual", "Acumulado anual", "bi-bar-chart-line", "#16a34a"),
         ("mensual", "Detalle mensual", "bi-calendar3", "#059669"),
         ("trabajadores", "Trabajadores", "bi-people", "#0d9488")
@@ -393,6 +398,225 @@
                 ])
             </div>
         </details>
+    };
+
+    // ---------- Acumulado Anual Total ----------
+    // Como el "Acumulado Anual Total" y el "Acumulado Anual" del visor de nómina del SAT, con los recibos de la bóveda del
+    // ejercicio completo (no cambia con el mes elegido). El ISR enterado es el que se trajo del SAT.
+
+    private sealed record NodoAcum(string Concepto, decimal? Monto = null, string Signo = "", bool Entero = false,
+        decimal? Total = null, NodoAcum[]? Hijos = null, bool Resaltar = false);
+
+    private bool ArbolAbierto = true;
+    private int ArbolVersion;
+
+    private void ArbolTodo(bool abrir)
+    {
+        ArbolAbierto = abrir;
+        ArbolVersion++;
+    }
+
+    private (int Primero, int Ultimo) MesesAnio()
+    {
+        var meses = Ejercicio!.Recibos.Select(r => r.FechaPago.Month).Distinct().Order().ToList();
+        return meses.Count == 0 ? (1, 12) : (meses[0], meses[^1]);
+    }
+
+    private NodoAcum[] ArbolAcumulado()
+    {
+        TotalesNomina t = Total;
+        decimal pagosSueldos = t.ImporteSueldos + t.AjustesSueldos;
+        decimal subsidioCausadoNeto = t.SubsidioCausado - t.AjusteSubsidioCausado;
+        decimal subsidioPagadoNeto = t.SubsidioPagado - t.AjusteSubsidioEntregado;
+        decimal isrTotal = t.IsrRetenido + t.IsrEjercicioAnterior - t.SaldoFavorCompensado - t.ReintegroIsr;
+
+        return
+        [
+            new("Detalle de la nómina", Hijos:
+            [
+                new("Pagos totales por sueldos y salarios", Total: t.ImporteSueldos, Hijos:
+                [
+                    new("Número de trabajadores por sueldos y salarios", t.TrabajadoresNomina, Entero: true),
+                    new("Pagos por sueldos y salarios", pagosSueldos),
+                    new("Total ajustes sueldos y salarios (gravados y exentos)", -t.AjustesSueldos, "(+)"),
+                    new("Total de pagos por sueldos y salarios", t.ImporteSueldos, "(=)", Resaltar: true)
+                ]),
+                new("Pagos totales por sueldos y salarios exentos", Total: t.ExentoSueldos, Hijos:
+                [
+                    new("Pagos por sueldos y salarios exentos", t.ExentoSueldos),
+                    new("Total ajustes sueldos y salarios exentos", 0, "(+)"),
+                    new("Total de pagos por sueldos y salarios exentos", t.ExentoSueldos, "(=)", Resaltar: true),
+                    new("Pagos por aguinaldo exento", t.AguinaldoExento),
+                    new("Pagos por prima vacacional exenta", t.PrimaVacacionalExenta),
+                    new("Pagos por prima dominical exenta", t.PrimaDominicalExenta)
+                ]),
+                new("Pagos timbrados de PTU", Total: t.Ptu, Hijos:
+                [
+                    new("Pagos por PTU gravada", t.PtuGravada),
+                    new("Pagos por PTU exenta", t.PtuExenta, "(+)"),
+                    new("Total PTU timbrada", t.Ptu, "(=)", Resaltar: true)
+                ])
+            ]),
+            new("Subsidio para el empleo", Hijos:
+            [
+                new("Subsidio para el empleo que le correspondió a los trabajadores", Total: subsidioCausadoNeto, Hijos:
+                [
+                    new("Total del subsidio para el empleo que le correspondió", t.SubsidioCausado),
+                    new("Total del ajuste al subsidio causado", t.AjusteSubsidioCausado, "(-)"),
+                    new("Total del subsidio para el empleo que le correspondió", subsidioCausadoNeto, "(=)", Resaltar: true)
+                ]),
+                new("Subsidio para el empleo pagado en efectivo a los trabajadores", Total: subsidioPagadoNeto, Hijos:
+                [
+                    new("Total del subsidio para el empleo pagado a los trabajadores", t.SubsidioPagado),
+                    new("Total ajustes subsidio para el empleo pagado a los trabajadores", t.AjusteSubsidioEntregado, "(-)"),
+                    new("Total del subsidio para el empleo pagado en efectivo a los trabajadores", subsidioPagadoNeto, "(=)", Resaltar: true)
+                ])
+            ]),
+            new("ISR retenido", Total: isrTotal, Hijos:
+            [
+                new("Impuesto sobre la renta retenido", t.IsrRetenido),
+                new("Total ajustes del impuesto sobre la renta retenido", 0, "(-)"),
+                new("Total ISR retenido de ejercicio anterior", t.IsrEjercicioAnterior, "(+)"),
+                new("Total aplicación de saldo a favor por compensación anual", t.SaldoFavorCompensado, "(-)"),
+                new("Total reintegro de ISR retenido en exceso de ejercicio anterior", t.ReintegroIsr, "(-)"),
+                new("Total del ISR retenido", isrTotal, "(=)", Resaltar: true)
+            ]),
+            new("Resumen de pagos", Hijos:
+            [
+                new("Pagos de sueldos", Total: t.ImporteSueldos),
+                new("Pagos exentos de sueldos", Total: t.ExentoSueldos),
+                new("Pagos de asimilados a salarios", Total: t.ImporteAsimilados)
+            ]),
+            new("Resumen del impuesto retenido y enterado", Hijos:
+            [
+                new("Detalle ISR retenido a los trabajadores", Total: t.IsrRetenido,
+                    Hijos: Enumerable.Range(0, 12).Select(i => new NodoAcum(NombreMes(i + 1), Meses[i].IsrRetenido)).ToArray()),
+                new("Impuesto enterado por salarios", Total: EnteradoTotal,
+                    Hijos: Enumerable.Range(0, 12).Select(i => new NodoAcum(NombreMes(i + 1), Enterado[i])).ToArray()),
+                new("Diferencia (retenido − enterado)", Total: t.IsrSueldos - EnteradoTotal, Resaltar: true)
+            ])
+        ];
+    }
+
+    private RenderFragment AcumuladoTotal() => __builder =>
+    {
+        var (primero, ultimo) = MesesAnio();
+        TotalesNomina t = Total;
+        decimal difSueldos = t.IsrSueldos - EnteradoTotal;
+
+        <div class="card vn-anual">
+            <div class="vn-anual-titulo">
+                <span><i class="bi bi-diagram-3 me-2"></i>Acumulado Anual Total</span>
+                <span class="vn-anual-ejercicio">Ejercicio @Anio · @NombreMes(primero)–@NombreMes(ultimo)</span>
+            </div>
+            <div class="card-body">
+                <div class="row g-2 mb-3">
+                    @foreach (var (etiqueta, valor, ancho) in new[]
+                    {
+                        ("RFC", Ejercicio!.RfcRetenedor, "col-6 col-lg-2"),
+                        ("Nombre, denominación o razón social", Ejercicio.NombreRetenedor, "col-12 col-lg-4"),
+                        ("Trabajadores", t.Trabajadores.ToString("N0"), "col-4 col-lg-2"),
+                        ("Recibos vigentes", Ejercicio.Recibos.Count.ToString("N0"), "col-4 col-lg-2"),
+                        ("Cancelados", Ejercicio.Cancelados.ToString("N0"), "col-4 col-lg-2")
+                    })
+                    {
+                        <div class="@ancho">
+                            <div class="vn-dato d-block">
+                                <div class="vn-etiqueta">@etiqueta</div>
+                                <div class="fw-semibold text-truncate" title="@valor">@valor</div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0 vn-tabla vn-acum-resumen">
+                        <thead>
+                            <tr>
+                                <th>Concepto</th>
+                                <th class="text-end">Salarios</th>
+                                <th class="text-end">Total sueldos</th>
+                                <th class="text-end">Total pagado por nómina</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var (concepto, salarios, sueldos, nomina, entero) in new (string, decimal?, decimal?, decimal?, bool)[]
+                            {
+                                ("Total pagado", t.ImporteSueldos, t.ImporteSueldos, t.ImporteSueldos + t.ImporteAsimilados, false),
+                                ("Total exento pagado", t.ExentoSueldos, t.ExentoSueldos, t.ExentoSueldos + t.ExentoAsimilados, false),
+                                ("Total del subsidio causado", t.SubsidioCausado, null, t.SubsidioCausado, false),
+                                ("Total del subsidio entregado", t.SubsidioPagado, null, t.SubsidioPagado, false),
+                                ("Número de trabajadores", null, t.TrabajadoresNomina, t.Trabajadores, true),
+                                ("Total del ISR retenido", null, t.IsrSueldos, t.IsrRetenido, false),
+                                ("Total del ISR enterado", null, EnteradoTotal, null, false),
+                                ("Diferencia", null, difSueldos, null, false)
+                            })
+                            {
+                                string F(decimal? v) => v is decimal d ? (entero ? d.ToString("N0") : M(d)) : "";
+                                <tr class="@(concepto == "Diferencia" ? "fw-bold table-light" : "")">
+                                    <td>@concepto</td>
+                                    <td class="text-end font-monospace">@F(salarios)</td>
+                                    <td class="text-end font-monospace @(concepto == "Diferencia" && difSueldos > 1 ? "text-warning-emphasis" : "")">@F(sueldos)</td>
+                                    <td class="text-end font-monospace">@F(nomina)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="card vn-arbol-card">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <span class="fw-semibold"><i class="bi bi-list-nested me-2 text-success"></i>Acumulado anual</span>
+                <span class="d-flex gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-success" @onclick="() => ArbolTodo(true)"><i class="bi bi-arrows-expand me-1"></i>Expandir todo</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => ArbolTodo(false)"><i class="bi bi-arrows-collapse me-1"></i>Contraer todo</button>
+                </span>
+            </div>
+            <div class="card-body p-0">
+                <div class="vn-arbol" @key="ArbolVersion">
+                    <div class="vn-arbol-encabezado">
+                        <span>Concepto</span><span></span><span class="text-end">Monto</span><span class="text-end">Total</span>
+                    </div>
+                    @foreach (NodoAcum n in ArbolAcumulado())
+                    {
+                        @Nodo(n, 0)
+                    }
+                </div>
+            </div>
+        </div>
+    };
+
+    private RenderFragment Nodo(NodoAcum n, int nivel) => __builder =>
+    {
+        string F(decimal? v) => v is decimal d ? (n.Entero ? d.ToString("N0") : M(d)) : "";
+
+        if (n.Hijos is { Length: > 0 })
+        {
+            <details class="vn-arbol-nodo" open="@ArbolAbierto">
+                <summary class="vn-arbol-fila vn-arbol-padre nivel-@nivel">
+                    <span class="vn-arbol-concepto">
+                        <i class="bi bi-dash-circle vn-arbol-menos"></i><i class="bi bi-plus-circle vn-arbol-mas"></i>@n.Concepto
+                    </span>
+                    <span></span><span></span>
+                    <span class="text-end font-monospace fw-semibold">@F(n.Total)</span>
+                </summary>
+                @foreach (NodoAcum h in n.Hijos)
+                {
+                    @Nodo(h, nivel + 1)
+                }
+            </details>
+        }
+        else
+        {
+            <div class="vn-arbol-fila nivel-@nivel @(n.Resaltar ? "vn-arbol-total" : "")">
+                <span class="vn-arbol-concepto">@n.Concepto</span>
+                <span class="text-center text-body-secondary">@n.Signo</span>
+                <span class="text-end font-monospace">@F(n.Monto)</span>
+                <span class="text-end font-monospace fw-semibold">@F(n.Total)</span>
+            </div>
+        }
     };
 
     // ---------- Sueldos, salarios y asimilados ----------
