@@ -481,8 +481,13 @@ de pago. Los recibos cancelados no se cuentan.
    retenciones mes por mes); se habilitan después de **Traer del SAT**.
 4. **Acumulado anual**: sueldos, ISR retenido, subsidio, PTU y neto pagado, con el detalle de la nómina y el
    **ISR retenido y enterado**.
-5. **Detalle mensual**: los mismos datos mes por mes, con el ISR enterado que trajo el SAT y la diferencia contra lo
-   retenido.
+5. **Detalle mensual**: como la pantalla "Detalle mensual" del visor de nómina del SAT. Arriba, el número de
+   comprobantes de nómina emitidos (trabajadores, vigentes, cancelados e información considerada); abajo, la tabla de
+   conceptos con el total y un importe por mes, con su signo (–), (+) o (=). Da clic en un concepto con ⊖ para
+   contraerlo y en ⊕ para abrirlo, o usa **Expandir todo** / **Contraer todo**. Al final, **PDF** abre el reporte del
+   SAT y **Excel** descarga la misma tabla. Se llena con **Traer del SAT**; **Ver el de la bóveda** muestra el detalle
+   armado con los recibos de la bóveda (mes por mes, con el ISR enterado que trajo el SAT y la diferencia contra lo
+   retenido) y **Ver el del SAT** regresa.
 6. **Trabajadores**: un renglón por trabajador. Da clic en uno para ver sus recibos, con el PDF y XML de cada uno:
 
 ![Recibos de un trabajador](ayuda/img/visor-nominas-trabajador.png)

@@ -74,7 +74,7 @@
                         <i class="bi bi-arrow-clockwise"></i>Recargar
                     </button>
                     <button type="button" class="boton exito" @onclick="Excel" disabled="@(Cargando || Ejercicio is not { Recibos.Count: > 0 })">
-                        <i class="bi bi-file-earmark-excel"></i>Excel
+                        <i class="bi bi-file-earmark-excel-fill vn-icono-excel"></i>Excel
                     </button>
                 </div>
             </div>
@@ -962,8 +962,67 @@
 
     // ---------- Detalle mensual ----------
 
+    // Detalle mensual del SAT (pantalla "Detalle mensual" del visor), como lo presenta el SAT: encabezado de comprobantes y
+    // tabla de conceptos por mes con secciones que se contraen. Sin datos del SAT (o eligiendo Bóveda) va el de la bóveda.
+    private bool MensualBoveda;
+    private HashSet<string> MensualContraidos = [];
+
+    private void MensualTodo(bool abrir, DetalleMensualSat dm)
+    {
+        MensualContraidos = [];
+        if (abrir)
+            return;
+        void Agregar(IEnumerable<FilaMensualSat> filas)
+        {
+            foreach (FilaMensualSat f in filas.Where(f => f.Hijos.Count > 0))
+            {
+                MensualContraidos.Add(f.Clave);
+                Agregar(f.Hijos);
+            }
+        }
+        Agregar(dm.Filas);
+    }
+
+    private void MensualAlternar(string clave)
+    {
+        if (!MensualContraidos.Remove(clave))
+            MensualContraidos.Add(clave);
+    }
+
+    private async Task ExcelMensualSat()
+    {
+        if (Sat?.DetalleMensual is not { } dm)
+            return;
+        byte[] contenido = VisorNominaService.GenerarExcelMensualSat(dm, Anio);
+        await JS.InvokeVoidAsync("descargarArchivoBase64", $"{EmpresaContext.Rfc} Detalle mensual SAT {Anio}.xlsx",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Convert.ToBase64String(contenido));
+    }
+
     private RenderFragment Mensual() => __builder =>
     {
+        @PanelSat()
+
+        DetalleMensualSat? dm = Sat?.DetalleMensual;
+        if (dm is not null && !MensualBoveda)
+        {
+            @MensualSat(dm)
+            return;
+        }
+
+        <div class="vn-mensual-fuente">
+            <span class="chip chip-success"><i class="bi bi-archive"></i>Bóveda · recibos por fecha de pago</span>
+            @if (dm is not null)
+            {
+                <button type="button" class="btn btn-sm vn-btn-degradado" @onclick="() => MensualBoveda = false">
+                    <i class="bi bi-bank me-1"></i>Ver el del SAT
+                </button>
+            }
+            else
+            {
+                @BotonSat("Traer del SAT")
+            }
+        </div>
+
         @SeccionMensual("Pagos por sueldos y salarios", "bi-cash-stack", "text-success", true,
         [
             ("Recibos", t => t.Comprobantes, false, false),
@@ -1031,6 +1090,114 @@
                 </div>
             </div>
         </details>
+    };
+
+    private RenderFragment MensualSat(DetalleMensualSat dm) => __builder =>
+    {
+        bool pdf = ReportesPdf.Contains(VisorNominaSat.ReporteDetalleMensual);
+
+        <div class="card vn-anual">
+            <div class="vn-anual-titulo">
+                <span><i class="bi bi-calendar3 me-2"></i>Detalle mensual</span>
+                <span class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="vn-anual-ejercicio">Ejercicio @Anio · @dm.Informacion</span>
+                    <span class="vn-anual-ejercicio" title="Datos del visor de nómina del SAT"><i class="bi bi-bank me-1"></i>SAT · @Sat!.Consultado.ToString("dd/MM/yyyy HH:mm")</span>
+                    <button type="button" class="btn btn-sm vn-btn-claro" @onclick="() => MensualBoveda = true" title="Ver el detalle mensual con los recibos de la bóveda">
+                        <i class="bi bi-archive me-1"></i>Ver el de la bóveda
+                    </button>
+                    @BotonSat("Traer del SAT", "vn-btn-claro")
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="vn-grupo"><i class="bi bi-receipt"></i>Número de comprobantes de nómina emitidos</div>
+                <div class="row g-2 mb-3">
+                    @foreach (var (etiqueta, icono, valor, color) in new[]
+                    {
+                        ("Número de trabajadores", "bi-people", dm.Trabajadores, "vn-kpi-bosque"),
+                        ("Vigentes", "bi-file-earmark-check", dm.Vigentes, "vn-kpi-verde"),
+                        ("Cancelados", "bi-x-circle", dm.Cancelados, "vn-kpi-gris"),
+                        ("Información considerada", "bi-calendar-range", dm.Informacion, "vn-kpi-teal")
+                    })
+                    {
+                        <div class="col-6 col-lg-3">
+                            <div class="vn-kpi vn-kpi-dato @color">
+                                <div class="vn-kpi-etiqueta text-truncate"><i class="bi @icono"></i>@etiqueta</div>
+                                <div class="vn-kpi-dato-valor text-truncate" title="@valor">@valor</div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mb-2">
+                    <button type="button" class="btn btn-sm vn-btn-degradado" @onclick="() => MensualTodo(true, dm)"><i class="bi bi-arrows-expand me-1"></i>Expandir todo</button>
+                    <button type="button" class="btn btn-sm vn-btn-degradado vn-btn-gris" @onclick="() => MensualTodo(false, dm)"><i class="bi bi-arrows-collapse me-1"></i>Contraer todo</button>
+                </div>
+
+                <div class="vn-ms-marco">
+                    <table class="vn-ms-tabla">
+                        <thead>
+                            <tr>
+                                <th class="vn-ms-concepto">CONCEPTO</th>
+                                <th>TOTAL</th>
+                                @foreach (string mes in dm.Meses)
+                                {
+                                    <th>@mes</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (FilaMensualSat f in dm.Filas)
+                            {
+                                @FilaSat(f, 0)
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="vn-reportes-sat mb-0">
+                    <button type="button" class="btn vn-btn-degradado" disabled="@(!pdf)" @onclick="() => AbrirReporteSat(VisorNominaSat.ReporteDetalleMensual)"
+                            title="@(pdf ? "Reporte del SAT · Detalle mensual" : "Usa Traer del SAT para obtener el reporte")">
+                        <i class="bi bi-file-earmark-pdf-fill vn-icono-pdf me-1"></i>PDF
+                    </button>
+                    <button type="button" class="btn vn-btn-degradado vn-btn-esmeralda" @onclick="ExcelMensualSat" title="Detalle mensual del SAT en Excel">
+                        <i class="bi bi-file-earmark-excel-fill vn-icono-excel me-1"></i>Excel
+                    </button>
+                </div>
+            </div>
+        </div>
+    };
+
+    private RenderFragment FilaSat(FilaMensualSat f, int nivel) => __builder =>
+    {
+        bool hijos = f.Hijos.Count > 0, abierto = hijos && !MensualContraidos.Contains(f.Clave);
+
+        <tr class="@(f.EsPadre ? "vn-ms-padre" : "") @(f.Signo.Contains('=') ? "vn-ms-igual" : "") nivel-@nivel"
+            @onclick="() => { if (hijos) MensualAlternar(f.Clave); }" style="@(hijos ? "cursor:pointer" : "")">
+            <td class="vn-ms-concepto">
+                @if (hijos)
+                {
+                    <i class="bi @(abierto ? "bi-dash-circle" : "bi-plus-circle") vn-ms-icono"></i>
+                }
+                @f.Concepto
+            </td>
+            @foreach (string valor in f.Meses.Prepend(f.Total))
+            {
+                <td>
+                    <span class="vn-ms-celda">
+                        <span class="vn-ms-signo">@(valor != "" ? f.Signo : "")</span>
+                        <span class="font-monospace">@valor</span>
+                    </span>
+                </td>
+            }
+        </tr>
+
+        @if (abierto)
+        {
+            @foreach (FilaMensualSat h in f.Hijos)
+            {
+                @FilaSat(h, nivel + 1)
+            }
+        }
     };
 
     private RenderFragment EncabezadoMeses() => __builder =>

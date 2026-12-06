@@ -52,8 +52,19 @@ public sealed class VisorNominaSat
     public string DetalleCancelados { get; init; } = "";
     public string DetalleInformacion { get; init; } = "";
 
-    /// <summary>Pantalla "Detalle mensual" del SAT y los PDF de las pantallas (solo al traer del SAT; no se cargan de disco).</summary>
-    public string HtmlMensual { get; set; } = "";
+    /// <summary>Pantalla "Detalle mensual" del SAT (también se carga de disco) y su tabla leída.</summary>
+    public string HtmlMensual
+    {
+        get => _htmlMensual;
+        set { _htmlMensual = value; _mensual = null; }
+    }
+
+    private string _htmlMensual = "";
+    private DetalleMensualSat? _mensual;
+
+    public DetalleMensualSat? DetalleMensual => _mensual ??= DetalleMensualSat.Leer(_htmlMensual);
+
+    /// <summary>Los PDF de las pantallas (solo al traer del SAT; en disco se sirven con <see cref="RutaPdf"/>).</summary>
     public byte[]? PdfDetalleMensual { get; set; }
     public byte[]? PdfDetalleAnual { get; set; }
     public byte[]? PdfAcumuladoAnual { get; set; }
@@ -203,7 +214,10 @@ public sealed class VisorNominaSat
         string detalle = Path.Combine(Carpeta(empresaId), $"{ejercicio}-detalle.html");
         try
         {
-            return Leer(File.ReadAllText(consulta), ejercicio, File.Exists(detalle) ? File.ReadAllText(detalle) : "", File.GetLastWriteTime(consulta));
+            string mensual = Path.Combine(Carpeta(empresaId), $"{ejercicio}-mensual.html");
+            VisorNominaSat sat = Leer(File.ReadAllText(consulta), ejercicio, File.Exists(detalle) ? File.ReadAllText(detalle) : "", File.GetLastWriteTime(consulta));
+            sat.HtmlMensual = File.Exists(mensual) ? File.ReadAllText(mensual) : "";
+            return sat;
         }
         catch (InvalidOperationException)
         {

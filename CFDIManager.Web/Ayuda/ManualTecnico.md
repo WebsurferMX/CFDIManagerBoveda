@@ -240,7 +240,14 @@ teclear (también en Declaraciones).
   `GenerarAcumuladoAnualGlobal`); Detalle mensual con `SolicitudDetalleMensual` (`DatosReporte` →
   `GenerarDetalleMensual`). Se guardan `<año>-mensual.html`, `<año>-acumulado-anual.pdf`, `<año>-detalle-anual.pdf` y
   `<año>-detalle-mensual.pdf`, servidos por
-  `GET /api/empresa/{id}/visor-nomina/{año}/{reporte}` (`VisorNominaSat.RutaPdf`) para los botones entre las tarjetas. Asimilados
+  `GET /api/empresa/{id}/visor-nomina/{año}/{reporte}` (`VisorNominaSat.RutaPdf`) para los botones entre las tarjetas.
+  La pestaña Detalle mensual lee `<año>-mensual.html` con `DetalleMensualSat.Leer` (`VisorNominaSat.DetalleMensual`,
+  también al cargar de disco): encabezado en los `div.table_detail-tbody` (RFC/nombre; trabajadores, vigentes,
+  cancelados, información considerada), meses del bloque de `div.table_detail-th`, padres `div#titulos-X` con sus hijos
+  en `div#panelSeccion-X` y hojas `div.table_detail-tcell` (celdas: ícono, concepto, total, meses; el signo va en
+  `div.col-xs-1` dentro de la celda); cada renglón pertenece al `panelSeccion-*` más cercano. Se pinta con `MensualSat`/
+  `FilaSat` (secciones contraídas en `MensualContraidos`) y `VisorNominaService.GenerarExcelMensualSat` da el Excel.
+  Sin detalle del SAT, o con **Ver el de la bóveda** (`MensualBoveda`), sigue el detalle armado con los recibos. Asimilados
   queda sin enterado y su diferencia es su ISR retenido.
 - **Pestañas** (en tonos verdes, como las nóminas en Administración de XML): Sueldos, salarios y asimilados (la
   principal y la que abre; siempre el ejercicio completo: KPI por grupo, información adicional de viáticos y PTU, y

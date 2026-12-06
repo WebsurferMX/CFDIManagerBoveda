@@ -13,6 +13,17 @@ del usuario → **Acerca de**.
 - El **ISR enterado** se trae del visor de nómina del patrón del SAT con la contraseña SAT de la empresa y el captcha;
   ya no se captura a mano.
 
+### Visor de nóminas: datos y reportes del SAT
+
+- **Traer del SAT** (con el logo del SAT) trae del visor de nómina del patrón el **Acumulado Anual Total**, el árbol
+  del **Acumulado anual** y el **Detalle mensual** tal como los presenta el SAT; el resultado queda en un chip y el
+  captcha se oculta.
+- Los tres reportes PDF del SAT: **Acumulado anual** (vista anual acumulada), **Detalle anual** y **Detalle mensual**,
+  con su botón entre las tarjetas del Acumulado Anual Total.
+- La pestaña **Detalle mensual** se ve como la del SAT: comprobantes emitidos, conceptos por mes con su signo y
+  secciones que se contraen, con botones **PDF** y **Excel**. **Ver el de la bóveda** muestra el armado con los recibos.
+- Colores verdes con degradado en los botones, chips e indicadores del visor.
+
 ### Resumen fiscal
 
 - Ya no cuenta los CFDI cancelados.

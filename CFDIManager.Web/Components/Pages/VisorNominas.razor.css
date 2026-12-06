@@ -386,3 +386,95 @@ html[data-theme="dark"] .vn-arbol-total { background: #0f1f16; }
 }
 
 .vn-chip-cerrar { filter: invert(1) grayscale(1) brightness(2); }
+
+/* Ícono de Excel con sus colores: verde sobre blanco */
+.vn-icono-excel {
+    color: #1d6f42;
+    background: #fff;
+    border-radius: .25rem;
+    padding: 0 .2rem;
+}
+
+/* Detalle mensual de la bóveda: fuente y botón para ver el del SAT */
+.vn-mensual-fuente {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+}
+
+/* Detalle mensual del SAT: tabla ancha con encabezado y concepto fijos */
+.vn-ms-marco {
+    max-height: 72vh;
+    overflow: auto;
+    border: 1px solid #cfe3d6;
+    border-radius: .5rem;
+}
+
+.vn-ms-tabla {
+    width: max-content;
+    min-width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: .76rem;
+}
+
+.vn-ms-tabla th,
+.vn-ms-tabla td {
+    padding: .25rem .55rem;
+    border-bottom: 1px solid #e8f2eb;
+    white-space: nowrap;
+}
+
+.vn-ms-tabla thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: linear-gradient(180deg, #16a34a, #14532d);
+    color: #fff;
+    font-weight: 700;
+    text-align: center;
+    min-width: 9.5rem;
+}
+
+.vn-ms-tabla .vn-ms-concepto {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    min-width: 22rem;
+    max-width: 22rem;
+    white-space: normal;
+    background: var(--bs-body-bg);
+    border-right: 1px solid #cfe3d6;
+    text-align: left;
+}
+
+.vn-ms-tabla thead .vn-ms-concepto { z-index: 3; background: #14532d; }
+
+.vn-ms-tabla .nivel-1 .vn-ms-concepto { padding-left: 1.6rem; }
+.vn-ms-tabla .nivel-2 .vn-ms-concepto { padding-left: 2.8rem; }
+.vn-ms-tabla .nivel-3 .vn-ms-concepto { padding-left: 4rem; }
+
+.vn-ms-padre td { background: #f0f8f2; font-weight: 700; color: #14532d; }
+.vn-ms-padre .vn-ms-concepto { background: #f0f8f2; }
+.vn-ms-padre:hover td { background: #e2f3e7; }
+.vn-ms-igual td { background: #e6f5ea; font-weight: 600; }
+.vn-ms-igual .vn-ms-concepto { background: #e6f5ea; }
+
+.vn-ms-icono { margin-right: .35rem; color: #16a34a; }
+
+.vn-ms-celda {
+    display: flex;
+    justify-content: space-between;
+    gap: .5rem;
+}
+
+.vn-ms-signo { min-width: 1.8rem; color: var(--bs-secondary-color); }
+
+html[data-theme="dark"] .vn-ms-padre td,
+html[data-theme="dark"] .vn-ms-padre .vn-ms-concepto { background: #12301f; color: #a7e9bf; }
+html[data-theme="dark"] .vn-ms-igual td,
+html[data-theme="dark"] .vn-ms-igual .vn-ms-concepto { background: #163a26; }
+html[data-theme="dark"] .vn-ms-tabla th,
+html[data-theme="dark"] .vn-ms-tabla td { border-bottom-color: #244233; }

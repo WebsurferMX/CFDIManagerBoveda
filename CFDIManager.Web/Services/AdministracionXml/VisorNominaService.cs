@@ -314,6 +314,74 @@ public partial class VisorNominaService(PostgreSqlRepository repo, IMemoryCache 
 
     // ---------- Excel ----------
 
+    /// <summary>
+    /// "Detalle mensual" del visor de nómina del SAT tal como lo presenta el SAT: concepto (con sangría por nivel), signo,
+    /// total y un importe por mes; los padres en negritas y verde claro.
+    /// </summary>
+    public static byte[] GenerarExcelMensualSat(CFDIManager.Web.Services.Sat.DetalleMensualSat d, int ejercicio)
+    {
+        const string moneda = "\"$\"#,##0.00";
+        using var libro = new XLWorkbook();
+        libro.Style.Font.FontName = "Segoe UI";
+        var ws = libro.AddWorksheet("Detalle mensual");
+        int columnas = 3 + d.Meses.Count;
+
+        ws.Cell("A1").Value = $"DETALLE MENSUAL · EJERCICIO {ejercicio} · {d.Rfc} {d.Nombre}";
+        ws.Range(1, 1, 1, columnas).Merge().Style.Font.SetBold().Font.SetFontSize(13).Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#14532D"));
+        ws.Cell("A2").Value = $"Visor de nómina del patrón (SAT) · Trabajadores {d.Trabajadores} · Vigentes {d.Vigentes} · Cancelados {d.Cancelados} · {d.Informacion}";
+        ws.Cell("A2").Style.Font.SetFontSize(9).Font.SetFontColor(XLColor.Gray);
+
+        ws.Cell(4, 1).Value = "CONCEPTO";
+        ws.Cell(4, 2).Value = "";
+        ws.Cell(4, 3).Value = "TOTAL";
+        for (int m = 0; m < d.Meses.Count; m++) ws.Cell(4, 4 + m).Value = d.Meses[m];
+        ws.Range(4, 1, 4, columnas).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#16A34A"));
+
+        int fila = 5;
+        void Escribir(IEnumerable<CFDIManager.Web.Services.Sat.FilaMensualSat> filas, int nivel)
+        {
+            foreach (var f in filas)
+            {
+                ws.Cell(fila, 1).Value = f.Concepto;
+                ws.Cell(fila, 1).Style.Alignment.SetIndent(nivel * 2);
+                ws.Cell(fila, 2).Value = f.Signo;
+                Valor(ws.Cell(fila, 3), f.Total);
+                for (int m = 0; m < f.Meses.Count; m++) Valor(ws.Cell(fila, 4 + m), f.Meses[m]);
+                if (f.EsPadre)
+                    ws.Range(fila, 1, fila, columnas).Style.Font.SetBold().Fill.SetBackgroundColor(XLColor.FromHtml("#E6F5EA"));
+                fila++;
+                Escribir(f.Hijos, nivel + 1);
+            }
+        }
+        Escribir(d.Filas, 0);
+
+        // "$1,234.00" como importe; "1,219" como entero; lo demás como texto.
+        static void Valor(IXLCell celda, string texto)
+        {
+            string limpio = texto.Replace("$", "").Replace(",", "").Trim();
+            if (limpio == "")
+                return;
+            if (decimal.TryParse(limpio, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal v))
+            {
+                celda.Value = v;
+                celda.Style.NumberFormat.Format = texto.Contains('$') ? moneda : "#,##0";
+            }
+            else
+                celda.Value = texto;
+        }
+
+        ws.Column(1).Width = 60;
+        ws.Column(2).Width = 5;
+        ws.Column(2).Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
+        for (int c = 3; c <= columnas; c++) ws.Column(c).Width = 15;
+        ws.SheetView.FreezeRows(4);
+        ws.SheetView.FreezeColumns(1);
+
+        using var memoria = new MemoryStream();
+        libro.SaveAs(memoria);
+        return memoria.ToArray();
+    }
+
     public byte[] GenerarExcel(EjercicioNomina ej, decimal?[] enterado)
     {
         const string moneda = "\"$\"#,##0.00;\\(\"$\"#,##0.00\\);\\-";
