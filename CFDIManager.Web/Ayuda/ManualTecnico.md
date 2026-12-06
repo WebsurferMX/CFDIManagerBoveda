@@ -211,9 +211,12 @@ teclear (también en Declaraciones).
   025 = indemnizaciones; 039 y 044 = jubilaciones; 050 = viáticos (siguen contando en sueldos y además se separan);
   `TotalExento` = suma de `ImporteExento` de todas las percepciones. Deducción 002 = ISR; 101 = ISR de ejercicio
   anterior; 071 y 107 = ajustes al subsidio. Otro pago 002 = subsidio, 004 = saldo a favor compensado, 001 =
-  reintegro de ISR.
+  reintegro de ISR. Como el visor del SAT (verificado con AAT040526RQ9, enero-noviembre 2026, al centavo): las
+  percepciones con clave después de 053 (p. ej. 055 "festivo laborado") no se suman ni gravadas ni exentas
+  (`PercepcionesNoConsideradas`), y las deducciones 006 (incapacidad) y 020 (ausencia) son ajustes a sueldos
+  (`AjustesPercepciones`, junto con 073 a 100 y 102 a 106).
 - **Totales** (`TotalesNomina`): del año, de un mes o de un trabajador. Para la pestaña **Sueldos, salarios y
-  asimilados** (como la declaración anual, datos del retenedor): `ImporteSueldos`/`ImporteAsimilados` = `TotalPercepciones`
+  asimilados** (como la declaración anual, datos del retenedor): `ImporteSueldos`/`ImporteAsimilados` = `TotalPercepciones` sin las no consideradas y, en sueldos, menos `AjustesPercepciones`
   de los comprobantes por régimen, `ExentoSueldos`/`ExentoAsimilados`, `IsrSueldos`/`IsrAsimilados`,
   `TrabajadoresNomina`/`TrabajadoresAsimilados` (RFC distintos).
 - **ISR enterado** (solo lectura): sale del **visor de comprobantes de nómina del patrón** del SAT
@@ -258,7 +261,7 @@ teclear (también en Declaraciones).
   principal y la que abre; siempre el ejercicio completo: KPI por grupo, información adicional de viáticos y PTU, y
   dos tarjetas con los 12 meses aunque estén en ceros), Acumulado Anual Total (ejercicio completo: tabla resumen y
   árbol `NodoAcum` de `<details>` nativos que se contraen, con Expandir/Contraer todo; ajustes a percepciones =
-  deducciones 073 a 100 y 102 a 106 de los recibos de sueldos, ajuste al subsidio causado = 107, al entregado = 071; los
+  deducciones 006, 020, 073 a 100 y 102 a 106 de los recibos de sueldos, ajuste al subsidio causado = 107, al entregado = 071; los
   ajustes exentos y los del ISR no se pueden identificar en el CFDI y salen en cero), Acumulado anual (sigue el mes
   elegido arriba), Detalle mensual y Trabajadores. Al abrir se elige el mes del periodo de trabajo (`MesInicial`).
 - **Traer del SAT (interfaz)**: `BotonSat()` abre y cierra `PanelSat()` (captcha `CaptchaSat` con `LogoSat`, que pinta

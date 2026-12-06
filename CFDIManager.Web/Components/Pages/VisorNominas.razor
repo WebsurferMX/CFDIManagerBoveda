@@ -498,7 +498,7 @@
                 [
                     new("Número de trabajadores por sueldos y salarios", t.TrabajadoresNomina, Entero: true),
                     new("Pagos por sueldos y salarios", pagosSueldos),
-                    new("Total ajustes sueldos y salarios (gravados y exentos)", -t.AjustesSueldos, "(+)"),
+                    new("Total ajustes sueldos y salarios (gravados y exentos)", t.AjustesSueldos, "(–)"),
                     new("Total de pagos por sueldos y salarios", t.ImporteSueldos, "(=)", Resaltar: true)
                 ]),
                 new("Pagos totales por sueldos y salarios exentos", Total: t.ExentoSueldos, Hijos:

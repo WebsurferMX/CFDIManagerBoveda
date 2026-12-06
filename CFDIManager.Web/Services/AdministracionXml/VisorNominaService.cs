@@ -63,8 +63,14 @@ public sealed class ReciboNomina
     public decimal AjusteSubsidioCausado { get; init; }
     public decimal AjusteSubsidioEntregado { get; init; }
 
-    /// <summary>Ajustes a percepciones de ejercicios o periodos anteriores (c_TipoDeduccion 073 a 100 y 102 a 106).</summary>
+    /// <summary>
+    /// Ajustes que el visor del SAT resta a los sueldos: c_TipoDeduccion 006 (incapacidad) y 020 (ausencia), y los
+    /// ajustes a percepciones de periodos anteriores (073 a 100 y 102 a 106).
+    /// </summary>
     public decimal AjustesPercepciones { get; init; }
+
+    /// <summary>Percepciones con clave fuera de c_TipoPercepcion (después de 053) que el visor del SAT no suma.</summary>
+    public decimal PercepcionesNoConsideradas { get; init; }
     public decimal SaldoFavorCompensado { get; init; }
     public decimal ReintegroIsr { get; init; }
 
@@ -123,8 +129,10 @@ public sealed class TotalesNomina(IReadOnlyCollection<ReciboNomina> recibos)
     public decimal Neto => S(r => r.Neto);
 
     // Como la declaración anual (datos del retenedor): importe de los comprobantes y trabajadores, por sueldos y por asimilados.
-    public decimal ImporteSueldos => recibos.Where(r => !r.EsAsimilado).Sum(r => r.TotalPercepciones);
-    public decimal ImporteAsimilados => recibos.Where(r => r.EsAsimilado).Sum(r => r.TotalPercepciones);
+    // Como el visor del SAT: sin percepciones fuera de catálogo y menos los ajustes (incapacidad, ausencia).
+    public decimal ImporteSueldos => recibos.Where(r => !r.EsAsimilado).Sum(r => r.TotalPercepciones - r.PercepcionesNoConsideradas - r.AjustesPercepciones);
+    public decimal ImporteAsimilados => recibos.Where(r => r.EsAsimilado).Sum(r => r.TotalPercepciones - r.PercepcionesNoConsideradas);
+    public decimal PercepcionesNoConsideradas => S(r => r.PercepcionesNoConsideradas);
     public decimal IsrSueldos => recibos.Where(r => !r.EsAsimilado).Sum(r => r.IsrRetenido);
     public decimal IsrAsimilados => recibos.Where(r => r.EsAsimilado).Sum(r => r.IsrRetenido);
     public decimal ExentoSueldos => recibos.Where(r => !r.EsAsimilado).Sum(r => r.TotalExento);
@@ -239,11 +247,17 @@ public partial class VisorNominaService(PostgreSqlRepository repo, IMemoryCache 
         bool asimilado = regimen is "05" or "06" or "07" or "08" or "09" or "10" or "11";
 
         // c_TipoPercepcion: 003 PTU; 022, 023 y 025 separación/indemnización; 039 y 044 jubilaciones y pensiones.
-        decimal sueldosG = 0, sueldosE = 0, aguinaldo = 0, primaVac = 0, primaDom = 0, ptuG = 0, ptuE = 0, indem = 0, jubil = 0, viaticosG = 0, viaticosE = 0, exento = 0;
+        // Claves después de 053 (p. ej. 055) no están en c_TipoPercepcion: el visor del SAT no las suma ni gravadas ni exentas.
+        decimal sueldosG = 0, sueldosE = 0, aguinaldo = 0, primaVac = 0, primaDom = 0, ptuG = 0, ptuE = 0, indem = 0, jubil = 0, viaticosG = 0, viaticosE = 0, exento = 0, noConsideradas = 0;
         foreach (XElement p in Hijos(Hijo(nomina, "Percepciones"), "Percepcion"))
         {
             string tipo = A(p, "TipoPercepcion");
             decimal g = N(p, "ImporteGravado"), e = N(p, "ImporteExento");
+            if (int.TryParse(tipo, out int clave) && clave > 53)
+            {
+                noConsideradas += g + e;
+                continue;
+            }
             exento += e;
             switch (tipo)
             {
@@ -307,7 +321,8 @@ public partial class VisorNominaService(PostgreSqlRepository repo, IMemoryCache 
             AjusteSubsidio = Deduccion("071", "107"),
             AjusteSubsidioCausado = Deduccion("107"),
             AjusteSubsidioEntregado = Deduccion("071"),
-            AjustesPercepciones = deducciones.Where(d => int.TryParse(A(d, "TipoDeduccion"), out int t) && t is >= 73 and <= 106 and not 101).Sum(d => N(d, "Importe")),
+            AjustesPercepciones = deducciones.Where(d => int.TryParse(A(d, "TipoDeduccion"), out int t) && t is 6 or 20 or (>= 73 and <= 106 and not 101)).Sum(d => N(d, "Importe")),
+            PercepcionesNoConsideradas = noConsideradas,
             SubsidioCausado = causado,
             SubsidioPagado = OtroPago("002"),
             SaldoFavorCompensado = OtroPago("004"),
