@@ -475,7 +475,9 @@ de pago. Los recibos cancelados no se cuentan.
    los recibos de la bóveda del ejercicio completo (etiqueta **Bóveda**). Arriba, la tabla de Total pagado, exento, subsidio, trabajadores, ISR retenido, enterado y diferencia por
    salarios, total sueldos y total pagado por nómina; abajo, el **Acumulado anual** en árbol (detalle de la nómina,
    subsidio para el empleo, ISR retenido, resumen de pagos y del impuesto retenido y enterado). Da clic en un concepto
-   con ⊖ para contraerlo y en ⊕ para abrirlo, o usa **Expandir todo** / **Contraer todo**.
+   con ⊖ para contraerlo y en ⊕ para abrirlo, o usa **Expandir todo** / **Contraer todo**. Entre la tabla y el árbol,
+   **Detalle anual** abre el reporte PDF del SAT con los pagos y retenciones mes por mes (y **Acumulado anual**, el PDF
+   del acumulado); se habilitan después de **Traer del SAT**.
 4. **Acumulado anual**: sueldos, ISR retenido, subsidio, PTU y neto pagado, con el detalle de la nómina y el
    **ISR retenido y enterado**.
 5. **Detalle mensual**: los mismos datos mes por mes, con el ISR enterado que trajo el SAT y la diferencia contra lo

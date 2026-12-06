@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using HtmlAgilityPack;
 
@@ -143,38 +145,102 @@ public sealed class PortalSatDocumentos : IDisposable
         Diagnostico($"visor-4-consulta-{ejercicio}.html", consulta);
 
         VisorNominaSat visor = VisorNominaSat.Leer(consulta.Html, ejercicio);
-        string detalle = await DetalleAnualVisorAsync(consulta, ejercicio, ct);
-        return VisorNominaSat.Leer(consulta.Html, ejercicio, detalle, visor.Consultado);
+
+        // Botón "Detalle anual" de la consulta y, dentro de él, el botón "Detalle mensual" y el PDF de cada pantalla.
+        Respuesta? detalle = await FormularioVisorAsync(consulta, "DetalleAnualCFDIParametros", $"visor-5-detalle-{ejercicio}.html", ct);
+        VisorNominaSat resultado = VisorNominaSat.Leer(consulta.Html, ejercicio, detalle?.Html ?? "", visor.Consultado);
+        if (detalle is null)
+            return resultado;
+
+        resultado.PdfAcumuladoAnual = await PdfVisorAsync(detalle, $"visor-6-acumulado-{ejercicio}.pdf", ct);
+        Respuesta? mensual = await FormularioVisorAsync(detalle, "DetalleMensualCFDIParametros", $"visor-7-mensual-{ejercicio}.html", ct);
+        if (mensual is not null)
+        {
+            resultado.HtmlMensual = mensual.Html;
+            resultado.PdfDetalleMensual = await PdfVisorAsync(mensual, $"visor-8-mensual-{ejercicio}.pdf", ct);
+        }
+
+        return resultado;
     }
 
     /// <summary>
-    /// Botón "Detalle anual" de la consulta: formulario ajax a /Home/DetalleAnualCFDIParametros con campos ocultos que cifra
-    /// el SAT (rfc, ejercicio, esGlobal, pInicial, pFinal); se reenvían tal cual. Vacío si no se pudo abrir.
+    /// Botones "Detalle anual" y "Detalle mensual" del visor: formularios ajax con campos ocultos que cifra el SAT (rfc,
+    /// ejercicio, periodo…); se reenvían tal cual. Null si no está el formulario o no se pudo abrir.
     /// </summary>
-    private async Task<string> DetalleAnualVisorAsync(Respuesta consulta, int ejercicio, CancellationToken ct)
+    private async Task<Respuesta?> FormularioVisorAsync(Respuesta origen, string accion, string diagnostico, CancellationToken ct)
     {
         var doc = new HtmlDocument();
-        doc.LoadHtml(consulta.Html);
-        HtmlNode? form = doc.DocumentNode.SelectSingleNode("//form[contains(@action,'DetalleAnualCFDIParametros')]");
+        doc.LoadHtml(origen.Html);
+        HtmlNode? form = doc.DocumentNode.SelectSingleNode($"//form[contains(@action,'{accion}')]");
         if (form is null)
-            return "";
+            return null;
 
         try
         {
-            var destino = new Uri(consulta.Url, HtmlEntity.DeEntitize(form.GetAttributeValue("action", "")));
+            var destino = new Uri(origen.Url, HtmlEntity.DeEntitize(form.GetAttributeValue("action", "")));
             using var solicitud = new HttpRequestMessage(HttpMethod.Post, destino) { Content = new FormUrlEncodedContent(Campos(form, soloOcultos: true)) };
-            solicitud.Headers.Referrer = consulta.Url;
+            solicitud.Headers.Referrer = origen.Url;
             solicitud.Headers.Add("X-Requested-With", "XMLHttpRequest");
 
             using HttpResponseMessage http = await _http.SendAsync(solicitud, ct);
-            Respuesta detalle = await LeerAsync(http, destino, ct);
-            Diagnostico($"visor-5-detalle-{ejercicio}.html", detalle);
-            return http.IsSuccessStatusCode && !detalle.Url.AbsolutePath.Contains("/Error/", StringComparison.OrdinalIgnoreCase) ? detalle.Html : "";
+            Respuesta r = await LeerAsync(http, destino, ct);
+            Diagnostico(diagnostico, r);
+            return http.IsSuccessStatusCode && !r.EsPdf && !r.Url.AbsolutePath.Contains("/Error/", StringComparison.OrdinalIgnoreCase) ? r : null;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
-            return "";
+            return null;
         }
+    }
+
+    /// <summary>
+    /// Ícono PDF de una pantalla del visor: onclick="funcion({'Campo': 'valor cifrado', …})" y la función hace
+    /// $.redirect('/GeneraArchivo/…', { documento: JSON.stringify(objeto) }, "POST"). Se manda lo mismo; null si el SAT no
+    /// regresa un PDF.
+    /// </summary>
+    private async Task<byte[]?> PdfVisorAsync(Respuesta pantalla, string diagnostico, CancellationToken ct)
+    {
+        var doc = new HtmlDocument();
+        doc.LoadHtml(pantalla.Html);
+
+        foreach (HtmlNode icono in doc.DocumentNode.SelectNodes("//*[@onclick]") ?? Enumerable.Empty<HtmlNode>())
+        {
+            Match llamada = Regex.Match(HtmlEntity.DeEntitize(icono.GetAttributeValue("onclick", "")), @"^\s*(\w+)\s*\(\s*(\{.*\})\s*\)", RegexOptions.Singleline);
+            if (!llamada.Success)
+                continue;
+
+            Match funcion = Regex.Match(pantalla.Html,
+                $@"function\s+{llamada.Groups[1].Value}\s*\([^)]*\)\s*\{{[^}}]*?\$\.redirect\(\s*['""]([^'""]+)['""]\s*,\s*\{{\s*(\w+)\s*:", RegexOptions.Singleline);
+            if (!funcion.Success)
+                continue;
+
+            // Mismo orden de campos que el objeto de la página; los valores van tal cual (ya vienen cifrados y codificados).
+            var campos = new Dictionary<string, string>();
+            foreach (Match par in Regex.Matches(llamada.Groups[2].Value, @"'([^']*)'\s*:\s*'([^']*)'"))
+                campos[par.Groups[1].Value] = par.Groups[2].Value;
+            string json = JsonSerializer.Serialize(campos, new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+
+            try
+            {
+                var destino = new Uri(pantalla.Url, funcion.Groups[1].Value);
+                using var solicitud = new HttpRequestMessage(HttpMethod.Post, destino)
+                {
+                    Content = new FormUrlEncodedContent(new Dictionary<string, string> { [funcion.Groups[2].Value] = json })
+                };
+                solicitud.Headers.Referrer = pantalla.Url;
+
+                using HttpResponseMessage http = await _http.SendAsync(solicitud, ct);
+                Respuesta r = await LeerAsync(http, destino, ct);
+                Diagnostico(diagnostico, r);
+                if (r.EsPdf)
+                    return r.Bytes;
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+            }
+        }
+
+        return null;
     }
 
 

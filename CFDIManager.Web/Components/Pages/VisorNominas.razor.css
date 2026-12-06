@@ -298,3 +298,12 @@ html[data-theme="dark"] .vn-arbol-fila { border-bottom-color: #1d382a; }
 html[data-theme="dark"] .vn-arbol-padre:hover { background: #12291d; }
 html[data-theme="dark"] .vn-arbol-padre.nivel-0 { background: #173a26; color: #bbf7d0; }
 html[data-theme="dark"] .vn-arbol-total { background: #0f1f16; }
+
+/* Botones de reportes del SAT entre la tabla resumen y el árbol del Acumulado Anual Total */
+.vn-reportes-sat {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin: 1rem 0;
+}

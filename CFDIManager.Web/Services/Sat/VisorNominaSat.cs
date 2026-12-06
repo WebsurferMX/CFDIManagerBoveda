@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using HtmlAgilityPack;
 
 namespace CFDIManager.Web.Services.Sat;
@@ -50,6 +51,11 @@ public sealed class VisorNominaSat
     public string DetalleVigentes { get; init; } = "";
     public string DetalleCancelados { get; init; } = "";
     public string DetalleInformacion { get; init; } = "";
+
+    /// <summary>Pantalla "Detalle mensual" del SAT y los PDF de las pantallas (solo al traer del SAT; no se cargan de disco).</summary>
+    public string HtmlMensual { get; set; } = "";
+    public byte[]? PdfDetalleMensual { get; set; }
+    public byte[]? PdfAcumuladoAnual { get; set; }
 
     /// <summary>Árbol del "Acumulado Anual" tal como lo presenta el SAT (vacío si no se trajo el detalle anual).</summary>
     public List<NodoVisorNominaSat> Arbol { get; init; } = [];
@@ -138,7 +144,7 @@ public sealed class VisorNominaSat
     }
 
     private static HtmlNode? PanelDe(HtmlNode e) =>
-        e.Ancestors("div").FirstOrDefault(a => a.Id.StartsWith("panel-", StringComparison.Ordinal));
+        e.Ancestors("div").FirstOrDefault(a => a.Id?.StartsWith("panel-", StringComparison.Ordinal) == true);
 
     private static bool Clase(HtmlNode e, string clase) =>
         e.GetAttributeValue("class", "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(clase, StringComparer.Ordinal);
@@ -152,11 +158,36 @@ public sealed class VisorNominaSat
         string carpeta = Carpeta(empresaId);
         Directory.CreateDirectory(carpeta);
         File.WriteAllText(Path.Combine(carpeta, $"{Ejercicio}-consulta.html"), HtmlConsulta);
-        string detalle = Path.Combine(carpeta, $"{Ejercicio}-detalle.html");
-        if (HtmlDetalle != "")
-            File.WriteAllText(detalle, HtmlDetalle);
-        else if (File.Exists(detalle))
-            File.Delete(detalle);
+        Escribir($"{Ejercicio}-detalle.html", HtmlDetalle == "" ? null : Encoding.UTF8.GetBytes(HtmlDetalle));
+        Escribir($"{Ejercicio}-mensual.html", HtmlMensual == "" ? null : Encoding.UTF8.GetBytes(HtmlMensual));
+        Escribir(NombrePdf(Ejercicio, ReporteDetalleMensual), PdfDetalleMensual);
+        Escribir(NombrePdf(Ejercicio, ReporteAcumuladoAnual), PdfAcumuladoAnual);
+
+        // Lo que esta consulta no trajo se borra, para no mezclar con una consulta anterior.
+        void Escribir(string nombre, byte[]? contenido)
+        {
+            string ruta = Path.Combine(carpeta, nombre);
+            if (contenido is not null)
+                File.WriteAllBytes(ruta, contenido);
+            else if (File.Exists(ruta))
+                File.Delete(ruta);
+        }
+    }
+
+    // ---------- reportes PDF del SAT ----------
+
+    public const string ReporteDetalleMensual = "detalle-mensual";
+    public const string ReporteAcumuladoAnual = "acumulado-anual";
+
+    private static string NombrePdf(int ejercicio, string reporte) => $"{ejercicio}-{reporte}.pdf";
+
+    /// <summary>Ruta del PDF que dio el SAT ("detalle-mensual" o "acumulado-anual"), o null si no se ha traído.</summary>
+    public static string? RutaPdf(long empresaId, int ejercicio, string reporte)
+    {
+        if (reporte is not (ReporteDetalleMensual or ReporteAcumuladoAnual))
+            return null;
+        string ruta = Path.Combine(Carpeta(empresaId), NombrePdf(ejercicio, reporte));
+        return File.Exists(ruta) ? ruta : null;
     }
 
     /// <summary>Lo último que se trajo del SAT para la empresa y el ejercicio, o null.</summary>

@@ -232,7 +232,11 @@ teclear (también en Declaraciones).
   total en `#monto-X` y sus hijos en `#panel-X` (hojas `div.table_collapsRows-tcell`: concepto, signo, monto; padres
   anidados en `div.table_nested`), y un elemento pertenece al `panel-*` más cercano; también lee trabajadores,
   comprobantes vigentes, cancelados e información considerada. Si hay árbol del SAT, la pestaña lo muestra con
-  `DelSat` (importes como texto del SAT) en lugar de `ArbolAcumulado()`. Asimilados
+  `DelSat` (importes como texto del SAT) en lugar de `ArbolAcumulado()`. Del detalle se reenvía también el formulario
+  "Detalle mensual" (`/Home/DetalleMensualCFDIParametros`) y `PdfVisorAsync` pide el PDF de cada pantalla con el
+  onclick de su ícono (`funcion({…})` → `$.redirect('/GeneraArchivo/…', { documento: JSON })`); se guardan
+  `<año>-mensual.html`, `<año>-detalle-mensual.pdf` y `<año>-acumulado-anual.pdf`, servidos por
+  `GET /api/empresa/{id}/visor-nomina/{año}/{reporte}` (`VisorNominaSat.RutaPdf`) para los botones entre las tarjetas. Asimilados
   queda sin enterado y su diferencia es su ISR retenido.
 - **Pestañas** (en tonos verdes, como las nóminas en Administración de XML): Sueldos, salarios y asimilados (la
   principal y la que abre; siempre el ejercicio completo: KPI por grupo, información adicional de viáticos y PTU, y

@@ -199,6 +199,7 @@
             Meses = Enumerable.Range(1, 12).Select(m => new TotalesNomina(Ejercicio.Recibos.Where(r => r.FechaPago.Month == m).ToList())).ToArray();
             Enterado = Visor.IsrEnterado(empresa, anio);
             Sat = VisorNominaSat.Cargar(empresa, anio);
+            ReportesSat();
             if (!recargar) MesFiltro = MesInicial();
         }
         catch (Exception ex)
@@ -415,6 +416,18 @@
         ? new(n.Concepto, TotalTexto: n.Monto, Hijos: n.Hijos.Select(DelSat).ToArray())
         : new(n.Concepto, Signo: n.Signo, Resaltar: n.Signo.Contains('='), MontoTexto: n.Monto);
 
+    // Reportes PDF que dio el SAT al traer del visor (se sirven en /api/empresa/{id}/visor-nomina/{año}/{reporte}).
+    private bool PdfDetalleMensual, PdfAcumuladoAnual;
+
+    private void ReportesSat()
+    {
+        PdfDetalleMensual = VisorNominaSat.RutaPdf(EmpresaContext.EmpresaId, Anio, VisorNominaSat.ReporteDetalleMensual) is not null;
+        PdfAcumuladoAnual = VisorNominaSat.RutaPdf(EmpresaContext.EmpresaId, Anio, VisorNominaSat.ReporteAcumuladoAnual) is not null;
+    }
+
+    private async Task AbrirReporteSat(string reporte) =>
+        await JS.InvokeVoidAsync("open", $"/api/empresa/{EmpresaContext.EmpresaId}/visor-nomina/{Anio}/{reporte}", "_blank");
+
     private bool ArbolAbierto = true;
     private int ArbolVersion;
 
@@ -599,6 +612,20 @@
                     </table>
                 </div>
             </div>
+        </div>
+
+        <div class="vn-reportes-sat">
+            <button type="button" class="btn btn-success" disabled="@(!PdfDetalleMensual)" @onclick="() => AbrirReporteSat(VisorNominaSat.ReporteDetalleMensual)"
+                    title="@(PdfDetalleMensual ? "Reporte del SAT: pagos y retenciones mes por mes" : "Usa Traer del SAT para generar el reporte")">
+                <i class="bi bi-file-earmark-pdf me-1"></i>Detalle anual
+            </button>
+            @if (PdfAcumuladoAnual)
+            {
+                <button type="button" class="btn btn-outline-success" @onclick="() => AbrirReporteSat(VisorNominaSat.ReporteAcumuladoAnual)"
+                        title="Reporte del SAT: acumulado anual">
+                    <i class="bi bi-file-earmark-pdf me-1"></i>Acumulado anual
+                </button>
+            }
         </div>
 
         <div class="card vn-arbol-card">
@@ -888,7 +915,9 @@
 
         decimal nominaSat = sat.Sueldos.Sum(m => m.TotalNomina), isrSat = sat.Sueldos.Sum(m => m.IsrRetenido);
         decimal enteradoAsimilados = sat.Asimilados.Sum(m => m.IsrEnterado ?? 0);
-        SatMensaje = $"Visor del SAT ({anio}) guardado{(sat.HtmlDetalle == "" ? "" : " con el detalle anual")}; ISR enterado de {meses} meses. En el SAT: nómina {M(nominaSat)}, ISR retenido {M(isrSat)}, " +
+        ReportesSat();
+        SatMensaje = $"Visor del SAT ({anio}) guardado{(sat.HtmlDetalle == "" ? "" : " con el detalle anual")}" +
+                     (sat.PdfDetalleMensual is null ? "" : " y el reporte Detalle anual") + "; ISR enterado de {meses} meses. En el SAT: nómina {M(nominaSat)}, ISR retenido {M(isrSat)}, " +
                      $"enterado {M(sat.Sueldos.Sum(m => m.IsrEnterado ?? 0))}" +
                      (enteradoAsimilados != 0 ? $"; asimilados enterado {M(enteradoAsimilados)}" : "") + ".";
         StateHasChanged();

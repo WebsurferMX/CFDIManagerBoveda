@@ -564,6 +564,15 @@ api.MapGet(
             descargar == true ? $"{cfdi.Uuid}.pdf" : null);
     });
 
+// Reportes PDF del visor de nómina del SAT guardados al traer del SAT (Visor de nóminas, Acumulado Anual Total):
+// "detalle-mensual" o "acumulado-anual".
+api.MapGet(
+    "/empresa/{empresaId:long}/visor-nomina/{ejercicio:int}/{reporte}",
+    (long empresaId, int ejercicio, string reporte) =>
+        CFDIManager.Web.Services.Sat.VisorNominaSat.RutaPdf(empresaId, ejercicio, reporte) is string ruta
+            ? Results.File(File.ReadAllBytes(ruta), "application/pdf")
+            : Results.NotFound());
+
 // Primera página del PDF como imagen, para la vista previa de Administración de XML.
 api.MapGet(
     "/empresa/{empresaId:long}/cfdi/{cfdiId:long}/vista",
