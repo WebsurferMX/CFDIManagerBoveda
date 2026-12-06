@@ -211,23 +211,22 @@ html[data-theme="dark"] .dc-captcha { border-color: #34465b; background: #121c2b
     gap: .75rem;
 }
 
+/* Color de la pestaña Declaraciones (#ea580c): tenue sin elegir, más oscuro y resaltado la elegida. */
 .dc-opcion {
-    --ficha: #1d4ed8;
+    --ficha: #ea580c;
     display: flex;
     align-items: center;
+    justify-content: flex-start;
     gap: .65rem;
     padding: .6rem .85rem;
-    border: 1px solid #d6e0ea;
-    border-left: 4px solid color-mix(in srgb, var(--ficha) 35%, #fff);
+    border: 1px solid color-mix(in srgb, var(--ficha) 22%, #fff);
     border-radius: .6rem;
-    background: #fff;
-    color: #0f172a;
+    background: color-mix(in srgb, var(--ficha) 6%, #fff);
+    color: #7c2d12;
     text-align: left;
     cursor: pointer;
-    transition: border-color .15s, box-shadow .15s, background .15s;
+    transition: background .15s, border-color .15s, box-shadow .15s, color .15s;
 }
-
-.dc-opcion.diot { --ficha: #7c3aed; }
 
 .dc-opcion > .bi {
     display: inline-flex;
@@ -236,28 +235,36 @@ html[data-theme="dark"] .dc-captcha { border-color: #34465b; background: #121c2b
     width: 34px;
     height: 34px;
     border-radius: .5rem;
-    background: color-mix(in srgb, var(--ficha) 12%, #fff);
+    background: color-mix(in srgb, var(--ficha) 14%, #fff);
     color: var(--ficha);
     font-size: 1.05rem;
 }
 
 .dc-opcion-texto { display: flex; flex-direction: column; line-height: 1.2; }
 .dc-opcion-texto b { font-size: .88rem; }
-.dc-opcion-texto small { color: #5b6b7f; font-size: .72rem; }
+.dc-opcion-texto small { color: #9a4a1f; font-size: .72rem; }
 
-.dc-opcion:hover { border-color: color-mix(in srgb, var(--ficha) 45%, #d6e0ea); }
-
-.dc-opcion.activa {
-    border-color: var(--ficha);
-    border-left-color: var(--ficha);
-    background: color-mix(in srgb, var(--ficha) 6%, #fff);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ficha) 18%, transparent);
+.dc-opcion:hover {
+    border-color: color-mix(in srgb, var(--ficha) 45%, #fff);
+    background: color-mix(in srgb, var(--ficha) 11%, #fff);
 }
 
-html[data-theme="dark"] .dc-opcion { border-color: #2a3b52; border-left-color: color-mix(in srgb, var(--ficha) 40%, #121c2b); background: #121c2b; color: #e2e8f0; }
-html[data-theme="dark"] .dc-opcion > .bi { background: color-mix(in srgb, var(--ficha) 22%, #121c2b); color: color-mix(in srgb, var(--ficha) 60%, #fff); }
-html[data-theme="dark"] .dc-opcion-texto small { color: #b3bbc8; }
-html[data-theme="dark"] .dc-opcion.activa { border-color: var(--ficha); background: color-mix(in srgb, var(--ficha) 14%, #121c2b); }
+.dc-opcion.activa {
+    border-color: #9a3412;
+    background: linear-gradient(135deg, #ea580c, #9a3412);
+    color: #fff;
+    box-shadow: 0 4px 12px rgb(194 65 12 / 30%);
+}
+
+.dc-opcion.activa > .bi { background: rgb(255 255 255 / 20%); color: #fff; }
+.dc-opcion.activa .dc-opcion-texto small { color: #ffedd5; }
+
+html[data-theme="dark"] .dc-opcion { border-color: color-mix(in srgb, var(--ficha) 30%, #121c2b); background: color-mix(in srgb, var(--ficha) 10%, #121c2b); color: #fed7aa; }
+html[data-theme="dark"] .dc-opcion > .bi { background: color-mix(in srgb, var(--ficha) 22%, #121c2b); color: #fdba74; }
+html[data-theme="dark"] .dc-opcion-texto small { color: #fdba74; }
+html[data-theme="dark"] .dc-opcion:hover { background: color-mix(in srgb, var(--ficha) 18%, #121c2b); }
+html[data-theme="dark"] .dc-opcion.activa { border-color: #c2410c; background: linear-gradient(135deg, #c2410c, #7c2d12); color: #fff; box-shadow: none; }
+html[data-theme="dark"] .dc-opcion.activa .dc-opcion-texto small { color: #ffedd5; }
 
 /* ---------- Mismo aspecto que las fichas de Empresas (04/12) ---------- */
 
