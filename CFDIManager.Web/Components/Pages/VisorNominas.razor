@@ -462,7 +462,7 @@
                 <div class="card-body">
                     <div class="vn-grupo"><i class="bi bi-cloud-download"></i>Visor de nómina del patrón (SAT) · @EmpresaContext.Rfc</div>
                     <CaptchaSat PedirCaptcha="() => DescargaSat.ObtenerCaptchaDocumentoAsync(PortalSatDocumentos.VisorNomina)"
-                                Enviar="ExplorarSat" TextoBoton="Entrar al visor" TextoEnviando="Leyendo el visor…" Icono="bi-cloud-download" />
+                                Enviar="TraerIsrSat" TextoBoton="Traer ISR enterado" TextoEnviando="Leyendo el visor del SAT…" Icono="bi-cloud-download" />
                     @if (SatMensaje is not null)
                     {
                         <div class="small text-success mt-2"><i class="bi bi-check-circle me-1"></i>@SatMensaje</div>
@@ -610,11 +610,32 @@
     private bool SatAbierto;
     private string? SatMensaje;
 
-    // Primer paso del ISR enterado desde el SAT: entra al visor y guarda sus pantallas para conocer cómo entrega los datos.
-    private async Task ExplorarSat(string captcha)
+    // ISR enterado de sueldos desde el visor de nómina del patrón del SAT: llena y guarda los meses que el SAT reporta;
+    // los meses que el SAT trae en blanco conservan lo capturado.
+    private async Task TraerIsrSat(string captcha)
     {
         SatMensaje = null;
-        SatMensaje = await DescargaSat.ExplorarVisorNominaAsync(EmpresaContext.EmpresaId, EmpresaContext.Rfc, captcha, Anio);
+        int anio = Anio;
+        VisorNominaSat sat = await DescargaSat.LeerVisorNominaAsync(EmpresaContext.EmpresaId, EmpresaContext.Rfc, captcha, anio);
+        if (anio != Anio)
+            return;
+
+        int meses = 0;
+        foreach (MesVisorNominaSat m in sat.Sueldos)
+            if (m.IsrEnterado is decimal e)
+            {
+                Enterado[m.Mes - 1] = e;
+                meses++;
+            }
+
+        Visor.GuardarIsrEnterado(EmpresaContext.EmpresaId, anio, Enterado);
+        EnteradoGuardado = true;
+
+        decimal nominaSat = sat.Sueldos.Sum(m => m.TotalNomina), isrSat = sat.Sueldos.Sum(m => m.IsrRetenido);
+        decimal enteradoAsimilados = sat.Asimilados.Sum(m => m.IsrEnterado ?? 0);
+        SatMensaje = $"ISR enterado del SAT ({anio}): {meses} meses guardados. En el SAT: nómina {M(nominaSat)}, ISR retenido {M(isrSat)}, " +
+                     $"enterado {M(sat.Sueldos.Sum(m => m.IsrEnterado ?? 0))}" +
+                     (enteradoAsimilados != 0 ? $"; asimilados enterado {M(enteradoAsimilados)}" : "") + ".";
         StateHasChanged();
     }
 
