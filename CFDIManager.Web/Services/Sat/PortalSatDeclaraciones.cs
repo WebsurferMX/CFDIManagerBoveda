@@ -163,6 +163,14 @@ public sealed class PortalSatDeclaraciones : IDisposable
 
         Diagnostico($"{_portalPedido.ToLowerInvariant()}-3-consulta.html", $"<!-- {actual} -->\n{html}");
 
+        if (EsDelPortal(actual) && _token == "")
+        {
+            // Para el diagnóstico: el inicio del portal con los enlaces de su menú.
+            (string inicio, Uri urlInicio) = await GetAsync(Base, ct);
+            (inicio, urlInicio) = await SeguirFormulariosAsync(inicio, urlInicio, ct);
+            Diagnostico($"{_portalPedido.ToLowerInvariant()}-3b-inicio.html", $"<!-- {urlInicio} -->\n{inicio}");
+        }
+
         if (!EsDelPortal(actual) || _token == "")
             throw new InvalidOperationException("El SAT aceptó la contraseña pero no abrió el portal de declaraciones. Intenta de nuevo.");
 
@@ -607,7 +615,7 @@ public sealed class PortalSatDeclaraciones : IDisposable
             File.WriteAllText(Path.Combine(_carpetaDiagnostico, nombre), contenido);
 
             lock (_bitacora)
-                File.WriteAllText(Path.Combine(_carpetaDiagnostico, $"{_portalPedido.ToLowerInvariant()}-saltos.txt"), string.Join("\n", _bitacora));
+                File.WriteAllText(Path.Combine(_carpetaDiagnostico, $"{Path.GetFileNameWithoutExtension(nombre)}-saltos.txt"), string.Join("\n", _bitacora));
         }
         catch (IOException)
         {
