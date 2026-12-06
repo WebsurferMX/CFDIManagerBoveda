@@ -369,13 +369,15 @@ public sealed class PortalSatDeclaraciones : IDisposable
     /// <summary>Abre la pantalla de consulta (enviando los formularios intermedios) y toma su token antifalsificación.</summary>
     private async Task<(string Html, Uri Url)> AbrirConsultaAsync(string tipoDocumento, CancellationToken ct)
     {
-        (string html, Uri actual) = await GetAsync(new Uri(Base, $"Consulta/Consulta?tipoDocumento={tipoDocumento}"), ct);
+        Uri consulta = new(Base, $"Consulta/Consulta?tipoDocumento={tipoDocumento}");
+        (string html, Uri actual) = await GetAsync(consulta, ct);
         (html, actual) = await SeguirFormulariosAsync(html, actual, ct);
 
-        // Tras el reenvío de la sesión el portal a veces cae en su inicio: se pide otra vez la consulta.
-        if (EsDelPortal(actual) && !actual.AbsolutePath.Contains("/Consulta/Consulta", StringComparison.OrdinalIgnoreCase))
+        // Tras el reenvío de la sesión el portal cae en su inicio o en /Consulta/Consulta sin
+        // tipoDocumento (404): ya con la cookie de sesión se pide otra vez la consulta.
+        for (int intento = 0; intento < 2 && EsDelPortal(actual) && Token(html) == ""; intento++)
         {
-            (html, actual) = await GetAsync(new Uri(Base, $"Consulta/Consulta?tipoDocumento={tipoDocumento}"), ct);
+            (html, actual) = await GetAsync(consulta, ct);
             (html, actual) = await SeguirFormulariosAsync(html, actual, ct);
         }
 
