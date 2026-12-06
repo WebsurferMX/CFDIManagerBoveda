@@ -54,7 +54,6 @@
 
 .vn-mensual tr.table-light .vn-concepto { background: var(--bs-tertiary-bg); }
 
-.vn-enterado { width: 100%; min-width: 0; font-size: 0.75rem; }
 
 .vn-busqueda { max-width: 360px; }
 
@@ -244,6 +243,5 @@ html[data-theme="dark"] .vn-grupo { color: #cfe3f5; }
 
 html[data-theme="dark"] .vn-decl-tabla tbody tr:nth-child(even) > * { background: #111c2a; }
 
-.vn-celda-enterado { width: 9rem; padding-top: .15rem !important; padding-bottom: .15rem !important; }
 .vn-decl-pie { border-top: 1px solid #e4ebf2; }
 html[data-theme="dark"] .vn-decl-pie { border-top-color: #2a3b52; }

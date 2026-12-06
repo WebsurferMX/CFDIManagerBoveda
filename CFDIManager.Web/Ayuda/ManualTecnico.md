@@ -216,9 +216,15 @@ teclear (también en Declaraciones).
   asimilados** (como la declaración anual, datos del retenedor): `ImporteSueldos`/`ImporteAsimilados` = `TotalPercepciones`
   de los comprobantes por régimen, `ExentoSueldos`/`ExentoAsimilados`, `IsrSueldos`/`IsrAsimilados`,
   `TrabajadoresNomina`/`TrabajadoresAsimilados` (RFC distintos).
-- **ISR enterado**: se captura por mes en Detalle mensual y se guarda en `configuracion_app` con clave
-  `isr_enterado:<empresa_id>:<año>` (`1=importe;2=importe…`). En la pestaña Sueldos, salarios y asimilados se asigna a
-  sueldos; asimilados queda sin enterado y su diferencia es su ISR retenido.
+- **ISR enterado** (solo lectura): sale del **visor de comprobantes de nómina del patrón** del SAT
+  (`ptscdanvisoret.clouda.sat.gob.mx`; login WS-Federation en `loginda.siat.sat.gob.mx`, formulario `id=ciec`, el mismo
+  de la opinión). `PortalSatDocumentos.LeerVisorNominaAsync` entra con la CIEC guardada y el captcha, manda la consulta
+  global (`POST /Home/ConsultaInformacion`, `TipoConsulta=0`, `Ejercicio`, como ajax) y la respuesta (pantalla
+  `Home/Constancia`, guardada en `Storage\Diagnostico\SatDocumentos\visor-4-consulta-<año>.html`) trae los modales
+  `#modalSueldosYSalarios` y `#modalAsimiladosSalarios`. `VisorNominaSat` lee esas tablas ubicando las columnas por
+  encabezado (la de asimilados no trae nómina exenta). Se guardan los 12 meses de sueldos tal como vienen (en blanco =
+  sin entero) en `configuracion_app`, clave `isr_enterado:<empresa_id>:<año>` (`1=importe;2=importe…`). Asimilados
+  queda sin enterado y su diferencia es su ISR retenido.
 - **Pestañas**: Acumulado anual (sigue el mes elegido arriba), Sueldos, salarios y asimilados (siempre el ejercicio
   completo: KPI por grupo, información adicional de viáticos y PTU, y dos tarjetas con los 12 meses aunque estén en
   ceros), Detalle mensual y Trabajadores. Al abrir se elige el mes del periodo de trabajo (`MesInicial`).

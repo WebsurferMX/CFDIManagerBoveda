@@ -10,6 +10,8 @@ del usuario → **Acerca de**.
 - Pestaña nueva con las cifras del ejercicio como en la declaración anual: indicadores de **Sueldos y salarios** y de
   **Asimilados a salarios** (total de nómina, ISR retenido, ISR enterado y diferencia), viáticos y PTU exentos y
   gravados, y el detalle mes por mes de cada uno con nómina exenta y número de trabajadores.
+- El **ISR enterado** se trae del visor de nómina del patrón del SAT con la contraseña SAT de la empresa y el captcha;
+  ya no se captura a mano.
 
 ### Resumen fiscal
 
