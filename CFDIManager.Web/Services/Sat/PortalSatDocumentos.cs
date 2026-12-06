@@ -391,6 +391,14 @@ public sealed class PortalSatDocumentos : IDisposable
             r = await SeguirFormulariosAsync(r, ct);
         }
 
+        // accesoC puede rechazar la primera entrega SAML2 ("Existió un problema con tu autenticación", error.seg.0001);
+        // con la sesión del SAT ya abierta se entra otra vez como lo haría el navegador al recargar.
+        if (!r.EsPdf && r.Url.AbsolutePath.EndsWith("/Error.jsf", StringComparison.OrdinalIgnoreCase))
+        {
+            Diagnostico($"{Prefijo}-3-error.html", r);
+            r = await SeguirFormulariosAsync(await GetAsync(Inicio, ct), ct);
+        }
+
         Diagnostico($"{Prefijo}-3-aplicacion.html", r);
 
         if (!r.EsPdf && !EsDeLaAplicacion(r.Url))

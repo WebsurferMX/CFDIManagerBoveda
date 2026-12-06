@@ -20,7 +20,7 @@ internal sealed class Redirecciones(HttpClientHandler interno, List<string> bita
             {
                 bitacora.Add($"{DateTime.Now:HH:mm:ss} {solicitud.Method} {url} -> {(int)r.StatusCode}{(destino is null ? "" : $" Location: {destino}")}");
 
-                // Solo nombres y atributos, nunca valores: qué cookies se mandaron y cuáles pide guardar el SAT.
+                // Solo nombres, atributos y una huella corta (para ver si una cookie reemplazó a otra), nunca valores: qué cookies se mandaron y cuáles pide guardar el SAT.
                 if (enviadas != "")
                     bitacora.Add("    envía: " + enviadas);
 
@@ -30,7 +30,8 @@ internal sealed class Redirecciones(HttpClientHandler interno, List<string> bita
                     {
                         string[] partes = c.Split(';');
                         string atributos = string.Join(";", partes.Skip(1).Select(p => p.Trim()).Where(p => !p.StartsWith("expires", StringComparison.OrdinalIgnoreCase)));
-                        bitacora.Add($"    guarda: {partes[0].Split('=')[0].Trim()}; {atributos}");
+                        string[] par = partes[0].Split('=', 2);
+                        bitacora.Add($"    guarda: {par[0].Trim()} #{Huella(par.Length > 1 ? par[1] : "")}; {atributos}");
                     }
                 }
             }
@@ -68,6 +69,9 @@ internal sealed class Redirecciones(HttpClientHandler interno, List<string> bita
     // Lo que el contenedor mandará a la URL (el manejador agrega la cookie por dentro, no en solicitud.Headers).
     private string CookiesPara(Uri url) =>
         interno.UseCookies
-            ? string.Join(", ", interno.CookieContainer.GetCookies(url).Select(c => $"{c.Name} ({c.Domain}{c.Path})"))
+            ? string.Join(", ", interno.CookieContainer.GetCookies(url).Select(c => $"{c.Name} #{Huella(c.Value)} ({c.Domain}{c.Path})"))
             : "";
+
+    private static string Huella(string valor) =>
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(valor.Trim())))[..6];
 }
