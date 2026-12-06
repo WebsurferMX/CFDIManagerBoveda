@@ -151,6 +151,31 @@ opinión de cumplimiento (**Descargar del SAT**) sin captcha, por el SAT Móvil.
 - **Descargar desde**: la fecha desde la que quieres tus CFDI. La primera vez se piden mes por mes desde esa fecha;
   después, solo lo nuevo.
 
+### Declaraciones
+
+Guarda los acuses de las declaraciones de la empresa en dos tarjetas: **Declaraciones mensuales y anual** y **DIOT ·
+operaciones con terceros**. Cada tarjeta tiene su **Ejercicio**; los cuadros de los meses se ponen en verde cuando el
+mes ya tiene acuse y en amarillo cuando falta.
+
+**Cargar acuse (PDF)** o **Cargar acuse DIOT (PDF)** sube un acuse que ya tengas. Si el PDF trae el ejercicio y el
+periodo, se toman de ahí; si no, los que elegiste en la tarjeta. Un acuse de DIOT cargado en la tarjeta de arriba se
+guarda como DIOT.
+
+**Descargar del SAT** (aparece si la empresa tiene la CIEC en [Accesos SAT](#accesos-sat)) baja los acuses del portal
+del SAT:
+
+1. En la tarjeta de declaraciones, elige **Mensuales** (portal nuevo, ejercicio 2025 en adelante) o **Anual**. En la
+   tarjeta de DIOT, el botón abre el portal de la DIOT (desde agosto de 2025).
+2. Escribe el texto de la imagen y da clic en **Entrar y descargar** o pulsa Enter. Cada portal pide su propio
+   captcha.
+3. Se bajan solo los acuses del ejercicio que todavía no están guardados; al terminar aparece cuántos encontró el SAT,
+   cuántos son nuevos y cuántos ya estaban. Con la sesión abierta, **Descargar acuses** vuelve a buscar sin captcha.
+
+En la tabla de DIOT, las columnas **IVA bóveda** y **Diferencia** comparan el IVA pagado del acuse contra el que suman
+los XML recibidos de la bóveda en ese mes, y el botón de Excel baja la comparación por proveedor. Si la bóveda no tiene
+XML recibidos del mes, dice **Sin XML en la bóveda** y el Excel queda apagado: primero baja esos XML (ver
+[Descargar tus CFDI del SAT](#descargar-tus-cfdi-del-sat)).
+
 ### Revisar la empresa
 
 Arriba de la lista, una franja de indicadores cuenta las empresas, las activas, las que tienen e.firma vigente, por

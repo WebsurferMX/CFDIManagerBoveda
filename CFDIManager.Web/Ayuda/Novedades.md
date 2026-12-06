@@ -3,6 +3,17 @@
 Lo nuevo de CFDI Manager, de lo más reciente a lo más antiguo. La versión que tienes instalada aparece en el menú
 del usuario → **Acerca de**.
 
+## 6 de diciembre de 2026
+
+### Declaraciones: acuses del SAT
+
+- **Mensuales**: vuelve a funcionar la descarga del portal del SAT, que marcaba "El SAT aceptó la contraseña pero no
+  abrió el portal de declaraciones".
+- **DIOT**: la tarjeta de DIOT tiene su propio **Descargar del SAT**. Con la contraseña SAT y el captcha baja los acuses
+  del ejercicio del portal nuevo de la DIOT (desde agosto de 2025), sin repetir los que ya tienes.
+- Los íconos de Excel, PDF y eliminar van en una sola línea en las tablas de acuses. El Excel de conciliación de la
+  DIOT se apaga cuando la bóveda no tiene XML recibidos del mes.
+
 ## 5 de diciembre de 2026
 
 ### Visor de nóminas: Sueldos, salarios y asimilados

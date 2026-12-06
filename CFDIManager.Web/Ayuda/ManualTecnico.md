@@ -198,6 +198,36 @@ El componente `Components\Sat\CaptchaSat.razor` sirve a los dos portales: sin pa
 (`DescargaCiecService`); con `PedirCaptcha` y `Enviar`, cualquier otro. El texto del captcha se pasa a mayúsculas al
 teclear (también en Declaraciones).
 
+## Declaraciones del SAT
+
+`Services\Sat\PortalSatDeclaraciones.cs` (vía `DescargaArchivosSatService`) entra con RFC, CIEC guardada y captcha a
+tres portales, cada uno con su sesión; `Components\Empresas\DeclaracionesTab.razor` pinta el panel (`PanelSatHtml`) en
+la tarjeta de su portal y usa `EjercicioSat` (el de la tarjeta de DIOT o el de declaraciones).
+
+| Portal | Dirección | Consulta | Acuse |
+|---|---|---|---|
+| `MENSUAL` | `pstcdypisr.clouda.sat.gob.mx` (WS-Federation) | `/Consulta/Consulta?tipoDocumento=3` → `POST /Consulta/Buscar` (`idDeclaracion` 001) | `/Consulta/RecuperarArchivo?…&tipoDocumento=3` |
+| `ANUAL` | `anualpf.clouda.sat.gob.mx` | `POST /Consulta/Buscar?Length=8` (HTML con paneles) | `/GeneraArchivo/GeneraArchivoPdf?…&uriBlob=` |
+| `DIOT` | `pstcdi.clouda.sat.gob.mx` (OpenID, `form_post`) | `/Consulta/Consulta/3` → `/Consulta/Catalogo` → `POST /Consulta/Buscar` (`tipoConcepto` 9006) | `/Consulta/RecuperarArchivo?…&periodo=<IdPeriodo>&tipoConcepto=9006` |
+
+- El login es `loginda.siat.sat.gob.mx` (`id=ciec`, campos `Ecom_User_ID`, `Ecom_Password`, `userCaptcha`). Tras el
+  login, `SeguirFormulariosAsync` envía los formularios automáticos (WS-Federation con `wresult`, OpenID con `code`);
+  si no quedó en el portal se pide `ep?sid=0` (WS-Federation) o el inicio del portal (DIOT).
+- `Buscar` recibe `__RequestVerificationToken` y `data` = JSON en Base64 (`tipoDocumento`, `idDeclaracion`,
+  `ejercicio`, … y en DIOT `tipoConcepto`); responde `Declaraciones` como texto con el arreglo JSON.
+- **No se envía el formulario del token** (`__AjaxAntiForgeryForm`, o uno con solo `__RequestVerificationToken`): es
+  de la pantalla, y enviarlo da 404 en `/Consulta/Consulta` y cierra la sesión en el inicio. En una página que ya trae
+  token solo se sigue el regreso de WS-Federation.
+- El `HttpClient` no sigue solo los redireccionamientos: el manejador `Redirecciones` los sigue como el navegador y
+  anota cada salto (método, URL, estado, `Location`).
+- `ArchivosSatService.GuardarDescargada` completa lo que el PDF no traiga con los datos del portal; lo bajado como DIOT
+  queda DIOT aunque no se lea el texto. Se omiten los números de operación ya guardados (`TieneOperacion`).
+- Diagnóstico en `Storage\Diagnostico\SatDeclaraciones`: `<portal>-1-captcha.html`, `-2-login.html`,
+  `-3-consulta.html` (`-3b-inicio.html` si falla), `mensual-4-buscar-<año>.json`, `diot-4-buscar-<año>.json`,
+  `anual-4-buscar-<año>.html`, y para cada uno `<archivo>-saltos.txt` con los saltos HTTP hasta ese paso.
+- La comparación de la tarjeta de DIOT es `DiotBovedaService` (ver [DIOT](#diot)); sin CFDI recibidos en el mes
+  (`HayXml`) el Excel se deshabilita.
+
 ## Visor de nóminas
 
 `Services\AdministracionXml\VisorNominaService.cs` (+ `.Dashboard.cs` para el Excel) y
@@ -385,5 +415,6 @@ Todo cambio al sistema queda registrado el mismo día. La bitácora es la secci�
 | `{datos}\Logs\web.log`, `postgresql.log`, `initdb.log` | App de escritorio en modo Local |
 | `%LocalAppData%\CFDIManagerEscritorio\actualizaciones.log` | Cada búsqueda de actualizaciones de la app de escritorio |
 | `%LocalAppData%\CFDIManagerEscritorio\configuracion.json` | Configuración de la app de escritorio por usuario (borrarlo vuelve a mostrar el asistente; los datos no se tocan) |
+| `Storage\Diagnostico\SatDeclaraciones`, `SatDocumentos` | Páginas y respuestas de los portales del SAT con captcha (declaraciones, DIOT, constancia, opinión, visor de nómina) del último intento; en declaraciones, `*-saltos.txt` con cada salto HTTP |
 | Herramientas → Respaldo, Descarga SAT | Historial de respaldos y estado de la descarga automática por empresa |
 | Correo → Últimos envíos | Bitácora de correos enviados |
