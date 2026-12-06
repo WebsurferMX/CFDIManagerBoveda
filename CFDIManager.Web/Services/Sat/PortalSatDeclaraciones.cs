@@ -153,8 +153,8 @@ public sealed class PortalSatDeclaraciones : IDisposable
 
         if (!EsDelPortal(actual))
         {
-            // DIOT entra con OpenID: tras el login se vuelve a pedir el portal y el SAT regresa con la sesión.
-            Uri regreso = _portalPedido == "DIOT" ? Base : new Uri($"https://{_accionLogin.Host}/nidp/wsfed/ep?sid=0");
+            // DIOT y anual entran con OpenID: tras el login se vuelve a pedir el portal y el SAT regresa con la sesión.
+            Uri regreso = _portalPedido is "DIOT" or "ANUAL" ? Base : new Uri($"https://{_accionLogin.Host}/nidp/wsfed/ep?sid=0");
             (html, actual) = await GetAsync(regreso, ct);
             (html, actual) = await SeguirFormulariosAsync(html, actual, ct);
         }
