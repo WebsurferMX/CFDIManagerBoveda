@@ -614,13 +614,24 @@ public sealed class PortalSatDocumentos : IDisposable
         return null;
     }
 
-    /// <summary>Destino de una página corta que solo hace (top|window).location(.href) = '…', o null.</summary>
+    /// <summary>
+    /// Destino de (top|window).location(.href) = '…' en una página corta, o antes del &lt;html&gt; de una página grande
+    /// ("Reimprime tus acuses del RFC" manda primero a lanzador.jsf, que registra la sesión, y al volver muestra el marco). Null si no hay.
+    /// </summary>
     private static Uri? RedireccionScript(Respuesta r)
     {
-        if (r.EsPdf || r.Html.Length > 4000)
+        if (r.EsPdf)
             return null;
 
-        Match m = Regex.Match(r.Html, @"(?:top|window|self|document)\.location(?:\.href)?\s*=\s*['""]([^'""]+)['""]", RegexOptions.IgnoreCase);
+        string texto = r.Html;
+
+        if (texto.Length > 4000)
+        {
+            int inicio = Regex.Match(texto, @"<!doctype|<html", RegexOptions.IgnoreCase) is { Success: true } h ? h.Index : 0;
+            texto = texto[..inicio];
+        }
+
+        Match m = Regex.Match(texto, @"(?:top|window|self|document)\.location(?:\.href)?\s*=\s*['""]([^'""]+)['""]", RegexOptions.IgnoreCase);
         return m.Success && Uri.TryCreate(r.Url, HtmlEntity.DeEntitize(m.Groups[1].Value), out Uri? u) ? u : null;
     }
 
@@ -635,6 +646,10 @@ public sealed class PortalSatDocumentos : IDisposable
         // Un formulario JSF (javax.faces.ViewState) es de la pantalla y el navegador no lo envía solo: en la constancia,
         // enviar "formName" hace perder la sesión ("NO SE OBTUVIERON TODOS LOS DATOS DE SESION … ECOE3").
         if (form.SelectSingleNode(".//input[@name='javax.faces.ViewState']") is not null)
+            return false;
+
+        // Con onsubmit lo envía la persona (favoritos, correo del portal), no la página.
+        if (form.GetAttributeValue("onsubmit", "") != "")
             return false;
 
         if (inputs.Count == 0)
