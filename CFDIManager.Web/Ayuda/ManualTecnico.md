@@ -225,9 +225,10 @@ teclear (también en Declaraciones).
   encabezado (la de asimilados no trae nómina exenta). Se guardan los 12 meses de sueldos tal como vienen (en blanco =
   sin entero) en `configuracion_app`, clave `isr_enterado:<empresa_id>:<año>` (`1=importe;2=importe…`). Asimilados
   queda sin enterado y su diferencia es su ISR retenido.
-- **Pestañas**: Acumulado anual (sigue el mes elegido arriba), Sueldos, salarios y asimilados (siempre el ejercicio
-  completo: KPI por grupo, información adicional de viáticos y PTU, y dos tarjetas con los 12 meses aunque estén en
-  ceros), Detalle mensual y Trabajadores. Al abrir se elige el mes del periodo de trabajo (`MesInicial`).
+- **Pestañas** (en tonos verdes, como las nóminas en Administración de XML): Sueldos, salarios y asimilados (la
+  principal y la que abre; siempre el ejercicio completo: KPI por grupo, información adicional de viáticos y PTU, y
+  dos tarjetas con los 12 meses aunque estén en ceros), Acumulado anual (sigue el mes elegido arriba), Detalle mensual
+  y Trabajadores. Al abrir se elige el mes del periodo de trabajo (`MesInicial`).
 - **Excel**: hojas Dashboard (fórmulas sobre las tablas `TblRecibos` y `TblTrabajadores` y el renglón de ISR enterado),
   Detalle mensual, Trabajadores y Recibos; el gráfico se agrega con OpenXML (`AgregarGraficoDashboard`).
 

@@ -59,7 +59,7 @@
                 </label>
                 @if (Ejercicio is not null)
                 {
-                    <span class="chip chip-info"><i class="bi bi-file-earmark-check"></i>@RecibosVista.Count.ToString("N0") recibos</span>
+                    <span class="chip chip-success"><i class="bi bi-file-earmark-check"></i>@RecibosVista.Count.ToString("N0") recibos</span>
                     @if (Ejercicio.Cancelados > 0)
                     {
                         <span class="chip chip-danger"><i class="bi bi-x-circle"></i>@Ejercicio.Cancelados cancelados no considerados</span>
@@ -134,10 +134,10 @@
 
     private static readonly (string Clave, string Titulo, string Icono, string Color)[] Pestanas =
     [
-        ("anual", "Acumulado anual", "bi-bar-chart-line", "#2563eb"),
-        ("declaracion", "Sueldos, salarios y asimilados", "bi-clipboard-data", "#0084be"),
-        ("mensual", "Detalle mensual", "bi-calendar3", "#0d9488"),
-        ("trabajadores", "Trabajadores", "bi-people", "#7c3aed")
+        ("declaracion", "Sueldos, salarios y asimilados", "bi-clipboard-data", "#15803d"),
+        ("anual", "Acumulado anual", "bi-bar-chart-line", "#16a34a"),
+        ("mensual", "Detalle mensual", "bi-calendar3", "#059669"),
+        ("trabajadores", "Trabajadores", "bi-people", "#0d9488")
     ];
 
     private List<int> Anios = [];
@@ -148,7 +148,7 @@
     private decimal?[] Enterado = new decimal?[12];
     private bool Cargando;
     private string? Error;
-    private string Pestana = "anual";
+    private string Pestana = "declaracion";
 
     // Trabajadores
     private string Busqueda = "";
@@ -275,7 +275,7 @@
                 <div class="row g-2 mb-3">
                     <div class="col-12 col-lg-5">
                         <div class="vn-dato">
-                            <i class="bi bi-building text-primary"></i>
+                            <i class="bi bi-building text-success"></i>
                             <div>
                                 <div class="vn-etiqueta">Retenedor</div>
                                 <div class="fw-bold font-monospace">@Ejercicio!.RfcRetenedor</div>
@@ -291,13 +291,13 @@
                     </div>
                     <div class="col-6 col-lg-2">
                         <div class="vn-dato">
-                            <i class="bi bi-file-earmark-text text-warning"></i>
+                            <i class="bi bi-file-earmark-text text-success"></i>
                             <div><div class="vn-etiqueta">Recibos vigentes</div><div class="fs-5 fw-bold">@RecibosVista.Count.ToString("N0")</div></div>
                         </div>
                     </div>
                     <div class="col-12 col-lg-3">
                         <div class="vn-dato">
-                            <i class="bi bi-calendar-range text-info"></i>
+                            <i class="bi bi-calendar-range text-success"></i>
                             <div><div class="vn-etiqueta">Fecha de pago</div><div class="fw-bold">@PeriodoConsiderado</div></div>
                         </div>
                     </div>
@@ -307,11 +307,11 @@
                     <TarjetaTotal Ancho="col-6 col-lg" Titulo="Pagos de sueldos" Valor="@M(Vista.SueldosGravados + Vista.SueldosExentos)" Icono="bi-cash-stack" Color="success" />
                     @if (Vista.Asimilados != 0)
                     {
-                        <TarjetaTotal Ancho="col-6 col-lg" Titulo="Asimilados" Valor="@M(Vista.Asimilados)" Icono="bi-person-badge" Color="secondary" />
+                        <TarjetaTotal Ancho="col-6 col-lg" Titulo="Asimilados" Valor="@M(Vista.Asimilados)" Icono="bi-person-badge" Color="success" />
                     }
-                    <TarjetaTotal Ancho="col-6 col-lg" Titulo="ISR retenido" Valor="@M(Vista.IsrRetenido)" Icono="bi-bank" Color="primary" />
-                    <TarjetaTotal Ancho="col-6 col-lg" Titulo="Subsidio neto" Valor="@M(Vista.SubsidioNeto)" Icono="bi-gift" Color="warning" />
-                    <TarjetaTotal Ancho="col-6 col-lg" Titulo="PTU timbrada" Valor="@M(Vista.Ptu)" Icono="bi-pie-chart" Color="info" />
+                    <TarjetaTotal Ancho="col-6 col-lg" Titulo="ISR retenido" Valor="@M(Vista.IsrRetenido)" Icono="bi-bank" Color="success" />
+                    <TarjetaTotal Ancho="col-6 col-lg" Titulo="Subsidio neto" Valor="@M(Vista.SubsidioNeto)" Icono="bi-gift" Color="success" />
+                    <TarjetaTotal Ancho="col-6 col-lg" Titulo="PTU timbrada" Valor="@M(Vista.Ptu)" Icono="bi-pie-chart" Color="success" />
                     <TarjetaTotal Ancho="col-6 col-lg" Titulo="Neto pagado" Valor="@M(Vista.Neto)" Icono="bi-wallet2" Color="success" />
                 </div>
             </div>
@@ -362,7 +362,7 @@
         </details>
 
         <details class="card shadow-sm vn-seccion">
-            <summary class="card-header fw-semibold"><i class="bi bi-currency-dollar me-2 text-primary"></i>Resumen de pagos</summary>
+            <summary class="card-header fw-semibold"><i class="bi bi-currency-dollar me-2 text-success"></i>Resumen de pagos</summary>
             <div class="card-body">
                 @Tabla(null,
                 [
@@ -378,7 +378,7 @@
 
         <details class="card shadow-sm vn-seccion" open>
             <summary class="card-header fw-semibold">
-                <i class="bi bi-calculator me-2 text-warning"></i>ISR retenido y enterado
+                <i class="bi bi-calculator me-2 text-success"></i>ISR retenido y enterado
                 @if (diferencia > 1)
                 {
                     <span class="badge text-bg-warning ms-2">ISR por enterar</span>
@@ -413,9 +413,9 @@
             </div>
             <div class="card-body">
                 @KpisGrupo("Sueldos y salarios", "bi-briefcase", Total.ImporteSueldos, Total.TrabajadoresNomina, Total.IsrSueldos, EnteradoTotal,
-                    $"{Enterado.Count(v => v is not null)} de 12 meses del SAT", "vn-kpi-azul", "vn-kpi-indigo", "vn-kpi-verde")
+                    $"{Enterado.Count(v => v is not null)} de 12 meses del SAT", "vn-kpi-verde", "vn-kpi-esmeralda", "vn-kpi-teal")
                 @KpisGrupo("Asimilados a salarios", "bi-person-badge", Total.ImporteAsimilados, Total.TrabajadoresAsimilados, Total.IsrAsimilados, 0,
-                    "Sin captura", "vn-kpi-violeta", "vn-kpi-morado", "vn-kpi-teal")
+                    "Sin captura", "vn-kpi-lima", "vn-kpi-bosque", "vn-kpi-oliva")
 
                 <div class="vn-grupo"><i class="bi bi-info-circle"></i>Información adicional</div>
                 <div class="row g-2">
@@ -464,10 +464,10 @@
         }
 
             <div class="col-12 col-xxl-6">
-                @DetalleDeclaracion("Total de nómina por sueldos y salarios", "bi-briefcase", "#0084be", asimilados: false)
+                @DetalleDeclaracion("Total de nómina por sueldos y salarios", "bi-briefcase", "#15803d", asimilados: false)
             </div>
             <div class="col-12 col-xxl-6">
-                @DetalleDeclaracion("Total de nómina por asimilados a salarios", "bi-person-badge", "#7c3aed", asimilados: true)
+                @DetalleDeclaracion("Total de nómina por asimilados a salarios", "bi-person-badge", "#65a30d", asimilados: true)
             </div>
         </div>
     };
@@ -653,7 +653,7 @@
             ("PTU exenta", t => t.PtuExenta, true, false),
             ("Total PTU", t => t.Ptu, true, true)
         ])
-        @SeccionMensual("Subsidio para el empleo", "bi-gift", "text-warning", false,
+        @SeccionMensual("Subsidio para el empleo", "bi-gift", "text-success", false,
         [
             ("Subsidio causado (correspondió)", t => t.SubsidioCausado, true, false),
             ("(-) Ajustes al subsidio", t => t.AjusteSubsidio, true, false),
@@ -662,7 +662,7 @@
         ])
 
         <details class="card shadow-sm vn-seccion" open>
-            <summary class="card-header fw-semibold"><i class="bi bi-bank me-2 text-primary"></i>ISR retenido y enterado</summary>
+            <summary class="card-header fw-semibold"><i class="bi bi-bank me-2 text-success"></i>ISR retenido y enterado</summary>
             <div class="card-body">
                 <div class="table-responsive">
                     <table class="table table-sm align-middle mb-2 vn-mensual @(PorMes ? "vn-un-mes" : "")">
@@ -823,8 +823,8 @@
                                     <td class="small text-body-secondary">@u.Departamento</td>
                                     <td class="text-center"><span class="badge rounded-pill text-bg-light border">@g.Count()</span></td>
                                     <td class="text-end font-monospace">@M(g.Sum(r => r.TotalPercepciones))</td>
-                                    <td class="text-end font-monospace text-primary">@M(g.Sum(r => r.IsrRetenido))</td>
-                                    <td class="text-end font-monospace text-warning-emphasis">@M(g.Sum(r => r.SubsidioPagado))</td>
+                                    <td class="text-end font-monospace text-success">@M(g.Sum(r => r.IsrRetenido))</td>
+                                    <td class="text-end font-monospace text-success-emphasis">@M(g.Sum(r => r.SubsidioPagado))</td>
                                     <td class="text-end font-monospace text-success fw-semibold">@M(g.Sum(r => r.Neto))</td>
                                     <td class="text-end"><i class="bi bi-chevron-right text-body-secondary"></i></td>
                                 </tr>
@@ -877,8 +877,8 @@
                         </div>
                         <div class="row g-2 mb-3">
                             <TarjetaTotal Ancho="col-6 col-lg-3" Titulo="Percepciones" Valor="@M(recibos.Sum(r => r.TotalPercepciones))" Icono="bi-cash-stack" Color="success" />
-                            <TarjetaTotal Ancho="col-6 col-lg-3" Titulo="ISR retenido" Valor="@M(recibos.Sum(r => r.IsrRetenido))" Icono="bi-bank" Color="primary" />
-                            <TarjetaTotal Ancho="col-6 col-lg-3" Titulo="Subsidio neto" Valor="@M(recibos.Sum(r => r.SubsidioCausado - r.AjusteSubsidio))" Icono="bi-gift" Color="warning" />
+                            <TarjetaTotal Ancho="col-6 col-lg-3" Titulo="ISR retenido" Valor="@M(recibos.Sum(r => r.IsrRetenido))" Icono="bi-bank" Color="success" />
+                            <TarjetaTotal Ancho="col-6 col-lg-3" Titulo="Subsidio neto" Valor="@M(recibos.Sum(r => r.SubsidioCausado - r.AjusteSubsidio))" Icono="bi-gift" Color="success" />
                             <TarjetaTotal Ancho="col-6 col-lg-3" Titulo="Neto pagado" Valor="@M(recibos.Sum(r => r.Neto))" Icono="bi-wallet2" Color="success" />
                         </div>
                         <div class="table-responsive">
@@ -904,7 +904,7 @@
                                             <td class="font-monospace small">@r.Uuid</td>
                                             <td class="text-end font-monospace">@M(r.TotalPercepciones)</td>
                                             <td class="text-end font-monospace">@M(r.TotalDeducciones)</td>
-                                            <td class="text-end font-monospace text-primary">@M(r.IsrRetenido)</td>
+                                            <td class="text-end font-monospace text-success">@M(r.IsrRetenido)</td>
                                             <td class="text-end font-monospace text-success fw-semibold">@M(r.Neto)</td>
                                             <td class="text-end text-nowrap">
                                                 <a href="@($"api/empresa/{empresa}/cfdi/{r.CfdiId}/pdf")" target="_blank" title="PDF" class="text-danger me-2"><i class="bi bi-file-earmark-pdf"></i></a>

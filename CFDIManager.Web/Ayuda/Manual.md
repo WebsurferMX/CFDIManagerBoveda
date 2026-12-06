@@ -462,16 +462,16 @@ de pago. Los recibos cancelados no se cuentan.
 
 1. Elige el **Ejercicio** y el **Mes**. Abre en el mes del periodo de trabajo de la empresa (si ese mes no tiene recibos,
    en el último anterior que sí); para el acumulado elige **Todo el año**.
-2. **Acumulado anual**: sueldos, ISR retenido, subsidio, PTU y neto pagado, con el detalle de la nómina y el
-   **ISR retenido y enterado**.
-3. **Sueldos, salarios y asimilados**: las cifras del ejercicio completo como en la declaración anual, sin importar
-   el mes elegido. Indicadores de **Sueldos y salarios** y de **Asimilados a salarios** (total de nómina, ISR retenido,
+2. **Sueldos, salarios y asimilados** (la pestaña con la que abre el visor): las cifras del ejercicio completo como
+   en la declaración anual, sin importar el mes elegido. Indicadores de **Sueldos y salarios** y de **Asimilados a salarios** (total de nómina, ISR retenido,
    ISR enterado y diferencia), la **Información adicional** de viáticos y PTU (exento y gravado) y abajo dos tablas
    mes por mes, una de sueldos y otra de asimilados, con total de nómina, nómina exenta, ISR retenido, ISR enterado,
    diferencia y número de trabajadores. El **ISR enterado** se trae del visor de nómina del SAT: da clic en
    **Traer ISR enterado del SAT**, escribe el captcha y **Traer ISR enterado** (usa la contraseña SAT guardada de la
    empresa y el ejercicio elegido arriba). No se captura a mano; un mes que el SAT aún no tiene enterado sale en
    blanco.
+3. **Acumulado anual**: sueldos, ISR retenido, subsidio, PTU y neto pagado, con el detalle de la nómina y el
+   **ISR retenido y enterado**.
 4. **Detalle mensual**: los mismos datos mes por mes, con el ISR enterado que trajo el SAT y la diferencia contra lo
    retenido.
 5. **Trabajadores**: un renglón por trabajador. Da clic en uno para ver sus recibos, con el PDF y XML de cada uno:
