@@ -153,13 +153,13 @@ opinión de cumplimiento (**Descargar del SAT**) sin captcha, por el SAT Móvil.
 
 ### Declaraciones
 
-Guarda los acuses de las declaraciones de la empresa en dos tarjetas: **Declaraciones mensuales y anual** y **DIOT ·
-operaciones con terceros**. Cada tarjeta tiene su **Ejercicio**; los cuadros de los meses se ponen en verde cuando el
-mes ya tiene acuse y en amarillo cuando falta.
+Guarda los acuses de las declaraciones de la empresa. Arriba hay dos tarjetas, **Mensuales y anual** y **DIOT**, con
+cuántos acuses tiene cada una en su ejercicio; da clic en una para ver su sección. Cada sección tiene su **Ejercicio**;
+los cuadros de los meses se ponen en verde cuando el mes ya tiene acuse y en amarillo cuando falta.
 
 **Cargar acuse (PDF)** o **Cargar acuse DIOT (PDF)** sube un acuse que ya tengas. Si el PDF trae el ejercicio y el
-periodo, se toman de ahí; si no, los que elegiste en la tarjeta. Un acuse de DIOT cargado en la tarjeta de arriba se
-guarda como DIOT.
+periodo, se toman de ahí; si no, los que elegiste. Un acuse de DIOT cargado en Mensuales y anual se guarda como DIOT y
+se cambia a la tarjeta de DIOT.
 
 **Descargar del SAT** (aparece si la empresa tiene la CIEC en [Accesos SAT](#accesos-sat)) baja los acuses del portal
 del SAT:

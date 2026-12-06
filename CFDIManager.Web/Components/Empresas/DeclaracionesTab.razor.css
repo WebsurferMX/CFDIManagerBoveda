@@ -203,6 +203,62 @@ html[data-theme="dark"] .dc-sat-sesion { color: #8ee3ad; }
 html[data-theme="dark"] .dc-sat-progreso { color: #c9d8ee; }
 html[data-theme="dark"] .dc-captcha { border-color: #34465b; background: #121c2b; color: #b3bbc8; }
 
+/* ---------- Tarjetas para elegir: mensuales y anual / DIOT ---------- */
+
+.dc-selector {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .75rem;
+}
+
+.dc-opcion {
+    --ficha: #1d4ed8;
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    padding: .6rem .85rem;
+    border: 1px solid #d6e0ea;
+    border-left: 4px solid color-mix(in srgb, var(--ficha) 35%, #fff);
+    border-radius: .6rem;
+    background: #fff;
+    color: #0f172a;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .15s, box-shadow .15s, background .15s;
+}
+
+.dc-opcion.diot { --ficha: #7c3aed; }
+
+.dc-opcion > .bi {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: .5rem;
+    background: color-mix(in srgb, var(--ficha) 12%, #fff);
+    color: var(--ficha);
+    font-size: 1.05rem;
+}
+
+.dc-opcion-texto { display: flex; flex-direction: column; line-height: 1.2; }
+.dc-opcion-texto b { font-size: .88rem; }
+.dc-opcion-texto small { color: #5b6b7f; font-size: .72rem; }
+
+.dc-opcion:hover { border-color: color-mix(in srgb, var(--ficha) 45%, #d6e0ea); }
+
+.dc-opcion.activa {
+    border-color: var(--ficha);
+    border-left-color: var(--ficha);
+    background: color-mix(in srgb, var(--ficha) 6%, #fff);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ficha) 18%, transparent);
+}
+
+html[data-theme="dark"] .dc-opcion { border-color: #2a3b52; border-left-color: color-mix(in srgb, var(--ficha) 40%, #121c2b); background: #121c2b; color: #e2e8f0; }
+html[data-theme="dark"] .dc-opcion > .bi { background: color-mix(in srgb, var(--ficha) 22%, #121c2b); color: color-mix(in srgb, var(--ficha) 60%, #fff); }
+html[data-theme="dark"] .dc-opcion-texto small { color: #b3bbc8; }
+html[data-theme="dark"] .dc-opcion.activa { border-color: var(--ficha); background: color-mix(in srgb, var(--ficha) 14%, #121c2b); }
+
 /* ---------- Mismo aspecto que las fichas de Empresas (04/12) ---------- */
 
 .declaraciones { gap: .75rem; }
