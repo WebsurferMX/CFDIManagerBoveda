@@ -869,18 +869,26 @@
     // Inicio de sesión en el visor de nómina del SAT (captcha); lo usan Sueldos, salarios y asimilados y Acumulado Anual Total.
     private RenderFragment PanelSat() => __builder =>
     {
+        // Resultado de la última lectura, en un chip; el captcha se oculta al terminar.
         if (!SatAbierto)
+        {
+            if (SatMensaje is not null)
+            {
+                <div class="mb-3">
+                    <span class="chip chip-success vn-chip-sat">
+                        <i class="bi bi-check-circle"></i>@SatMensaje
+                        <button type="button" class="btn-close vn-chip-cerrar ms-1" aria-label="Cerrar" @onclick="() => SatMensaje = null"></button>
+                    </span>
+                </div>
+            }
             return;
+        }
 
         <div class="card vn-sat">
             <div class="card-body">
                 <div class="vn-grupo"><i class="bi bi-cloud-download"></i>Visor de nómina del patrón (SAT) · @EmpresaContext.Rfc · @Anio</div>
                 <CaptchaSat PedirCaptcha="() => DescargaSat.ObtenerCaptchaDocumentoAsync(PortalSatDocumentos.VisorNomina)"
-                            Enviar="TraerIsrSat" TextoBoton="Traer del SAT" TextoEnviando="Leyendo el visor del SAT…" Icono="bi-cloud-download" />
-                @if (SatMensaje is not null)
-                {
-                    <div class="small text-success mt-2"><i class="bi bi-check-circle me-1"></i>@SatMensaje</div>
-                }
+                            Enviar="TraerIsrSat" TextoBoton="Traer del SAT" TextoEnviando="Leyendo el visor del SAT…" LogoSat="true" />
             </div>
         </div>
     };
@@ -888,7 +896,7 @@
     private RenderFragment BotonSat(string texto, string clase = "btn-outline-success") => __builder =>
     {
         <button type="button" class="btn btn-sm @clase" @onclick="() => { SatAbierto = !SatAbierto; SatMensaje = null; }">
-            <i class="bi bi-cloud-download me-1"></i>@texto
+            <img src="img/logo-sat.png" alt="SAT" class="logo-sat-boton me-1" />@texto
         </button>
     };
 
@@ -916,10 +924,18 @@
         decimal nominaSat = sat.Sueldos.Sum(m => m.TotalNomina), isrSat = sat.Sueldos.Sum(m => m.IsrRetenido);
         decimal enteradoAsimilados = sat.Asimilados.Sum(m => m.IsrEnterado ?? 0);
         ReportesSat();
-        SatMensaje = $"Visor del SAT ({anio}) guardado{(sat.HtmlDetalle == "" ? "" : " con el detalle anual")}" +
-                     (sat.PdfDetalleMensual is null ? "" : " y el reporte Detalle anual") + "; ISR enterado de {meses} meses. En el SAT: nómina {M(nominaSat)}, ISR retenido {M(isrSat)}, " +
-                     $"enterado {M(sat.Sueldos.Sum(m => m.IsrEnterado ?? 0))}" +
-                     (enteradoAsimilados != 0 ? $"; asimilados enterado {M(enteradoAsimilados)}" : "") + ".";
+        SatMensaje = string.Join(" · ", new[]
+        {
+            $"SAT {anio} · {sat.Consultado:dd/MM/yyyy HH:mm}",
+            sat.HtmlDetalle == "" ? "" : "detalle anual",
+            sat.PdfDetalleMensual is null ? "" : "reporte Detalle anual",
+            $"ISR enterado {meses} {(meses == 1 ? "mes" : "meses")}",
+            $"nómina {M(nominaSat)}",
+            $"retenido {M(isrSat)}",
+            $"enterado {M(sat.Sueldos.Sum(m => m.IsrEnterado ?? 0))}",
+            enteradoAsimilados != 0 ? $"asimilados enterado {M(enteradoAsimilados)}" : ""
+        }.Where(s => s != ""));
+        SatAbierto = false;
         StateHasChanged();
     }
 

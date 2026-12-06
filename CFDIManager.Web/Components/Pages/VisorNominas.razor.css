@@ -315,3 +315,15 @@ html[data-theme="dark"] .vn-arbol-total { background: #0f1f16; }
     border-radius: .25rem;
     padding: 0 .2rem;
 }
+
+/* Resultado de Traer del SAT: chip que puede ocupar más de un renglón */
+.pagina-fichas .vn-chip-sat {
+    white-space: normal;
+    height: auto;
+    padding-block: .2rem;
+    align-items: center;
+}
+
+.vn-chip-cerrar {
+    font-size: .55rem;
+}

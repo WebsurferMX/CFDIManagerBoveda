@@ -85,6 +85,15 @@ html[data-theme="dark"] .tarjeta-3d.tono-vino { --tono: #a8325e; }
     box-shadow: 0 2px 6px rgb(0 0 0 / 25%);
 }
 
+/* Logo del SAT dentro de un botón, sobre placa blanca, a la altura del texto. */
+.logo-sat-boton {
+    height: 1.15rem;
+    padding: .1rem .3rem;
+    border-radius: .3rem;
+    background: #fff;
+    vertical-align: -.25rem;
+}
+
 .portal-sat .btn-primary {
     --bs-btn-bg: #9d2449;
     --bs-btn-border-color: #9d2449;

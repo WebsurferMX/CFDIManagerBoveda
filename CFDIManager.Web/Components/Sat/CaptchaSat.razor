@@ -28,7 +28,15 @@
                    autocomplete="off" value="@Texto" @oninput="Escribir" @onkeydown="Tecla" disabled="@(Cargando || Imagen == "")" />
 
             <button type="button" class="btn btn-primary text-nowrap" disabled="@(Cargando || Imagen == "" || Texto.Trim() == "")" @onclick="Entrar">
-                <i class="bi @Icono me-1"></i>@(Cargando && Imagen != "" ? TextoEnviando : TextoBoton)
+                @if (LogoSat)
+                {
+                    <img src="img/logo-sat.png" alt="SAT" class="logo-sat-boton me-1" />
+                }
+                else
+                {
+                    <i class="bi @Icono me-1"></i>
+                }
+                @(Cargando && Imagen != "" ? TextoEnviando : TextoBoton)
             </button>
         </div>
     </div>
@@ -67,6 +75,10 @@
 
     [Parameter]
     public string Icono { get; set; } = "bi-box-arrow-in-right";
+
+    /// <summary>Muestra el logo del SAT en el botón en lugar de <see cref="Icono"/>.</summary>
+    [Parameter]
+    public bool LogoSat { get; set; }
 
     private string Imagen = "";
     private string Texto = "";
