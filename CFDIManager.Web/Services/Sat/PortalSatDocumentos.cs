@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using HtmlAgilityPack;
 
@@ -157,7 +158,7 @@ public sealed class PortalSatDocumentos : IDisposable
         if (mensual is not null)
         {
             resultado.HtmlMensual = mensual.Html;
-            resultado.PdfDetalleMensual = await PdfVisorAsync(mensual, $"visor-8-mensual-{ejercicio}.pdf", ct);
+            resultado.PdfDetalleMensual = await PdfDetalleMensualAsync(mensual, $"visor-8-mensual-{ejercicio}.pdf", ct);
         }
 
         return resultado;
@@ -186,6 +187,58 @@ public sealed class PortalSatDocumentos : IDisposable
             Respuesta r = await LeerAsync(http, destino, ct);
             Diagnostico(diagnostico, r);
             return http.IsSuccessStatusCode && !r.EsPdf && !r.Url.AbsolutePath.Contains("/Error/", StringComparison.OrdinalIgnoreCase) ? r : null;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Ícono PDF del "Detalle mensual": generarReporteMensual(false) arma var dcto = JSON.stringify({…datos del reporte…}) y
+    /// hace $.redirect('/GeneraArchivo/GenerarDetalleMensual', { DatosReporte, esExcel, periodoInicial, periodoFinal,
+    /// esRetenedor: true }). El periodo sale del mismo JSON. Null si el SAT no regresa un PDF.
+    /// </summary>
+    internal static (string Url, Dictionary<string, string> Campos)? SolicitudDetalleMensual(string html)
+    {
+        Match m = Regex.Match(html,
+            @"function\s+generarReporteMensual\b.*?JSON\.stringify\((\{.*?\})\);?\s*\$\.redirect\(\s*['""]([^'""]+)['""]", RegexOptions.Singleline);
+        if (!m.Success)
+            return null;
+
+        JsonNode? datos;
+        try { datos = JsonNode.Parse(m.Groups[1].Value); }
+        catch (JsonException) { return null; }
+        if (datos is null)
+            return null;
+
+        string inicial = datos["PeriodoInicial"]?.ToJsonString() ?? "1", final = datos["PeriodoFinal"]?.ToJsonString() ?? "12";
+        return (m.Groups[2].Value, new Dictionary<string, string>
+        {
+            ["DatosReporte"] = datos.ToJsonString(new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }),
+            ["esExcel"] = "false",
+            ["periodoInicial"] = inicial,
+            ["periodoFinal"] = final,
+            ["esRetenedor"] = "true"
+        });
+    }
+
+    private async Task<byte[]?> PdfDetalleMensualAsync(Respuesta pantalla, string diagnostico, CancellationToken ct)
+    {
+        if (SolicitudDetalleMensual(pantalla.Html) is not { } pedido)
+            return null;
+        var (url, campos) = pedido;
+
+        try
+        {
+            var destino = new Uri(pantalla.Url, url);
+            using var solicitud = new HttpRequestMessage(HttpMethod.Post, destino) { Content = new FormUrlEncodedContent(campos) };
+            solicitud.Headers.Referrer = pantalla.Url;
+
+            using HttpResponseMessage http = await _http.SendAsync(solicitud, ct);
+            Respuesta r = await LeerAsync(http, destino, ct);
+            Diagnostico(diagnostico, r);
+            return r.EsPdf ? r.Bytes : null;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
