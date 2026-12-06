@@ -418,6 +418,9 @@ public sealed class PortalSatDocumentos : IDisposable
     {
         for (int i = 0; i < 8 && !r.EsPdf && !TieneCaptcha(r.Html); i++)
         {
+            // Cada página intermedia queda en el diagnóstico (formularios SAML, scripts que el navegador ejecuta).
+            Diagnostico($"{Prefijo}-paso-{++_paso:00}.html", r);
+
             var doc = new HtmlDocument();
             doc.LoadHtml(r.Html);
 
@@ -691,8 +694,9 @@ public sealed class PortalSatDocumentos : IDisposable
         }
     }
 
-    // Saltos HTTP de la sesión para el diagnóstico (ver Redirecciones).
+    // Saltos HTTP de la sesión para el diagnóstico (ver Redirecciones) y número de página intermedia guardada.
     private readonly List<string> _bitacora = [];
+    private int _paso;
 
     private HttpClient CrearCliente()
     {
@@ -705,6 +709,8 @@ public sealed class PortalSatDocumentos : IDisposable
 
         lock (_bitacora)
             _bitacora.Clear();
+
+        _paso = 0;
 
         var cliente = new HttpClient(new Redirecciones(manejador, _bitacora)) { Timeout = TimeSpan.FromMinutes(3) };
 
