@@ -424,7 +424,17 @@ public sealed class PortalSatDocumentos : IDisposable
             HtmlNode? form = doc.DocumentNode.SelectNodes("//form")?.FirstOrDefault(f => EsAutomatico(f, r.Html));
 
             if (form is null)
+            {
+                // Página que solo redirige por script (el login de la constancia: window.location.href='…/idff/sso?sid=0'):
+                // ese salto entrega la sesión a la aplicación y hay que darlo como el navegador.
+                if (RedireccionScript(r) is Uri script)
+                {
+                    r = await GetAsync(script, ct);
+                    continue;
+                }
+
                 break;
+            }
 
             string accion = HtmlEntity.DeEntitize(form.GetAttributeValue("action", ""));
             Uri destino = accion == "" ? r.Url : new Uri(r.Url, accion);
@@ -567,6 +577,16 @@ public sealed class PortalSatDocumentos : IDisposable
         return null;
     }
 
+    /// <summary>Destino de una página corta que solo hace (top|window).location(.href) = '…', o null.</summary>
+    private static Uri? RedireccionScript(Respuesta r)
+    {
+        if (r.EsPdf || r.Html.Length > 4000)
+            return null;
+
+        Match m = Regex.Match(r.Html, @"(?:top|window|self|document)\.location(?:\.href)?\s*=\s*['""]([^'""]+)['""]", RegexOptions.IgnoreCase);
+        return m.Success && Uri.TryCreate(r.Url, HtmlEntity.DeEntitize(m.Groups[1].Value), out Uri? u) ? u : null;
+    }
+
     private static bool EsAutomatico(HtmlNode form, string html)
     {
         List<HtmlNode> inputs = form.SelectNodes(".//input[@name]")?.ToList() ?? [];
@@ -656,6 +676,9 @@ public sealed class PortalSatDocumentos : IDisposable
                 File.WriteAllText(Path.Combine(_carpetaDiagnostico, nombre), $"<!-- {r.Url} -->\nPDF de {r.Bytes.Length:N0} bytes");
             else
                 File.WriteAllText(Path.Combine(_carpetaDiagnostico, nombre), $"<!-- {r.Url} -->\n{r.Html}");
+
+            lock (_bitacora)
+                File.WriteAllText(Path.Combine(_carpetaDiagnostico, $"{Path.GetFileNameWithoutExtension(nombre)}-saltos.txt"), string.Join("\n", _bitacora));
         }
         catch (IOException)
         {
@@ -663,16 +686,22 @@ public sealed class PortalSatDocumentos : IDisposable
         }
     }
 
-    private static HttpClient CrearCliente()
+    // Saltos HTTP de la sesión para el diagnóstico (ver Redirecciones).
+    private readonly List<string> _bitacora = [];
+
+    private HttpClient CrearCliente()
     {
         var manejador = new HttpClientHandler
         {
             CookieContainer = new CookieContainer(),
-            AllowAutoRedirect = true,
+            AllowAutoRedirect = false,
             AutomaticDecompression = DecompressionMethods.All
         };
 
-        var cliente = new HttpClient(manejador) { Timeout = TimeSpan.FromMinutes(3) };
+        lock (_bitacora)
+            _bitacora.Clear();
+
+        var cliente = new HttpClient(new Redirecciones(manejador, _bitacora)) { Timeout = TimeSpan.FromMinutes(3) };
 
         cliente.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36");
         cliente.DefaultRequestHeaders.AcceptLanguage.ParseAdd("es-MX,es;q=0.9");
