@@ -72,7 +72,7 @@ public sealed class DetalleMensualSat
 
         foreach (HtmlNode e in contenedor.Descendants("div"))
         {
-            bool padre = e.Id.StartsWith("titulos-", StringComparison.Ordinal);
+            bool padre = e.Id?.StartsWith("titulos-", StringComparison.Ordinal) == true;
             bool hoja = !padre && Clases(e).Contains("table_detail-tcell");
             if (!padre && !hoja || PanelDe(e) != panel)
                 continue;
