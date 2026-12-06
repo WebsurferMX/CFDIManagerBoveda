@@ -18,7 +18,9 @@ public sealed class PortalSatDocumentos : IDisposable
     public const string Constancia = "CONSTANCIA";
     public const string Opinion = "OPINION";
 
-    private const string UrlConstancia = "https://rfcampc.siat.sat.gob.mx/app/seg/cont/accesoC?url=/PTSC/IdcSiat/IdcGeneraConstancia.jsf";
+    // La constancia se genera desde "Reimprime tus acuses del RFC" (botón Generar Constancia), como en el navegador:
+    // la entrada directa a IdcGeneraConstancia.jsf (accesoC) abre sin datos de sesión ("… ECOE3").
+    private const string UrlConstancia = "https://wwwmat.sat.gob.mx/operacion/43824/reimprime-tus-acuses-del-rfc";
     private const string UrlOpinion = "https://ptsc32d.clouda.sat.gob.mx/?/reporteOpinion32DContribuyente";
 
     /// <summary>Visor de comprobantes de nómina del patrón (login loginda, WS-Federation, id=ciec).</summary>
@@ -104,6 +106,18 @@ public sealed class PortalSatDocumentos : IDisposable
         {
             if (PdfIncrustado(r.Html) is byte[] incrustado)
                 return incrustado;
+
+            // "Reimprime tus acuses del RFC" carga la aplicación en un marco: se abre como lo hace el navegador.
+            if (BotonGenerar(r.Html) is null && MarcoDeLaAplicacion(r) is Uri marco)
+            {
+                r = await SeguirFormulariosAsync(await GetAsync(marco, ct), ct);
+                Diagnostico($"{Prefijo}-3-marco-{paso + 1}.html", r);
+
+                if (r.EsPdf)
+                    return r.Bytes;
+
+                continue;
+            }
 
             if (await PdfLigadoAsync(r, ct) is byte[] ligado)
                 return ligado;
@@ -464,6 +478,23 @@ public sealed class PortalSatDocumentos : IDisposable
         return await PostAsync(destino, campos, r.Url, ct);
     }
 
+    /// <summary>Iframe con una página de un sitio del SAT (no un PDF), o null.</summary>
+    private Uri? MarcoDeLaAplicacion(Respuesta r)
+    {
+        if (r.EsPdf)
+            return null;
+
+        var doc = new HtmlDocument();
+        doc.LoadHtml(r.Html);
+
+        return (doc.DocumentNode.SelectNodes("//iframe[@src]") ?? Enumerable.Empty<HtmlNode>())
+            .Select(n => HtmlEntity.DeEntitize(n.GetAttributeValue("src", "")))
+            .Where(s => s != "" && !s.StartsWith("about:", StringComparison.OrdinalIgnoreCase) && !s.StartsWith("data:", StringComparison.OrdinalIgnoreCase)
+                        && !s.Contains(".pdf", StringComparison.OrdinalIgnoreCase))
+            .Select(s => Uri.TryCreate(r.Url, s, out Uri? u) ? u : null)
+            .FirstOrDefault(u => u is not null && u.Host.EndsWith("sat.gob.mx", StringComparison.OrdinalIgnoreCase));
+    }
+
     /// <summary>Iframe, embed, object o liga de la página que entregue un PDF.</summary>
     private async Task<byte[]?> PdfLigadoAsync(Respuesta r, CancellationToken ct)
     {
@@ -509,7 +540,10 @@ public sealed class PortalSatDocumentos : IDisposable
 
     // ---------- lectura de páginas ----------
 
-    private bool EsDeLaAplicacion(Uri url) => url.Host.Equals(Inicio.Host, StringComparison.OrdinalIgnoreCase);
+    // La constancia pasa de wwwmat a la aplicación del RFC (rfcampc) dentro de un marco: cualquier sitio del SAT cuenta.
+    private bool EsDeLaAplicacion(Uri url) =>
+        url.Host.Equals(Inicio.Host, StringComparison.OrdinalIgnoreCase) ||
+        (_documento == Constancia && url.Host.EndsWith(".sat.gob.mx", StringComparison.OrdinalIgnoreCase) && !url.Host.StartsWith("login", StringComparison.OrdinalIgnoreCase));
 
     private static bool TieneCaptcha(string html) =>
         html.Contains("divCaptcha", StringComparison.OrdinalIgnoreCase) || html.Contains("userCaptcha", StringComparison.OrdinalIgnoreCase);
