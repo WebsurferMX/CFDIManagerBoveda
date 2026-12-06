@@ -82,7 +82,7 @@ public sealed class DetalleMensualSat
                 .Where(s => s is not null).Select(s => Texto(s!)).FirstOrDefault() ?? "";
             string Valor(int i) => i < celdas.Count ? ValorCelda(celdas[i]) : "";
 
-            string clave = padre ? e.Id["titulos-".Length..] : "";
+            string clave = padre ? e.Id!["titulos-".Length..] : "";
             HtmlNode? subpanel = padre ? doc.GetElementbyId($"panelSeccion-{clave}") : null;
             filas.Add(new FilaMensualSat(
                 clave,
