@@ -438,20 +438,20 @@ public sealed class PortalSatDocumentos : IDisposable
             var doc = new HtmlDocument();
             doc.LoadHtml(r.Html);
 
-            HtmlNode? form = doc.DocumentNode.SelectNodes("//form")?.FirstOrDefault(f => EsAutomatico(f, r.Html));
+            // Página que redirige por script (el login de la constancia: window.location.href='…/idff/sso?sid=0'; el portal:
+            // lanzador.jsf antes del <html>): ese salto entrega la sesión a la aplicación y va antes que cualquier formulario.
+            if (RedireccionScript(r) is Uri script)
+            {
+                r = await GetAsync(script, ct);
+                continue;
+            }
+
+            // Los formularios que se envían solos (SAML, form_post) vienen en páginas cortas; en una página del portal
+            // los formularios ocultos son del buscador o de favoritos.
+            HtmlNode? form = r.Html.Length > 20000 ? null : doc.DocumentNode.SelectNodes("//form")?.FirstOrDefault(f => EsAutomatico(f, r.Html));
 
             if (form is null)
-            {
-                // Página que solo redirige por script (el login de la constancia: window.location.href='…/idff/sso?sid=0'):
-                // ese salto entrega la sesión a la aplicación y hay que darlo como el navegador.
-                if (RedireccionScript(r) is Uri script)
-                {
-                    r = await GetAsync(script, ct);
-                    continue;
-                }
-
                 break;
-            }
 
             string accion = HtmlEntity.DeEntitize(form.GetAttributeValue("action", ""));
             Uri destino = accion == "" ? r.Url : new Uri(r.Url, accion);
