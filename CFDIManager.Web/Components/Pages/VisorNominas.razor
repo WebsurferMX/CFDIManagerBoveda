@@ -1346,15 +1346,23 @@
             IEnumerable<ReciboNomina> recibos = Ejercicio!.Recibos;
             if (MesFiltro is >= 1 and <= 12)
                 recibos = recibos.Where(r => r.FechaPago.Month == MesFiltro);
-
-            string b = Busqueda.Trim();
-            return recibos.GroupBy(r => r.Rfc)
-                .Where(g => b == "" || g.Any(r => r.Rfc.Contains(b, StringComparison.OrdinalIgnoreCase) ||
-                                                  r.Nombre.Contains(b, StringComparison.OrdinalIgnoreCase) ||
-                                                  r.NumEmpleado.Contains(b, StringComparison.OrdinalIgnoreCase)))
-                .OrderBy(g => Ultimo(g).Nombre, StringComparer.CurrentCulture);
+            return BuscarTrabajadores(recibos);
         }
     }
+
+    private IEnumerable<IGrouping<string, ReciboNomina>> BuscarTrabajadores(IEnumerable<ReciboNomina> recibos)
+    {
+        string b = Busqueda.Trim();
+        return recibos.GroupBy(r => r.Rfc)
+            .Where(g => b == "" || g.Any(r => r.Rfc.Contains(b, StringComparison.OrdinalIgnoreCase) ||
+                                              r.Nombre.Contains(b, StringComparison.OrdinalIgnoreCase) ||
+                                              r.NumEmpleado.Contains(b, StringComparison.OrdinalIgnoreCase)))
+            .OrderBy(g => Ultimo(g).Nombre, StringComparer.CurrentCulture);
+    }
+
+    // Trabajadores que la búsqueda encuentra en el año pero que no tienen recibos en el mes elegido.
+    private int FueraDelMes(int enMes) =>
+        PorMes && Busqueda.Trim() != "" ? BuscarTrabajadores(Ejercicio!.Recibos).Count() - enMes : 0;
 
     private static ReciboNomina Ultimo(IEnumerable<ReciboNomina> recibos) => recibos.OrderByDescending(r => r.FechaPago).First();
 
@@ -1371,6 +1379,13 @@
                                @bind="Busqueda" @bind:event="oninput" />
                     </div>
                     <span class="badge rounded-pill text-bg-light border align-self-center">@grupos.Count trabajadores</span>
+                    @{ int fuera = FueraDelMes(grupos.Count); }
+                    @if (fuera > 0)
+                    {
+                        <button type="button" class="btn btn-sm vn-btn-degradado vn-btn-claro align-self-center" @onclick="() => MesFiltro = 0">
+                            <i class="bi bi-calendar3 me-1"></i>@fuera sin recibos en @NombreMes(MesFiltro).ToLower(Mx) · Ver todo el año
+                        </button>
+                    }
                 </div>
 
                 <div class="table-responsive">
