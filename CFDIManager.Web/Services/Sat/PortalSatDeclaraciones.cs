@@ -382,9 +382,14 @@ public sealed class PortalSatDeclaraciones : IDisposable
 
     private async Task<List<DeclaracionPortalSat>> ConsultarAnualesAsync(int ejercicio, CancellationToken ct)
     {
-        // Personas morales (RFC de 12) consultan "impresión de acuse" (3); físicas "reimpresión" (1).
-        string tipoDocumento = RfcSesion?.Length == 12 ? "3" : "1";
+        // "Impresión de acuse" (3) da el acuse de recibo, también a personas físicas; "Consulta de la declaración" (1)
+        // da la declaración completa (20 páginas en una física), y solo se usa si la 3 no regresa nada.
+        List<DeclaracionPortalSat> acuses = await ConsultarAnualesAsync(ejercicio, "3", ct);
+        return acuses.Count > 0 ? acuses : await ConsultarAnualesAsync(ejercicio, "1", ct);
+    }
 
+    private async Task<List<DeclaracionPortalSat>> ConsultarAnualesAsync(int ejercicio, string tipoDocumento, CancellationToken ct)
+    {
         await AbrirConsultaAsync(tipoDocumento, ct);
 
         string cuerpo = await PostAjaxAsync(new Uri(Base, "Consulta/Buscar?Length=8"), new Dictionary<string, string>
@@ -403,7 +408,7 @@ public sealed class PortalSatDeclaraciones : IDisposable
             ["hidConsulta"] = ""
         }, ct, new Uri(Base, $"Consulta/Consulta?tipoDocumento={tipoDocumento}"));
 
-        Diagnostico($"anual-4-buscar-{ejercicio}.html", cuerpo);
+        Diagnostico($"anual-4-buscar-{ejercicio}-doc{tipoDocumento}.html", cuerpo);
 
         if (cuerpo.Contains("No hay informaci", StringComparison.OrdinalIgnoreCase))
             return [];
