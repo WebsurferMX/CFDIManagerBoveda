@@ -595,6 +595,11 @@ public sealed class PortalSatDocumentos : IDisposable
         if (form.SelectSingleNode(".//select|.//textarea|.//button[not(ancestor::noscript)]") is not null)
             return false;
 
+        // Un formulario JSF (javax.faces.ViewState) es de la pantalla y el navegador no lo envía solo: en la constancia,
+        // enviar "formName" hace perder la sesión ("NO SE OBTUVIERON TODOS LOS DATOS DE SESION … ECOE3").
+        if (form.SelectSingleNode(".//input[@name='javax.faces.ViewState']") is not null)
+            return false;
+
         if (inputs.Count == 0)
             return html.Contains(".submit()", StringComparison.OrdinalIgnoreCase);
 
