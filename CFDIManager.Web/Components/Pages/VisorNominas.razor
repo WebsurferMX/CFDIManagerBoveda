@@ -537,25 +537,25 @@
                     <span class="vn-anual-ejercicio" title="@(Sat is not null ? "Datos del visor de nómina del SAT" : "Datos de los recibos de la bóveda")">
                         <i class="bi @(Sat is not null ? "bi-bank" : "bi-archive") me-1"></i>@(Sat is not null ? $"SAT · {Sat.Consultado:dd/MM/yyyy HH:mm}" : "Bóveda")
                     </span>
-                    @BotonSat("Traer del SAT", "btn-light")
+                    @BotonSat("Traer del SAT", "vn-btn-claro")
                 </span>
             </div>
             <div class="card-body">
                 <div class="row g-2 mb-3">
-                    @foreach (var (etiqueta, valor, ancho) in new[]
+                    @foreach (var (etiqueta, icono, valor, ancho, color) in new[]
                     {
-                        ("RFC", Sat?.Rfc is { Length: > 0 } rfcSat ? rfcSat : Ejercicio!.RfcRetenedor, "col-6 col-lg-2"),
-                        ("Nombre, denominación o razón social", Sat?.Nombre is { Length: > 0 } nombreSat ? nombreSat : Ejercicio!.NombreRetenedor, "col-12 col-lg-4"),
-                        ("Trabajadores", Sat?.DetalleTrabajadores is { Length: > 0 } trabSat ? trabSat : t.Trabajadores.ToString("N0"), "col-4 col-lg-2"),
-                        (Sat?.DetalleVigentes is { Length: > 0 } ? "Comprobantes vigentes" : "Recibos vigentes",
-                            Sat?.DetalleVigentes is { Length: > 0 } vigSat ? vigSat : Ejercicio!.Recibos.Count.ToString("N0"), "col-4 col-lg-2"),
-                        ("Cancelados", Sat?.DetalleCancelados is { Length: > 0 } cancSat ? cancSat : Ejercicio!.Cancelados.ToString("N0"), "col-4 col-lg-2")
+                        ("RFC", "bi-person-vcard", Sat?.Rfc is { Length: > 0 } rfcSat ? rfcSat : Ejercicio!.RfcRetenedor, "col-6 col-lg-2", "vn-kpi-bosque"),
+                        ("Nombre, denominación o razón social", "bi-building", Sat?.Nombre is { Length: > 0 } nombreSat ? nombreSat : Ejercicio!.NombreRetenedor, "col-12 col-lg-4", "vn-kpi-verde"),
+                        ("Trabajadores", "bi-people", Sat?.DetalleTrabajadores is { Length: > 0 } trabSat ? trabSat : t.Trabajadores.ToString("N0"), "col-4 col-lg-2", "vn-kpi-esmeralda"),
+                        (Sat?.DetalleVigentes is { Length: > 0 } ? "Comprobantes vigentes" : "Recibos vigentes", "bi-file-earmark-check",
+                            Sat?.DetalleVigentes is { Length: > 0 } vigSat ? vigSat : Ejercicio!.Recibos.Count.ToString("N0"), "col-4 col-lg-2", "vn-kpi-teal"),
+                        ("Cancelados", "bi-x-circle", Sat?.DetalleCancelados is { Length: > 0 } cancSat ? cancSat : Ejercicio!.Cancelados.ToString("N0"), "col-4 col-lg-2", "vn-kpi-gris")
                     })
                     {
                         <div class="@ancho">
-                            <div class="vn-dato d-block">
-                                <div class="vn-etiqueta">@etiqueta</div>
-                                <div class="fw-semibold text-truncate" title="@valor">@valor</div>
+                            <div class="vn-kpi vn-kpi-dato @color">
+                                <div class="vn-kpi-etiqueta text-truncate"><i class="bi @icono"></i>@etiqueta</div>
+                                <div class="vn-kpi-dato-valor text-truncate" title="@valor">@valor</div>
                             </div>
                         </div>
                     }
@@ -615,13 +615,13 @@
         </div>
 
         <div class="vn-reportes-sat">
-            <button type="button" class="btn btn-success" disabled="@(!PdfDetalleMensual)" @onclick="() => AbrirReporteSat(VisorNominaSat.ReporteDetalleMensual)"
+            <button type="button" class="btn vn-btn-degradado" disabled="@(!PdfDetalleMensual)" @onclick="() => AbrirReporteSat(VisorNominaSat.ReporteDetalleMensual)"
                     title="@(PdfDetalleMensual ? "Reporte del SAT: pagos y retenciones mes por mes" : "Usa Traer del SAT para generar el reporte")">
                 <i class="bi bi-file-earmark-pdf-fill vn-icono-pdf me-1"></i>Detalle anual
             </button>
             @if (PdfAcumuladoAnual)
             {
-                <button type="button" class="btn btn-outline-success" @onclick="() => AbrirReporteSat(VisorNominaSat.ReporteAcumuladoAnual)"
+                <button type="button" class="btn vn-btn-degradado vn-btn-teal" @onclick="() => AbrirReporteSat(VisorNominaSat.ReporteAcumuladoAnual)"
                         title="Reporte del SAT: acumulado anual">
                     <i class="bi bi-file-earmark-pdf-fill vn-icono-pdf me-1"></i>Acumulado anual
                 </button>
@@ -645,8 +645,8 @@
                     }
                 </span>
                 <span class="d-flex gap-2">
-                    <button type="button" class="btn btn-sm btn-outline-success" @onclick="() => ArbolTodo(true)"><i class="bi bi-arrows-expand me-1"></i>Expandir todo</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => ArbolTodo(false)"><i class="bi bi-arrows-collapse me-1"></i>Contraer todo</button>
+                    <button type="button" class="btn btn-sm vn-btn-degradado" @onclick="() => ArbolTodo(true)"><i class="bi bi-arrows-expand me-1"></i>Expandir todo</button>
+                    <button type="button" class="btn btn-sm vn-btn-degradado vn-btn-gris" @onclick="() => ArbolTodo(false)"><i class="bi bi-arrows-collapse me-1"></i>Contraer todo</button>
                 </span>
             </div>
             <div class="card-body p-0">
@@ -893,7 +893,7 @@
         </div>
     };
 
-    private RenderFragment BotonSat(string texto, string clase = "btn-outline-success") => __builder =>
+    private RenderFragment BotonSat(string texto, string clase = "vn-btn-degradado") => __builder =>
     {
         <button type="button" class="btn btn-sm @clase" @onclick="() => { SatAbierto = !SatAbierto; SatMensaje = null; }">
             <img src="img/logo-sat.png" alt="SAT" class="logo-sat-boton me-1" />@texto
