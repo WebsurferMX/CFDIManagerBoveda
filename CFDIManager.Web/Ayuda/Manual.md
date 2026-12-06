@@ -515,6 +515,12 @@ nómina, retenido, enterado y cuántos reportes PDF llegaron); ciérralo con la 
 el chip **Actualizado por el SAT** da la fecha de corte de la información del visor (su "Última actualización"): lo
 timbrado o enterado después de esa fecha todavía no aparece.
 
+**Cómo suma la bóveda.** Las cifras armadas con los recibos de la bóveda siguen las reglas del visor del SAT: las
+percepciones con clave que no está en el catálogo del SAT (por ejemplo, 055 "festivo laborado") no se suman, y los
+descuentos por **incapacidad** (006) y por **ausencia** (020) se restan como **ajustes de sueldos y salarios**. Por eso
+el total de sueldos es menor que la suma de percepciones de los recibos. Si las cifras de la bóveda no se parecen a las
+del SAT, revisa primero que no falten semanas de nómina en la bóveda.
+
 ## Importar XML
 
 Si tienes XML que no llegaron por la descarga del SAT (por ejemplo, de otro sistema), en **Importaciones**:

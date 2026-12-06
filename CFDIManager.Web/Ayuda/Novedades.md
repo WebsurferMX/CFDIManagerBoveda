@@ -26,7 +26,11 @@ del usuario → **Acerca de**.
   año**, el TOTAL); si el SAT aún no tiene ese mes, lo indica.
 - Chip **Actualizado por el SAT** con la fecha de corte de la información del visor del SAT.
 - **Trabajadores**: botón **Acumulado anual por patrón** por cada patrón que le timbró nómina al trabajador en el año
-  (también de otras empresas de la bóveda), con el acumulado como lo presenta el SAT al trabajador.
+  (también de otras empresas de la bóveda), con el acumulado como lo presenta el SAT al trabajador. Su periodo va de
+  enero al mes elegido o, con **Todo el año**, al mes de corte del SAT, como el "Enero-Noviembre" del SAT.
+- **Trabajadores**: si buscas a alguien sin recibos en el mes elegido, el botón **Ver todo el año** lo muestra.
+- Las cifras de la bóveda suman como el SAT: sin percepciones fuera del catálogo (055 festivo laborado) y con
+  incapacidad y ausencia como ajustes de sueldos. Verificado contra el Detalle anual del SAT de una empresa, al centavo.
 - Colores verdes con degradado en los botones, chips e indicadores del visor; íconos de PDF y Excel con sus colores.
 
 ### Resumen fiscal
