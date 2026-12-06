@@ -353,6 +353,7 @@ html[data-theme="dark"] .vn-arbol-total { background: #0f1f16; }
 .vn-btn-degradado:hover { filter: brightness(1.12); }
 .vn-btn-teal { --g1: #0d9488; --g2: #134e4a; }
 .vn-btn-gris { --g1: #5b7a66; --g2: #24392c; }
+.vn-btn-esmeralda { --g1: #059669; --g2: #064e3b; }
 
 .vn-btn-claro {
     --bs-btn-color: #14532d;

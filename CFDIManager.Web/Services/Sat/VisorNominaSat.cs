@@ -55,6 +55,7 @@ public sealed class VisorNominaSat
     /// <summary>Pantalla "Detalle mensual" del SAT y los PDF de las pantallas (solo al traer del SAT; no se cargan de disco).</summary>
     public string HtmlMensual { get; set; } = "";
     public byte[]? PdfDetalleMensual { get; set; }
+    public byte[]? PdfDetalleAnual { get; set; }
     public byte[]? PdfAcumuladoAnual { get; set; }
 
     /// <summary>Árbol del "Acumulado Anual" tal como lo presenta el SAT (vacío si no se trajo el detalle anual).</summary>
@@ -161,6 +162,7 @@ public sealed class VisorNominaSat
         Escribir($"{Ejercicio}-detalle.html", HtmlDetalle == "" ? null : Encoding.UTF8.GetBytes(HtmlDetalle));
         Escribir($"{Ejercicio}-mensual.html", HtmlMensual == "" ? null : Encoding.UTF8.GetBytes(HtmlMensual));
         Escribir(NombrePdf(Ejercicio, ReporteDetalleMensual), PdfDetalleMensual);
+        Escribir(NombrePdf(Ejercicio, ReporteDetalleAnual), PdfDetalleAnual);
         Escribir(NombrePdf(Ejercicio, ReporteAcumuladoAnual), PdfAcumuladoAnual);
 
         // Lo que esta consulta no trajo se borra, para no mezclar con una consulta anterior.
@@ -177,6 +179,7 @@ public sealed class VisorNominaSat
     // ---------- reportes PDF del SAT ----------
 
     public const string ReporteDetalleMensual = "detalle-mensual";
+    public const string ReporteDetalleAnual = "detalle-anual";
     public const string ReporteAcumuladoAnual = "acumulado-anual";
 
     private static string NombrePdf(int ejercicio, string reporte) => $"{ejercicio}-{reporte}.pdf";
@@ -184,7 +187,7 @@ public sealed class VisorNominaSat
     /// <summary>Ruta del PDF que dio el SAT ("detalle-mensual" o "acumulado-anual"), o null si no se ha traído.</summary>
     public static string? RutaPdf(long empresaId, int ejercicio, string reporte)
     {
-        if (reporte is not (ReporteDetalleMensual or ReporteAcumuladoAnual))
+        if (reporte is not (ReporteDetalleMensual or ReporteDetalleAnual or ReporteAcumuladoAnual))
             return null;
         string ruta = Path.Combine(Carpeta(empresaId), NombrePdf(ejercicio, reporte));
         return File.Exists(ruta) ? ruta : null;

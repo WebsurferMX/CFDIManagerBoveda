@@ -150,10 +150,11 @@ public sealed class PortalSatDocumentos : IDisposable
         // Botón "Detalle anual" de la consulta y, dentro de él, el botón "Detalle mensual" y el PDF de cada pantalla.
         Respuesta? detalle = await FormularioVisorAsync(consulta, "DetalleAnualCFDIParametros", $"visor-5-detalle-{ejercicio}.html", ct);
         VisorNominaSat resultado = VisorNominaSat.Leer(consulta.Html, ejercicio, detalle?.Html ?? "", visor.Consultado);
+        resultado.PdfAcumuladoAnual = await PdfAcumuladoAnualAsync(consulta, $"visor-6-acumulado-{ejercicio}.pdf", ct);
         if (detalle is null)
             return resultado;
 
-        resultado.PdfAcumuladoAnual = await PdfVisorAsync(detalle, $"visor-6-acumulado-{ejercicio}.pdf", ct);
+        resultado.PdfDetalleAnual = await PdfVisorAsync(detalle, $"visor-6-detalle-{ejercicio}.pdf", ct);
         Respuesta? mensual = await FormularioVisorAsync(detalle, "DetalleMensualCFDIParametros", $"visor-7-mensual-{ejercicio}.html", ct);
         if (mensual is not null)
         {
@@ -195,6 +196,72 @@ public sealed class PortalSatDocumentos : IDisposable
     }
 
     /// <summary>
+    /// Ícono PDF del "Acumulado Anual Total" (Home/Constancia, reporte "Vista anual acumulada"):
+    /// onclick="descargaAcumuladoAnual({…JSON…}, ejercicio, ejercicioJson)" y la función hace
+    /// $.redirect('/GeneraArchivo/GenerarConstanciaJSON', { documento }) si ejercicio ≥ ejercicioJson, si no
+    /// '/GeneraArchivo/GenerarConstancia'. Null si el SAT no regresa un PDF.
+    /// </summary>
+    internal static (string Url, Dictionary<string, string> Campos)? SolicitudAcumuladoAnual(string html)
+    {
+        var doc = new HtmlDocument();
+        doc.LoadHtml(html);
+        HtmlNode? icono = doc.DocumentNode.SelectSingleNode("//*[@id='acumuladoAnual'][@onclick]");
+        if (icono is null)
+            return null;
+
+        Match llamada = Regex.Match(HtmlEntity.DeEntitize(icono.GetAttributeValue("onclick", "")),
+            @"^\s*(\w+)\s*\(\s*(\{.*\})\s*,\s*(\d+)\s*,\s*(\d+)\s*\)", RegexOptions.Singleline);
+        if (!llamada.Success)
+            return null;
+
+        // Cuerpo de la función: primer $.redirect para ejercicio ≥ ejercicioJson, segundo para los anteriores.
+        Match funcion = Regex.Match(html, $@"{llamada.Groups[1].Value}\s*=\s*function\s*\([^)]*\)\s*\{{(.*?)\}};", RegexOptions.Singleline);
+        var urls = Regex.Matches(funcion.Success ? funcion.Groups[1].Value : "", @"\$\.redirect\(\s*['""]([^'""]+)['""]")
+            .Select(m => m.Groups[1].Value).ToList();
+        if (urls.Count == 0)
+            return null;
+        bool json = int.Parse(llamada.Groups[3].Value) >= int.Parse(llamada.Groups[4].Value);
+        string url = json || urls.Count == 1 ? urls[0] : urls[1];
+
+        JsonNode? datos;
+        try { datos = JsonNode.Parse(llamada.Groups[2].Value); }
+        catch (JsonException) { return null; }
+        if (datos is null)
+            return null;
+
+        return (url, new Dictionary<string, string>
+        {
+            ["documento"] = datos.ToJsonString(new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping })
+        });
+    }
+
+    private Task<byte[]?> PdfAcumuladoAnualAsync(Respuesta pantalla, string diagnostico, CancellationToken ct) =>
+        PedirPdfAsync(pantalla, SolicitudAcumuladoAnual(pantalla.Html), diagnostico, ct);
+
+    /// <summary>Manda el formulario de un ícono PDF del visor (como $.redirect, POST normal) y regresa el PDF o null.</summary>
+    private async Task<byte[]?> PedirPdfAsync(Respuesta pantalla, (string Url, Dictionary<string, string> Campos)? pedido, string diagnostico, CancellationToken ct)
+    {
+        if (pedido is not { } p)
+            return null;
+
+        try
+        {
+            var destino = new Uri(pantalla.Url, p.Url);
+            using var solicitud = new HttpRequestMessage(HttpMethod.Post, destino) { Content = new FormUrlEncodedContent(p.Campos) };
+            solicitud.Headers.Referrer = pantalla.Url;
+
+            using HttpResponseMessage http = await _http.SendAsync(solicitud, ct);
+            Respuesta r = await LeerAsync(http, destino, ct);
+            Diagnostico(diagnostico, r);
+            return r.EsPdf ? r.Bytes : null;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Ícono PDF del "Detalle mensual": generarReporteMensual(false) arma var dcto = JSON.stringify({…datos del reporte…}) y
     /// hace $.redirect('/GeneraArchivo/GenerarDetalleMensual', { DatosReporte, esExcel, periodoInicial, periodoFinal,
     /// esRetenedor: true }). El periodo sale del mismo JSON. Null si el SAT no regresa un PDF.
@@ -223,28 +290,8 @@ public sealed class PortalSatDocumentos : IDisposable
         });
     }
 
-    private async Task<byte[]?> PdfDetalleMensualAsync(Respuesta pantalla, string diagnostico, CancellationToken ct)
-    {
-        if (SolicitudDetalleMensual(pantalla.Html) is not { } pedido)
-            return null;
-        var (url, campos) = pedido;
-
-        try
-        {
-            var destino = new Uri(pantalla.Url, url);
-            using var solicitud = new HttpRequestMessage(HttpMethod.Post, destino) { Content = new FormUrlEncodedContent(campos) };
-            solicitud.Headers.Referrer = pantalla.Url;
-
-            using HttpResponseMessage http = await _http.SendAsync(solicitud, ct);
-            Respuesta r = await LeerAsync(http, destino, ct);
-            Diagnostico(diagnostico, r);
-            return r.EsPdf ? r.Bytes : null;
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
-        {
-            return null;
-        }
-    }
+    private Task<byte[]?> PdfDetalleMensualAsync(Respuesta pantalla, string diagnostico, CancellationToken ct) =>
+        PedirPdfAsync(pantalla, SolicitudDetalleMensual(pantalla.Html), diagnostico, ct);
 
     /// <summary>
     /// Ícono PDF de una pantalla del visor: onclick="funcion({'Campo': 'valor cifrado', …})" y la función hace

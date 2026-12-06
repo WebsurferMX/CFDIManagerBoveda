@@ -417,13 +417,11 @@
         : new(n.Concepto, Signo: n.Signo, Resaltar: n.Signo.Contains('='), MontoTexto: n.Monto);
 
     // Reportes PDF que dio el SAT al traer del visor (se sirven en /api/empresa/{id}/visor-nomina/{año}/{reporte}).
-    private bool PdfDetalleMensual, PdfAcumuladoAnual;
+    private HashSet<string> ReportesPdf = [];
 
-    private void ReportesSat()
-    {
-        PdfDetalleMensual = VisorNominaSat.RutaPdf(EmpresaContext.EmpresaId, Anio, VisorNominaSat.ReporteDetalleMensual) is not null;
-        PdfAcumuladoAnual = VisorNominaSat.RutaPdf(EmpresaContext.EmpresaId, Anio, VisorNominaSat.ReporteAcumuladoAnual) is not null;
-    }
+    private void ReportesSat() =>
+        ReportesPdf = new[] { VisorNominaSat.ReporteAcumuladoAnual, VisorNominaSat.ReporteDetalleAnual, VisorNominaSat.ReporteDetalleMensual }
+            .Where(r => VisorNominaSat.RutaPdf(EmpresaContext.EmpresaId, Anio, r) is not null).ToHashSet();
 
     private async Task AbrirReporteSat(string reporte) =>
         await JS.InvokeVoidAsync("open", $"/api/empresa/{EmpresaContext.EmpresaId}/visor-nomina/{Anio}/{reporte}", "_blank");
@@ -615,15 +613,17 @@
         </div>
 
         <div class="vn-reportes-sat">
-            <button type="button" class="btn vn-btn-degradado" disabled="@(!PdfDetalleMensual)" @onclick="() => AbrirReporteSat(VisorNominaSat.ReporteDetalleMensual)"
-                    title="@(PdfDetalleMensual ? "Reporte del SAT: pagos y retenciones mes por mes" : "Usa Traer del SAT para generar el reporte")">
-                <i class="bi bi-file-earmark-pdf-fill vn-icono-pdf me-1"></i>Detalle anual
-            </button>
-            @if (PdfAcumuladoAnual)
+            @foreach (var (reporte, texto, descripcion, color) in new[]
             {
-                <button type="button" class="btn vn-btn-degradado vn-btn-teal" @onclick="() => AbrirReporteSat(VisorNominaSat.ReporteAcumuladoAnual)"
-                        title="Reporte del SAT: acumulado anual">
-                    <i class="bi bi-file-earmark-pdf-fill vn-icono-pdf me-1"></i>Acumulado anual
+                (VisorNominaSat.ReporteAcumuladoAnual, "Acumulado anual", "Vista anual acumulada: totales por concepto", ""),
+                (VisorNominaSat.ReporteDetalleAnual, "Detalle anual", "Detalle anual: sueldos, asimilados, ISR retenido y enterado", "vn-btn-teal"),
+                (VisorNominaSat.ReporteDetalleMensual, "Detalle mensual", "Detalle mensual: pagos y retenciones mes por mes", "vn-btn-esmeralda")
+            })
+            {
+                bool hay = ReportesPdf.Contains(reporte);
+                <button type="button" class="btn vn-btn-degradado @color" disabled="@(!hay)" @onclick="() => AbrirReporteSat(reporte)"
+                        title="@(hay ? $"Reporte del SAT · {descripcion}" : "Usa Traer del SAT para obtener el reporte")">
+                    <i class="bi bi-file-earmark-pdf-fill vn-icono-pdf me-1"></i>@texto
                 </button>
             }
         </div>
@@ -928,7 +928,7 @@
         {
             $"SAT {anio} · {sat.Consultado:dd/MM/yyyy HH:mm}",
             sat.HtmlDetalle == "" ? "" : "detalle anual",
-            sat.PdfDetalleMensual is null ? "" : "reporte Detalle anual",
+            $"{ReportesPdf.Count} de 3 reportes PDF",
             $"ISR enterado {meses} {(meses == 1 ? "mes" : "meses")}",
             $"nómina {M(nominaSat)}",
             $"retenido {M(isrSat)}",
