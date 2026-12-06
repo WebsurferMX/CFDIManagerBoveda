@@ -46,6 +46,10 @@ public sealed class ReciboNomina
     public decimal PtuGravada { get; init; }
     public decimal PtuExenta { get; init; }
 
+    /// <summary>Viáticos (c_TipoPercepcion 050); también cuentan en sueldos, aquí van aparte para la información adicional.</summary>
+    public decimal ViaticosGravados { get; init; }
+    public decimal ViaticosExentos { get; init; }
+
     public decimal IsrRetenido { get; init; }
     public decimal IsrEjercicioAnterior { get; init; }
     public decimal SubsidioCausado { get; init; }
@@ -104,6 +108,17 @@ public sealed class TotalesNomina(IReadOnlyCollection<ReciboNomina> recibos)
     public decimal ReintegroIsr => S(r => r.ReintegroIsr);
     public decimal TotalPercepciones => S(r => r.TotalPercepciones);
     public decimal Neto => S(r => r.Neto);
+
+    // Como la declaración anual (datos del retenedor): importe de los comprobantes y trabajadores, por sueldos y por asimilados.
+    public decimal ImporteSueldos => recibos.Where(r => !r.EsAsimilado).Sum(r => r.TotalPercepciones);
+    public decimal ImporteAsimilados => recibos.Where(r => r.EsAsimilado).Sum(r => r.TotalPercepciones);
+    public decimal IsrSueldos => recibos.Where(r => !r.EsAsimilado).Sum(r => r.IsrRetenido);
+    public decimal IsrAsimilados => recibos.Where(r => r.EsAsimilado).Sum(r => r.IsrRetenido);
+    public int TrabajadoresNomina => recibos.Where(r => !r.EsAsimilado).Select(r => r.Rfc).Distinct().Count();
+    public int TrabajadoresAsimilados => recibos.Where(r => r.EsAsimilado).Select(r => r.Rfc).Distinct().Count();
+    public int Trabajadores => recibos.Select(r => r.Rfc).Distinct().Count();
+    public decimal ViaticosGravados => S(r => r.ViaticosGravados);
+    public decimal ViaticosExentos => S(r => r.ViaticosExentos);
 }
 
 /// <summary>
@@ -183,7 +198,7 @@ public partial class VisorNominaService(PostgreSqlRepository repo, IMemoryCache 
         bool asimilado = regimen is "05" or "06" or "07" or "08" or "09" or "10" or "11";
 
         // c_TipoPercepcion: 003 PTU; 022, 023 y 025 separación/indemnización; 039 y 044 jubilaciones y pensiones.
-        decimal sueldosG = 0, sueldosE = 0, aguinaldo = 0, primaVac = 0, primaDom = 0, ptuG = 0, ptuE = 0, indem = 0, jubil = 0;
+        decimal sueldosG = 0, sueldosE = 0, aguinaldo = 0, primaVac = 0, primaDom = 0, ptuG = 0, ptuE = 0, indem = 0, jubil = 0, viaticosG = 0, viaticosE = 0;
         foreach (XElement p in Hijos(Hijo(nomina, "Percepciones"), "Percepcion"))
         {
             string tipo = A(p, "TipoPercepcion");
@@ -199,6 +214,7 @@ public partial class VisorNominaService(PostgreSqlRepository repo, IMemoryCache 
                     if (tipo == "002") aguinaldo += e;
                     else if (tipo == "021") primaVac += e;
                     else if (tipo == "020") primaDom += e;
+                    else if (tipo == "050") { viaticosG += g; viaticosE += e; }
                     break;
             }
         }
@@ -241,6 +257,8 @@ public partial class VisorNominaService(PostgreSqlRepository repo, IMemoryCache 
             Jubilaciones = jubil,
             PtuGravada = ptuG,
             PtuExenta = ptuE,
+            ViaticosGravados = viaticosG,
+            ViaticosExentos = viaticosE,
             IsrRetenido = Deduccion("002"),
             IsrEjercicioAnterior = Deduccion("101"),
             AjusteSubsidio = Deduccion("071", "107"),

@@ -144,3 +144,67 @@ html[data-theme="dark"] .vn-tabla tr.table-light > *,
 html[data-theme="dark"] .vn-tabla tfoot > tr > *,
 html[data-theme="dark"] .vn-mensual tr.table-light > *,
 html[data-theme="dark"] .vn-mensual tr.table-light .vn-concepto { --bs-table-bg: #1b2d4a; background: #1b2d4a; color: #e8ecf7; }
+
+/* ==========================================================================
+   Sueldos, salarios y asimilados (acumulado anual, como la declaración anual)
+   ========================================================================== */
+.vn-anual { overflow: hidden; }
+
+.vn-anual-titulo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: .55rem .85rem;
+    background: linear-gradient(90deg, #0b2e4f, #0084be);
+    color: #fff;
+    font-weight: 600;
+    font-size: .92rem;
+}
+
+.vn-anual-ejercicio {
+    padding: .1rem .6rem;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 18%);
+    font-size: .75rem;
+}
+
+.vn-kpi {
+    height: 100%;
+    padding: .65rem .85rem;
+    border-radius: .6rem;
+    color: #fff;
+    background: linear-gradient(135deg, var(--k1), var(--k2));
+    box-shadow: 0 2px 6px rgb(15 23 42 / 12%);
+}
+
+.vn-kpi-azul { --k1: #0084be; --k2: #005a80; }
+.vn-kpi-indigo { --k1: #1e3a8a; --k2: #172554; }
+.vn-kpi-verde { --k1: #16a34a; --k2: #14532d; }
+.vn-kpi-ambar { --k1: #d97706; --k2: #92400e; }
+.vn-kpi-gris { --k1: #64748b; --k2: #334155; }
+
+.vn-kpi-etiqueta { font-size: .68rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .9; }
+.vn-kpi-etiqueta .bi, .vn-kpi-pie .bi { margin-right: .35rem; }
+.vn-kpi-valor { font-size: 1.35rem; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.vn-kpi-pie { font-size: .72rem; opacity: .85; }
+
+.vn-anual-tabla td:first-child { white-space: nowrap; }
+.vn-anual-tabla .btn-link { font-size: .78rem; text-decoration: none; }
+
+.vn-adicional {
+    display: grid;
+    grid-template-columns: 7rem repeat(3, 1fr);
+    align-items: center;
+    gap: .75rem;
+    height: 100%;
+    padding: .5rem .75rem;
+    border: 1px solid #d6e0ea;
+    border-left: 4px solid #0d9488;
+    border-radius: .6rem;
+    font-size: .85rem;
+}
+
+.vn-adicional-concepto { font-weight: 600; }
+.vn-adicional-concepto .bi { margin-right: .4rem; color: #0d9488; }
+
+html[data-theme="dark"] .vn-adicional { border-color: #2a3b52; border-left-color: #0d9488; }

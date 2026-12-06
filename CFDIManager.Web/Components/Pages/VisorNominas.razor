@@ -271,6 +271,8 @@
     {
         decimal diferencia = Vista.IsrRetenido - EnteradoVista;
 
+        @DeclaracionAnual()
+
         <div class="card shadow-sm">
             <div class="card-body">
                 <div class="row g-2 mb-3">
@@ -395,6 +397,123 @@
             </div>
         </details>
     };
+
+    // Cifras del ejercicio completo como las presenta la declaración anual (Sueldos, salarios y asimilados): no cambian con el mes elegido.
+    private RenderFragment DeclaracionAnual() => __builder =>
+    {
+        decimal difSueldos = Total.IsrSueldos - EnteradoTotal;
+
+        <div class="card vn-anual">
+            <div class="vn-anual-titulo">
+                <span><i class="bi bi-clipboard-data me-2"></i>Sueldos, salarios y asimilados</span>
+                <span class="vn-anual-ejercicio">Ejercicio @Anio</span>
+            </div>
+            <div class="card-body">
+                <div class="row g-2 mb-3">
+                    <div class="col-12 col-md-6 col-xl-3">
+                        <div class="vn-kpi vn-kpi-azul">
+                            <div class="vn-kpi-etiqueta"><i class="bi bi-cash-stack"></i>Total de nómina</div>
+                            <div class="vn-kpi-valor">@M(Total.ImporteSueldos + Total.ImporteAsimilados)</div>
+                            <div class="vn-kpi-pie"><i class="bi bi-people"></i>@Total.Trabajadores.ToString("N0") trabajadores</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-xl-3">
+                        <div class="vn-kpi vn-kpi-indigo">
+                            <div class="vn-kpi-etiqueta"><i class="bi bi-bank"></i>ISR retenido</div>
+                            <div class="vn-kpi-valor">@M(Total.IsrRetenido)</div>
+                            <div class="vn-kpi-pie">@Porcentaje(Total.IsrRetenido, Total.ImporteSueldos + Total.ImporteAsimilados) de la nómina</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-xl-3">
+                        <div class="vn-kpi vn-kpi-verde">
+                            <div class="vn-kpi-etiqueta"><i class="bi bi-check2-circle"></i>ISR enterado</div>
+                            <div class="vn-kpi-valor">@M(EnteradoTotal)</div>
+                            <div class="vn-kpi-pie">@Enterado.Count(v => v is not null) de 12 meses capturados</div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6 col-xl-3">
+                        <div class="vn-kpi @(Total.IsrRetenido - EnteradoTotal > 1 ? "vn-kpi-ambar" : "vn-kpi-gris")">
+                            <div class="vn-kpi-etiqueta"><i class="bi bi-arrow-left-right"></i>Diferencia</div>
+                            <div class="vn-kpi-valor">@M(Total.IsrRetenido - EnteradoTotal)</div>
+                            <div class="vn-kpi-pie">@(Total.IsrRetenido - EnteradoTotal > 1 ? "ISR por enterar" : "Retenido − enterado")</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0 vn-tabla vn-anual-tabla">
+                        <thead>
+                            <tr>
+                                <th>Concepto</th>
+                                <th class="text-end">Importe</th>
+                                <th class="text-end">ISR retenido</th>
+                                <th class="text-end">ISR enterado</th>
+                                <th class="text-end">Diferencia</th>
+                                <th class="text-center">Trabajadores</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="fw-semibold"><i class="bi bi-briefcase me-2 text-primary"></i>Sueldos y salarios</td>
+                                <td class="text-end font-monospace">@M(Total.ImporteSueldos)</td>
+                                <td class="text-end font-monospace text-primary">@M(Total.IsrSueldos)</td>
+                                <td class="text-end font-monospace text-success">@M(EnteradoTotal)</td>
+                                <td class="text-end font-monospace fw-semibold @(difSueldos > 1 ? "text-warning-emphasis" : difSueldos < -1 ? "text-danger" : "")">@M(difSueldos)</td>
+                                <td class="text-center"><span class="badge rounded-pill text-bg-light border">@Total.TrabajadoresNomina.ToString("N0")</span></td>
+                                <td class="text-end"><button type="button" class="btn btn-sm btn-link p-0" @onclick="VerDetalleAnual">Ver detalle</button></td>
+                            </tr>
+                            <tr class="@(Total.ImporteAsimilados == 0 ? "text-body-tertiary" : "")">
+                                <td class="fw-semibold"><i class="bi bi-person-badge me-2 text-secondary"></i>Asimilados a salarios</td>
+                                <td class="text-end font-monospace">@M(Total.ImporteAsimilados)</td>
+                                <td class="text-end font-monospace">@M(Total.IsrAsimilados)</td>
+                                <td class="text-end font-monospace">—</td>
+                                <td class="text-end font-monospace">@M(Total.IsrAsimilados)</td>
+                                <td class="text-center"><span class="badge rounded-pill text-bg-light border">@Total.TrabajadoresAsimilados.ToString("N0")</span></td>
+                                <td class="text-end"><button type="button" class="btn btn-sm btn-link p-0" @onclick="VerDetalleAnual">Ver detalle</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="vn-etiqueta mt-3 mb-2">Información adicional</div>
+                <div class="row g-2">
+                    @foreach (var (concepto, icono, exento, gravado) in new[]
+                    {
+                        ("Viáticos", "bi-airplane", Total.ViaticosExentos, Total.ViaticosGravados),
+                        ("PTU", "bi-pie-chart", Total.PtuExenta, Total.PtuGravada)
+                    })
+                    {
+                        <div class="col-12 col-lg-6">
+                            <div class="vn-adicional">
+                                <div class="vn-adicional-concepto"><i class="bi @icono"></i>@concepto</div>
+                                <div>
+                                    <div class="vn-etiqueta">Anual exento</div>
+                                    <div class="font-monospace fw-semibold">@M(exento)</div>
+                                </div>
+                                <div>
+                                    <div class="vn-etiqueta">Anual gravado</div>
+                                    <div class="font-monospace fw-semibold">@M(gravado)</div>
+                                </div>
+                                <div>
+                                    <div class="vn-etiqueta">Total</div>
+                                    <div class="font-monospace fw-bold">@M(exento + gravado)</div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    };
+
+    private static string Porcentaje(decimal parte, decimal total) => total == 0 ? "0.0%" : (parte / total).ToString("P1", Mx);
+
+    private void VerDetalleAnual()
+    {
+        MesFiltro = 0;
+        Pestana = "mensual";
+    }
 
     private RenderFragment Tabla(string? titulo, (string Concepto, string Valor, bool Total)[] filas) => __builder =>
     {
