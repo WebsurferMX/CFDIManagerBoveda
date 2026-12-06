@@ -617,13 +617,13 @@
         <div class="vn-reportes-sat">
             <button type="button" class="btn btn-success" disabled="@(!PdfDetalleMensual)" @onclick="() => AbrirReporteSat(VisorNominaSat.ReporteDetalleMensual)"
                     title="@(PdfDetalleMensual ? "Reporte del SAT: pagos y retenciones mes por mes" : "Usa Traer del SAT para generar el reporte")">
-                <i class="bi bi-file-earmark-pdf me-1"></i>Detalle anual
+                <i class="bi bi-file-earmark-pdf-fill vn-icono-pdf me-1"></i>Detalle anual
             </button>
             @if (PdfAcumuladoAnual)
             {
                 <button type="button" class="btn btn-outline-success" @onclick="() => AbrirReporteSat(VisorNominaSat.ReporteAcumuladoAnual)"
                         title="Reporte del SAT: acumulado anual">
-                    <i class="bi bi-file-earmark-pdf me-1"></i>Acumulado anual
+                    <i class="bi bi-file-earmark-pdf-fill vn-icono-pdf me-1"></i>Acumulado anual
                 </button>
             }
         </div>

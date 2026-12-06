@@ -307,3 +307,11 @@ html[data-theme="dark"] .vn-arbol-total { background: #0f1f16; }
     gap: .5rem;
     margin: 1rem 0;
 }
+
+/* Ícono PDF con los colores de Adobe: rojo sobre blanco, para que se vea también en el botón verde */
+.vn-icono-pdf {
+    color: #e2231a;
+    background: #fff;
+    border-radius: .25rem;
+    padding: 0 .2rem;
+}
