@@ -243,3 +243,7 @@ html[data-theme="dark"] .vn-grupo { color: #cfe3f5; }
 .vn-decl-tabla tfoot > tr > * { font-weight: 700; border-top: 2px solid var(--tono); }
 
 html[data-theme="dark"] .vn-decl-tabla tbody tr:nth-child(even) > * { background: #111c2a; }
+
+.vn-celda-enterado { width: 9rem; padding-top: .15rem !important; padding-bottom: .15rem !important; }
+.vn-decl-pie { border-top: 1px solid #e4ebf2; }
+html[data-theme="dark"] .vn-decl-pie { border-top-color: #2a3b52; }

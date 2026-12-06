@@ -5,6 +5,12 @@ del usuario → **Acerca de**.
 
 ## 5 de diciembre de 2026
 
+### Visor de nóminas: Sueldos, salarios y asimilados
+
+- Pestaña nueva con las cifras del ejercicio como en la declaración anual: indicadores de **Sueldos y salarios** y de
+  **Asimilados a salarios** (total de nómina, ISR retenido, ISR enterado y diferencia), viáticos y PTU exentos y
+  gravados, y el detalle mes por mes de cada uno con nómina exenta y número de trabajadores.
+
 ### Resumen fiscal
 
 - Ya no cuenta los CFDI cancelados.

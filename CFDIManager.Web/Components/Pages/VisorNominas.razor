@@ -508,7 +508,7 @@
         decimal Exento(TotalesNomina t) => asimilados ? t.ExentoAsimilados : t.ExentoSueldos;
         decimal Isr(TotalesNomina t) => asimilados ? t.IsrAsimilados : t.IsrSueldos;
         int Trab(TotalesNomina t) => asimilados ? t.TrabajadoresAsimilados : t.TrabajadoresNomina;
-        decimal? EnteradoMes(int i) => asimilados ? null : Enterado[i];
+        decimal? EnteradoMes(int i) => asimilados ? 0 : Enterado[i];
         decimal enteradoTotal = asimilados ? 0 : EnteradoTotal;
 
         <div class="card vn-detalle-decl h-100" style="--tono: @color">
@@ -538,7 +538,19 @@
                                     <td class="text-end font-monospace">@M(Importe(t))</td>
                                     <td class="text-end font-monospace">@M(Exento(t))</td>
                                     <td class="text-end font-monospace">@M(Isr(t))</td>
-                                    <td class="text-end font-monospace">@(ent is decimal en ? M(en) : "")</td>
+                                    @if (asimilados)
+                                    {
+                                        <td class="text-end font-monospace">@(ent is decimal en ? M(en) : "")</td>
+                                    }
+                                    else
+                                    {
+                                        int mes = i;
+                                        <td class="vn-celda-enterado">
+                                            <input type="number" step="0.01" class="form-control form-control-sm text-end vn-enterado" placeholder="0.00"
+                                                   value="@Enterado[mes]?.ToString(CultureInfo.InvariantCulture)"
+                                                   @onchange="e => CapturarEnterado(mes, e.Value?.ToString())" />
+                                        </td>
+                                    }
                                     <td class="text-end font-monospace @(dif is > 1 ? "text-warning-emphasis fw-semibold" : dif is < -1 ? "text-danger" : "")">@(dif is decimal d ? M(d) : "")</td>
                                     <td class="text-center">@Trab(t)</td>
                                 </tr>
@@ -557,11 +569,38 @@
                         </tfoot>
                     </table>
                 </div>
+                @if (!asimilados)
+                {
+                    <div class="d-flex flex-wrap align-items-center gap-2 px-3 py-2 vn-decl-pie">
+                        <button type="button" class="btn btn-sm btn-primary" @onclick="GuardarEnterado"><i class="bi bi-save me-1"></i>Guardar ISR enterado</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="EnteradoIgualRetenido"
+                                title="Llena los meses sin captura que tienen recibos con su ISR retenido"><i class="bi bi-magic me-1"></i>Enterado = retenido</button>
+                        @if (EnteradoGuardado)
+                        {
+                            <span class="small text-success"><i class="bi bi-check-circle me-1"></i>Guardado</span>
+                        }
+                    </div>
+                }
             </div>
         </div>
     };
 
     private static string Porcentaje(decimal parte, decimal total) => total == 0 ? "0.0%" : (parte / total).ToString("P1", Mx);
+
+    private void CapturarEnterado(int mes, string? texto)
+    {
+        Enterado[mes] = decimal.TryParse(texto, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal v) ? v : null;
+        EnteradoGuardado = false;
+    }
+
+    // Llena con el ISR retenido de sueldos los meses sin captura que tienen recibos; no toca lo ya capturado ni guarda.
+    private void EnteradoIgualRetenido()
+    {
+        for (int i = 0; i < 12; i++)
+            if (Enterado[i] is null && Meses[i].ImporteSueldos != 0)
+                Enterado[i] = Meses[i].IsrSueldos;
+        EnteradoGuardado = false;
+    }
 
     private RenderFragment Tabla(string? titulo, (string Concepto, string Valor, bool Total)[] filas) => __builder =>
     {
