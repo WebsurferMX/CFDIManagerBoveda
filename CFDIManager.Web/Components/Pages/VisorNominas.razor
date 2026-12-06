@@ -53,7 +53,7 @@
                         <option value="0">Todo el año</option>
                         @for (int m = 1; m <= 12; m++)
                         {
-                            <option value="@m" disabled="@(Meses.Length == 12 && Meses[m - 1].Comprobantes == 0)">@NombreMes(m)</option>
+                            <option value="@m" disabled="@(Meses.Length == 12 && Meses[m - 1].Comprobantes == 0 && !MesEnSat(m))">@NombreMes(m)</option>
                         }
                     </select>
                 </label>
@@ -273,7 +273,37 @@
 
     // ---------- Acumulado anual ----------
 
+    // Con el detalle mensual del SAT: la misma tabla del Detalle mensual, solo con el mes elegido (o el TOTAL en todo el
+    // año). Sin él, o con Ver el de la bóveda, el acumulado armado con los recibos.
     private RenderFragment Anual() => __builder =>
+    {
+        @PanelSat()
+
+        DetalleMensualSat? dm = Sat?.DetalleMensual;
+        if (dm is not null && !MensualBoveda)
+        {
+            @MensualSat(dm, PorMes ? MesFiltro : 0)
+            return;
+        }
+
+        <div class="vn-mensual-fuente mb-3">
+            <span class="chip chip-success"><i class="bi bi-archive"></i>Bóveda · recibos por fecha de pago</span>
+            @if (dm is not null)
+            {
+                <button type="button" class="btn btn-sm vn-btn-degradado" @onclick="() => MensualBoveda = false">
+                    <i class="bi bi-bank me-1"></i>Ver el del SAT
+                </button>
+            }
+            else
+            {
+                @BotonSat("Traer del SAT")
+            }
+        </div>
+
+        @AnualBoveda()
+    };
+
+    private RenderFragment AnualBoveda() => __builder =>
     {
         decimal diferencia = Vista.IsrRetenido - EnteradoVista;
 
@@ -535,6 +565,7 @@
                     <span class="vn-anual-ejercicio" title="@(Sat is not null ? "Datos del visor de nómina del SAT" : "Datos de los recibos de la bóveda")">
                         <i class="bi @(Sat is not null ? "bi-bank" : "bi-archive") me-1"></i>@(Sat is not null ? $"SAT · {Sat.Consultado:dd/MM/yyyy HH:mm}" : "Bóveda")
                     </span>
+                    @ChipActualizado()
                     @BotonSat("Traer del SAT", "vn-btn-claro")
                 </span>
             </div>
@@ -893,6 +924,17 @@
         </div>
     };
 
+    // Fecha de corte de la información del SAT ("Última Actualización" del visor).
+    private RenderFragment ChipActualizado() => __builder =>
+    {
+        if (Sat is { Actualizado.Length: > 0 })
+        {
+            <span class="vn-anual-ejercicio" title="Última actualización de la información en el visor del SAT">
+                <i class="bi bi-clock-history me-1"></i>Actualizado por el SAT: @Sat.Actualizado
+            </span>
+        }
+    };
+
     private RenderFragment BotonSat(string texto, string clase = "vn-btn-degradado") => __builder =>
     {
         <button type="button" class="btn btn-sm @clase" @onclick="() => { SatAbierto = !SatAbierto; SatMensaje = null; }">
@@ -927,6 +969,7 @@
         SatMensaje = string.Join(" · ", new[]
         {
             $"SAT {anio} · {sat.Consultado:dd/MM/yyyy HH:mm}",
+            sat.Actualizado == "" ? "" : $"actualizado por el SAT al {sat.Actualizado}",
             sat.HtmlDetalle == "" ? "" : "detalle anual",
             $"{ReportesPdf.Count} de 3 reportes PDF",
             $"ISR enterado {meses} {(meses == 1 ? "mes" : "meses")}",
@@ -1092,17 +1135,33 @@
         </details>
     };
 
-    private RenderFragment MensualSat(DetalleMensualSat dm) => __builder =>
+    // Columnas del detalle mensual del SAT: -1 = TOTAL y todos los meses (Detalle mensual), 0 = solo TOTAL (Acumulado anual),
+    // 1..12 = solo ese mes (Acumulado de <mes>). Cada columna es (encabezado, índice en Meses; -1 = total).
+    private static readonly string[] AbrevMes = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
+
+    private bool MesEnSat(int mes) => Sat?.DetalleMensual?.Meses.Contains(AbrevMes[mes - 1], StringComparer.OrdinalIgnoreCase) == true;
+
+    private static List<(string Titulo, int Indice)> ColumnasSat(DetalleMensualSat dm, int columna) => columna switch
+    {
+        < 0 => [("TOTAL", -1), .. dm.Meses.Select((m, i) => (m, i))],
+        0 => [("TOTAL", -1)],
+        _ => dm.Meses.FindIndex(m => m.Equals(AbrevMes[columna - 1], StringComparison.OrdinalIgnoreCase)) is int i and >= 0 ? [(dm.Meses[i], i)] : []
+    };
+
+    private RenderFragment MensualSat(DetalleMensualSat dm, int columna = -1) => __builder =>
     {
         bool pdf = ReportesPdf.Contains(VisorNominaSat.ReporteDetalleMensual);
+        var columnas = ColumnasSat(dm, columna);
+        string titulo = columna switch { < 0 => "Detalle mensual", 0 => "Acumulado anual", _ => $"Acumulado de {NombreMes(columna).ToLower(Mx)}" };
 
         <div class="card vn-anual">
             <div class="vn-anual-titulo">
-                <span><i class="bi bi-calendar3 me-2"></i>Detalle mensual</span>
+                <span><i class="bi @(columna < 0 ? "bi-calendar3" : "bi-bar-chart-line") me-2"></i>@titulo</span>
                 <span class="d-flex flex-wrap align-items-center gap-2">
                     <span class="vn-anual-ejercicio">Ejercicio @Anio · @dm.Informacion</span>
                     <span class="vn-anual-ejercicio" title="Datos del visor de nómina del SAT"><i class="bi bi-bank me-1"></i>SAT · @Sat!.Consultado.ToString("dd/MM/yyyy HH:mm")</span>
-                    <button type="button" class="btn btn-sm vn-btn-claro" @onclick="() => MensualBoveda = true" title="Ver el detalle mensual con los recibos de la bóveda">
+                    @ChipActualizado()
+                    <button type="button" class="btn btn-sm vn-btn-claro" @onclick="() => MensualBoveda = true" title="Ver con los recibos de la bóveda">
                         <i class="bi bi-archive me-1"></i>Ver el de la bóveda
                     </button>
                     @BotonSat("Traer del SAT", "vn-btn-claro")
@@ -1128,6 +1187,14 @@
                     }
                 </div>
 
+                @if (columnas.Count == 0)
+                {
+                    <div class="vn-ms-sin-mes">
+                        <i class="bi bi-calendar-x"></i>El SAT no tiene información de @NombreMes(columna).ToLower(Mx) · información considerada: @dm.Informacion
+                    </div>
+                }
+                else
+                {
                 <div class="d-flex justify-content-end gap-2 mb-2">
                     <button type="button" class="btn btn-sm vn-btn-degradado" @onclick="() => MensualTodo(true, dm)"><i class="bi bi-arrows-expand me-1"></i>Expandir todo</button>
                     <button type="button" class="btn btn-sm vn-btn-degradado vn-btn-gris" @onclick="() => MensualTodo(false, dm)"><i class="bi bi-arrows-collapse me-1"></i>Contraer todo</button>
@@ -1138,21 +1205,21 @@
                         <thead>
                             <tr>
                                 <th class="vn-ms-concepto">CONCEPTO</th>
-                                <th>TOTAL</th>
-                                @foreach (string mes in dm.Meses)
+                                @foreach (var (encabezado, _) in columnas)
                                 {
-                                    <th>@mes</th>
+                                    <th>@encabezado</th>
                                 }
                             </tr>
                         </thead>
                         <tbody>
                             @foreach (FilaMensualSat f in dm.Filas)
                             {
-                                @FilaSat(f, 0)
+                                @FilaSat(f, 0, columnas)
                             }
                         </tbody>
                     </table>
                 </div>
+                }
 
                 <div class="vn-reportes-sat mb-0">
                     <button type="button" class="btn vn-btn-degradado" disabled="@(!pdf)" @onclick="() => AbrirReporteSat(VisorNominaSat.ReporteDetalleMensual)"
@@ -1167,7 +1234,7 @@
         </div>
     };
 
-    private RenderFragment FilaSat(FilaMensualSat f, int nivel) => __builder =>
+    private RenderFragment FilaSat(FilaMensualSat f, int nivel, List<(string Titulo, int Indice)> columnas) => __builder =>
     {
         bool hijos = f.Hijos.Count > 0, abierto = hijos && !MensualContraidos.Contains(f.Clave);
 
@@ -1180,8 +1247,9 @@
                 }
                 @f.Concepto
             </td>
-            @foreach (string valor in f.Meses.Prepend(f.Total))
+            @foreach (var (_, indice) in columnas)
             {
+                string valor = indice < 0 ? f.Total : indice < f.Meses.Count ? f.Meses[indice] : "";
                 <td>
                     <span class="vn-ms-celda">
                         <span class="vn-ms-signo">@(valor != "" ? f.Signo : "")</span>
@@ -1195,7 +1263,7 @@
         {
             @foreach (FilaMensualSat h in f.Hijos)
             {
-                @FilaSat(h, nivel + 1)
+                @FilaSat(h, nivel + 1, columnas)
             }
         }
     };

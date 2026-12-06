@@ -247,7 +247,12 @@ teclear (también en Declaraciones).
   en `div#panelSeccion-X` y hojas `div.table_detail-tcell` (celdas: ícono, concepto, total, meses; el signo va en
   `div.col-xs-1` dentro de la celda); cada renglón pertenece al `panelSeccion-*` más cercano. Se pinta con `MensualSat`/
   `FilaSat` (secciones contraídas en `MensualContraidos`) y `VisorNominaService.GenerarExcelMensualSat` da el Excel.
-  Sin detalle del SAT, o con **Ver el de la bóveda** (`MensualBoveda`), sigue el detalle armado con los recibos. Asimilados
+  Sin detalle del SAT, o con **Ver el de la bóveda** (`MensualBoveda`), sigue el detalle armado con los recibos.
+  `MensualSat(dm, columna)` y `ColumnasSat`: -1 = TOTAL y meses (Detalle mensual), 0 = solo TOTAL (Acumulado anual con
+  Todo el año), 1–12 = solo ese mes (Acumulado de <mes>, ubicado por su abreviatura ENE…DIC en `dm.Meses`; si no
+  está, `.vn-ms-sin-mes`). La pestaña Acumulado usa `Anual()` → `MensualSat` o `AnualBoveda()`; el selector de mes
+  habilita también los meses que trae el SAT (`MesEnSat`). `VisorNominaSat.Actualizado` es la "Última Actualización"
+  del visor (dd/MM/yyyy, de la consulta) y se muestra con `ChipActualizado()`. Asimilados
   queda sin enterado y su diferencia es su ISR retenido.
 - **Pestañas** (en tonos verdes, como las nóminas en Administración de XML): Sueldos, salarios y asimilados (la
   principal y la que abre; siempre el ejercicio completo: KPI por grupo, información adicional de viáticos y PTU, y

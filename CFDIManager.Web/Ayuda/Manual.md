@@ -479,8 +479,13 @@ de pago. Los recibos cancelados no se cuentan.
    los reportes PDF del SAT: **Acumulado anual** (vista anual acumulada, totales por concepto), **Detalle anual**
    (sueldos, asimilados, indemnización, jubilación, ISR retenido y enterado) y **Detalle mensual** (pagos y
    retenciones mes por mes); se habilitan después de **Traer del SAT**.
-4. **Acumulado anual**: sueldos, ISR retenido, subsidio, PTU y neto pagado, con el detalle de la nómina y el
-   **ISR retenido y enterado**.
+4. **Acumulado anual** (o **Acumulado de** el mes elegido arriba): la misma tabla del **Detalle mensual** del SAT,
+   solo con las cifras del mes elegido (con **Todo el año**, la columna TOTAL). Si el SAT todavía no tiene ese mes, lo
+   indica con su información considerada. **Ver el de la bóveda** muestra el acumulado armado con los recibos (sueldos,
+   ISR retenido, subsidio, PTU y neto pagado, con el **ISR retenido y enterado**).
+
+En los encabezados con datos del SAT, el chip **Actualizado por el SAT** da la fecha de corte de la información del
+visor (su "Última actualización").
 5. **Detalle mensual**: como la pantalla "Detalle mensual" del visor de nómina del SAT. Arriba, el número de
    comprobantes de nómina emitidos (trabajadores, vigentes, cancelados e información considerada); abajo, la tabla de
    conceptos con el total y un importe por mes, con su signo (–), (+) o (=). Da clic en un concepto con ⊖ para

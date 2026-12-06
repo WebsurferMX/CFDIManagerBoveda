@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using HtmlAgilityPack;
 
 namespace CFDIManager.Web.Services.Sat;
@@ -45,6 +46,9 @@ public sealed class VisorNominaSat
 
     /// <summary>Cuándo se consultó al SAT.</summary>
     public DateTime Consultado { get; init; }
+
+    /// <summary>"Última Actualización" que muestra el visor del SAT (fecha de corte de su información), dd/MM/yyyy.</summary>
+    public string Actualizado { get; init; } = "";
 
     // Encabezado del "Acumulado Anual" (Detalle anual): número de trabajadores, comprobantes vigentes y cancelados, periodo.
     public string DetalleTrabajadores { get; init; } = "";
@@ -106,6 +110,7 @@ public sealed class VisorNominaSat
             HtmlConsulta = html,
             HtmlDetalle = htmlDetalle,
             Consultado = consultado ?? DateTime.Now,
+            Actualizado = Regex.Match(HtmlEntity.DeEntitize(html), @"Última\s+Actualización:\s*(\d{1,2}/\d{1,2}/\d{4})", RegexOptions.IgnoreCase).Groups[1].Value,
             DetalleTrabajadores = DatoDetalle(0),
             DetalleVigentes = DatoDetalle(1),
             DetalleCancelados = DatoDetalle(2),

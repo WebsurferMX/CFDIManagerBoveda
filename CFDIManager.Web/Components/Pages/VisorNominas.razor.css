@@ -478,3 +478,16 @@ html[data-theme="dark"] .vn-ms-igual td,
 html[data-theme="dark"] .vn-ms-igual .vn-ms-concepto { background: #163a26; }
 html[data-theme="dark"] .vn-ms-tabla th,
 html[data-theme="dark"] .vn-ms-tabla td { border-bottom-color: #244233; }
+
+/* Acumulado de un mes que el SAT todavía no tiene */
+.vn-ms-sin-mes {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .75rem 1rem;
+    border: 1px dashed #86efac;
+    border-radius: .5rem;
+    background: linear-gradient(90deg, #f0fdf4, #ecfdf5);
+    color: #14532d;
+    font-weight: 600;
+}
