@@ -1458,7 +1458,7 @@
 
     private Dictionary<string, List<PatronNominaDto>> PatronesPorTrabajador = [];
     private HashSet<long>? Permitidos;
-    private (PatronNominaDto Patron, List<ReciboNomina> Recibos)? AcumPatron;
+    private (PatronNominaDto Patron, List<ReciboNomina> Recibos, int MesFinal, string Corte)? AcumPatron;
     private bool CargandoPatron;
 
     // La empresa activa primero; sin datos de la consulta, al menos ella.
@@ -1478,9 +1478,30 @@
         CargandoPatron = true;
         try
         {
-            int anio = Anio;
-            List<ReciboNomina> recibos = await Task.Run(() => Visor.RecibosPorPatron(p, anio));
-            AcumPatron = (p, recibos);
+            int anio = Anio, mesElegido = PorMes ? MesFiltro : 0;
+            long empresaActiva = EmpresaContext.EmpresaId;
+            VisorNominaSat? satActivo = Sat;
+            var (recibos, mesFinal, corte) = await Task.Run(() =>
+            {
+                // Como el SAT: de enero al mes elegido; con "Todo el año", al mes de corte del visor del SAT de ese
+                // patrón (lo que se haya traído); sin datos del SAT, todo el año.
+                int fin = 12;
+                string corte = "Todo el año";
+                if (mesElegido > 0)
+                {
+                    fin = mesElegido;
+                    corte = "Mes elegido";
+                }
+                else if ((p.EmpresaId == empresaActiva ? satActivo : VisorNominaSat.Cargar(p.EmpresaId, anio)) is { } sat &&
+                         Enumerable.Range(1, 12).FirstOrDefault(m => NombreMes(m).Equals(sat.MesFinal.Trim(), StringComparison.OrdinalIgnoreCase)) is > 0 and var mesSat)
+                {
+                    fin = mesSat;
+                    corte = sat.Actualizado != "" ? $"Corte del SAT · actualizado al {sat.Actualizado}" : "Corte del SAT";
+                }
+                var lista = Visor.RecibosPorPatron(p, anio).Where(r => r.FechaPago.Month <= fin).ToList();
+                return (lista, fin, corte);
+            });
+            AcumPatron = (p, recibos, mesFinal, corte);
             ArbolTodo(true);
         }
         finally
@@ -1546,11 +1567,10 @@
 
     private RenderFragment AcumuladoPatron() => __builder =>
     {
-        var (p, recibos) = AcumPatron!.Value;
+        var (p, recibos, mesFinal, corte) = AcumPatron!.Value;
         var t = new TotalesNomina(recibos);
         string nombre = recibos.LastOrDefault()?.Nombre ?? Ejercicio?.Recibos.FirstOrDefault(r => r.Rfc == p.RfcTrabajador)?.Nombre ?? "";
-        var meses = recibos.Select(r => r.FechaPago.Month).Distinct().Order().ToList();
-        string periodo = meses.Count == 0 ? "" : meses.Count == 1 ? $"{NombreMes(meses[0])} {Anio}" : $"{NombreMes(meses[0])}-{NombreMes(meses[^1])} {Anio}";
+        string periodo = mesFinal == 1 ? $"Enero {Anio}" : $"Enero-{NombreMes(mesFinal)} {Anio}";
 
         <div class="modal d-block vn-modal" tabindex="-1" role="dialog" @onclick="() => AcumPatron = null">
             <div class="modal-dialog modal-xl modal-dialog-scrollable" @onclick:stopPropagation>
@@ -1559,6 +1579,7 @@
                         <span><i class="bi bi-person-vcard me-2"></i>Acumulado Anual por Patrón</span>
                         <span class="d-flex flex-wrap align-items-center gap-2">
                             <span class="vn-anual-ejercicio">Ejercicio @Anio</span>
+                            <span class="vn-anual-ejercicio"><i class="bi bi-calendar-check me-1"></i>@corte</span>
                             <span class="vn-anual-ejercicio" title="Recibos vigentes de la bóveda de @p.NombrePatron">
                                 <i class="bi bi-archive me-1"></i>Bóveda · @recibos.Count @(recibos.Count == 1 ? "recibo" : "recibos")
                             </span>

@@ -499,6 +499,9 @@ de pago. Los recibos cancelados no se cuentan.
    nombre del contribuyente, RFC, nombre y periodo del retenedor, y el árbol de ingresos por sueldos y salarios (con
    los exentos: aguinaldo, prima vacacional, prima dominical y PTU), subsidio para el empleo e impuesto retenido. Se
    arma con los recibos vigentes de la bóveda de ese patrón; **Regresar** lo cierra.
+   El periodo va de enero al mes elegido en **Mes**; con **Todo el año**, al mes de corte del visor del SAT de ese
+   patrón (si ya se trajo con **Traer del SAT**), como el "Enero-Noviembre" del SAT; sin datos del SAT, todo el año. El
+   chip junto a **Ejercicio** dice de dónde salió el corte.
    Con un mes elegido, la lista solo muestra a quien tuvo recibos ese mes; si lo que buscas está en otros meses del
    año, aparece el botón **N sin recibos en (mes) · Ver todo el año**, que cambia el mes a **Todo el año**.
 

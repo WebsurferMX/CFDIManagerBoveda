@@ -275,7 +275,10 @@ teclear (también en Declaraciones).
   `AccesoEmpresasService.ObtenerIdsPermitidosAsync` (null = todas) y pone la empresa activa primero. El botón llama a
   `VisorNominaService.RecibosPorPatron` (los recibos del trabajador con ese emisor en `Leer` de la empresa del patrón) y
   `AcumuladoPatron()` pinta el modal con KPI del contribuyente y del retenedor y el árbol `ArbolPatron` (mismo `Nodo`
-  del Acumulado Anual Total).
+  del Acumulado Anual Total). `AbrirAcumPatron` corta los recibos
+  a `FechaPago.Month <= fin`: `fin` = mes elegido; con "Todo el año", el `MesFinal` de `VisorNominaSat` de la empresa del
+  patrón (`Sat` si es la activa, si no `VisorNominaSat.Cargar`), comparado con `NombreMes`; sin datos del SAT, 12. Si la
+  búsqueda de Trabajadores no da nadie en el mes, `FueraDelMes` cuenta los del año y ofrece "Ver todo el año".
 - **Excel**: hojas Dashboard (fórmulas sobre las tablas `TblRecibos` y `TblTrabajadores` y el renglón de ISR enterado),
   Detalle mensual, Trabajadores y Recibos; el gráfico se agrega con OpenXML (`AgregarGraficoDashboard`).
 
