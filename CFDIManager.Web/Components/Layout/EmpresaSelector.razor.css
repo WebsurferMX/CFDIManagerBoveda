@@ -15,7 +15,7 @@
 
 .empresa-combo {
     position: relative;
-    flex: 1 1 340px;
+    flex: 0 1 340px; /* no crece: el espacio libre de la barra queda antes del menú de usuario */
     min-width: 0;
 }
 
