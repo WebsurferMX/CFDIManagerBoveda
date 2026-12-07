@@ -587,6 +587,12 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | Reloj: espacio antes del menú de usuario | Pedido por el usuario (captura con el hueco marcado en blanco): "puede quedar como la imagen 2 que se vea la separación, no en blanco con su color normal". `EmpresaSelector.razor.css`: `margin-right: 8rem` en `.reloj.en-barra` (espacio del color de la barra entre el reloj y el menú de usuario); con menos de 1400px de ancho baja a 1rem para que no se encimen los botones. Servicio publicado; el usuario lo confirmó en pantalla ("así está perfecto") | |
 | Menú de usuario pegado a la derecha de la barra | Pedido por el usuario (captura): "el espacio que quede así totalmente pegado a la derecha". Se quita el margen fijo de 8rem del reloj; `.empresa-selector` ocupa todo el ancho de la barra (`flex: 1`) y `.usuario-menu` lleva `margin-left: auto`, así el menú de usuario queda en el borde derecho y todo el espacio libre queda entre el reloj y la línea divisoria. Servicio publicado; el usuario lo confirmó en pantalla ("así está perfecto") | |
 | Barra: la lista de empresas no crece | Pedido por el usuario (captura con el hueco marcado en amarillo): "no crezcas los otros objetos, que se vea la separación". Con `.empresa-selector` a todo el ancho, `.empresa-combo` (`flex: 1 1 340px`) se quedaba con el espacio libre; pasa a `flex: 0 1 340px` para que el espacio quede entre el reloj y el menú de usuario. Servicio publicado; el usuario lo confirmó en pantalla ("así está perfecto") | |
+
+### 07/12: SINUBE, reintentos en las consultas
+
+| Tema | Qué se hizo | Commit |
+|---|---|---|
+| Importación a SINUBE: reintento si el datastore falla | Reportado por el usuario (captura, AAL090714841, diciembre 2026, Facturas de proveedores): los 15 XML se insertaron pero al final salía "Se envió, pero no se pudo volver a consultar SINUBE: SINUBE: Internal Datastore Error". El error es temporal del servicio getpost de SINUBE (App Engine), frecuente justo después de un envío. `SinubeDatosService.ConsultarAsync` pide cada página con `PaginaConReintentosAsync`: ante "Error:" con Datastore/Internal/timeout/Deadline, HTTP 5xx o falla de red vuelve a pedir la misma página (mismo cursor) tras 2, 5 y 10 s; otros errores (usuario, consulta) se lanzan de inmediato. Aplica a todas las consultas a SINUBE (revisión, pagos, DIOT, etc.). Pendiente publicar el servicio y la prueba del usuario | *sin commit* |
 ## Dónde está cada cosa
 
 | Qué | Dónde |

@@ -234,23 +234,66 @@ public class SinubeDatosService(SinubeService sinube, IHttpClientFactory http)
                 $"&tipo=3&emp={Escapar(configuracion.Empresa)}&suc={Escapar(configuracion.Sucursal)}" +
                 $"&usu={Escapar(configuracion.Usuario)}&pas={Escapar(password)}&cns={Escapar(cns)}";
 
-            using HttpResponseMessage respuesta = await cliente.PostAsync(
-                url, new StringContent(cuerpo, Encoding.UTF8, "application/x-www-form-urlencoded"), cancelacion);
-
-            string texto = await respuesta.Content.ReadAsStringAsync(cancelacion);
-
-            if (texto.StartsWith("Error:", StringComparison.Ordinal))
-                throw new InvalidOperationException("SINUBE: " + texto["Error:".Length..].Trim());
-
-            if (!respuesta.IsSuccessStatusCode)
-                throw new InvalidOperationException($"SINUBE respondió HTTP {(int)respuesta.StatusCode}.");
-
+            string texto = await PaginaConReintentosAsync(cliente, url, cuerpo, cancelacion);
             cursor = LeerPagina(texto, filas);
         }
         while (cursor is not null);
 
         return filas;
     }
+
+    /// <summary>Esperas entre intentos de una página: el datastore de SINUBE falla a ratos, sobre todo justo después de un envío.</summary>
+    private static readonly TimeSpan[] EsperasReintento = [TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10)];
+
+    /// <summary>
+    /// Pide una página; si SINUBE responde un error temporal ("Internal Datastore Error", HTTP 5xx o falla de red)
+    /// la vuelve a pedir con el mismo cursor. Otros errores (usuario, consulta) se lanzan de inmediato.
+    /// </summary>
+    private static async Task<string> PaginaConReintentosAsync(
+        HttpClient cliente, string url, string cuerpo, CancellationToken cancelacion)
+    {
+        for (int intento = 0; ; intento++)
+        {
+            bool reintentable = intento < EsperasReintento.Length;
+
+            try
+            {
+                using HttpResponseMessage respuesta = await cliente.PostAsync(
+                    url, new StringContent(cuerpo, Encoding.UTF8, "application/x-www-form-urlencoded"), cancelacion);
+
+                string texto = await respuesta.Content.ReadAsStringAsync(cancelacion);
+
+                if (texto.StartsWith("Error:", StringComparison.Ordinal))
+                {
+                    string mensaje = texto["Error:".Length..].Trim();
+
+                    if (!(reintentable && ErrorTemporal(mensaje)))
+                        throw new InvalidOperationException("SINUBE: " + mensaje);
+                }
+                else if (!respuesta.IsSuccessStatusCode)
+                {
+                    if (!(reintentable && (int)respuesta.StatusCode >= 500))
+                        throw new InvalidOperationException($"SINUBE respondió HTTP {(int)respuesta.StatusCode}.");
+                }
+                else
+                {
+                    return texto;
+                }
+            }
+            catch (Exception ex) when (reintentable && !cancelacion.IsCancellationRequested
+                                       && ex is HttpRequestException or TaskCanceledException)
+            {
+            }
+
+            await Task.Delay(EsperasReintento[intento], cancelacion);
+        }
+    }
+
+    private static bool ErrorTemporal(string mensaje) =>
+        mensaje.Contains("Datastore", StringComparison.OrdinalIgnoreCase)
+        || mensaje.Contains("timeout", StringComparison.OrdinalIgnoreCase)
+        || mensaje.Contains("Deadline", StringComparison.OrdinalIgnoreCase)
+        || mensaje.Contains("Internal", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Agrega las filas de una página y regresa el cursor de la siguiente (null si es la última).
