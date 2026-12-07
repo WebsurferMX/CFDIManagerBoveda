@@ -77,9 +77,9 @@
 
         <Ficha Titulo="Opiniones de cumplimiento" Icono="bi-patch-check-fill" Color="#0891b2" SinPadding="true">
             <div class="renglones">
-                @foreach (string tipo in new[] { "SAT", "IMSS" })
+                @foreach (string tipo in new[] { "SAT" })
                 {
-                    OpinionCumplimientoDto? opinion = tipo == "SAT" ? OpinionSat : OpinionImss;
+                    OpinionCumplimientoDto? opinion = OpinionSat;
 
                     <div class="renglon as-opinion">
                         <b class="as-opinion-tipo">@tipo</b>
@@ -97,9 +97,9 @@
                         <div class="botones ms-auto">
                             @if (opinion is not null)
                             {
-                                <a class="boton" href="@Url(tipo == "SAT" ? "opinion-sat" : "opinion-imss")" target="_blank" title="Ver PDF"><i class="bi bi-box-arrow-up-right"></i> Ver</a>
+                                <a class="boton" href="@Url("opinion-sat")" target="_blank" title="Ver PDF"><i class="bi bi-box-arrow-up-right"></i> Ver</a>
                             }
-                            @if (tipo == "SAT" && TieneCiec)
+                            @if (TieneCiec)
                             {
                                 <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="DescargarOpinion"
                                         title="Pide una opinión nueva al SAT con la CIEC (SAT Móvil, sin captcha)">
@@ -155,7 +155,6 @@
     [Parameter] public EventCallback OpinionCambio { get; set; }
 
     private OpinionCumplimientoDto? OpinionSat;
-    private OpinionCumplimientoDto? OpinionImss;
     private List<DeclaracionSatDto> Declaraciones = [];
     private bool TieneCif;
     private string Cargando = "";
@@ -228,7 +227,6 @@
         EmpresaCargada = EmpresaId;
         Error = "";
         OpinionSat = Archivos.ObtenerOpinion(EmpresaId, "SAT");
-        OpinionImss = Archivos.ObtenerOpinion(EmpresaId, "IMSS");
         Declaraciones = Archivos.ObtenerDeclaraciones(EmpresaId);
         TieneCif = Constancias.RutaPdf(EmpresaId) is not null;
     }
@@ -291,8 +289,7 @@
 
             OpinionCumplimientoDto opinion = await Task.Run(() => Archivos.CargarOpinion(EmpresaId, Rfc, tipo, ms.ToArray(), e.File.Name));
 
-            if (tipo == "SAT") OpinionSat = opinion;
-            else OpinionImss = opinion;
+            OpinionSat = opinion;
 
             await OpinionCambio.InvokeAsync();
         }

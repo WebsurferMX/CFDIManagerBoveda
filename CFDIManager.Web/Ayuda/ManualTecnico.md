@@ -195,7 +195,7 @@ la CIEC guardada de la empresa, por dos caminos:
   accesoC directo a IdcGeneraConstancia.jsf ("NO SE OBTUVIERON TODOS LOS DATOS DE SESION … ECOE3"), ConsultaTramite.jsf
   sin `idSessionBit` ("Faltan datos en la sesión") ni la página de wwwmat (pasa por `/app/seg` y `lanzador.jsf`, que
   rechaza la entrega SAML2 con error.seg.0001). Opinión: `ptsc32d.clouda.sat.gob.mx/?/reporteOpinion32DContribuyente`
-  (login `loginda.siat.sat.gob.mx`, `id=ciec`, OAuth). El formulario del login (`Ecom_User_ID`, `Ecom_Password`,
+  (login `loginda.siat.sat.gob.mx`, `id=ciec`, OAuth). La pantalla de la opinión es una aplicación Angular (single-spa); el PDF se pide como ella, por JSON con la sesión de cookies: `POST Autorizacion/ConsultarEncabezado` (`IdCorrelacion` GUID → `RfcUsuario`, `RfcCorto`) y `POST RespuestaCompleta/ObtenerRespuestaCompletaPdf` (`canal` G, `ip` 127.0.0.1, `tipoConsulta` COMPLETA, `tipoReporte` 32D, `rfc`/`usuario`, `rfcCorto` → `ContenidoBase64`; si falla, `Respuesta.Mensaje`). Diagnóstico: `opinion-4-encabezado.json`, `opinion-5-pdf.json` (sin el base64 completo). El formulario del login (`Ecom_User_ID`, `Ecom_Password`,
   `userCaptcha`) es el mismo de declaraciones; el primer GET al login a veces regresa vacío y se repite. Tras el login
   se envían los formularios automáticos y se busca el PDF: respuesta PDF, base64 `JVBERi0` en la página, iframe, embed
   o liga, o el botón "Generar…/Descargar…" del formulario (JSF). Formularios automáticos: solo en páginas cortas

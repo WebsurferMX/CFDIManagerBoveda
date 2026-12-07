@@ -10,6 +10,8 @@ del usuario → **Acerca de**.
 - Vuelve a funcionar **Con captcha** en Empresas → General, que marcaba "El SAT abrió la constancia pero no entregó
   el PDF" (el SAT respondía "NO SE PUDO GENERAR EL ACUSE - ECOE3"). Ahora la constancia se genera como en el portal,
   desde **Reimprime tus acuses del RFC** con el botón **Generar Constancia**. Probado con personas físicas y morales.
+- **Opinión de cumplimiento con Captcha** baja el PDF del portal del SAT (antes entraba pero no lo entregaba).
+- La tarjeta **Opiniones de cumplimiento** ya solo muestra la del SAT.
 
 ### Declaraciones: acuses del SAT
 
