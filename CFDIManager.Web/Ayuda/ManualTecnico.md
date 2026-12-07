@@ -205,6 +205,16 @@ la CIEC guardada de la empresa, por dos caminos:
   `Error.jsf` se entra otra vez una vez. Cada paso se guarda en `Storage\Diagnostico\SatDocumentos` (`constancia-*`,
   `opinion-*`, `*-paso-NN.html`) con sus saltos (`*-saltos.txt`: método, URL, estado, Location y cookies enviadas y
   guardadas con una huella corta, nunca el valor).
+- **Portal del SAT con e.firma** (`PortalSatDocumentos.DescargarConFielAsync`, botón **SAT** de constancia y opinión
+  cuando la empresa tiene e.firma en Accesos SAT; sin e.firma se usa SAT Móvil). Mismo inicio que con captcha hasta el
+  login; de ahí se toma la URL del botón e.firma (`$('#buttonFiel')` → `attr('href', …)`; constancia
+  `login.siat.sat.gob.mx/nidp/idff/sso?id=fiel…`, opinión `loginda…/nidp/app/login?id=fiel…&target=…`) y se abre la
+  pantalla `certform` (sin captcha; no pasa por los formularios automáticos porque solo tiene campos ocultos). Se manda
+  `certform` con `token` = Base64(Base64(`tokenuuid|RFC|número de certificado`) + `#` + Base64(firma RSA-SHA1 en
+  Base64)) y `fert` = fin de vigencia en UTCTime (`yyMMddHHmmssZ`), como `x509SAT/js/sat/libs.min.js`. Si el SAT
+  regresa a `certform`, el motivo viene en `var error = '…'` (Certificado Revocado, Certificado Caduco). Después, la
+  misma entrada a la aplicación y la misma descarga que con captcha. Diagnóstico: `*-1-login.html`, `*-1-efirma.html`,
+  `*-2-login.html`.
 
 El componente `Components\Sat\CaptchaSat.razor` sirve a los dos portales: sin parámetros usa el de facturas
 (`DescargaCiecService`); con `PedirCaptcha` y `Enviar`, cualquier otro. El texto del captcha se pasa a mayúsculas al

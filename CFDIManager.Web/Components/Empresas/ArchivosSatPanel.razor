@@ -90,7 +90,7 @@
                     @if (TieneCiec)
                     {
                         <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="DescargarConstancia"
-                                title="Baja la constancia vigente del SAT con la CIEC (SAT Móvil, sin captcha)">
+                                title="Baja la constancia vigente del SAT con la e.firma de Accesos SAT, sin captcha">
                             <img src="img/logo-sat-chico.png" alt="" class="logo-boton" /> @(Cargando == "CSF" ? "Descargando…" : "SAT")
                         </button>
                         <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="() => AbrirCaptcha(PortalSatDocumentos.Constancia)"
@@ -122,7 +122,7 @@
                     @if (TieneCiec)
                     {
                         <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="DescargarOpinion"
-                                title="Pide una opinión nueva al SAT con la CIEC (SAT Móvil, sin captcha)">
+                                title="Pide una opinión nueva al SAT con la e.firma de Accesos SAT, sin captcha">
                             <img src="img/logo-sat-chico.png" alt="" class="logo-boton" /> @(Cargando == "SAT-DESCARGA" ? "Descargando…" : "SAT")
                         </button>
                         <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="() => AbrirCaptcha(PortalSatDocumentos.Opinion)"

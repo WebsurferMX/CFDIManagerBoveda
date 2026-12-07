@@ -5,6 +5,12 @@ del usuario → **Acerca de**.
 
 ## 6 de diciembre de 2026
 
+### Constancia y opinión sin captcha con la e.firma
+
+- El botón **SAT** de la constancia y de la opinión de cumplimiento (Empresas → General) entra al portal del SAT con
+  la e.firma guardada en Accesos SAT, sin captcha. Antes usaba SAT Móvil, que el SAT tiene fuera de servicio. Si la
+  empresa no tiene e.firma, se sigue intentando con SAT Móvil; el botón **Captcha** funciona igual que antes.
+
 ### Calendario nuevo en todas las fechas
 
 - El ícono del calendario va dentro del campo, en azul, y abre un calendario propio en español: flechas para cambiar

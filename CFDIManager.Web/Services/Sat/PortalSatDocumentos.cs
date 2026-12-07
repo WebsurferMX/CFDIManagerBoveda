@@ -10,7 +10,7 @@ namespace CFDIManager.Web.Services.Sat;
 
 /// <summary>
 /// Constancia de situación fiscal y opinión de cumplimiento desde el portal del SAT con RFC, CIEC
-/// y captcha: la segunda opción cuando el SAT Móvil no responde. Cada documento tiene su propio
+/// y captcha, o con la e.firma sin captcha (<see cref="DescargarConFielAsync"/>). Cada documento tiene su propio
 /// inicio de sesión (captcha nuevo por descarga).
 /// </summary>
 public sealed class PortalSatDocumentos : IDisposable
@@ -49,21 +49,7 @@ public sealed class PortalSatDocumentos : IDisposable
     /// <summary>Sesión nueva para el documento (<see cref="Constancia"/>, <see cref="Opinion"/> o <see cref="VisorNomina"/>); regresa el captcha como data URI.</summary>
     public async Task<string> ObtenerCaptchaAsync(string documento, CancellationToken ct = default)
     {
-        _http.Dispose();
-        _http = CrearCliente();
-        _documento = documento is Opinion or VisorNomina ? documento : Constancia;
-        _accionLogin = null;
-
-        Respuesta r = await GetAsync(Inicio, ct);
-        r = await SeguirFormulariosAsync(r, ct);
-
-        // El login del SAT a veces responde vacío la primera vez (aún sin cookies): se vuelve a pedir.
-        for (int i = 0; i < 2 && !TieneCaptcha(r.Html); i++)
-        {
-            r = await GetAsync(r.Url, ct);
-            r = await SeguirFormulariosAsync(r, ct);
-        }
-
+        Respuesta r = await AbrirLoginAsync(documento, ct);
         Diagnostico($"{Prefijo}-1-captcha.html", r);
 
         var doc = new HtmlDocument();
@@ -96,10 +82,112 @@ public sealed class PortalSatDocumentos : IDisposable
     }
 
     /// <summary>Inicia sesión con el captcha de <see cref="ObtenerCaptchaAsync"/> y regresa el PDF del documento.</summary>
-    public async Task<byte[]> DescargarAsync(string rfc, string ciec, string captcha, CancellationToken ct = default)
-    {
-        Respuesta r = await IniciarSesionAsync(rfc, ciec, captcha, ct);
+    public async Task<byte[]> DescargarAsync(string rfc, string ciec, string captcha, CancellationToken ct = default) =>
+        await DocumentoAsync(await IniciarSesionAsync(rfc, ciec, captcha, ct), ct);
 
+    /// <summary>
+    /// Entra con la e.firma (sin captcha) y regresa el PDF del documento (<see cref="Constancia"/> u <see cref="Opinion"/>).
+    /// El login firma "tokenuuid|RFC|número de certificado" con la llave (RSA-SHA1) como la página certform del SAT.
+    /// </summary>
+    public async Task<byte[]> DescargarConFielAsync(string documento, FielSat fiel, CancellationToken ct = default)
+    {
+        Respuesta login = await AbrirLoginAsync(documento, ct);
+        Diagnostico($"{Prefijo}-1-login.html", login);
+
+        Uri urlFiel = BotonFiel(login)
+            ?? throw new InvalidOperationException("El SAT no mostró la opción de e.firma; intenta de nuevo en unos minutos.");
+
+        // La pantalla de e.firma no se pasa por SeguirFormulariosAsync: su certform (solo campos ocultos) se enviaría vacío.
+        Respuesta pantalla = await GetAsync(urlFiel, ct);
+
+        for (int i = 0; i < 2 && !pantalla.Html.Contains("certform", StringComparison.OrdinalIgnoreCase); i++)
+            pantalla = await GetAsync(pantalla.Url, ct);
+
+        Diagnostico($"{Prefijo}-1-efirma.html", pantalla);
+
+        var doc = new HtmlDocument();
+        doc.LoadHtml(pantalla.Html);
+
+        HtmlNode form = doc.DocumentNode.SelectSingleNode("//form[@id='certform' or @name='certform']")
+            ?? throw new InvalidOperationException("El SAT no mostró la pantalla de e.firma; intenta de nuevo en unos minutos.");
+
+        string uuid = HtmlEntity.DeEntitize(doc.DocumentNode.SelectSingleNode("//input[@id='tokenuuid']")?.GetAttributeValue("value", "") ?? "");
+
+        if (uuid == "")
+            throw new InvalidOperationException("La pantalla de e.firma del SAT no trae el identificador de sesión; intenta de nuevo.");
+
+        string cadena = $"{uuid}|{fiel.Rfc}|{fiel.NumeroCertificado}";
+        string firma = Base64(fiel.Firmar(cadena));
+
+        Dictionary<string, string> campos = Campos(form, soloOcultos: true);
+        campos["token"] = Base64($"{Base64(cadena)}#{firma}");
+        campos["fert"] = fiel.VenceUtcTime;
+
+        string accion = HtmlEntity.DeEntitize(form.GetAttributeValue("action", ""));
+        Uri destino = accion == "" ? pantalla.Url : new Uri(pantalla.Url, accion);
+
+        Respuesta r = await PostAsync(destino, campos, pantalla.Url, ct);
+        Diagnostico($"{Prefijo}-2-login.html", r);
+
+        if (!r.EsPdf && (r.Html.Contains("certform", StringComparison.OrdinalIgnoreCase) || TieneCaptcha(r.Html)))
+            throw new InvalidOperationException(MotivoRechazoFiel(r.Html));
+
+        return await DocumentoAsync(await EntrarAplicacionAsync(r, ct), ct);
+
+        static string Base64(string texto) => Convert.ToBase64String(Encoding.UTF8.GetBytes(texto));
+    }
+
+    /// <summary>Sesión nueva hasta la pantalla de login del SAT (la del captcha, que también tiene el botón de e.firma).</summary>
+    private async Task<Respuesta> AbrirLoginAsync(string documento, CancellationToken ct)
+    {
+        _http.Dispose();
+        _http = CrearCliente();
+        _documento = documento is Opinion or VisorNomina ? documento : Constancia;
+        _accionLogin = null;
+
+        Respuesta r = await GetAsync(Inicio, ct);
+        r = await SeguirFormulariosAsync(r, ct);
+
+        // El login del SAT a veces responde vacío la primera vez (aún sin cookies): se vuelve a pedir.
+        for (int i = 0; i < 2 && !TieneCaptcha(r.Html); i++)
+        {
+            r = await GetAsync(r.Url, ct);
+            r = await SeguirFormulariosAsync(r, ct);
+        }
+
+        return r;
+    }
+
+    /// <summary>Destino del botón e.firma del login ($('#buttonFiel').click → location href); cambia según la aplicación.</summary>
+    private static Uri? BotonFiel(Respuesta r)
+    {
+        int i = r.Html.IndexOf("#buttonFiel", StringComparison.OrdinalIgnoreCase);
+
+        if (i < 0)
+            return null;
+
+        Match m = Regex.Match(r.Html[i..Math.Min(r.Html.Length, i + 4000)], @"attr\(\s*['""]href['""]\s*,\s*['""]([^'""]+)['""]");
+        return m.Success && Uri.TryCreate(r.Url, HtmlEntity.DeEntitize(m.Groups[1].Value), out Uri? u) ? u : null;
+    }
+
+    private static string MotivoRechazoFiel(string html)
+    {
+        // La pantalla de e.firma regresa con var error = '…' (Certificado Revocado, Certificado Caduco…).
+        Match m = Regex.Match(html, @"var\s+error\s*=\s*['""]([^'""]+)['""]");
+        string motivo = m.Success ? HtmlEntity.DeEntitize(m.Groups[1].Value).Trim() : "";
+
+        return motivo switch
+        {
+            "Certificado Revocado" => "El SAT no aceptó la e.firma: está revocada.",
+            "Certificado Caduco" => "El SAT no aceptó la e.firma: ya no está vigente.",
+            "" => "El SAT no aceptó la e.firma. Revisa que sea la vigente en Accesos SAT o usa el botón Captcha.",
+            _ => $"El SAT no aceptó la e.firma: {motivo}"
+        };
+    }
+
+    /// <summary>Con la sesión ya en la aplicación, el PDF del documento.</summary>
+    private async Task<byte[]> DocumentoAsync(Respuesta r, CancellationToken ct)
+    {
         if (r.EsPdf)
             return r.Bytes;
 
@@ -387,6 +475,12 @@ public sealed class PortalSatDocumentos : IDisposable
         if (!r.EsPdf && (r.Html.Contains("Ecom_Password", StringComparison.OrdinalIgnoreCase) || TieneCaptcha(r.Html)))
             throw new InvalidOperationException(MotivoRechazo(r.Html));
 
+        return await EntrarAplicacionAsync(r, ct);
+    }
+
+    /// <summary>Después del login (CIEC o e.firma), sigue la entrega de la sesión hasta la aplicación del documento.</summary>
+    private async Task<Respuesta> EntrarAplicacionAsync(Respuesta r, CancellationToken ct)
+    {
         // El SAT entrega la sesión a la aplicación con formularios que se envían solos.
         r = await SeguirFormulariosAsync(r, ct);
 
@@ -407,7 +501,7 @@ public sealed class PortalSatDocumentos : IDisposable
         Diagnostico($"{Prefijo}-3-aplicacion.html", r);
 
         if (!r.EsPdf && !EsDeLaAplicacion(r.Url))
-            throw new InvalidOperationException("El SAT aceptó la contraseña pero no abrió la aplicación. Intenta de nuevo.");
+            throw new InvalidOperationException("El SAT aceptó el inicio de sesión pero no abrió la aplicación. Intenta de nuevo.");
 
         return r;
     }

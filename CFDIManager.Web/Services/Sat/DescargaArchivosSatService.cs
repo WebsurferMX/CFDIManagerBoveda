@@ -1,4 +1,5 @@
 using CFDIManager.Web.Services.Cif;
+using CFDIParser.Models;
 using CFDIParser.Services;
 
 namespace CFDIManager.Web.Services.Sat;
@@ -21,7 +22,7 @@ public sealed class ResultadoDescargaDeclaraciones
 
 /// <summary>
 /// Descarga del SAT con la CIEC guardada de la empresa: opinión de cumplimiento y constancia
-/// (SAT Móvil, sin captcha) y acuses de declaraciones (portal del SAT, con captcha por sesión).
+/// (portal del SAT con la e.firma o SAT Móvil, sin captcha) y acuses de declaraciones (portal del SAT, con captcha por sesión).
 /// </summary>
 public sealed class DescargaArchivosSatService : IDisposable
 {
@@ -32,10 +33,12 @@ public sealed class DescargaArchivosSatService : IDisposable
     private readonly ConstanciaFiscalService _constancias;
     private readonly PortalSatDeclaraciones _portal;
     private readonly PortalSatDocumentos _documentos;
+    private readonly FielPasswordProtector _passwordFiel;
 
     public DescargaArchivosSatService(
         PostgreSqlRepository repo,
         CiecProtector protector,
+        FielPasswordProtector passwordFiel,
         SatMovilCliente satMovil,
         ArchivosSatService archivos,
         ConstanciaFiscalService constancias,
@@ -43,6 +46,7 @@ public sealed class DescargaArchivosSatService : IDisposable
     {
         _repo = repo;
         _protector = protector;
+        _passwordFiel = passwordFiel;
         _satMovil = satMovil;
         _archivos = archivos;
         _constancias = constancias;
@@ -57,21 +61,53 @@ public sealed class DescargaArchivosSatService : IDisposable
             ? ciec
             : throw new InvalidOperationException("La empresa no tiene CIEC guardada (pestaña Accesos SAT).");
 
-    // ---------- SAT Móvil ----------
+    // ---------- Sin captcha: portal del SAT con la e.firma o, sin e.firma, SAT Móvil con la CIEC ----------
 
     public async Task<OpinionCumplimientoDto> DescargarOpinionAsync(long empresaId, string rfc, CancellationToken ct = default)
     {
-        byte[] pdf = await _satMovil.DescargarAsync(rfc, Ciec(empresaId), SatMovilCliente.Opinion, ct);
+        byte[] pdf = await SinCaptchaAsync(empresaId, rfc, PortalSatDocumentos.Opinion, SatMovilCliente.Opinion, ct);
         return _archivos.CargarOpinion(empresaId, rfc, "SAT", pdf, $"{rfc}-opinion-cumplimiento-{DateTime.Today:yyyyMMdd}.pdf");
     }
 
     public async Task<ConstanciaFiscalDto> DescargarConstanciaAsync(long empresaId, string rfc, CancellationToken ct = default)
     {
-        byte[] pdf = await _satMovil.DescargarAsync(rfc, Ciec(empresaId), SatMovilCliente.Constancia, ct);
+        byte[] pdf = await SinCaptchaAsync(empresaId, rfc, PortalSatDocumentos.Constancia, SatMovilCliente.Constancia, ct);
         return _constancias.Cargar(empresaId, rfc, pdf, $"{rfc}-constancia-{DateTime.Today:yyyyMMdd}.pdf");
     }
 
-    // ---------- Portal del SAT con captcha (segunda opción si el SAT Móvil no responde) ----------
+    private async Task<byte[]> SinCaptchaAsync(long empresaId, string rfc, string documento, string documentoSatMovil, CancellationToken ct)
+    {
+        using FielSat? fiel = AbrirFiel(empresaId, rfc);
+
+        return fiel is not null
+            ? await _documentos.DescargarConFielAsync(documento, fiel, ct)
+            : await _satMovil.DescargarAsync(rfc, Ciec(empresaId), documentoSatMovil, ct);
+    }
+
+    /// <summary>La e.firma de Accesos SAT, o null si la empresa no la tiene configurada. Lanza si está, pero no sirve.</summary>
+    private FielSat? AbrirFiel(long empresaId, string rfc)
+    {
+        EmpresaSatDto? sat = _repo.ObtenerAccesoSat(empresaId);
+
+        if (string.IsNullOrWhiteSpace(sat?.RutaCer) || string.IsNullOrWhiteSpace(sat.RutaKey) || string.IsNullOrEmpty(sat.PasswordKey))
+            return null;
+
+        FielSat fiel = FielSat.Abrir(CarpetaStorage.Resolver(sat.RutaCer), CarpetaStorage.Resolver(sat.RutaKey), _passwordFiel.Descifrar(sat.PasswordKey) ?? "");
+
+        string? problema =
+            !fiel.EsFiel ? "El certificado de Accesos SAT es un sello digital (CSD); para entrar al SAT se necesita la e.firma."
+            : !string.Equals(fiel.Rfc, rfc.Trim(), StringComparison.OrdinalIgnoreCase) ? $"La e.firma es del RFC {fiel.Rfc}, no de {rfc}."
+            : !fiel.EstaVigente ? $"La e.firma venció el {fiel.VigenteHasta:dd/MM/yyyy}; actualízala en Accesos SAT o usa el botón Captcha."
+            : null;
+
+        if (problema is null)
+            return fiel;
+
+        fiel.Dispose();
+        throw new InvalidOperationException(problema);
+    }
+
+    // ---------- Portal del SAT con CIEC y captcha (sin e.firma o si la e.firma no entra) ----------
 
     /// <summary>Captcha para bajar la constancia u opinión (<see cref="PortalSatDocumentos.Constancia"/> u <see cref="PortalSatDocumentos.Opinion"/>).</summary>
     public Task<string> ObtenerCaptchaDocumentoAsync(string documento, CancellationToken ct = default) =>

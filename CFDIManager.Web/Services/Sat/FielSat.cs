@@ -75,6 +75,18 @@ public sealed class FielSat : IDisposable
                 isBigEndian: false)
             .ToString();
 
+    /// <summary>Número de certificado del SAT (los 20 dígitos que el serial guarda como texto ASCII).</summary>
+    public string NumeroCertificado =>
+        Encoding.ASCII.GetString(
+            Convert.FromHexString(
+                Certificado.SerialNumber));
+
+    /// <summary>Fin de vigencia como UTCTime (yyMMddHHmmssZ), como lo manda el login con e.firma del portal (campo fert).</summary>
+    public string VenceUtcTime =>
+        Certificado.NotAfter
+            .ToUniversalTime()
+            .ToString("yyMMddHHmmss", System.Globalization.CultureInfo.InvariantCulture) + "Z";
+
     /// <summary>Nombre del emisor en formato RFC 4514, igual que la librería de referencia de NodeCfdi.</summary>
     public string EmisorCertificado =>
         string.Join(
