@@ -1,9 +1,9 @@
 @typeparam TValor
 @inject IJSRuntime JS
 
-@* Fecha en dd/mm/aaaa sin depender del idioma del navegador (el <input type="date"> nativo muestra el formato
-   de Windows/Chrome). Se escribe a mano o se elige en el calendario nativo. TValor: DateTime o DateTime?. *@
-<div class="fecha-input @Tamano @Class">
+@* Fecha en dd/mm/aaaa sin depender del idioma del navegador. Se escribe a mano o se elige en el calendario propio
+   (en español, con vista de días, meses y años, Hoy y Borrar). TValor: DateTime o DateTime?. *@
+<div class="fecha-input @Tamano @Class @(Abierto ? "abierto" : "")" @ref="_campo">
     <input type="text"
            id="@Id"
            class="form-control @(Invalida ? "is-invalid" : "")"
@@ -13,32 +13,109 @@
            autocomplete="off"
            value="@Texto"
            disabled="@Disabled"
-           @onchange="CambiarTexto" />
+           @onchange="CambiarTexto"
+           @onkeydown="Tecla" />
 
     <button type="button" class="fecha-boton" title="Elegir en el calendario" tabindex="-1"
-            disabled="@Disabled" @onclick="AbrirCalendario">
+            disabled="@Disabled" @onclick="Alternar">
         <i class="bi bi-calendar2-week-fill"></i>
     </button>
 
-    <input type="date"
-           class="selector-oculto"
-           tabindex="-1"
-           aria-hidden="true"
-           @ref="_selector"
-           value="@ValorIso"
-           @onchange="CambiarSelector" />
+    @if (Abierto)
+    {
+        <div class="fecha-fondo" @onclick="Cerrar" @onwheel="Cerrar"></div>
+        <div class="fecha-calendario" style="@(Posicion is { } p ? $"top:{p.Top}px;left:{p.Left}px" : "")" @onkeydown="Tecla">
+            <div class="fc-cabecera">
+                <button type="button" class="fc-flecha" title="Anterior" @onclick="() => Mover(-1)"><i class="bi bi-chevron-left"></i></button>
+                <button type="button" class="fc-titulo" disabled="@(Vista == "anios")" @onclick="SubirVista">@TituloVista</button>
+                <button type="button" class="fc-flecha" title="Siguiente" @onclick="() => Mover(1)"><i class="bi bi-chevron-right"></i></button>
+            </div>
+
+            @if (Vista == "dias")
+            {
+                <div class="fc-dias">
+                    @foreach (string d in DiasSemana)
+                    {
+                        <span class="fc-semana">@d</span>
+                    }
+                    @foreach (DateTime dia in DiasDelMes())
+                    {
+                        DateTime elegido = dia;
+                        <button type="button"
+                                class="fc-dia @(dia.Month != Mes.Month ? "fuera" : "") @(dia == DateTime.Today ? "hoy" : "") @(dia == Fecha ? "elegido" : "") @(dia.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? "finde" : "")"
+                                title="@dia.ToString("dddd d 'de' MMMM 'de' yyyy", Mx)"
+                                @onclick="() => Elegir(elegido)">
+                            @dia.Day
+                        </button>
+                    }
+                </div>
+            }
+            else if (Vista == "meses")
+            {
+                <div class="fc-rejilla">
+                    @for (int m = 1; m <= 12; m++)
+                    {
+                        int mes = m;
+                        <button type="button"
+                                class="fc-celda @(Fecha is DateTime f && f.Year == Mes.Year && f.Month == mes ? "elegido" : "") @(DateTime.Today.Year == Mes.Year && DateTime.Today.Month == mes ? "hoy" : "")"
+                                @onclick="() => ElegirMes(mes)">
+                            @Mx.DateTimeFormat.GetAbbreviatedMonthName(m).TrimEnd('.')
+                        </button>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="fc-rejilla">
+                    @for (int a = AnioInicial; a < AnioInicial + 12; a++)
+                    {
+                        int anio = a;
+                        <button type="button"
+                                class="fc-celda @(Fecha?.Year == anio ? "elegido" : "") @(DateTime.Today.Year == anio ? "hoy" : "")"
+                                @onclick="() => ElegirAnio(anio)">
+                            @anio
+                        </button>
+                    }
+                </div>
+            }
+
+            <div class="fc-pie">
+                <button type="button" class="fc-accion" @onclick="() => Elegir(DateTime.Today)"><i class="bi bi-calendar-check"></i> Hoy</button>
+                @if (Anulable)
+                {
+                    <button type="button" class="fc-accion borrar" @onclick="Borrar"><i class="bi bi-x-lg"></i> Borrar</button>
+                }
+            </div>
+        </div>
+    }
 </div>
 
 @code {
+    private static readonly System.Globalization.CultureInfo Mx = new("es-MX");
+
+    private static readonly string[] DiasSemana = ["L", "M", "M", "J", "V", "S", "D"];
+
     private static readonly string[] Formatos =
     [
         "dd/MM/yyyy", "d/M/yyyy", "dd/M/yyyy", "d/MM/yyyy",
         "dd-MM-yyyy", "d-M-yyyy", "dd.MM.yyyy", "d.M.yyyy", "ddMMyyyy"
     ];
 
-    private ElementReference _selector;
     private string Texto = "";
     private bool Invalida;
+
+    // Calendario: abierto, mes que se ve y vista (dias, meses, anios).
+    private bool Abierto;
+    private DateTime Mes = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+    private string Vista = "dias";
+    private ElementReference _campo;
+    private PosicionCalendario? Posicion;
+
+    private sealed record PosicionCalendario(int Top, int Left);
+
+    // Medidas aproximadas del calendario (16.5 rem de ancho) para decidir si abre hacia arriba.
+    private const int AltoCalendario = 330;
+    private const int AnchoCalendario = 264;
 
     [Parameter] public TValor? Valor { get; set; }
 
@@ -55,19 +132,28 @@
 
     private DateTime? Fecha => Valor switch
     {
-        DateTime f => f,
+        DateTime f => f.Date,
         _ => null
     };
 
-    private string ValorIso => Fecha?.ToString("yyyy-MM-dd") ?? "";
-
     private static bool Anulable => Nullable.GetUnderlyingType(typeof(TValor)) is not null;
+
+    private int AnioInicial => Mes.Year - Mes.Year % 12;
+
+    private string TituloVista => Vista switch
+    {
+        "meses" => Mes.Year.ToString(),
+        "anios" => $"{AnioInicial} – {AnioInicial + 11}",
+        _ => Mx.TextInfo.ToTitleCase(Mes.ToString("MMMM yyyy", Mx))
+    };
 
     protected override void OnParametersSet()
     {
         Texto = Fecha?.ToString("dd/MM/yyyy") ?? "";
         Invalida = false;
     }
+
+    // ---------- texto ----------
 
     private async Task CambiarTexto(ChangeEventArgs e)
     {
@@ -95,12 +181,6 @@
         Invalida = false;
     }
 
-    private Task CambiarSelector(ChangeEventArgs e) =>
-        DateTime.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture,
-            System.Globalization.DateTimeStyles.None, out DateTime fecha)
-            ? Asignar(fecha.Date)
-            : Task.CompletedTask;
-
     private async Task Asignar(DateTime? fecha)
     {
         Texto = fecha?.ToString("dd/MM/yyyy") ?? "";
@@ -116,15 +196,78 @@
         await ValorChanged.InvokeAsync((TValor?)(object?)fecha);
     }
 
-    private async Task AbrirCalendario()
+    // ---------- calendario ----------
+
+    private async Task Alternar()
     {
+        if (Abierto)
+        {
+            Cerrar();
+            return;
+        }
+
+        DateTime inicio = Fecha ?? DateTime.Today;
+        Mes = new DateTime(inicio.Year, inicio.Month, 1);
+        Vista = "dias";
+
         try
         {
-            await JS.InvokeVoidAsync("cfdiFecha.abrir", _selector);
+            Posicion = await JS.InvokeAsync<PosicionCalendario?>("cfdiFecha.posicion", _campo, AltoCalendario, AnchoCalendario);
         }
         catch (JSException)
         {
-            // Navegadores sin showPicker: queda escribir la fecha.
+            Posicion = null;
         }
+
+        Abierto = true;
+    }
+
+    private void Cerrar() => Abierto = false;
+
+    private void Tecla(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            Cerrar();
+    }
+
+    private void SubirVista() => Vista = Vista == "dias" ? "meses" : "anios";
+
+    private void Mover(int paso) => Mes = Vista switch
+    {
+        "meses" => Mes.AddYears(paso),
+        "anios" => Mes.AddYears(12 * paso),
+        _ => Mes.AddMonths(paso)
+    };
+
+    /// <summary>Seis semanas de lunes a domingo que cubren el mes que se ve.</summary>
+    private IEnumerable<DateTime> DiasDelMes()
+    {
+        int corrimiento = ((int)Mes.DayOfWeek + 6) % 7;
+        DateTime inicio = Mes.AddDays(-corrimiento);
+        return Enumerable.Range(0, 42).Select(i => inicio.AddDays(i));
+    }
+
+    private void ElegirMes(int mes)
+    {
+        Mes = new DateTime(Mes.Year, mes, 1);
+        Vista = "dias";
+    }
+
+    private void ElegirAnio(int anio)
+    {
+        Mes = new DateTime(anio, Mes.Month, 1);
+        Vista = "meses";
+    }
+
+    private async Task Elegir(DateTime dia)
+    {
+        Abierto = false;
+        await Asignar(dia.Date);
+    }
+
+    private async Task Borrar()
+    {
+        Abierto = false;
+        await Asignar(null);
     }
 }

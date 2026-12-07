@@ -41,15 +41,145 @@ html[data-theme="dark"] .fecha-boton { color: #7aa7f7; }
 html[data-theme="dark"] .fecha-boton:hover:not(:disabled) { background: #17253a; color: #a9c6f5; }
 html[data-theme="dark"] .fecha-boton:disabled { color: #4b5b70; }
 
-/* El selector nativo solo sirve para abrir el calendario: invisible pero presente (showPicker lo requiere). */
-.selector-oculto {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    border: 0;
-    opacity: 0;
-    pointer-events: none;
+/* ---------- Calendario propio ---------- */
+
+.fecha-input.abierto .fecha-boton { background: #dbeafe; color: #1d4ed8; }
+
+/* Clic fuera del calendario: lo cierra. */
+.fecha-fondo { position: fixed; inset: 0; z-index: 1070; }
+
+/* Fijo en pantalla (cfdiFecha.posicion da top/left): no lo recortan los contenedores con overflow: hidden. */
+.fecha-calendario {
+    position: fixed;
+    z-index: 1071;
+    width: 16.5rem;
+    padding: .6rem;
+    border: 1px solid #c7d6ee;
+    border-radius: .75rem;
+    background: #fff;
+    box-shadow: 0 12px 32px rgb(15 23 42 / 18%), 0 2px 6px rgb(15 23 42 / 8%);
+    animation: fc-aparece .12s ease-out;
+    user-select: none;
 }
+
+@keyframes fc-aparece { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+.fc-cabecera { display: flex; align-items: center; gap: .25rem; margin-bottom: .45rem; }
+
+.fc-flecha,
+.fc-titulo,
+.fc-dia,
+.fc-celda,
+.fc-accion {
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.fc-flecha {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: .5rem;
+    color: #2563eb;
+    font-size: .85rem;
+}
+
+.fc-flecha:hover { background: #eff6ff; }
+
+.fc-titulo {
+    flex: 1;
+    height: 1.9rem;
+    border-radius: .5rem;
+    color: #0f172a;
+    font-size: .88rem;
+    font-weight: 700;
+}
+
+.fc-titulo:hover:not(:disabled) { background: #eff6ff; color: #1d4ed8; }
+.fc-titulo:disabled { cursor: default; }
+
+.fc-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: .15rem; }
+
+.fc-semana {
+    padding: .2rem 0;
+    color: #64748b;
+    font-size: .68rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+.fc-dia {
+    height: 2rem;
+    border-radius: .5rem;
+    color: #1e293b;
+    font-size: .8rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.fc-dia.finde { color: #64748b; }
+.fc-dia.fuera { color: #cbd5e1; }
+.fc-dia:hover { background: #eff6ff; color: #1d4ed8; }
+.fc-dia.hoy { box-shadow: inset 0 0 0 1.5px #2563eb; color: #1d4ed8; font-weight: 700; }
+
+.fc-dia.elegido,
+.fc-celda.elegido {
+    background: linear-gradient(180deg, #3b82f6, #1d4ed8);
+    box-shadow: 0 2px 6px rgb(37 99 235 / 35%);
+    color: #fff;
+    font-weight: 700;
+}
+
+.fc-rejilla { display: grid; grid-template-columns: repeat(3, 1fr); gap: .35rem; padding: .2rem 0; }
+
+.fc-celda {
+    height: 2.6rem;
+    border-radius: .55rem;
+    color: #1e293b;
+    font-size: .82rem;
+    font-weight: 600;
+    text-transform: capitalize;
+}
+
+.fc-celda:hover { background: #eff6ff; color: #1d4ed8; }
+.fc-celda.hoy:not(.elegido) { box-shadow: inset 0 0 0 1.5px #2563eb; color: #1d4ed8; }
+
+.fc-pie {
+    display: flex;
+    justify-content: space-between;
+    margin-top: .5rem;
+    padding-top: .5rem;
+    border-top: 1px solid #e2e8f0;
+}
+
+.fc-accion {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .25rem .55rem;
+    border-radius: .45rem;
+    color: #2563eb;
+    font-size: .76rem;
+    font-weight: 600;
+}
+
+.fc-accion:hover { background: #eff6ff; }
+.fc-accion.borrar { color: #dc2626; }
+.fc-accion.borrar:hover { background: #fef2f2; }
+
+html[data-theme="dark"] .fecha-input.abierto .fecha-boton { background: #17253a; color: #a9c6f5; }
+html[data-theme="dark"] .fecha-calendario { border-color: #2a3b52; background: #121c2b; box-shadow: 0 12px 32px rgb(0 0 0 / 55%); }
+html[data-theme="dark"] .fc-titulo { color: #e8ecf7; }
+html[data-theme="dark"] :is(.fc-flecha, .fc-accion) { color: #7aa7f7; }
+html[data-theme="dark"] :is(.fc-flecha, .fc-titulo:not(:disabled), .fc-dia, .fc-celda, .fc-accion):hover { background: #17253a; color: #a9c6f5; }
+html[data-theme="dark"] .fc-semana { color: #9aa6b8; }
+html[data-theme="dark"] :is(.fc-dia, .fc-celda) { color: #dbe3ef; }
+html[data-theme="dark"] .fc-dia.finde { color: #9aa6b8; }
+html[data-theme="dark"] .fc-dia.fuera { color: #3d4c63; }
+html[data-theme="dark"] :is(.fc-dia, .fc-celda).hoy:not(.elegido) { box-shadow: inset 0 0 0 1.5px #7aa7f7; color: #a9c6f5; }
+html[data-theme="dark"] :is(.fc-dia, .fc-celda).elegido { color: #fff; }
+html[data-theme="dark"] .fc-pie { border-top-color: #2a3b52; }
+html[data-theme="dark"] .fc-accion.borrar { color: #f87171; }
+html[data-theme="dark"] .fc-accion.borrar:hover { background: #351616; }

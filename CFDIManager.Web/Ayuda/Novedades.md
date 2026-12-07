@@ -5,6 +5,11 @@ del usuario → **Acerca de**.
 
 ## 6 de diciembre de 2026
 
+### Calendario nuevo en todas las fechas
+
+- El ícono del calendario va dentro del campo, en azul, y abre un calendario propio en español: flechas para cambiar
+  de mes, clic en el título para elegir mes y año, el día de hoy marcado, y botones **Hoy** y **Borrar**. Se cierra con
+  clic afuera o con Esc. La fecha se sigue pudiendo escribir a mano (dd/mm/aaaa).
 ### Constancia de situación fiscal con captcha
 
 - Vuelve a funcionar **Con captcha** en Empresas → General, que marcaba "El SAT abrió la constancia pero no entregó
