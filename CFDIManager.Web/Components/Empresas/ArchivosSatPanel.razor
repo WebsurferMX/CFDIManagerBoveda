@@ -99,7 +99,7 @@
                     {
                         <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="DescargarConstancia"
                                 title="Baja la constancia vigente del SAT con la e.firma de Accesos SAT, sin captcha">
-                            <img src="img/logo-sat-chico.png" alt="" class="logo-boton" /> @(Cargando == "CSF" ? "Descargando…" : "SAT")
+                            <img src="img/logo-sat-chico.png" alt="SAT" class="logo-boton" />@(Cargando == "CSF" ? " Descargando…" : "")
                         </button>
                         <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="() => AbrirCaptcha(PortalSatDocumentos.Constancia)"
                                 title="Baja la constancia del portal del SAT con la CIEC y captcha">
@@ -136,7 +136,7 @@
                     {
                         <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="DescargarOpinion"
                                 title="Pide una opinión nueva al SAT con la e.firma de Accesos SAT, sin captcha">
-                            <img src="img/logo-sat-chico.png" alt="" class="logo-boton" /> @(Cargando == "SAT-DESCARGA" ? "Descargando…" : "SAT")
+                            <img src="img/logo-sat-chico.png" alt="SAT" class="logo-boton" />@(Cargando == "SAT-DESCARGA" ? " Descargando…" : "")
                         </button>
                         <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="() => AbrirCaptcha(PortalSatDocumentos.Opinion)"
                                 title="Baja la opinión del portal del SAT con la CIEC y captcha">

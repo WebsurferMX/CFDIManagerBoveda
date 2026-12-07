@@ -10,7 +10,7 @@
     <link rel="apple-touch-icon" href="img/apple-touch-icon.png" />
 
     @* Antes de los estilos para que no parpadee el tema guardado. *@
-    <script src="js/theme.js"></script>
+    <script src="@Assets["js/theme.js"]"></script>
     <script>window.cfdiTheme.initialize();</script>
 
     @* MudBlazor (layout y menú lateral) antes de Bootstrap: su reset global no debe ganarle a Bootstrap ni a
@@ -23,11 +23,11 @@
     <link rel="stylesheet" href="lib/bootstrap-icons/font/bootstrap-icons.min.css" />
     @* Iconos de Tabler 3.49 (clases ti ti-*); no chocan con Bootstrap Icons (bi bi-*). *@
     <link rel="stylesheet" href="lib/tabler-icons/tabler-icons.min.css" />
-    <link rel="stylesheet" href="app.css" />
-    <link rel="stylesheet" href="css/cuenta.css" />
-    <link rel="stylesheet" href="css/layout.css" />
-    <link rel="stylesheet" href="css/tarjetas.css" />
-    <link rel="stylesheet" href="CFDIManager.Web.styles.css" />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <link rel="stylesheet" href="@Assets["css/cuenta.css"]" />
+    <link rel="stylesheet" href="@Assets["css/layout.css"]" />
+    <link rel="stylesheet" href="@Assets["css/tarjetas.css"]" />
+    <link rel="stylesheet" href="@Assets["CFDIManager.Web.styles.css"]" />
     <HeadOutlet @rendermode="RenderModeForPage" />
 </head>
 
@@ -35,9 +35,9 @@
 <body>
     <Routes @rendermode="RenderModeForPage" />
 
-    <script src="js/escritorio.js"></script>
-    <script src="js/descargas.js"></script>
-    <script src="js/fecha.js"></script>
+    <script src="@Assets["js/escritorio.js"]"></script>
+    <script src="@Assets["js/descargas.js"]"></script>
+    <script src="@Assets["js/fecha.js"]"></script>
 
     @* Cierre por inactividad (Sesion:MinutosInactividad): solo con sesión iniciada. El formulario lleva el token
        antiforgery que exige /cuenta/logout. *@
