@@ -231,8 +231,8 @@ teclear (también en Declaraciones).
 ## Declaraciones del SAT
 
 `Services\Sat\PortalSatDeclaraciones.cs` (vía `DescargaArchivosSatService`) entra con RFC, CIEC guardada y captcha a
-tres portales, cada uno con su sesión. En `Components\Empresas\DeclaracionesTab.razor`, las tarjetas `dc-opcion` de
-arriba (color de la pestaña, #ea580c) cambian `Vista` (`DECLARACIONES` o `DIOT`) y solo se pinta esa sección; el panel
+tres portales, cada uno con su sesión. En `Components\Empresas\DeclaracionesTab.razor`, el marco interior `dc-pageframe` con
+dos `pestana-color` (Mensuales y anual #ea580c, DIOT #7c3aed) cambia `Vista` (`DECLARACIONES` o `DIOT`) y solo se pinta esa sección; el panel
 del SAT (`PanelSatHtml`) va en la sección de su portal y usa `EjercicioSat` (el de DIOT o el de declaraciones).
 
 | Portal | Dirección | Consulta | Acuse |

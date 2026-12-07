@@ -203,68 +203,33 @@ html[data-theme="dark"] .dc-sat-sesion { color: #8ee3ad; }
 html[data-theme="dark"] .dc-sat-progreso { color: #c9d8ee; }
 html[data-theme="dark"] .dc-captcha { border-color: #34465b; background: #121c2b; color: #b3bbc8; }
 
-/* ---------- Tarjetas para elegir: mensuales y anual / DIOT ---------- */
+/* ---------- Pageframe interior: pestañas Mensuales y anual / DIOT ---------- */
 
-.dc-selector {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: .75rem;
-}
-
-/* Color de la pestaña Declaraciones (#ea580c): tenue sin elegir, más oscuro y resaltado la elegida. */
-.dc-opcion {
-    --ficha: #ea580c;
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: .65rem;
-    padding: .6rem .85rem;
-    border: 1px solid color-mix(in srgb, var(--ficha) 22%, #fff);
+.dc-pageframe {
+    border: 1px solid #d6e0ea;
     border-radius: .6rem;
-    background: color-mix(in srgb, var(--ficha) 6%, #fff);
-    color: #7c2d12;
-    text-align: left;
-    cursor: pointer;
-    transition: background .15s, border-color .15s, box-shadow .15s, color .15s;
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
+    overflow: hidden;
 }
 
-.dc-opcion > .bi {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 34px;
-    height: 34px;
-    border-radius: .5rem;
-    background: color-mix(in srgb, var(--ficha) 14%, #fff);
-    color: var(--ficha);
-    font-size: 1.05rem;
+.dc-pageframe .dc-pestanas {
+    margin: 0;
+    padding: .5rem .85rem 0;
+    background: #f3f6f9;
 }
 
-.dc-opcion-texto { display: flex; flex-direction: column; line-height: 1.2; }
-.dc-opcion-texto b { font-size: .88rem; }
-.dc-opcion-texto small { color: #9a4a1f; font-size: .72rem; }
+.dc-pestanas small { margin-left: .15rem; font-size: .7rem; font-variant-numeric: tabular-nums; }
 
-.dc-opcion:hover {
-    border-color: color-mix(in srgb, var(--ficha) 45%, #fff);
-    background: color-mix(in srgb, var(--ficha) 11%, #fff);
+/* La tarjeta va dentro del marco: sin borde ni sombra propios. */
+.dc-pageframe .dc-card {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
 }
 
-.dc-opcion.activa {
-    border-color: #9a3412;
-    background: linear-gradient(135deg, #ea580c, #9a3412);
-    color: #fff;
-    box-shadow: 0 4px 12px rgb(194 65 12 / 30%);
-}
-
-.dc-opcion.activa > .bi { background: rgb(255 255 255 / 20%); color: #fff; }
-.dc-opcion.activa .dc-opcion-texto small { color: #ffedd5; }
-
-html[data-theme="dark"] .dc-opcion { border-color: color-mix(in srgb, var(--ficha) 30%, #121c2b); background: color-mix(in srgb, var(--ficha) 10%, #121c2b); color: #fed7aa; }
-html[data-theme="dark"] .dc-opcion > .bi { background: color-mix(in srgb, var(--ficha) 22%, #121c2b); color: #fdba74; }
-html[data-theme="dark"] .dc-opcion-texto small { color: #fdba74; }
-html[data-theme="dark"] .dc-opcion:hover { background: color-mix(in srgb, var(--ficha) 18%, #121c2b); }
-html[data-theme="dark"] .dc-opcion.activa { border-color: #c2410c; background: linear-gradient(135deg, #c2410c, #7c2d12); color: #fff; box-shadow: none; }
-html[data-theme="dark"] .dc-opcion.activa .dc-opcion-texto small { color: #ffedd5; }
+html[data-theme="dark"] .dc-pageframe { border-color: #2a3b52; background: #0f1a28; box-shadow: none; }
+html[data-theme="dark"] .dc-pageframe .dc-pestanas { background: #0a1a3d; }
 
 /* ---------- Mismo aspecto que las fichas de Empresas (04/12) ---------- */
 

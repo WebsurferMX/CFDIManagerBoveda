@@ -9,7 +9,7 @@
 @inject CFDIManager.Web.Services.PeriodoTrabajoService PeriodoTrabajo
 @inject IJSRuntime JS
 
-@* Acuses de la empresa por ejercicio: dos tarjetas arriba eligen qué se ve, declaraciones mensuales y anual o DIOT. *@
+@* Acuses de la empresa por ejercicio: un marco con dos pestañas, declaraciones mensuales y anual o DIOT. *@
 <div class="declaraciones">
 
     @if (EmpresaId <= 0)
@@ -18,24 +18,19 @@
     }
     else
     {
-        <div class="dc-selector" role="tablist">
-            <button type="button" role="tab" class="dc-opcion @(Vista == "DECLARACIONES" ? "activa" : "")" aria-selected="@(Vista == "DECLARACIONES")"
-                    @onclick='() => Vista = "DECLARACIONES"'>
-                <i class="bi bi-file-earmark-text"></i>
-                <span class="dc-opcion-texto">
-                    <b>Mensuales y anual</b>
-                    <small>@Declaraciones.Count acuse(s) · @Ejercicio</small>
-                </span>
+        <div class="dc-pageframe">
+        <nav class="pestanas-color dc-pestanas" role="tablist">
+            <button type="button" role="tab" class="pestana-color @(Vista == "DECLARACIONES" ? "activa" : "")" style="--tab: #ea580c"
+                    aria-selected="@(Vista == "DECLARACIONES")" @onclick='() => Vista = "DECLARACIONES"'>
+                <i class="bi bi-file-earmark-text"></i> Mensuales y anual
+                <small>@Declaraciones.Count · @Ejercicio</small>
             </button>
-            <button type="button" role="tab" class="dc-opcion diot @(Vista == "DIOT" ? "activa" : "")" aria-selected="@(Vista == "DIOT")"
-                    @onclick='() => Vista = "DIOT"'>
-                <i class="bi bi-people"></i>
-                <span class="dc-opcion-texto">
-                    <b>DIOT</b>
-                    <small>@Diot.Count acuse(s) · @EjercicioDiot</small>
-                </span>
+            <button type="button" role="tab" class="pestana-color @(Vista == "DIOT" ? "activa" : "")" style="--tab: #7c3aed"
+                    aria-selected="@(Vista == "DIOT")" @onclick='() => Vista = "DIOT"'>
+                <i class="bi bi-people"></i> DIOT
+                <small>@Diot.Count · @EjercicioDiot</small>
             </button>
-        </div>
+        </nav>
 
         @if (Vista == "DECLARACIONES")
         {
@@ -278,6 +273,7 @@
             }
         </section>
         }
+        </div>
     }
 </div>
 

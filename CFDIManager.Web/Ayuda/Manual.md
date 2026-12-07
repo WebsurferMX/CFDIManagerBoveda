@@ -162,8 +162,8 @@ empresa para el siguiente envío.
 
 ### Declaraciones
 
-Guarda los acuses de las declaraciones de la empresa. Arriba hay dos tarjetas, **Mensuales y anual** y **DIOT**, con
-cuántos acuses tiene cada una en su ejercicio; da clic en una para ver su sección. Cada sección tiene su **Ejercicio**;
+Guarda los acuses de las declaraciones de la empresa. Dentro hay dos pestañas, **Mensuales y anual** y **DIOT**, con
+cuántos acuses tiene cada una en su ejercicio; da clic en una para verla. Cada sección tiene su **Ejercicio**;
 los cuadros de los meses se ponen en verde cuando el mes ya tiene acuse y en amarillo cuando falta.
 
 **Cargar acuse (PDF)** o **Cargar acuse DIOT (PDF)** sube un acuse que ya tengas. Si el PDF trae el ejercicio y el
