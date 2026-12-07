@@ -234,13 +234,13 @@
     private string AsuntoCorreo = "";
     private string MensajeCorreo = "";
 
-    private RenderFragment BotonCorreo(string primero) => @<button type="button" class="boton" disabled="@(Cargando != "")" @onclick="() => AbrirCorreo(primero)"
-                                                                   title="Enviar por correo la constancia y las opiniones cargadas">
+    private RenderFragment BotonCorreo(string clave) => @<button type="button" class="boton" disabled="@(Cargando != "")" @onclick="() => AbrirCorreo(clave)"
+                                                                   title="Enviar este documento por correo">
         <i class="bi bi-envelope-fill icono-correo"></i> Correo
     </button>;
 
-    /// <summary>Abre el envío con todos los documentos cargados; primero el de la ficha del botón.</summary>
-    private void AbrirCorreo(string primero)
+    /// <summary>Abre el envío con el documento de la ficha del botón (cif, opinion-sat u opinion-imss).</summary>
+    private void AbrirCorreo(string clave)
     {
         Error = "";
         Aviso = "";
@@ -250,7 +250,7 @@
 
         try
         {
-            if (Cif is not null && Constancias.RutaPdf(EmpresaId) is string rutaCif)
+            if (clave == "cif" && Cif is not null && Constancias.RutaPdf(EmpresaId) is string rutaCif)
             {
                 documentos.Add(("cif",
                     new AdjuntoCorreo($"{rfc} Constancia de situación fiscal.pdf", "application/pdf", File.ReadAllBytes(rutaCif)),
@@ -260,7 +260,7 @@
 
             foreach ((string tipo, OpinionCumplimientoDto? opinion) in new[] { ("SAT", OpinionSat), ("IMSS", OpinionImss) })
             {
-                if (opinion is null || Archivos.RutaOpinion(EmpresaId, tipo) is not string ruta)
+                if (clave != $"opinion-{tipo.ToLowerInvariant()}" || opinion is null || Archivos.RutaOpinion(EmpresaId, tipo) is not string ruta)
                     continue;
 
                 documentos.Add(($"opinion-{tipo.ToLowerInvariant()}",
@@ -277,19 +277,15 @@
 
         if (documentos.Count == 0)
         {
-            Error = "No hay documentos cargados para enviar.";
+            Error = "El documento no está cargado.";
             return;
         }
-
-        documentos = documentos.OrderBy(d => d.Clave == primero ? 0 : 1).ToList();
 
         EmpresaDto? empresa = Repo.ObtenerEmpresaPorId(EmpresaId);
         string nombre = empresa?.RazonSocial is { Length: > 0 } razon ? razon : rfc;
 
-        AsuntoCorreo = documentos.Count == 1
-            ? $"{documentos[0].Etiqueta} · {nombre}"
-            : $"Constancia y opiniones de cumplimiento · {nombre}";
-        MensajeCorreo = $"Buen día:\nTe comparto los documentos fiscales de {nombre}.\nSaludos.";
+        AsuntoCorreo = $"{documentos[0].Etiqueta} · {nombre}";
+        MensajeCorreo = $"Buen día:\nTe comparto la {char.ToLower(documentos[0].Etiqueta[0], Mx)}{documentos[0].Etiqueta[1..]} de {nombre}.\nSaludos.";
         DatosCorreo = [("Empresa", nombre), ("RFC", rfc), .. documentos.Select(d => (d.Etiqueta, d.Valor))];
         AdjuntosCorreo = documentos.Select(d => d.Adjunto).ToList();
     }

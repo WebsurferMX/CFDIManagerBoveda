@@ -355,3 +355,14 @@ html[data-theme="dark"] .as-vista-vacia { color: #6b7a90; }
 html[data-theme="dark"] .as-cert-titulo { border-bottom-color: #2a3b52; color: #e8ecf7; }
 html[data-theme="dark"] .as-certificado dt { color: #9aa6b8; }
 html[data-theme="dark"] .as-certificado dd { color: #e8ecf7; }
+
+/* Cinco botones (Ver, SAT, Captcha, PDF, Correo) en un renglón de la ficha. */
+.archivos-sat .botones {
+    gap: 0.25rem;
+}
+
+.archivos-sat .boton {
+    padding: 0 0.45rem;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+}

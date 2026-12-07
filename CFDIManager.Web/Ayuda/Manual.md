@@ -143,9 +143,8 @@ Con la CIEC guardada, en **General** bajas del SAT la constancia y la opinión d
 cada ficha, sin captcha: entra con la e.firma de Accesos SAT (sin e.firma, por el SAT Móvil). Si no se puede, usa
 **Captcha** (se abre solo cuando falla): escribe el texto de la imagen y da clic en **Descargar**.
 
-**Correo** (en cada ficha con documento) envía la constancia y las opiniones cargadas: el documento de la ficha va
-primero y puedes quitar los que no quieras con la ✕. Los destinatarios se recuerdan por empresa para el siguiente
-envío.
+**Correo** (en cada ficha con documento) envía solo el documento de esa ficha. Los destinatarios se recuerdan por
+empresa para el siguiente envío.
 
 **Descarga automática**:
 

@@ -7,8 +7,9 @@ del usuario → **Acerca de**.
 
 ### Enviar la constancia y las opiniones por correo
 
-- Botón **Correo** en las fichas de Empresas → General: manda en un correo la constancia y las opiniones de
-  cumplimiento cargadas, con el sentido y la fecha de emisión en el cuerpo. Recuerda los destinatarios de cada empresa.
+- Botón **Correo** en las fichas de Empresas → General: manda por correo la constancia o las opiniones de
+  cumplimiento: cada ficha manda su propio documento, con el sentido y la fecha de emisión en el cuerpo. Recuerda los
+  destinatarios de cada empresa.
 
 ### Constancia y opinión sin captcha con la e.firma
 
