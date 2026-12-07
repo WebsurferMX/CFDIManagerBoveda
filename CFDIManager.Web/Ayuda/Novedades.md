@@ -5,6 +5,11 @@ del usuario → **Acerca de**.
 
 ## 6 de diciembre de 2026
 
+### Enviar la constancia y las opiniones por correo
+
+- Botón **Correo** en las fichas de Empresas → General: manda en un correo la constancia y las opiniones de
+  cumplimiento cargadas, con el sentido y la fecha de emisión en el cuerpo. Recuerda los destinatarios de cada empresa.
+
 ### Constancia y opinión sin captcha con la e.firma
 
 - El botón **SAT** de la constancia y de la opinión de cumplimiento (Empresas → General) entra al portal del SAT con

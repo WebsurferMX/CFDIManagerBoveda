@@ -139,10 +139,13 @@ digital (CSD) en lugar de la e.firma.
    **Iniciar sesión**. Si todo está bien, la última prueba queda como **Correcta**. El texto del captcha se pasa solo
    a mayúsculas.
 
-Con la CIEC guardada, en **General** → **Archivos SAT** bajas del SAT la constancia (**Descargar CSF del SAT**) y la
-opinión de cumplimiento (**Descargar del SAT**) sin captcha, por el SAT Móvil. Si el SAT Móvil no responde, usa
-**CSF con captcha** o **Con captcha** (se abre solo cuando falla): escribe el texto de la imagen y da clic en
-**Descargar**.
+Con la CIEC guardada, en **General** bajas del SAT la constancia y la opinión de cumplimiento con el botón **SAT** de
+cada ficha, sin captcha: entra con la e.firma de Accesos SAT (sin e.firma, por el SAT Móvil). Si no se puede, usa
+**Captcha** (se abre solo cuando falla): escribe el texto de la imagen y da clic en **Descargar**.
+
+**Correo** (en cada ficha con documento) envía la constancia y las opiniones cargadas: el documento de la ficha va
+primero y puedes quitar los que no quieras con la ✕. Los destinatarios se recuerdan por empresa para el siguiente
+envío.
 
 **Descarga automática**:
 

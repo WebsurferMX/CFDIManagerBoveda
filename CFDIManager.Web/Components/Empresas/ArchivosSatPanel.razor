@@ -2,17 +2,25 @@
 @using CFDIManager.Web.Services.Cif
 @using CFDIManager.Web.Services.Sat
 @using CFDIManager.Web.Components.Sat
+@using CFDIManager.Web.Services.Correo
+@using CFDIParser.Models
+@using CFDIParser.Services
 
 @inject ArchivosSatService Archivos
 @inject ConstanciaFiscalService Constancias
 @inject CFDIManager.Web.Services.Sat.DescargaArchivosSatService Descarga
 @inject CertificadosEmpresa CertificadosFiel
+@inject PostgreSqlRepository Repo
 
 @* Pestaña General de Empresas: certificados digitales y archivos SAT (constancia y opiniones del SAT y del IMSS). *@
 <div class="archivos-sat">
     @if (Error != "")
     {
         <div class="alert alert-danger py-2 small mb-0"><i class="bi bi-exclamation-triangle me-1"></i>@Error</div>
+    }
+    @if (Aviso != "")
+    {
+        <div class="alert alert-success py-2 small mb-0"><i class="bi bi-check-circle me-1"></i>@Aviso</div>
     }
 
     <div class="fichas-2 as-fichas">
@@ -102,7 +110,12 @@
                         <i class="bi bi-file-earmark-pdf-fill icono-pdf"></i> @(Cargando == "CSF-PDF" ? "Leyendo…" : "PDF")
                         <InputFile class="d-none" accept=".pdf,application/pdf" OnChange="CargarConstancia" disabled="@(Cargando != "")" />
                     </label>
-                </div>                @if (CaptchaDocumento == PortalSatDocumentos.Constancia)
+                    @if (TieneCif)
+                    {
+                        @BotonCorreo("cif")
+                    }
+                </div>
+                @if (CaptchaDocumento == PortalSatDocumentos.Constancia)
                 {
                     @PanelCaptcha
                 }
@@ -131,6 +144,10 @@
                         </button>
                     }
                     @CargarPdf("SAT")
+                    @if (OpinionSat is not null)
+                    {
+                        @BotonCorreo("opinion-sat")
+                    }
                 </div>
                 @if (CaptchaDocumento == PortalSatDocumentos.Opinion)
                 {
@@ -150,11 +167,27 @@
                         <a class="boton" href="@Url("opinion-imss")" target="_blank" title="Ver PDF"><i class="bi bi-box-arrow-up-right"></i> Ver</a>
                     }
                     @CargarPdf("IMSS")
+                    @if (OpinionImss is not null)
+                    {
+                        @BotonCorreo("opinion-imss")
+                    }
                 </div>
                 @Vista(OpinionImss is null ? null : Url("opinion-imss"), OpinionImss?.Cargada, "Opinión de cumplimiento IMSS")
             </ChildContent>
         </Ficha>    </div>
 </div>
+
+<EnviarCorreoModal Visible="AdjuntosCorreo.Count > 0"
+                   Adjuntos="AdjuntosCorreo"
+                   AsuntoSugerido="@AsuntoCorreo"
+                   MensajeSugerido="@MensajeCorreo"
+                   Datos="DatosCorreo"
+                   EmpresaId="EmpresaId"
+                   Titulo="Enviar documentos por correo"
+                   Tipo="Documentos SAT"
+                   ClaveDestinatarios="@($"correo_archivos_sat:{EmpresaId}")"
+                   OnCerrar="() => AdjuntosCorreo = []"
+                   OnEnviado="t => Aviso = t" />
 
 @code {
     private static readonly System.Globalization.CultureInfo Mx = new("es-MX");
@@ -192,6 +225,74 @@
                     Enviar="DescargarConCaptcha"
                     TextoBoton="Descargar" TextoEnviando="Descargando…" Icono="bi-cloud-arrow-down" />
     </div>;
+
+    // ---------- Envío por correo ----------
+
+    private string Aviso = "";
+    private List<AdjuntoCorreo> AdjuntosCorreo = [];
+    private IReadOnlyList<(string Etiqueta, string Valor)> DatosCorreo = [];
+    private string AsuntoCorreo = "";
+    private string MensajeCorreo = "";
+
+    private RenderFragment BotonCorreo(string primero) => @<button type="button" class="boton" disabled="@(Cargando != "")" @onclick="() => AbrirCorreo(primero)"
+                                                                   title="Enviar por correo la constancia y las opiniones cargadas">
+        <i class="bi bi-envelope-fill icono-correo"></i> Correo
+    </button>;
+
+    /// <summary>Abre el envío con todos los documentos cargados; primero el de la ficha del botón.</summary>
+    private void AbrirCorreo(string primero)
+    {
+        Error = "";
+        Aviso = "";
+
+        string rfc = Rfc.Trim().ToUpperInvariant();
+        var documentos = new List<(string Clave, AdjuntoCorreo Adjunto, string Etiqueta, string Valor)>();
+
+        try
+        {
+            if (Cif is not null && Constancias.RutaPdf(EmpresaId) is string rutaCif)
+            {
+                documentos.Add(("cif",
+                    new AdjuntoCorreo($"{rfc} Constancia de situación fiscal.pdf", "application/pdf", File.ReadAllBytes(rutaCif)),
+                    "Constancia de situación fiscal",
+                    FechaEmisionCif is string emitida ? $"Emitida {emitida}" : $"Cargada {Cif.Cargada:dd/MM/yyyy}"));
+            }
+
+            foreach ((string tipo, OpinionCumplimientoDto? opinion) in new[] { ("SAT", OpinionSat), ("IMSS", OpinionImss) })
+            {
+                if (opinion is null || Archivos.RutaOpinion(EmpresaId, tipo) is not string ruta)
+                    continue;
+
+                documentos.Add(($"opinion-{tipo.ToLowerInvariant()}",
+                    new AdjuntoCorreo($"{rfc} Opinión de cumplimiento {tipo}.pdf", "application/pdf", File.ReadAllBytes(ruta)),
+                    $"Opinión de cumplimiento {tipo}",
+                    opinion.Sentido + (opinion.FechaEmision is DateTime f ? $" · emitida {f:dd/MM/yyyy}" : "")));
+            }
+        }
+        catch (IOException ex)
+        {
+            Error = $"No se pudo leer un documento: {ex.Message}";
+            return;
+        }
+
+        if (documentos.Count == 0)
+        {
+            Error = "No hay documentos cargados para enviar.";
+            return;
+        }
+
+        documentos = documentos.OrderBy(d => d.Clave == primero ? 0 : 1).ToList();
+
+        EmpresaDto? empresa = Repo.ObtenerEmpresaPorId(EmpresaId);
+        string nombre = empresa?.RazonSocial is { Length: > 0 } razon ? razon : rfc;
+
+        AsuntoCorreo = documentos.Count == 1
+            ? $"{documentos[0].Etiqueta} · {nombre}"
+            : $"Constancia y opiniones de cumplimiento · {nombre}";
+        MensajeCorreo = $"Buen día:\nTe comparto los documentos fiscales de {nombre}.\nSaludos.";
+        DatosCorreo = [("Empresa", nombre), ("RFC", rfc), .. documentos.Select(d => (d.Etiqueta, d.Valor))];
+        AdjuntosCorreo = documentos.Select(d => d.Adjunto).ToList();
+    }
 
     private void AbrirCaptcha(string documento)
     {

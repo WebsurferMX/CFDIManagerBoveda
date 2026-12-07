@@ -5,9 +5,9 @@
 @inject PostgreSqlRepository Repo
 @inject AccesoEmpresasService Acceso
 
-@* Envía por correo los archivos de un reporte (Exportaciones, Administración de XML…). *@
+@* Envía por correo los archivos de un reporte (Exportaciones, Administración de XML…) o documentos (constancia y opiniones). *@
 <Modal Visible="Visible"
-       Titulo="Enviar reporte por correo"
+       Titulo="@Titulo"
        Icono="bi-envelope-paper"
        Tamano="modal-lg"
        Ocupado="Enviando"
@@ -148,6 +148,16 @@
 
     [Parameter] public string AsuntoSugerido { get; set; } = "";
 
+    [Parameter] public string Titulo { get; set; } = "Enviar reporte por correo";
+
+    [Parameter] public string MensajeSugerido { get; set; } = "Buen día:\nTe comparto el reporte adjunto generado en CFDI Manager.\nSaludos.";
+
+    /// <summary>Tipo en la bitácora de correos enviados.</summary>
+    [Parameter] public string Tipo { get; set; } = "Reporte";
+
+    /// <summary>Clave de configuracion_app donde se recuerdan los destinatarios (Para) del último envío; null: no se recuerdan.</summary>
+    [Parameter] public string? ClaveDestinatarios { get; set; }
+
     /// <summary>Datos que aparecen en el cuerpo del correo (empresa, periodo, etc.).</summary>
     [Parameter] public IReadOnlyList<(string Etiqueta, string Valor)> Datos { get; set; } = [];
 
@@ -193,12 +203,12 @@
         {
             Configurado = Correo.EstaConfigurado();
             Error = null;
-            Para = "";
+            Para = ClaveDestinatarios is null ? "" : Repo.ObtenerConfiguracionApp(ClaveDestinatarios) ?? "";
             Cc = "";
             Asunto = AsuntoSugerido;
             Lista = Adjuntos.ToList();
             IncluirImagen = true;
-            Mensaje = "Buen día:\nTe comparto el reporte adjunto generado en CFDI Manager.\nSaludos.";
+            Mensaje = MensajeSugerido;
 
             var usuario = await Acceso.ObtenerUsuarioActualAsync();
             MiNombre = usuario.FindFirst(UsuarioClaimsFactory.NombreCompleto)?.Value ?? usuario.Identity?.Name ?? "";
@@ -253,7 +263,7 @@
 
             await Correo.EnviarAsync(new MensajeCorreo
             {
-                Tipo = "Reporte",
+                Tipo = Tipo,
                 Para = para,
                 Cc = cc,
                 Asunto = Asunto.Trim(),
@@ -265,7 +275,10 @@
                 EmpresaId = EmpresaId
             });
 
-            await OnEnviado.InvokeAsync($"El reporte se envió a {string.Join(", ", para)}.");
+            if (ClaveDestinatarios is not null)
+                Repo.GuardarConfiguracionApp(ClaveDestinatarios, string.Join(", ", para));
+
+            await OnEnviado.InvokeAsync($"{(Tipo == "Reporte" ? "El reporte" : "El correo")} se envió a {string.Join(", ", para)}.");
             await OnCerrar.InvokeAsync();
         }
         catch (Exception ex)

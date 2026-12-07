@@ -931,8 +931,10 @@ html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .ficha.ficha-degrada
 /* Logo compacto (emblema + SAT) dentro de un botón, a la altura del texto; en oscuro sobre placa blanca. */
 .logo-boton { height: .95rem; vertical-align: -.15rem; }
 .icono-pdf { color: #dc2626; }
+.icono-correo { color: #0891b2; }
 html[data-theme="dark"] .logo-boton { padding: .05rem .2rem; border-radius: .25rem; background: #fff; }
 html[data-theme="dark"] .icono-pdf { color: #f87171; }
+html[data-theme="dark"] .icono-correo { color: #22d3ee; }
 
 /* ==========================================================================
    KPI mediano: el mismo KpiMini (tonos k-*, relieve, ícono en círculo) en tamaño mediano.
