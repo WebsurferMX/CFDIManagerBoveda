@@ -1,0 +1,167 @@
+@page "/buzon-tributario"
+@attribute [Authorize(Policy = "Tarea:buzon-tributario")]
+@implements IDisposable
+
+@using CFDIManager.Web.Services
+@using CFDIManager.Web.Services.Sat
+
+@inject EmpresaContext EmpresaContext
+@inject DescargaArchivosSatService Descarga
+
+<PageTitle>Buzón Tributario</PageTitle>
+
+<div class="buzon-page pagina-fichas d-flex flex-column gap-3 pb-4" style="--acento: #0f7a5c">
+    <header class="encabezado mb-0">
+        <div class="d-flex align-items-center gap-2">
+            <img src="img/logo-buzon.png" alt="" class="buzon-logo" />
+            <div>
+                <span class="eyebrow">SAT</span>
+                <h1>Buzón Tributario</h1>
+            </div>
+        </div>
+        <div class="encabezado-derecha">
+            @if (EmpresaContext.TieneEmpresaActiva)
+            {
+                <span class="empresa-chip" title="Empresa activa"><i class="bi bi-building"></i> @EmpresaContext.Rfc · @EmpresaContext.NombreEmpresa</span>
+            }
+        </div>
+    </header>
+
+    @if (Error != "")
+    {
+        <div class="alert alert-danger d-flex justify-content-between align-items-center py-2 mb-0">
+            <span><i class="bi bi-exclamation-triangle me-1"></i>@Error</span>
+            <button class="btn-close" @onclick='() => Error = ""'></button>
+        </div>
+    }
+
+    @if (!EmpresaContext.TieneEmpresaActiva)
+    {
+        <div class="alert alert-info mb-0">Elige una empresa arriba.</div>
+    }
+    else
+    {
+        <section class="buzon-marco">
+            <div class="buzon-barra">
+                <nav class="pestanas-color buzon-pestanas" role="tablist">
+                    <button type="button" role="tab" class="pestana-color @(Vista == "comunicados" ? "activa" : "")" style="--tab: #0f7a5c"
+                            @onclick='() => Vista = "comunicados"'>
+                        <i class="bi bi-chat-left-text"></i> Comunicados <small>@(Buzon?.Comunicados.Count ?? 0)</small>
+                    </button>
+                    <button type="button" role="tab" class="pestana-color @(Vista == "notificaciones" ? "activa" : "")" style="--tab: #b45309"
+                            @onclick='() => Vista = "notificaciones"'>
+                        <i class="bi bi-bell"></i> Notificaciones <small>@(Buzon?.Notificaciones.Count ?? 0)</small>
+                    </button>
+                </nav>
+                <button type="button" class="boton principal" disabled="@Leyendo" @onclick="Actualizar"
+                        title="Entra al Buzón Tributario con la e.firma de Accesos SAT">
+                    @if (Leyendo)
+                    {
+                        <span class="spinner-border spinner-border-sm"></span> <span>Consultando el SAT…</span>
+                    }
+                    else
+                    {
+                        <i class="bi bi-arrow-clockwise"></i> <span>Actualizar</span>
+                    }
+                </button>
+            </div>
+
+            <div class="buzon-cuerpo">
+                @if (Renglones.Count == 0)
+                {
+                    <div class="buzon-vacio">
+                        <i class="bi bi-inbox"></i>
+                        @(Buzon is null ? "Sin consultar" : Vista == "comunicados" ? "Sin comunicados" : "Sin notificaciones")
+                    </div>
+                }
+                else
+                {
+                    <div class="lista-empresas-marco">
+                        <table class="lista-empresas">
+                            <thead>
+                                <tr>
+                                    <th class="col-num">#</th>
+                                    @foreach (string titulo in Titulos)
+                                    {
+                                        <th>@titulo</th>
+                                    }
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ((RenglonBuzon r, int numero) in Renglones.Select((r, i) => (r, i + 1)))
+                                {
+                                    <tr>
+                                        <td class="col-num">@numero</td>
+                                        @foreach (string titulo in Titulos)
+                                        {
+                                            <td>@(r.Campos.FirstOrDefault(c => c.Titulo == titulo)?.Valor)</td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+
+                @if (Buzon is not null)
+                {
+                    <div class="buzon-pie">Última actualización: <b>@Buzon.Leido.ToString("dd/MM/yyyy HH:mm")</b></div>
+                }
+            </div>
+        </section>
+    }
+</div>
+
+@code {
+    private BuzonTributarioSat? Buzon;
+    private string Vista = "comunicados";
+    private bool Leyendo;
+    private string Error = "";
+
+    private List<RenglonBuzon> Renglones =>
+        Buzon is null ? [] : Vista == "comunicados" ? Buzon.Comunicados : Buzon.Notificaciones;
+
+    /// <summary>Columnas de la vista en el orden en que el SAT las muestra.</summary>
+    private List<string> Titulos => Renglones.SelectMany(r => r.Campos.Select(c => c.Titulo)).Distinct().ToList();
+
+    protected override void OnInitialized()
+    {
+        EmpresaContext.OnChange += EmpresaCambio;
+        Cargar();
+    }
+
+    public void Dispose() => EmpresaContext.OnChange -= EmpresaCambio;
+
+    private void EmpresaCambio() => _ = InvokeAsync(() =>
+    {
+        Error = "";
+        Cargar();
+        StateHasChanged();
+    });
+
+    private void Cargar() =>
+        Buzon = EmpresaContext.TieneEmpresaActiva ? BuzonTributarioSat.Leer(EmpresaContext.EmpresaId) : null;
+
+    private async Task Actualizar()
+    {
+        Leyendo = true;
+        Error = "";
+        long empresaId = EmpresaContext.EmpresaId;
+
+        try
+        {
+            BuzonTributarioSat leido = await Descarga.LeerBuzonAsync(empresaId, EmpresaContext.Rfc);
+
+            if (EmpresaContext.EmpresaId == empresaId)
+                Buzon = leido;
+        }
+        catch (Exception ex)
+        {
+            Error = $"No se pudo consultar el Buzón Tributario: {ex.Message}";
+        }
+        finally
+        {
+            Leyendo = false;
+        }
+    }
+}

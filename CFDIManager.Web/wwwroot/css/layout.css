@@ -178,6 +178,15 @@ html[data-theme="dark"] .menu-lateral-encabezado.mud-drawer-header {
 .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-filetype-txt { color: #e2e8f0; }                /*   Generar TXT */
 .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-intersect { color: #93c5fd; }                 /*   Conciliar con SINUBE */
 
+/* Buzón Tributario: el logo del SAT en lugar de un icono de fuente. */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-buzon::before {
+    content: "";
+    display: inline-block;
+    width: 1.2rem;
+    height: 1.2rem;
+    background: url("../img/logo-buzon.png") center / contain no-repeat;
+}
+
 /* Línea divisoria entre bloques del menú: tenue y transparente sobre el azul marino. */
 .menu-lateral hr.menu-divisor {
     margin: .35rem 1rem;

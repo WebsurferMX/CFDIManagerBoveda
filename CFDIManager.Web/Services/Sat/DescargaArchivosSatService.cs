@@ -107,6 +107,21 @@ public sealed class DescargaArchivosSatService : IDisposable
         throw new InvalidOperationException(problema);
     }
 
+    /// <summary>
+    /// Lee Mis comunicados y Mis notificaciones del Buzón Tributario con la e.firma de Accesos SAT y lo guarda.
+    /// El buzón de las personas morales solo acepta e.firma. Diagnóstico en Storage\Diagnostico\SatBuzon.
+    /// </summary>
+    public async Task<BuzonTributarioSat> LeerBuzonAsync(long empresaId, string rfc, CancellationToken ct = default)
+    {
+        using FielSat fiel = AbrirFiel(empresaId, rfc)
+            ?? throw new InvalidOperationException("Para el Buzón Tributario se necesita la e.firma de la empresa en Accesos SAT.");
+
+        using var portal = new PortalSatDocumentos(CarpetaStorage.Ruta("Diagnostico", "SatBuzon"));
+        BuzonTributarioSat buzon = await portal.LeerBuzonConFielAsync(fiel, ct);
+        buzon.Guardar(empresaId);
+        return buzon;
+    }
+
     // ---------- Portal del SAT con CIEC y captcha (sin e.firma o si la e.firma no entra) ----------
 
     /// <summary>Captcha para bajar la constancia u opinión (<see cref="PortalSatDocumentos.Constancia"/> u <see cref="PortalSatDocumentos.Opinion"/>).</summary>

@@ -66,6 +66,8 @@ public static class Tareas
                 new("Generar TXT", "bi-filetype-txt", "diot/txt")
             ]
         },
+        // "bi-buzon" no es de Bootstrap Icons: layout.css dibuja ahí el logo del Buzón Tributario.
+        new("buzon-tributario", "Buzón Tributario", "Consulta", "bi-buzon", "buzon-tributario", Operativos),
         // Fija: todos gestionan sus empresas; la pestaña Herramientas SINUBE pide además "exportacion-sinube".
         new("empresas", "Empresas", "Configuración", "bi-building", "configuracion/empresas", Todos, Fija: true),
         new("usuarios", "Usuarios", "Configuración", "bi-people-fill", "configuracion/usuarios", [Roles.Administrador]),
