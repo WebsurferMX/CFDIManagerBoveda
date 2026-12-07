@@ -482,6 +482,36 @@ public sealed class PortalSatDocumentos : IDisposable
         Dictionary<string, string> campos = Campos(form, soloOcultos: false);
         string nombre = HtmlEntity.DeEntitize(boton.GetAttributeValue("name", ""));
 
+        string onclick = HtmlEntity.DeEntitize(boton.GetAttributeValue("onclick", ""));
+
+        // Botón ajax de PrimeFaces ("Generar Constancia" de Reimpresión de acuses): manda la petición parcial y, al
+        // terminar, el navegador abre en otra ventana la página que entrega el documento (window.open('…IdcGeneraConstancia.jsf')).
+        if (onclick.Contains("PrimeFaces.ab", StringComparison.Ordinal) && nombre != "")
+        {
+            campos[nombre] = nombre;
+            campos["javax.faces.partial.ajax"] = "true";
+            campos["javax.faces.source"] = nombre;
+            campos["javax.faces.partial.execute"] = "@all";
+
+            using var solicitud = new HttpRequestMessage(HttpMethod.Post, destino) { Content = new FormUrlEncodedContent(campos) };
+            solicitud.Headers.Referrer = r.Url;
+            solicitud.Headers.Add("Faces-Request", "partial/ajax");
+            solicitud.Headers.Add("X-Requested-With", "XMLHttpRequest");
+
+            using HttpResponseMessage http = await _http.SendAsync(solicitud, ct);
+            Respuesta parcial = await LeerAsync(http, destino, ct);
+            Diagnostico($"{Prefijo}-4-ajax.html", parcial);
+
+            if (parcial.EsPdf)
+                return parcial;
+
+            Match ventana = Regex.Match(onclick, @"window\.open\(\s*['""]([^'""]+)['""]");
+
+            return ventana.Success
+                ? await SeguirFormulariosAsync(await GetAsync(new Uri(r.Url, ventana.Groups[1].Value), ct), ct)
+                : parcial;
+        }
+
         if (nombre != "")
             campos[nombre] = HtmlEntity.DeEntitize(boton.GetAttributeValue("value", ""));
 
