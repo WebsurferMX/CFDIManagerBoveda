@@ -5,6 +5,12 @@ del usuario → **Acerca de**.
 
 ## 6 de diciembre de 2026
 
+### Constancia de situación fiscal con captcha
+
+- Vuelve a funcionar **Con captcha** en Empresas → General, que marcaba "El SAT abrió la constancia pero no entregó
+  el PDF" (el SAT respondía "NO SE PUDO GENERAR EL ACUSE - ECOE3"). Ahora la constancia se genera como en el portal,
+  desde **Reimprime tus acuses del RFC** con el botón **Generar Constancia**. Probado con personas físicas y morales.
+
 ### Declaraciones: acuses del SAT
 
 - Dos tarjetas arriba de la pestaña, **Mensuales y anual** y **DIOT**, con cuántos acuses tiene cada una; se ve una

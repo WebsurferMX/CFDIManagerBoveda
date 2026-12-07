@@ -185,14 +185,25 @@ la CIEC guardada de la empresa, por dos caminos:
 - **SAT Móvil** (`SatMovilCliente`, sin captcha): API de la app del SAT; botones **Descargar CSF del SAT** y
   **Descargar del SAT** de Empresas → General y **Descargar CSF** de la lista.
 - **Portal del SAT con captcha** (`PortalSatDocumentos`, segunda opción cuando el SAT Móvil no responde): botones
-  **CSF con captcha** y **Con captcha**; el panel se abre solo si falla el SAT Móvil. Constancia: entra por
-  `rfcampc.siat.sat.gob.mx/app/seg/cont/accesoC?url=/PTSC/IdcSiat/IdcGeneraConstancia.jsf` (login
-  `login.siat.sat.gob.mx`, `id=mat-ptsc-totp`); opinión: `ptsc32d.clouda.sat.gob.mx/?/reporteOpinion32DContribuyente`
+  **CSF con captcha** y **Con captcha**; el panel se abre solo si falla el SAT Móvil. Constancia: la aplicación de
+  "Reimprime tus acuses del RFC" (la que wwwmat carga en su marco). Entra por
+  `rfcampc.siat.sat.gob.mx/app/seg/cont/accesoC?url=/PTSC/IdcSiat/autc/ReimpresionTramite/ConsultaTramite.jsf` (login
+  `login.siat.sat.gob.mx`, `id=mat-ptsc-totp`) → `Disparador.jsf` → `ConsultaTramite.jsf?idSessionBit=…` (segundo
+  login `rfcampc_PTSC`, que pasa solo con la sesión abierta). El botón **Generar Constancia** es ajax de PrimeFaces:
+  se manda la petición parcial (`javax.faces.partial.ajax`, `Faces-Request: partial/ajax`) y luego se abre
+  `/PTSC/IdcSiat/IdcGeneraConstancia.jsf`, que entrega el PDF, igual que el `window.open` del navegador. No funcionan:
+  accesoC directo a IdcGeneraConstancia.jsf ("NO SE OBTUVIERON TODOS LOS DATOS DE SESION … ECOE3"), ConsultaTramite.jsf
+  sin `idSessionBit` ("Faltan datos en la sesión") ni la página de wwwmat (pasa por `/app/seg` y `lanzador.jsf`, que
+  rechaza la entrega SAML2 con error.seg.0001). Opinión: `ptsc32d.clouda.sat.gob.mx/?/reporteOpinion32DContribuyente`
   (login `loginda.siat.sat.gob.mx`, `id=ciec`, OAuth). El formulario del login (`Ecom_User_ID`, `Ecom_Password`,
   `userCaptcha`) es el mismo de declaraciones; el primer GET al login a veces regresa vacío y se repite. Tras el login
   se envían los formularios automáticos y se busca el PDF: respuesta PDF, base64 `JVBERi0` en la página, iframe, embed
-  o liga, o el botón "Generar…/Descargar…" del formulario (JSF). Cada paso se guarda en
-  `Storage\Diagnostico\SatDocumentos` (`constancia-*`, `opinion-*`).
+  o liga, o el botón "Generar…/Descargar…" del formulario (JSF). Formularios automáticos: solo en páginas cortas
+  (SAML, form_post), nunca los JSF (`javax.faces.ViewState`) ni los que tienen `onsubmit`; antes se siguen los saltos
+  por script (`window.location`), también el que una página grande hace antes del `<html>`. Si la aplicación responde
+  `Error.jsf` se entra otra vez una vez. Cada paso se guarda en `Storage\Diagnostico\SatDocumentos` (`constancia-*`,
+  `opinion-*`, `*-paso-NN.html`) con sus saltos (`*-saltos.txt`: método, URL, estado, Location y cookies enviadas y
+  guardadas con una huella corta, nunca el valor).
 
 El componente `Components\Sat\CaptchaSat.razor` sirve a los dos portales: sin parámetros usa el de facturas
 (`DescargaCiecService`); con `PedirCaptcha` y `Enviar`, cualquier otro. El texto del captcha se pasa a mayúsculas al
