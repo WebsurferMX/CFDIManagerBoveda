@@ -1,0 +1,85 @@
+.reloj-barra {
+    flex: none;
+    width: 56px;
+    height: 56px;
+    margin-left: .25rem;
+    color: #1e293b;
+}
+
+.reloj-barra svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.caratula {
+    fill: #ffffff;
+    stroke: #cbd5e1;
+    stroke-width: 1.5;
+    filter: drop-shadow(0 1px 1.5px rgb(15 23 42 / 25%));
+}
+
+.marca {
+    stroke: currentColor;
+    stroke-width: .8;
+    opacity: .55;
+}
+
+.marca.mayor {
+    stroke-width: 2;
+    opacity: 1;
+}
+
+::deep .numero {
+    fill: currentColor;
+    font-size: 10px;
+    font-weight: 600;
+    font-family: inherit;
+}
+
+.subcaratula circle {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: .8;
+    opacity: .6;
+}
+
+.subcaratula .marca {
+    stroke-width: .7;
+}
+
+.aguja {
+    stroke: currentColor;
+    stroke-linecap: round;
+}
+
+.aguja.hora { stroke-width: 3.5; }
+.aguja.minuto { stroke-width: 2.4; }
+.aguja.segundo { stroke: #00a8b5; stroke-width: 1.2; }
+.aguja.chica { stroke: #00a8b5; stroke-width: 1.4; }
+
+.centro {
+    fill: #ffffff;
+    stroke: #00a8b5;
+    stroke-width: 1.2;
+}
+
+html[data-theme="dark"] .reloj-barra { color: #e2e8f0; }
+
+html[data-theme="dark"] .caratula {
+    fill: #101b2b;
+    stroke: #3b4f6b;
+}
+
+html[data-theme="dark"] .aguja.segundo,
+html[data-theme="dark"] .aguja.chica { stroke: #22d3ee; }
+
+html[data-theme="dark"] .centro {
+    fill: #101b2b;
+    stroke: #22d3ee;
+}
+
+@media (max-width: 900px) {
+    .reloj-barra { display: none; }
+}

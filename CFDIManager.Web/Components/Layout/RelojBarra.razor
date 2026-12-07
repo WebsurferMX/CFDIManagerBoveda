@@ -1,0 +1,51 @@
+@* Reloj analógico de la barra superior. Las manecillas las mueve js/reloj.js en el navegador cada segundo (sin
+   ida y vuelta al servidor); la carátula de la izquierda marca el mes y la de abajo el día de la semana. *@
+<div class="reloj-barra" role="img" aria-label="Reloj">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="caratula" cx="50" cy="50" r="48" />
+        @for (int i = 0; i < 60; i++)
+        {
+            bool mayor = i % 5 == 0;
+            double a = i * Math.PI / 30;
+            <line class="@(mayor ? "marca mayor" : "marca")"
+                  x1="@F(50 + 45 * Math.Sin(a))" y1="@F(50 - 45 * Math.Cos(a))"
+                  x2="@F(50 + (mayor ? 38 : 41.5) * Math.Sin(a))" y2="@F(50 - (mayor ? 38 : 41.5) * Math.Cos(a))" />
+        }
+        @for (int h = 1; h <= 12; h++)
+        {
+            double a = h * Math.PI / 6;
+            @Texto("numero", 50 + 31 * Math.Sin(a), 50 - 31 * Math.Cos(a) + 3.4, h.ToString())
+        }
+
+        @Subcaratula("mes", 33, 56, 12)
+        @Subcaratula("dia", 50, 72, 7)
+
+        <line class="aguja hora" data-aguja="hora" x1="50" y1="50" x2="50" y2="28" />
+        <line class="aguja minuto" data-aguja="minuto" x1="50" y1="50" x2="50" y2="12" />
+        <line class="aguja segundo" data-aguja="segundo" x1="50" y1="60" x2="50" y2="8" />
+        <circle class="centro" cx="50" cy="50" r="3" />
+    </svg>
+</div>
+
+@code {
+    private static string F(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static MarkupString Texto(string clase, double x, double y, string contenido) =>
+        new($"<text class=\"{clase}\" x=\"{F(x)}\" y=\"{F(y)}\" text-anchor=\"middle\">{contenido}</text>");
+
+    // Carátula chica con "divisiones" marcas; su aguja (data-aguja) la gira reloj.js.
+    private static RenderFragment Subcaratula(string aguja, double cx, double cy, int divisiones) => __builder =>
+    {
+        <g class="subcaratula">
+            <circle cx="@F(cx)" cy="@F(cy)" r="10" />
+            @for (int i = 0; i < divisiones; i++)
+            {
+                double a = i * 2 * Math.PI / divisiones;
+                <line class="marca" x1="@F(cx + 9 * Math.Sin(a))" y1="@F(cy - 9 * Math.Cos(a))"
+                      x2="@F(cx + 7 * Math.Sin(a))" y2="@F(cy - 7 * Math.Cos(a))" />
+            }
+            <line class="aguja chica" data-aguja="@aguja" data-cx="@F(cx)" data-cy="@F(cy)"
+                  x1="@F(cx)" y1="@F(cy)" x2="@F(cx)" y2="@F(cy - 7)" />
+        </g>
+    };
+}
