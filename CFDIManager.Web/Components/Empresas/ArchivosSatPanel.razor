@@ -7,14 +7,14 @@
 @inject ConstanciaFiscalService Constancias
 @inject CFDIManager.Web.Services.Sat.DescargaArchivosSatService Descarga
 
-@* Pestaña General de Empresas: certificados digitales y archivos SAT (constancia, opiniones y declaraciones). *@
+@* Pestaña General de Empresas: certificados digitales y archivos SAT (constancia y opiniones del SAT y del IMSS). *@
 <div class="archivos-sat">
     @if (Error != "")
     {
         <div class="alert alert-danger py-2 small mb-0"><i class="bi bi-exclamation-triangle me-1"></i>@Error</div>
     }
 
-    <div class="fichas-2">
+    <div class="fichas-2 as-fichas">
         <Ficha Titulo="Certificados digitales" Icono="bi-shield-fill-check" Color="#16a34a" SinPadding="true">
             <div class="renglones">
                 <div class="renglon">
@@ -75,68 +75,48 @@
             </ChildContent>
         </Ficha>
 
-        <Ficha Titulo="Opiniones de cumplimiento" Icono="bi-patch-check-fill" Color="#0891b2" SinPadding="true">
-            <div class="renglones">
-                @foreach (string tipo in new[] { "SAT" })
+        <Ficha Titulo="Opinión de cumplimiento SAT" Icono="bi-patch-check-fill" Color="#0891b2">
+            <Extra>@Sentido(OpinionSat)</Extra>
+            <ChildContent>
+                @Emision(OpinionSat)
+                <div class="botones">
+                    @if (OpinionSat is not null)
+                    {
+                        <a class="boton" href="@Url("opinion-sat")" target="_blank" title="Ver PDF"><i class="bi bi-box-arrow-up-right"></i> Ver</a>
+                    }
+                    @if (TieneCiec)
+                    {
+                        <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="DescargarOpinion"
+                                title="Pide una opinión nueva al SAT con la CIEC (SAT Móvil, sin captcha)">
+                            <i class="bi bi-cloud-arrow-down"></i> @(Cargando == "SAT-DESCARGA" ? "Descargando…" : "SAT")
+                        </button>
+                        <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="() => AbrirCaptcha(PortalSatDocumentos.Opinion)"
+                                title="Baja la opinión del portal del SAT con la CIEC y captcha">
+                            <i class="bi bi-shield-lock"></i> Captcha
+                        </button>
+                    }
+                    @CargarPdf("SAT")
+                </div>
+                @if (CaptchaDocumento == PortalSatDocumentos.Opinion)
                 {
-                    OpinionCumplimientoDto? opinion = OpinionSat;
-
-                    <div class="renglon as-opinion">
-                        <b class="as-opinion-tipo">@tipo</b>
-                        @if (opinion is null)
-                        {
-                            <span class="as-badge ninguno">Sin cargar</span>
-                        }
-                        else
-                        {
-                            <span class="as-badge @ClaseSentido(opinion.Sentido)">@opinion.Sentido</span>
-                            <small title="@(opinion.Folio != "" ? $"Folio {opinion.Folio}" : "")">
-                                @(opinion.FechaEmision is DateTime f ? $"Emitida {f:dd/MM/yyyy}" : $"Cargada {opinion.Cargada:dd/MM/yyyy}")
-                            </small>
-                        }
-                        <div class="botones ms-auto">
-                            @if (opinion is not null)
-                            {
-                                <a class="boton" href="@Url("opinion-sat")" target="_blank" title="Ver PDF"><i class="bi bi-box-arrow-up-right"></i> Ver</a>
-                            }
-                            @if (TieneCiec)
-                            {
-                                <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="DescargarOpinion"
-                                        title="Pide una opinión nueva al SAT con la CIEC (SAT Móvil, sin captcha)">
-                                    <i class="bi bi-cloud-arrow-down"></i> @(Cargando == "SAT-DESCARGA" ? "Descargando…" : "SAT")
-                                </button>
-                                <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="() => AbrirCaptcha(PortalSatDocumentos.Opinion)"
-                                        title="Baja la opinión del portal del SAT con la CIEC y captcha">
-                                    <i class="bi bi-shield-lock"></i> Captcha
-                                </button>
-                            }
-                            <label class="boton mb-0 @(Cargando == tipo ? "disabled" : "")" title="Cargar el PDF de la opinión">
-                                <i class="bi bi-upload"></i> @(Cargando == tipo ? "Leyendo…" : "PDF")
-                                <InputFile class="d-none" accept=".pdf,application/pdf" OnChange="e => CargarOpinion(e, tipo)" disabled="@(Cargando != "")" />
-                            </label>
-                        </div>
-                    </div>
+                    @PanelCaptcha
                 }
-            </div>
-            @if (CaptchaDocumento == PortalSatDocumentos.Opinion)
-            {
-                <div class="p-2">@PanelCaptcha</div>
-            }
+            </ChildContent>
         </Ficha>
 
-        <Ficha Titulo="Declaraciones" Icono="bi-calendar3" Color="#ea580c" SinPadding="true">
-            <div class="renglones">
-                @foreach ((string tipo, string nombre) in new[] { ("MENSUAL", "Mensuales"), ("ANUAL", "Anuales") })
-                {
-                    <div class="renglon">
-                        <b class="flex-grow-1">@nombre</b>
-                        <span class="as-cuenta">@Declaraciones.Count(d => d.Tipo == tipo)</span>
-                        <button type="button" class="as-liga" @onclick='() => IrATab.InvokeAsync("Declaraciones")'>Ver <i class="bi bi-arrow-right"></i></button>
-                    </div>
-                }
-            </div>
-        </Ficha>
-    </div>
+        <Ficha Titulo="Opinión de cumplimiento IMSS" Icono="bi-hospital-fill" Color="#be185d">
+            <Extra>@Sentido(OpinionImss)</Extra>
+            <ChildContent>
+                @Emision(OpinionImss)
+                <div class="botones">
+                    @if (OpinionImss is not null)
+                    {
+                        <a class="boton" href="@Url("opinion-imss")" target="_blank" title="Ver PDF"><i class="bi bi-box-arrow-up-right"></i> Ver</a>
+                    }
+                    @CargarPdf("IMSS")
+                </div>
+            </ChildContent>
+        </Ficha>    </div>
 </div>
 
 @code {
@@ -148,14 +128,14 @@
     [Parameter] public DateTime? FechaVencimientoFiel { get; set; }
     [Parameter] public bool TieneCiec { get; set; }
 
-    /// <summary>Cambia a otra pestaña de la empresa (Fiscales o Declaraciones).</summary>
+    /// <summary>Cambia a otra pestaña de la empresa (Sat o Fiscales).</summary>
     [Parameter] public EventCallback<string> IrATab { get; set; }
 
     /// <summary>Se avisa al cargar una opinión para refrescar la lista de empresas.</summary>
     [Parameter] public EventCallback OpinionCambio { get; set; }
 
     private OpinionCumplimientoDto? OpinionSat;
-    private List<DeclaracionSatDto> Declaraciones = [];
+    private OpinionCumplimientoDto? OpinionImss;
     private bool TieneCif;
     private string Cargando = "";
     private string Error = "";
@@ -201,6 +181,30 @@
         StateHasChanged();
     }
 
+    private RenderFragment Sentido(OpinionCumplimientoDto? opinion) => opinion is null
+        ? @<span class="as-badge ninguno">Sin cargar</span>
+        : @<span class="as-badge @ClaseSentido(opinion.Sentido)">@opinion.Sentido</span>;
+
+    private RenderFragment Emision(OpinionCumplimientoDto? opinion) => @<div class="as-emision" title="@(opinion?.Folio is { Length: > 0 } folio ? $"Folio {folio}" : "")">
+        @if (opinion is null)
+        {
+            <span>Sin opinión cargada</span>
+        }
+        else
+        {
+            <span>@(opinion.FechaEmision is DateTime f ? $"Emitida {f:dd/MM/yyyy}" : $"Cargada {opinion.Cargada:dd/MM/yyyy}")</span>
+            @if (opinion.Folio != "")
+            {
+                <small>Folio @opinion.Folio</small>
+            }
+        }
+    </div>;
+
+    private RenderFragment CargarPdf(string tipo) => @<label class="boton mb-0 @(Cargando == tipo ? "disabled" : "")" title="Cargar el PDF de la opinión">
+        <i class="bi bi-upload"></i> @(Cargando == tipo ? "Leyendo…" : "PDF")
+        <InputFile class="d-none" accept=".pdf,application/pdf" OnChange="e => CargarOpinion(e, tipo)" disabled="@(Cargando != "")" />
+    </label>;
+
     private int? DiasFiel => FechaVencimientoFiel is DateTime f ? (f.Date - DateTime.Today).Days : null;
 
     private string ClaseFiel =>
@@ -227,7 +231,7 @@
         EmpresaCargada = EmpresaId;
         Error = "";
         OpinionSat = Archivos.ObtenerOpinion(EmpresaId, "SAT");
-        Declaraciones = Archivos.ObtenerDeclaraciones(EmpresaId);
+        OpinionImss = Archivos.ObtenerOpinion(EmpresaId, "IMSS");
         TieneCif = Constancias.RutaPdf(EmpresaId) is not null;
     }
 
@@ -289,7 +293,8 @@
 
             OpinionCumplimientoDto opinion = await Task.Run(() => Archivos.CargarOpinion(EmpresaId, Rfc, tipo, ms.ToArray(), e.File.Name));
 
-            OpinionSat = opinion;
+            if (tipo == "SAT") OpinionSat = opinion;
+            else OpinionImss = opinion;
 
             await OpinionCambio.InvokeAsync();
         }

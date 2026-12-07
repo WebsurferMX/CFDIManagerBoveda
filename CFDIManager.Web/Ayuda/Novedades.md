@@ -11,7 +11,7 @@ del usuario → **Acerca de**.
   el PDF" (el SAT respondía "NO SE PUDO GENERAR EL ACUSE - ECOE3"). Ahora la constancia se genera como en el portal,
   desde **Reimprime tus acuses del RFC** con el botón **Generar Constancia**. Probado con personas físicas y morales.
 - **Opinión de cumplimiento con Captcha** baja el PDF del portal del SAT (antes entraba pero no lo entregaba).
-- La tarjeta **Opiniones de cumplimiento** ya solo muestra la del SAT.
+- Empresas → General: cuatro tarjetas de la misma altura con degradado de su color: **Certificados digitales**, **Constancia de situación fiscal**, **Opinión de cumplimiento SAT** y **Opinión de cumplimiento IMSS** (con su sentido, fecha de emisión y folio). Las declaraciones se ven en su pestaña.
 
 ### Declaraciones: acuses del SAT
 
