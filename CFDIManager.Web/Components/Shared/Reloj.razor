@@ -1,6 +1,7 @@
-@* Reloj analógico de la barra superior. Las manecillas las mueve js/reloj.js en el navegador cada segundo (sin
-   ida y vuelta al servidor); la carátula de la izquierda marca el mes y la de abajo el día de la semana. *@
-<div class="reloj-barra" role="img" aria-label="Reloj">
+@* Reloj analógico reutilizable. Las agujas las mueve js/reloj.js en el navegador cada segundo (sin ida y vuelta al
+   servidor) con la hora de la computadora; la carátula chica de la izquierda marca el mes y la de abajo el día de la
+   semana. Uso: <Reloj />, <Reloj Tamano="120" Subcaratulas="false" />, <Reloj Clase="en-barra" />. *@
+<div class="reloj @Clase" role="img" aria-label="Reloj" style="width:@(Tamano)px;height:@(Tamano)px">
     <svg viewBox="0 0 100 100" aria-hidden="true">
         <circle class="caratula" cx="50" cy="50" r="48" />
         @for (int i = 0; i < 60; i++)
@@ -11,29 +12,54 @@
                   x1="@F(50 + 45 * Math.Sin(a))" y1="@F(50 - 45 * Math.Cos(a))"
                   x2="@F(50 + (mayor ? 38 : 41.5) * Math.Sin(a))" y2="@F(50 - (mayor ? 38 : 41.5) * Math.Cos(a))" />
         }
-        @for (int h = 1; h <= 12; h++)
+        @if (Numeros)
         {
-            double a = h * Math.PI / 6;
-            @Texto("numero", 50 + 31 * Math.Sin(a), 50 - 31 * Math.Cos(a) + 3.4, h.ToString())
+            @for (int h = 1; h <= 12; h++)
+            {
+                double a = h * Math.PI / 6;
+                @Texto("numero", 50 + 31 * Math.Sin(a), 50 - 31 * Math.Cos(a) + 3.4, h.ToString())
+            }
         }
 
-        @Subcaratula("mes", 33, 56, 12)
-        @Subcaratula("dia", 50, 72, 7)
+        @if (Subcaratulas)
+        {
+            @Subcaratula("mes", 33, 56, 12)
+            @Subcaratula("dia", 50, 72, 7)
+        }
 
         <line class="aguja hora" data-aguja="hora" x1="50" y1="50" x2="50" y2="28" />
         <line class="aguja minuto" data-aguja="minuto" x1="50" y1="50" x2="50" y2="12" />
-        <line class="aguja segundo" data-aguja="segundo" x1="50" y1="60" x2="50" y2="8" />
+        @if (Segundero)
+        {
+            <line class="aguja segundo" data-aguja="segundo" x1="50" y1="60" x2="50" y2="8" />
+        }
         <circle class="centro" cx="50" cy="50" r="3" />
     </svg>
 </div>
 
 @code {
+    /// <summary>Ancho y alto en píxeles.</summary>
+    [Parameter] public int Tamano { get; set; } = 56;
+
+    /// <summary>Muestra el segundero.</summary>
+    [Parameter] public bool Segundero { get; set; } = true;
+
+    /// <summary>Muestra los números 1–12.</summary>
+    [Parameter] public bool Numeros { get; set; } = true;
+
+    /// <summary>Muestra las carátulas chicas de mes y día de la semana.</summary>
+    [Parameter] public bool Subcaratulas { get; set; } = true;
+
+    /// <summary>Clases extra para acomodarlo donde se use (p. ej. "en-barra").</summary>
+    [Parameter] public string? Clase { get; set; }
+
     private static string F(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
+    // Razor toma <text> como suyo: el <text> de SVG se arma como cadena.
     private static MarkupString Texto(string clase, double x, double y, string contenido) =>
         new($"<text class=\"{clase}\" x=\"{F(x)}\" y=\"{F(y)}\" text-anchor=\"middle\">{contenido}</text>");
 
-    // Carátula chica con "divisiones" marcas; su aguja (data-aguja) la gira reloj.js.
+    // Carátula chica con "divisiones" marcas; su aguja (data-aguja) la gira reloj.js alrededor de data-cx/data-cy.
     private static RenderFragment Subcaratula(string aguja, double cx, double cy, int divisiones) => __builder =>
     {
         <g class="subcaratula">

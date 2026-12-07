@@ -1,4 +1,4 @@
-// Reloj de la barra superior (RelojBarra.razor): gira las agujas cada segundo con la hora de esta computadora.
+// Reloj analógico (Components/Shared/Reloj.razor): gira las agujas cada segundo con la hora de esta computadora.
 // Busca los relojes en cada vuelta porque Blazor puede volver a crear la barra al navegar.
 (function () {
     const formato = new Intl.DateTimeFormat('es-MX', { dateStyle: 'full', timeStyle: 'medium' });
@@ -14,7 +14,7 @@
     }
 
     function actualizar() {
-        const relojes = document.querySelectorAll('.reloj-barra');
+        const relojes = document.querySelectorAll(".reloj");
         if (relojes.length === 0) {
             return;
         }

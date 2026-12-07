@@ -1,12 +1,9 @@
-.reloj-barra {
+.reloj {
     flex: none;
-    width: 56px;
-    height: 56px;
-    margin-left: .25rem;
     color: #1e293b;
 }
 
-.reloj-barra svg {
+.reloj svg {
     display: block;
     width: 100%;
     height: 100%;
@@ -65,7 +62,7 @@
     stroke-width: 1.2;
 }
 
-html[data-theme="dark"] .reloj-barra { color: #e2e8f0; }
+html[data-theme="dark"] .reloj { color: #e2e8f0; }
 
 html[data-theme="dark"] .caratula {
     fill: #101b2b;
@@ -80,6 +77,3 @@ html[data-theme="dark"] .centro {
     stroke: #22d3ee;
 }
 
-@media (max-width: 900px) {
-    .reloj-barra { display: none; }
-}

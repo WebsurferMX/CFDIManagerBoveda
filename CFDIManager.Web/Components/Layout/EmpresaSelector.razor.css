@@ -170,3 +170,12 @@ html[data-theme="dark"] .empresa-combo-panel li.vacio {
     color: #8a96a8;
 }
 /* ===== FIN MODO OSCURO ===== */
+
+/* Reloj (Components/Shared/Reloj) al final de la barra; en pantallas angostas no cabe. */
+.empresa-selector ::deep .reloj.en-barra {
+    margin-left: .25rem;
+}
+
+@media (max-width: 900px) {
+    .empresa-selector ::deep .reloj.en-barra { display: none; }
+}
