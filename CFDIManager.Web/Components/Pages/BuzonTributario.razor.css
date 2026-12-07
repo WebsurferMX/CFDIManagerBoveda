@@ -44,3 +44,6 @@ html[data-theme="dark"] .buzon-marco { border-color: #2a3b52; background: #0f1a2
 html[data-theme="dark"] .buzon-barra { border-bottom-color: #2a3b52; background: #0a1a3d; }
 html[data-theme="dark"] .buzon-vacio,
 html[data-theme="dark"] .buzon-pie { color: #9aa6b8; }
+
+.buzon-progreso { color: #64748b; font-size: .74rem; margin-bottom: .4rem; }
+html[data-theme="dark"] .buzon-progreso { color: #9aa6b8; }

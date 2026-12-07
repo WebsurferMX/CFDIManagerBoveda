@@ -13,7 +13,7 @@ namespace CFDIManager.Web.Services.Sat;
 /// y captcha, o con la e.firma sin captcha (<see cref="DescargarConFielAsync"/>). Cada documento tiene su propio
 /// inicio de sesión (captcha nuevo por descarga).
 /// </summary>
-public sealed class PortalSatDocumentos : IDisposable
+public sealed partial class PortalSatDocumentos : IDisposable
 {
     public const string Constancia = "CONSTANCIA";
     public const string Opinion = "OPINION";
@@ -32,7 +32,6 @@ public sealed class PortalSatDocumentos : IDisposable
     /// <summary>Buzón Tributario (Mis comunicados y Mis notificaciones del portal wwwmat; login login.siat, mat-ptsc-totp).</summary>
     public const string Buzon = "BUZON";
     private const string UrlBuzon = "https://wwwmat.sat.gob.mx/app/seg/faces/pages/lanzador.jsf?url=/iniciar-expediente/mis-comunicados/&tipoLogeo=c&target=principal&hostServer=https://wwwmat.sat.gob.mx";
-    private const string UrlBuzonNotificaciones = "https://wwwmat.sat.gob.mx/app/seg/faces/pages/lanzador.jsf?url=/iniciar-expediente/mis-notificaciones/&tipoLogeo=c&target=principal&hostServer=https://wwwmat.sat.gob.mx";
 
     private HttpClient _http;
     private readonly string? _carpetaDiagnostico;
@@ -145,119 +144,6 @@ public sealed class PortalSatDocumentos : IDisposable
         return await EntrarAplicacionAsync(r, ct);
 
         static string Base64(string texto) => Convert.ToBase64String(Encoding.UTF8.GetBytes(texto));
-    }
-
-    /// <summary>
-    /// Buzón Tributario con la e.firma: abre Mis comunicados y Mis notificaciones con la misma sesión y lee sus tablas.
-    /// Cada pantalla (y sus marcos) queda en el diagnóstico (buzon-4-*, buzon-5-*) para ajustar la lectura.
-    /// </summary>
-    public async Task<BuzonTributarioSat> LeerBuzonConFielAsync(FielSat fiel, CancellationToken ct = default)
-    {
-        Respuesta comunicados = await EntrarConFielAsync(Buzon, fiel, ct);
-        var buzon = new BuzonTributarioSat();
-
-        comunicados = await PantallaBuzonAsync(comunicados, "mis-comunicados", Inicio, "buzon-4-comunicados", ct);
-        buzon.Comunicados = await LeerTablasBuzonAsync(comunicados, "buzon-4-comunicados", ct);
-
-        Respuesta notificaciones = await PantallaBuzonAsync(null, "mis-notificaciones", new Uri(UrlBuzonNotificaciones), "buzon-5-notificaciones", ct);
-        buzon.Notificaciones = await LeerTablasBuzonAsync(notificaciones, "buzon-5-notificaciones", ct);
-
-        buzon.Leido = DateTime.Now;
-        return buzon;
-    }
-
-    /// <summary>La pantalla del buzón (ya con sesión): si la entrada no terminó en ella, se pide por el lanzador.</summary>
-    private async Task<Respuesta> PantallaBuzonAsync(Respuesta? actual, string ruta, Uri lanzador, string diagnostico, CancellationToken ct)
-    {
-        Respuesta r = actual ?? await SeguirFormulariosAsync(await GetAsync(lanzador, ct), ct);
-
-        if (!r.Url.AbsoluteUri.Contains(ruta, StringComparison.OrdinalIgnoreCase))
-        {
-            Diagnostico($"{diagnostico}-entrada.html", r);
-            r = await SeguirFormulariosAsync(await GetAsync(new Uri($"https://wwwmat.sat.gob.mx/iniciar-expediente/{ruta}/"), ct, referer: r.Url), ct);
-        }
-
-        Diagnostico($"{diagnostico}.html", r);
-
-        if (TieneCaptcha(r.Html) || r.Html.Contains("certform", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("El SAT pidió iniciar sesión otra vez al abrir el Buzón Tributario. Intenta de nuevo.");
-
-        return r;
-    }
-
-    /// <summary>
-    /// Renglones de las tablas de la pantalla y de sus marcos (el portal carga las aplicaciones en iframes).
-    /// También guarda los scripts propios de la aplicación para el diagnóstico.
-    /// </summary>
-    private async Task<List<RenglonBuzon>> LeerTablasBuzonAsync(Respuesta r, string diagnostico, CancellationToken ct)
-    {
-        List<RenglonBuzon> renglones = BuzonTributarioSat.LeerTablas(r.Html, r.Url);
-        var doc = new HtmlDocument();
-        doc.LoadHtml(r.Html);
-
-        int n = 0;
-
-        foreach (HtmlNode marco in doc.DocumentNode.SelectNodes("//iframe[@src]")?.Take(3) ?? Enumerable.Empty<HtmlNode>())
-        {
-            string src = HtmlEntity.DeEntitize(marco.GetAttributeValue("src", ""));
-
-            if (src == "" || src.StartsWith("about:", StringComparison.OrdinalIgnoreCase) || !Uri.TryCreate(r.Url, src, out Uri? url))
-                continue;
-
-            try
-            {
-                Respuesta m = await SeguirFormulariosAsync(await GetAsync(url, ct, referer: r.Url), ct);
-                Diagnostico($"{diagnostico}-marco-{++n}.html", m);
-                renglones.AddRange(BuzonTributarioSat.LeerTablas(m.Html, m.Url));
-                await GuardarScriptsAsync(m, $"{diagnostico}-marco-{n}", ct);
-            }
-            catch (HttpRequestException)
-            {
-                // Un marco que no abre no impide leer los demás.
-            }
-        }
-
-        await GuardarScriptsAsync(r, diagnostico, ct);
-        return renglones;
-    }
-
-    /// <summary>Diagnóstico: los scripts propios de la pantalla (no los comunes del portal), para ver cómo pide sus datos.</summary>
-    private async Task GuardarScriptsAsync(Respuesta r, string diagnostico, CancellationToken ct)
-    {
-        if (_carpetaDiagnostico is null || r.EsPdf)
-            return;
-
-        var doc = new HtmlDocument();
-        doc.LoadHtml(r.Html);
-
-        List<Uri> scripts = (doc.DocumentNode.SelectNodes("//script[@src]") ?? Enumerable.Empty<HtmlNode>())
-            .Select(s => Uri.TryCreate(r.Url, HtmlEntity.DeEntitize(s.GetAttributeValue("src", "")), out Uri? u) ? u : null)
-            .OfType<Uri>()
-            .Where(u => u.Host.EndsWith("sat.gob.mx", StringComparison.OrdinalIgnoreCase) && !u.AbsolutePath.StartsWith("/satys/", StringComparison.OrdinalIgnoreCase)
-                        && !Regex.IsMatch(u.AbsolutePath, @"jquery|bootstrap|polyfill|datatables|moment", RegexOptions.IgnoreCase))
-            .Distinct()
-            .Take(6)
-            .ToList();
-
-        File.WriteAllLines(Path.Combine(_carpetaDiagnostico, $"{diagnostico}-scripts.txt"),
-            (doc.DocumentNode.SelectNodes("//script[@src]") ?? Enumerable.Empty<HtmlNode>()).Select(s => s.GetAttributeValue("src", "")));
-
-        int n = 0;
-
-        foreach (Uri script in scripts)
-        {
-            try
-            {
-                Respuesta js = await GetAsync(script, ct, referer: r.Url);
-
-                if (js.Bytes.Length < 3_000_000)
-                    File.WriteAllText(Path.Combine(_carpetaDiagnostico, $"{diagnostico}-script-{++n}.js.txt"), $"// {script}\n{js.Html}");
-            }
-            catch (Exception ex) when (ex is HttpRequestException or IOException)
-            {
-                // Solo diagnóstico.
-            }
-        }
     }
 
     /// <summary>Sesión nueva hasta la pantalla de login del SAT (la del captcha, que también tiene el botón de e.firma).</summary>

@@ -1,48 +1,65 @@
+using System.Globalization;
 using System.Text.Json;
-using System.Text.RegularExpressions;
-using HtmlAgilityPack;
 
 namespace CFDIManager.Web.Services.Sat;
 
-/// <summary>Un dato de un renglón del buzón: título de la columna y texto de la celda.</summary>
-public sealed record CampoBuzon(string Titulo, string Valor);
+/// <summary>PDF guardado de un comunicado o de una notificación: nombre a mostrar y archivo (carpeta/archivo.pdf).</summary>
+public sealed record DocumentoBuzon(string Nombre, string Archivo);
 
-/// <summary>Un renglón de una tabla del Buzón Tributario (comunicado o notificación), con la liga a su documento si la trae.</summary>
-public sealed class RenglonBuzon
+/// <summary>Un mensaje de Mis comunicados del Buzón Tributario.</summary>
+public sealed class ComunicadoBuzon
 {
-    public List<CampoBuzon> Campos { get; set; } = [];
+    public DateTime? Fecha { get; set; }
+    public string Texto { get; set; } = "";
+    public string Detalle { get; set; } = "";
 
-    /// <summary>Liga absoluta al documento (PDF o detalle) del renglón, o null.</summary>
-    public string? Liga { get; set; }
+    /// <summary>PDF del comunicado (comunicados/….pdf), o null si el SAT no trae o no se pudo bajar.</summary>
+    public string? Archivo { get; set; }
+}
 
-    public string Valor(params string[] titulos) =>
-        Campos.FirstOrDefault(c => titulos.Any(t => c.Titulo.Contains(t, StringComparison.OrdinalIgnoreCase)))?.Valor ?? "";
+/// <summary>Un acto de Mis notificaciones del Buzón Tributario (notificado o pendiente de notificar).</summary>
+public sealed class NotificacionBuzon
+{
+    /// <summary>Carpeta del árbol del SAT (Notificaciones/Notificados…).</summary>
+    public string Carpeta { get; set; } = "";
+    public string Folio { get; set; } = "";
+    public string Autoridad { get; set; } = "";
+    public string Acto { get; set; } = "";
+
+    /// <summary>Como la muestra el SAT (dd/MM/yyyy).</summary>
+    public string Fecha { get; set; } = "";
+    public List<DocumentoBuzon> Documentos { get; set; } = [];
+
+    public DateTime? FechaValor =>
+        DateTime.TryParseExact(Fecha, ["dd/MM/yyyy", "d/M/yyyy", "dd/MM/yyyy HH:mm"], CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime f) ? f : null;
 }
 
 /// <summary>
-/// Lo leído del Buzón Tributario de una empresa (Mis comunicados y Mis notificaciones del portal del SAT).
-/// Se guarda por empresa en Storage\BuzonTributario\{empresa}.json para mostrarlo sin volver a entrar al SAT.
+/// Lo leído del Buzón Tributario de una empresa. Se guarda en Storage\BuzonTributario\{empresa}\buzon.json, con los PDF
+/// en las subcarpetas comunicados y notificaciones, para mostrarlo sin volver a entrar al SAT.
 /// </summary>
 public sealed class BuzonTributarioSat
 {
+    public const string CarpetaComunicados = "comunicados";
+    public const string CarpetaNotificaciones = "notificaciones";
+
     public DateTime Leido { get; set; }
-    public List<RenglonBuzon> Comunicados { get; set; } = [];
-    public List<RenglonBuzon> Notificaciones { get; set; } = [];
+    public List<ComunicadoBuzon> Comunicados { get; set; } = [];
+    public List<NotificacionBuzon> Notificaciones { get; set; } = [];
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
-    private static string Ruta(long empresaId) => CarpetaStorage.Ruta("BuzonTributario", $"{empresaId}.json");
+    public static string Carpeta(long empresaId) => CarpetaStorage.Ruta("BuzonTributario", empresaId.ToString(CultureInfo.InvariantCulture));
 
     public void Guardar(long empresaId)
     {
-        string ruta = Ruta(empresaId);
-        Directory.CreateDirectory(Path.GetDirectoryName(ruta)!);
-        File.WriteAllText(ruta, JsonSerializer.Serialize(this, Json));
+        Directory.CreateDirectory(Carpeta(empresaId));
+        File.WriteAllText(Path.Combine(Carpeta(empresaId), "buzon.json"), JsonSerializer.Serialize(this, Json));
     }
 
     public static BuzonTributarioSat? Leer(long empresaId)
     {
-        string ruta = Ruta(empresaId);
+        string ruta = Path.Combine(Carpeta(empresaId), "buzon.json");
 
         try
         {
@@ -54,72 +71,17 @@ public sealed class BuzonTributarioSat
         }
     }
 
-    /// <summary>
-    /// Renglones de las tablas de datos de una página: títulos del encabezado (th) y texto de cada celda (td);
-    /// la liga es el primer enlace real del renglón. Las tablas de maquetación (una columna o sin renglones) no cuentan.
-    /// </summary>
-    public static List<RenglonBuzon> LeerTablas(string html, Uri url)
+    /// <summary>Ruta del PDF de un comunicado o notificación, o null si no es un archivo del buzón de la empresa.</summary>
+    public static string? RutaPdf(long empresaId, string carpeta, string archivo)
     {
-        var renglones = new List<RenglonBuzon>();
-
-        if (string.IsNullOrEmpty(html))
-            return renglones;
-
-        var doc = new HtmlDocument();
-        doc.LoadHtml(html);
-
-        foreach (HtmlNode tabla in doc.DocumentNode.SelectNodes("//table") ?? Enumerable.Empty<HtmlNode>())
+        if (carpeta is not (CarpetaComunicados or CarpetaNotificaciones) ||
+            Path.GetFileName(archivo) != archivo ||
+            !archivo.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
         {
-            // Tablas anidadas: se lee la de adentro.
-            if (tabla.SelectSingleNode(".//table") is not null)
-                continue;
-
-            List<string> titulos = (tabla.SelectNodes(".//thead//th") ?? tabla.SelectNodes(".//tr[th][1]/th"))?
-                .Select(Texto)
-                .ToList() ?? [];
-
-            foreach (HtmlNode tr in tabla.SelectNodes(".//tr[td]") ?? Enumerable.Empty<HtmlNode>())
-            {
-                List<HtmlNode> celdas = tr.SelectNodes("./td")!.ToList();
-
-                if (celdas.Count < 2 || celdas.All(c => Texto(c) == ""))
-                    continue;
-
-                var renglon = new RenglonBuzon();
-
-                for (int i = 0; i < celdas.Count; i++)
-                {
-                    string titulo = i < titulos.Count && titulos[i] != "" ? titulos[i] : $"Columna {i + 1}";
-                    string valor = Texto(celdas[i]);
-
-                    if (valor != "")
-                        renglon.Campos.Add(new CampoBuzon(titulo, valor));
-                }
-
-                renglon.Liga = Liga(tr, url);
-                renglones.Add(renglon);
-            }
+            return null;
         }
 
-        return renglones;
-    }
-
-    private static string Texto(HtmlNode nodo) =>
-        Regex.Replace(HtmlEntity.DeEntitize(nodo.InnerText), @"\s+", " ").Trim();
-
-    private static string? Liga(HtmlNode tr, Uri url)
-    {
-        foreach (HtmlNode a in tr.SelectNodes(".//a[@href]") ?? Enumerable.Empty<HtmlNode>())
-        {
-            string href = HtmlEntity.DeEntitize(a.GetAttributeValue("href", "")).Trim();
-
-            if (href is "" or "#" || href.StartsWith("javascript:", StringComparison.OrdinalIgnoreCase))
-                continue;
-
-            if (Uri.TryCreate(url, href, out Uri? destino))
-                return destino.AbsoluteUri;
-        }
-
-        return null;
+        string ruta = Path.Combine(Carpeta(empresaId), carpeta, archivo);
+        return File.Exists(ruta) ? ruta : null;
     }
 }

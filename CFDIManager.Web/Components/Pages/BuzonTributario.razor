@@ -53,54 +53,115 @@
                         <i class="bi bi-bell"></i> Notificaciones <small>@(Buzon?.Notificaciones.Count ?? 0)</small>
                     </button>
                 </nav>
-                <button type="button" class="boton principal" disabled="@Leyendo" @onclick="Actualizar"
-                        title="Entra al Buzón Tributario con la e.firma de Accesos SAT">
+                <div class="d-flex align-items-center gap-2">
                     @if (Leyendo)
                     {
-                        <span class="spinner-border spinner-border-sm"></span> <span>Consultando el SAT…</span>
+                        <span class="buzon-progreso">@Progreso</span>
                     }
-                    else
-                    {
-                        <i class="bi bi-arrow-clockwise"></i> <span>Actualizar</span>
-                    }
-                </button>
+                    <button type="button" class="boton principal" disabled="@Leyendo" @onclick="Actualizar"
+                            title="Entra al Buzón Tributario con la e.firma de Accesos SAT">
+                        @if (Leyendo)
+                        {
+                            <span class="spinner-border spinner-border-sm"></span> <span>Consultando…</span>
+                        }
+                        else
+                        {
+                            <i class="bi bi-arrow-clockwise"></i> <span>Actualizar</span>
+                        }
+                    </button>
+                </div>
             </div>
 
             <div class="buzon-cuerpo">
-                @if (Renglones.Count == 0)
+                @if (Vista == "comunicados")
                 {
-                    <div class="buzon-vacio">
-                        <i class="bi bi-inbox"></i>
-                        @(Buzon is null ? "Sin consultar" : Vista == "comunicados" ? "Sin comunicados" : "Sin notificaciones")
-                    </div>
+                    @if (Comunicados.Count == 0)
+                    {
+                        @Vacio(Buzon is null ? "Sin consultar" : "Sin comunicados")
+                    }
+                    else
+                    {
+                        <div class="lista-empresas-marco">
+                            <table class="lista-empresas">
+                                <thead>
+                                    <tr>
+                                        <th class="col-num">#</th>
+                                        <th>Fecha</th>
+                                        <th>Mensaje</th>
+                                        <th class="text-end">PDF</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ((ComunicadoBuzon c, int numero) in Comunicados.Select((c, i) => (c, i + 1)))
+                                    {
+                                        <tr>
+                                            <td class="col-num">@numero</td>
+                                            <td class="col-fecha text-nowrap">@(c.Fecha?.ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
+                                            <td class="col-empresa">
+                                                <strong>@c.Texto</strong>
+                                                @if (c.Detalle != "")
+                                                {
+                                                    <small>@c.Detalle</small>
+                                                }
+                                            </td>
+                                            <td class="text-end">
+                                                @if (c.Archivo is string archivo)
+                                                {
+                                                    <a class="boton" href="@Url(archivo)" target="_blank"><i class="bi bi-file-earmark-pdf-fill icono-pdf"></i> Ver PDF</a>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
                 }
                 else
                 {
-                    <div class="lista-empresas-marco">
-                        <table class="lista-empresas">
-                            <thead>
-                                <tr>
-                                    <th class="col-num">#</th>
-                                    @foreach (string titulo in Titulos)
-                                    {
-                                        <th>@titulo</th>
-                                    }
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ((RenglonBuzon r, int numero) in Renglones.Select((r, i) => (r, i + 1)))
-                                {
+                    @if (Notificaciones.Count == 0)
+                    {
+                        @Vacio(Buzon is null ? "Sin consultar" : "Sin notificaciones")
+                    }
+                    else
+                    {
+                        <div class="lista-empresas-marco">
+                            <table class="lista-empresas">
+                                <thead>
                                     <tr>
-                                        <td class="col-num">@numero</td>
-                                        @foreach (string titulo in Titulos)
-                                        {
-                                            <td>@(r.Campos.FirstOrDefault(c => c.Titulo == titulo)?.Valor)</td>
-                                        }
+                                        <th class="col-num">#</th>
+                                        <th>Fecha</th>
+                                        <th>Carpeta</th>
+                                        <th>Autoridad</th>
+                                        <th>Acto</th>
+                                        <th>Folio</th>
+                                        <th class="text-end">PDF</th>
                                     </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
+                                </thead>
+                                <tbody>
+                                    @foreach ((NotificacionBuzon n, int numero) in Notificaciones.Select((n, i) => (n, i + 1)))
+                                    {
+                                        <tr>
+                                            <td class="col-num">@numero</td>
+                                            <td class="col-fecha text-nowrap">@n.Fecha</td>
+                                            <td class="col-fecha">@n.Carpeta</td>
+                                            <td>@n.Autoridad</td>
+                                            <td><strong>@n.Acto</strong></td>
+                                            <td class="col-rfc">@n.Folio</td>
+                                            <td class="text-end text-nowrap">
+                                                @foreach (DocumentoBuzon d in n.Documentos)
+                                                {
+                                                    <a class="boton ms-1" href="@Url(d.Archivo)" target="_blank" title="@d.Nombre">
+                                                        <i class="bi bi-file-earmark-pdf-fill icono-pdf"></i> @d.Nombre
+                                                    </a>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
                 }
 
                 @if (Buzon is not null)
@@ -116,13 +177,19 @@
     private BuzonTributarioSat? Buzon;
     private string Vista = "comunicados";
     private bool Leyendo;
+    private string Progreso = "";
     private string Error = "";
 
-    private List<RenglonBuzon> Renglones =>
-        Buzon is null ? [] : Vista == "comunicados" ? Buzon.Comunicados : Buzon.Notificaciones;
+    private List<ComunicadoBuzon> Comunicados =>
+        Buzon?.Comunicados.OrderByDescending(c => c.Fecha ?? DateTime.MinValue).ToList() ?? [];
 
-    /// <summary>Columnas de la vista en el orden en que el SAT las muestra.</summary>
-    private List<string> Titulos => Renglones.SelectMany(r => r.Campos.Select(c => c.Titulo)).Distinct().ToList();
+    private List<NotificacionBuzon> Notificaciones =>
+        Buzon?.Notificaciones.OrderByDescending(n => n.FechaValor ?? DateTime.MinValue).ToList() ?? [];
+
+    private RenderFragment Vacio(string texto) => @<div class="buzon-vacio"><i class="bi bi-inbox"></i>@texto</div>;
+
+    /// <summary>PDF guardado: archivo es "comunicados/x.pdf" o "notificaciones/x.pdf".</summary>
+    private string Url(string archivo) => $"api/empresa/{EmpresaContext.EmpresaId}/buzon/{archivo}";
 
     protected override void OnInitialized()
     {
@@ -146,11 +213,18 @@
     {
         Leyendo = true;
         Error = "";
+        Progreso = "";
         long empresaId = EmpresaContext.EmpresaId;
+
+        var progreso = new Progress<string>(texto => _ = InvokeAsync(() =>
+        {
+            Progreso = texto;
+            StateHasChanged();
+        }));
 
         try
         {
-            BuzonTributarioSat leido = await Descarga.LeerBuzonAsync(empresaId, EmpresaContext.Rfc);
+            BuzonTributarioSat leido = await Descarga.LeerBuzonAsync(empresaId, EmpresaContext.Rfc, progreso);
 
             if (EmpresaContext.EmpresaId == empresaId)
                 Buzon = leido;

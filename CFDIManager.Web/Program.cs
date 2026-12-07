@@ -619,6 +619,14 @@ api.MapGet(
             : Results.File(File.ReadAllBytes(ruta), "application/pdf", descargar == true ? Path.GetFileName(ruta) : null);
     });
 
+// PDF guardado de un comunicado o una notificación del Buzón Tributario (comunicados/… o notificaciones/…).
+api.MapGet(
+    "/empresa/{empresaId:long}/buzon/{carpeta}/{archivo}",
+    (long empresaId, string carpeta, string archivo) =>
+        CFDIManager.Web.Services.Sat.BuzonTributarioSat.RutaPdf(empresaId, carpeta, archivo) is string ruta
+            ? Results.File(File.ReadAllBytes(ruta), "application/pdf")
+            : Results.NotFound());
+
 api.MapGet(
     "/logos/{rfc}",
     (string rfc, CatalogoLogosService logos) =>
