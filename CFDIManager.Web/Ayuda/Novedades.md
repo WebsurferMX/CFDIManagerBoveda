@@ -5,6 +5,12 @@ del usuario → **Acerca de**.
 
 ## 6 de diciembre de 2026
 
+### Mensaje, copia y firma de los correos con formato
+
+- En Configuración → Correo, **Pie de los correos** cambia por **Mensaje, copia y firma**: el mensaje y la firma se
+  escriben con formato e imágenes (el logotipo de la firma, pegado con Ctrl+V) y la copia (CC) se agrega sola en cada
+  envío. La ventana de envío también usa el editor con formato y muestra la firma debajo del mensaje.
+
 ### Enviar la constancia y las opiniones por correo
 
 - Botón **Correo** en las fichas de Empresas → General: manda por correo la constancia o las opiniones de

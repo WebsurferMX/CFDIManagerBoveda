@@ -1,0 +1,117 @@
+.editor-correo {
+    border: 1px solid var(--bs-border-color);
+    border-radius: .5rem;
+    overflow: hidden;
+    background: var(--bs-tertiary-bg);
+}
+
+/* La hoja siempre en claro: así se ve el correo que recibe el cliente. */
+.editor-hoja {
+    min-height: 260px;
+    max-height: 55vh;
+    overflow-y: auto;
+    padding: 1rem 1.25rem;
+    background: #ffffff;
+    color: #1e293b;
+    font-family: "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    outline: none;
+}
+
+/* Firma debajo del mensaje: misma hoja blanca, separada con una línea; como en el pie del correo. */
+.editor-pie {
+    padding: .75rem 1.25rem 1rem;
+    background: #ffffff;
+    color: #475569;
+    font-family: "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+    border-top: 1px dashed #cbd5e1;
+}
+
+.editor-pie ::deep img {
+    max-width: 100%;
+    height: auto;
+}
+
+.compacto .editor-hoja {
+    min-height: 120px;
+}
+
+/* Celdas (firma: imagen | texto) marcadas solo al editar, para ver dónde escribir; en el correo no se ven. */
+.editor-hoja ::deep td {
+    outline: 1px dashed #cbd5e1;
+    outline-offset: 2px;
+    min-width: 2rem;
+}
+
+.editor-hoja:focus {
+    box-shadow: inset 0 0 0 2px rgba(13, 110, 253, .25);
+}
+
+.editor-hoja ::deep img {
+    max-width: 100%;
+    height: auto;
+}
+
+.editor-hoja ::deep ul,
+.editor-hoja ::deep ol {
+    padding-left: 1.5rem;
+}
+
+.editor-barra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    padding: .5rem .75rem;
+    border-top: 1px solid var(--bs-border-color);
+}
+
+.editor-barra .btn-light {
+    min-width: 2rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.editor-barra .btn-light.active {
+    background: var(--bs-primary-bg-subtle);
+    border-color: var(--bs-primary-border-subtle);
+}
+
+.editor-barra .form-select {
+    width: auto;
+    border-radius: .25rem 0 0 .25rem;
+}
+
+/* Selector de color: el input queda encima del ícono, invisible, para abrir la paleta del navegador. */
+.editor-barra .color {
+    position: relative;
+    cursor: pointer;
+}
+
+.editor-barra .color input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.editor-acciones {
+    margin-left: auto;
+    display: flex;
+    gap: .5rem;
+}
+
+.editor-barra .btn-light i {
+    font-size: .95rem;
+    line-height: 1;
+}
+
+html[data-theme="dark"] .editor-barra .btn-light {
+    background: #1b2737;
+    border-color: #34465b;
+    color: #c9d8ee;
+}

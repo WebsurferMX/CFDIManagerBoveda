@@ -191,17 +191,34 @@
             <div class="card tarjeta-tono" style="--tono: #7c3aed">
                 <div class="card-header">
                     <div class="titulo-tarjeta">
-                        <i class="bi bi-text-paragraph"></i> Pie de los correos
-                        <i class="bi bi-info-circle ayuda-chica" title="Se agrega al final de todos los correos."></i>
+                        <i class="bi bi-envelope-paper"></i> Mensaje, copia y firma
+                        <i class="bi bi-info-circle ayuda-chica" title="El mensaje y la copia llenan la ventana de envío; la firma va al final de todos los correos."></i>
                     </div>
                 </div>
-                <div class="card-body">
-                    <textarea class="form-control small" rows="4" @bind="Pie" maxlength="600"></textarea>
-                    <div class="d-flex justify-content-end mt-2">
-                        <button type="button" class="boton chico" @onclick="GuardarPie" disabled="@Ocupado">
-                            <i class="bi bi-save"></i> Guardar pie
-                        </button>
-                    </div>
+                <div class="card-body d-flex flex-column gap-3">
+                    @if (Cargado)
+                    {
+                        <div>
+                            <label class="form-label small fw-semibold">Mensaje del correo</label>
+                            <EditorCorreo @ref="EditorMensaje" Etiqueta="Mensaje del correo" HtmlInicial="@MensajeHtml" />
+                        </div>
+
+                        <div>
+                            <label class="form-label small fw-semibold" for="correo-copia-fija">Copia (CC) <span class="text-body-secondary fw-normal">(opcional)</span></label>
+                            <input id="correo-copia-fija" class="form-control" placeholder="contabilidad@empresa.com, direccion@empresa.com" @bind="Copia" />
+                        </div>
+
+                        <div>
+                            <label class="form-label small fw-semibold">Firma</label>
+                            <EditorCorreo @ref="EditorFirma" Etiqueta="Firma" Compacto="true" ImagenConTexto="true" HtmlInicial="@FirmaHtml" />
+                        </div>
+
+                        <div class="d-flex justify-content-end">
+                            <button type="button" class="boton chico" @onclick="GuardarMensajeCopiaFirma" disabled="@Ocupado">
+                                <i class="bi bi-save"></i> Guardar mensaje, copia y firma
+                            </button>
+                        </div>
+                    }
                 </div>
             </div>
 
@@ -264,17 +281,25 @@
     private string? Exito;
     private string? Error;
 
-    // Pie de todos los correos.
-    private string Pie = "";
+    // Mensaje y copia de la ventana de envío y firma de todos los correos (con formato, como CFDISender).
+    private bool Cargado;
+    private string MensajeHtml = "";
+    private string Copia = "";
+    private string FirmaHtml = "";
+    private EditorCorreo? EditorMensaje;
+    private EditorCorreo? EditorFirma;
 
-    private void GuardarPie()
+    private async Task GuardarMensajeCopiaFirma()
     {
         Exito = Error = null;
 
         try
         {
-            Correo.GuardarPie(Pie);
-            Exito = "El pie de los correos se guardó.";
+            string mensaje = EditorMensaje is null ? MensajeHtml : await EditorMensaje.ObtenerHtmlAsync();
+            string firma = EditorFirma is null ? FirmaHtml : await EditorFirma.ObtenerHtmlAsync();
+
+            Correo.GuardarMensajeCopiaFirma(mensaje, Copia, firma);
+            Exito = "El mensaje, la copia y la firma se guardaron.";
         }
         catch (Exception ex)
         {
@@ -288,7 +313,14 @@
         {
             Modelo = Correo.ObtenerConfiguracion();
             TienePassword = !string.IsNullOrEmpty(Modelo.Password);
-            Pie = Correo.ObtenerPie() is { Length: > 0 } pie ? pie : PlantillaCorreo.PieOmision;
+            MensajeHtml = Correo.ObtenerMensaje();
+            Copia = Correo.ObtenerCopia();
+
+            // Sin firma guardada se parte del pie en texto que ya tenían los correos.
+            FirmaHtml = Correo.ObtenerFirma() is { Length: > 0 } firma
+                ? firma
+                : HtmlCorreo.DesdeTexto(Correo.ObtenerPie() is { Length: > 0 } pie ? pie : PlantillaCorreo.PieOmision);
+            Cargado = true;
             CargarBitacora();
 
             var usuario = await Acceso.ObtenerUsuarioActualAsync();

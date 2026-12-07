@@ -267,6 +267,12 @@ Para enviar CFDI por correo, bienvenidas y contraseñas. Entra a **Correo** (sol
 5. Da clic en **Guardar** y después, en **Enviar correo de prueba**, escribe un correo y da clic en **Probar**. Revisa
    la bandeja de entrada (y la de spam).
 
+**Mensaje, copia y firma**: el **Mensaje del correo** y la **Copia (CC)** llenan la ventana de envío (reportes,
+documentos SAT…); ahí se pueden cambiar en cada envío. La **Firma** va al final de todos los correos. El mensaje y la
+firma se escriben con formato: negritas, tamaño y color de letra, alineación, viñetas e imágenes (pégalas con Ctrl+V o
+con el botón de imagen). En la firma, el logotipo queda a la izquierda y lo escrito, en renglones a su derecha. Da
+clic en **Guardar mensaje, copia y firma**.
+
 ## Periodo de trabajo
 
 Cada empresa tiene su propio periodo de trabajo: el mes con el que abren Resumen, Ingresos y egresos, Administración

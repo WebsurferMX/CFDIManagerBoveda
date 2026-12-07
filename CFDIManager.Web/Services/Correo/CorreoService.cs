@@ -10,7 +10,7 @@ namespace CFDIManager.Web.Services.Correo;
 public sealed record AdjuntoCorreo(string Nombre, string TipoContenido, byte[] Contenido);
 
 /// <summary>Imagen dentro del cuerpo del correo; el HTML la referencia con src="cid:{Cid}".</summary>
-public sealed record ImagenEnLinea(string Cid, string Nombre, byte[] Contenido);
+public sealed record ImagenEnLinea(string Cid, string Nombre, byte[] Contenido, string TipoContenido = "image/png");
 
 public sealed class MensajeCorreo
 {
@@ -55,6 +55,28 @@ public sealed class CorreoService(PostgreSqlRepository repo, IDataProtectionProv
     public string ObtenerPie() => repo.ObtenerConfiguracionApp(ClavePie) ?? "";
 
     public void GuardarPie(string pie) => repo.GuardarConfiguracionApp(ClavePie, (pie ?? "").Trim());
+
+    // Mensaje, copia y firma (Configuración → Correo), con formato como en CFDISender.
+    public const string ClaveMensaje = "correo_mensaje_html";
+    public const string ClaveCopia = "correo_cc";
+    public const string ClaveFirma = "correo_firma_html";
+
+    /// <summary>Mensaje con que abre la ventana de envío (HTML saneado; vacío: el de cada pantalla).</summary>
+    public string ObtenerMensaje() => repo.ObtenerConfiguracionApp(ClaveMensaje) ?? "";
+
+    /// <summary>Copia (CC) que se pone en cada envío desde la ventana de envío.</summary>
+    public string ObtenerCopia() => repo.ObtenerConfiguracionApp(ClaveCopia) ?? "";
+
+    /// <summary>Firma de todos los correos (HTML saneado; vacío: el pie en texto).</summary>
+    public string ObtenerFirma() => repo.ObtenerConfiguracionApp(ClaveFirma) ?? "";
+
+    public void GuardarMensajeCopiaFirma(string mensajeHtml, string copia, string firmaHtml)
+    {
+        string cc = string.Join(", ", SepararCorreos(copia));
+        repo.GuardarConfiguracionApp(ClaveMensaje, HtmlCorreo.Sanitizar(mensajeHtml));
+        repo.GuardarConfiguracionApp(ClaveCopia, cc);
+        repo.GuardarConfiguracionApp(ClaveFirma, HtmlCorreo.Sanitizar(firmaHtml));
+    }
 
     public bool EstaConfigurado()
     {
@@ -175,15 +197,18 @@ public sealed class CorreoService(PostgreSqlRepository repo, IDataProtectionProv
         correo.Cc.AddRange(mensaje.Cc.Select(MailboxAddress.Parse));
         correo.Subject = mensaje.Asunto;
 
+        // Imágenes pegadas en el mensaje o la firma (data:image/…): van en línea (CID), como las ven Outlook y Gmail.
+        (string htmlCuerpo, List<ImagenEnLinea> pegadas) = HtmlCorreo.ImagenesEnLinea(mensaje.CuerpoHtml);
+
         var cuerpo = new BodyBuilder
         {
-            HtmlBody = mensaje.CuerpoHtml,
+            HtmlBody = htmlCuerpo,
             TextBody = mensaje.CuerpoTexto
         };
 
-        foreach (ImagenEnLinea imagen in mensaje.Imagenes)
+        foreach (ImagenEnLinea imagen in mensaje.Imagenes.Concat(pegadas))
         {
-            MimeEntity recurso = cuerpo.LinkedResources.Add(imagen.Nombre, imagen.Contenido, ContentType.Parse("image/png"));
+            MimeEntity recurso = cuerpo.LinkedResources.Add(imagen.Nombre, imagen.Contenido, ContentType.Parse(imagen.TipoContenido));
             recurso.ContentId = imagen.Cid;
         }
 

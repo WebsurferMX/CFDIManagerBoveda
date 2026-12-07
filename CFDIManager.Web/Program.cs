@@ -326,6 +326,8 @@ var app = builder.Build();
     var repoPie = new PostgreSqlRepository(CadenaPostgres(builder.Configuration));
     CFDIManager.Web.Services.Correo.PlantillaCorreo.LeerPie =
         () => repoPie.ObtenerConfiguracionApp(CFDIManager.Web.Services.Correo.CorreoService.ClavePie);
+    CFDIManager.Web.Services.Correo.PlantillaCorreo.LeerFirma =
+        () => repoPie.ObtenerConfiguracionApp(CFDIManager.Web.Services.Correo.CorreoService.ClaveFirma);
 }
 
 if (ClaveMaestra.Leer(app.Configuration) is null)

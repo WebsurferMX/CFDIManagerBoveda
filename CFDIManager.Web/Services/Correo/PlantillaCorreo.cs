@@ -21,6 +21,9 @@ public static class PlantillaCorreo
 
         public IReadOnlyList<string> Parrafos { get; init; } = [];
 
+        /// <summary>Mensaje con formato del editor (se sanea aquí con HtmlCorreo); va antes de los párrafos.</summary>
+        public string? CuerpoHtml { get; init; }
+
         /// <summary>Tabla de datos (etiqueta, valor), p. ej. usuario y contraseña temporal.</summary>
         public IReadOnlyList<(string Etiqueta, string Valor)> Datos { get; init; } = [];
 
@@ -50,6 +53,25 @@ public static class PlantillaCorreo
 
     /// <summary>Lee el pie configurado; lo asigna Program al arrancar.</summary>
     public static Func<string?>? LeerPie { get; set; }
+
+    /// <summary>Lee la firma con formato (HTML) de Configuración → Correo; la asigna Program al arrancar.</summary>
+    public static Func<string?>? LeerFirma { get; set; }
+
+    /// <summary>La firma con formato saneada, o "" si no hay (se usa el pie en texto).</summary>
+    public static string FirmaHtml
+    {
+        get
+        {
+            try
+            {
+                return HtmlCorreo.Sanitizar(LeerFirma?.Invoke());
+            }
+            catch
+            {
+                return "";
+            }
+        }
+    }
 
     /// <summary>El pie configurado o, si está vacío o no se puede leer, el de omisión.</summary>
     public static string Pie
@@ -94,6 +116,11 @@ public static class PlantillaCorreo
         if (!string.IsNullOrWhiteSpace(c.Saludo))
             html.Append($"""<p style="margin:0 0 14px;font-size:15px;line-height:1.6;">{E(c.Saludo)}</p>""");
 
+        string cuerpoHtml = HtmlCorreo.Sanitizar(c.CuerpoHtml);
+
+        if (cuerpoHtml != "")
+            html.Append($"""<div style="margin:0 0 18px;font-size:15px;line-height:1.6;color:#334155;">{cuerpoHtml}</div>""");
+
         foreach (string parrafo in c.Parrafos)
             html.Append($"""<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#334155;">{E(parrafo)}</p>""");
 
@@ -134,7 +161,10 @@ public static class PlantillaCorreo
         if (!string.IsNullOrWhiteSpace(c.Nota))
             html.Append($"""<p style="margin:0 0 14px;padding:12px 14px;border-left:3px solid {ColorAcento};background:#f0f9fb;font-size:13px;line-height:1.5;color:#334155;">{E(c.Nota)}</p>""");
 
-        string pie = string.Join("<br>", Pie.Split('\n').Select(l => E(l.TrimEnd('\r'))));
+        string firma = FirmaHtml;
+        string pie = firma != ""
+            ? $"""<div style="font-size:13px;line-height:1.5;color:#334155;">{firma}</div>"""
+            : string.Join("<br>", Pie.Split('\n').Select(l => E(l.TrimEnd('\r'))));
 
         html.Append($"""
             </td></tr>
@@ -153,6 +183,9 @@ public static class PlantillaCorreo
         if (!string.IsNullOrWhiteSpace(c.Saludo))
             texto.AppendLine(c.Saludo).AppendLine();
 
+        if (cuerpoHtml != "")
+            texto.AppendLine(HtmlCorreo.ATexto(cuerpoHtml)).AppendLine();
+
         foreach (string parrafo in c.Parrafos)
             texto.AppendLine(parrafo).AppendLine();
 
@@ -165,7 +198,7 @@ public static class PlantillaCorreo
         if (!string.IsNullOrWhiteSpace(c.Nota))
             texto.AppendLine().AppendLine(c.Nota);
 
-        texto.AppendLine().AppendLine("--").AppendLine(Pie);
+        texto.AppendLine().AppendLine("--").AppendLine(firma != "" ? HtmlCorreo.ATexto(firma) : Pie);
 
         return (html.ToString(), texto.ToString());
     }

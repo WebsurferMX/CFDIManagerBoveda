@@ -1,0 +1,120 @@
+@* Componente reutilizable: editor de correos con formato e imágenes (pegadas con Ctrl+V o insertadas). Se usa para el
+   mensaje y la firma de Configuración → Correo y en la ventana de envío; sirve en cualquier pantalla que arme un correo.
+   El contenido lo maneja el navegador (wwwroot/js/editor-correo.js); se lee con ObtenerHtmlAsync y se sanea con HtmlCorreo.
+   Tomado de CFDISender (EditorCorreo), con íconos de Bootstrap. *@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div class="editor-correo @(Compacto ? "compacto" : "")">
+    <div class="editor-hoja" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true"
+         aria-label="@Etiqueta" @ref="_editor"></div>
+
+    @if (Pie is not null)
+    {
+        @* Firma que se agrega al enviar: se ve como en el correo, pero no se edita aquí. *@
+        <div class="editor-pie" title="Firma de los correos (se cambia en Configuración → Correo)">@Pie</div>
+    }
+
+    <div class="editor-barra" @ref="_barra">
+        <div class="btn-group btn-group-sm" role="group" aria-label="Estilo">
+            <button type="button" class="btn btn-light" data-cmd="bold" title="Negritas (Ctrl+B)"><b>B</b></button>
+            <button type="button" class="btn btn-light" data-cmd="italic" title="Cursiva (Ctrl+I)"><i>I</i></button>
+            <button type="button" class="btn btn-light" data-cmd="underline" title="Subrayado (Ctrl+U)"><u>U</u></button>
+        </div>
+
+        <div class="btn-group btn-group-sm" role="group" aria-label="Letra">
+            <select class="form-select form-select-sm" data-cmd="fontSize" title="Tamaño de letra" aria-label="Tamaño de letra">
+                <option value="2">Chica</option>
+                <option value="3" selected>Normal</option>
+                <option value="4">Grande</option>
+                <option value="5">Muy grande</option>
+            </select>
+            <label class="btn btn-light color" title="Color de letra">
+                <i class="bi bi-palette-fill"></i>
+                <input type="color" data-cmd="foreColor" value="#1e293b" aria-label="Color de letra" />
+            </label>
+        </div>
+
+        <div class="btn-group btn-group-sm" role="group" aria-label="Alineación">
+            <button type="button" class="btn btn-light" data-cmd="justifyLeft" title="Alinear a la izquierda"><i class="bi bi-text-left"></i></button>
+            <button type="button" class="btn btn-light" data-cmd="justifyCenter" title="Centrar"><i class="bi bi-text-center"></i></button>
+            <button type="button" class="btn btn-light" data-cmd="justifyRight" title="Alinear a la derecha"><i class="bi bi-text-right"></i></button>
+        </div>
+
+        <div class="btn-group btn-group-sm" role="group" aria-label="Listas">
+            <button type="button" class="btn btn-light" data-cmd="insertUnorderedList" title="Viñetas"><i class="bi bi-list-ul"></i></button>
+            <button type="button" class="btn btn-light" data-cmd="insertOrderedList" title="Numeración"><i class="bi bi-list-ol"></i></button>
+        </div>
+
+        <div class="btn-group btn-group-sm" role="group" aria-label="Insertar">
+            <button type="button" class="btn btn-light" data-cmd="imagen" title="Insertar imagen (también puedes pegarla con Ctrl+V)"><i class="bi bi-image"></i></button>
+            <button type="button" class="btn btn-light" data-cmd="removeFormat" title="Quitar formato"><i class="bi bi-eraser"></i></button>
+        </div>
+
+        <input type="file" accept="image/*" multiple hidden @ref="_archivo" />
+
+        <div class="editor-acciones">@Acciones</div>
+    </div>
+</div>
+
+@code {
+    /// <summary>HTML con el que abre (ya saneado, o de HtmlCorreo.DesdeTexto).</summary>
+    [Parameter] public string HtmlInicial { get; set; } = "";
+
+    /// <summary>Botones a la derecha de la barra.</summary>
+    [Parameter] public RenderFragment? Acciones { get; set; }
+
+    /// <summary>Firma que se muestra debajo del mensaje, sin editar.</summary>
+    [Parameter] public RenderFragment? Pie { get; set; }
+
+    /// <summary>Nombre para lectores de pantalla.</summary>
+    [Parameter] public string Etiqueta { get; set; } = "Mensaje";
+
+    /// <summary>Hoja más baja (p. ej. la firma).</summary>
+    [Parameter] public bool Compacto { get; set; }
+
+    /// <summary>Firma: la imagen va a la izquierda y el texto en renglones a su derecha.</summary>
+    [Parameter] public bool ImagenConTexto { get; set; }
+
+    // Con imágenes el HTML pesa varios MB; más que el máximo de adjuntos no tiene caso.
+    private const long MaximoBytes = 30L * 1024 * 1024;
+
+    private ElementReference _editor;
+    private ElementReference _barra;
+    private ElementReference _archivo;
+    private IJSObjectReference? _modulo;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        _modulo = await JS.InvokeAsync<IJSObjectReference>("import", $"./{Assets["js/editor-correo.js"]}");
+        await _modulo.InvokeVoidAsync("iniciar", _editor, _barra, _archivo, HtmlInicial, ImagenConTexto);
+    }
+
+    /// <summary>El HTML tal como está en el editor (sanéalo con HtmlCorreo.Sanitizar antes de guardarlo o enviarlo).</summary>
+    public async Task<string> ObtenerHtmlAsync()
+    {
+        if (_modulo is null)
+            return HtmlInicial;
+
+        IJSStreamReference datos = await _modulo.InvokeAsync<IJSStreamReference>("obtener", _editor);
+        await using Stream flujo = await datos.OpenReadStreamAsync(MaximoBytes);
+        using var lector = new StreamReader(flujo, System.Text.Encoding.UTF8);
+        return await lector.ReadToEndAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_modulo is not null)
+                await _modulo.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // La pestaña ya se cerró.
+        }
+    }
+}

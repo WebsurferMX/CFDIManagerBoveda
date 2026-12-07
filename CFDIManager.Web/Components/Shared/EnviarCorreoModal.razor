@@ -71,8 +71,8 @@
                 </div>
 
                 <div class="col-12">
-                    <label class="form-label small fw-semibold" for="correo-mensaje">Mensaje</label>
-                    <textarea id="correo-mensaje" class="form-control" rows="4" @bind="Mensaje" disabled="@Enviando"></textarea>
+                    <label class="form-label small fw-semibold">Mensaje</label>
+                    <EditorCorreo @ref="EditorMensaje" Etiqueta="Mensaje" HtmlInicial="@Mensaje" Pie="PieFirma" />
                 </div>
 
                 @if (Imagen is { Length: > 0 })
@@ -150,7 +150,17 @@
 
     [Parameter] public string Titulo { get; set; } = "Enviar reporte por correo";
 
-    [Parameter] public string MensajeSugerido { get; set; } = "Buen día:\nTe comparto el reporte adjunto generado en CFDI Manager.\nSaludos.";
+    /// <summary>Mensaje propio de la pantalla (texto). Null: el mensaje de Configuración → Correo o, si no hay, el de omisión.</summary>
+    [Parameter] public string? MensajeSugerido { get; set; }
+
+    private const string MensajeOmision = "Buen día:\nTe comparto el reporte adjunto generado en CFDI Manager.\nSaludos.";
+
+    private EditorCorreo? EditorMensaje;
+
+    /// <summary>Firma de Configuración → Correo debajo del mensaje, como llegará (o el pie en texto si no hay firma).</summary>
+    private RenderFragment PieFirma => PlantillaCorreo.FirmaHtml is { Length: > 0 } firma
+        ? @<text>@((MarkupString)firma)</text>
+        : @<div style="white-space:pre-line">@PlantillaCorreo.Pie</div>;
 
     /// <summary>Tipo en la bitácora de correos enviados.</summary>
     [Parameter] public string Tipo { get; set; } = "Reporte";
@@ -204,11 +214,13 @@
             Configurado = Correo.EstaConfigurado();
             Error = null;
             Para = ClaveDestinatarios is null ? "" : Repo.ObtenerConfiguracionApp(ClaveDestinatarios) ?? "";
-            Cc = "";
+            Cc = Correo.ObtenerCopia();
             Asunto = AsuntoSugerido;
             Lista = Adjuntos.ToList();
             IncluirImagen = true;
-            Mensaje = MensajeSugerido;
+            Mensaje = MensajeSugerido is not null ? HtmlCorreo.DesdeTexto(MensajeSugerido)
+                : Correo.ObtenerMensaje() is { Length: > 0 } guardado ? guardado
+                : HtmlCorreo.DesdeTexto(MensajeOmision);
 
             var usuario = await Acceso.ObtenerUsuarioActualAsync();
             MiNombre = usuario.FindFirst(UsuarioClaimsFactory.NombreCompleto)?.Value ?? usuario.Identity?.Name ?? "";
@@ -241,9 +253,8 @@
             if (CopiaParaMi && !cc.Contains(MiCorreo, StringComparer.OrdinalIgnoreCase))
                 cc.Add(MiCorreo);
 
-            var parrafos = Mensaje
-                .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .ToList();
+            string cuerpoHtml = EditorMensaje is null ? Mensaje : await EditorMensaje.ObtenerHtmlAsync();
+            var parrafos = new List<string>();
 
             parrafos.Add($"Archivos adjuntos: {string.Join(", ", Lista.Select(a => a.Nombre))}.");
 
@@ -254,6 +265,7 @@
             (string html, string texto) = PlantillaCorreo.Construir(new PlantillaCorreo.Contenido
             {
                 Titulo = Asunto.Trim(),
+                CuerpoHtml = cuerpoHtml,
                 Parrafos = parrafos,
                 ImagenCid = conImagen ? "resumen" : null,
                 ImagenAnchoMaximo = conImagen ? anchoImagen : 696,
