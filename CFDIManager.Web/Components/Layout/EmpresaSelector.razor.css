@@ -2,6 +2,7 @@
     display: flex;
     align-items: center;
     gap: .65rem;
+    flex: 1;
     min-width: min(440px, 100%);
 }
 
@@ -175,7 +176,6 @@ html[data-theme="dark"] .empresa-combo-panel li.vacio {
    En pantallas angostas no cabe. */
 .empresa-selector ::deep .reloj.en-barra {
     position: relative;
-    margin-right: 8rem; /* espacio libre entre el reloj y el menú de usuario */
     z-index: 1;
     transform-origin: top center;
     transition: transform .2s ease;
@@ -188,11 +188,6 @@ html[data-theme="dark"] .empresa-combo-panel li.vacio {
 
 @media (prefers-reduced-motion: reduce) {
     .empresa-selector ::deep .reloj.en-barra { transition: none; }
-}
-
-/* Con poco ancho el espacio se reduce para que no se encimen los botones. */
-@media (max-width: 1400px) {
-    .empresa-selector ::deep .reloj.en-barra { margin-right: 1rem; }
 }
 
 @media (max-width: 900px) {

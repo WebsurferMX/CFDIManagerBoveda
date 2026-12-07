@@ -1,5 +1,6 @@
 .usuario-menu {
     position: relative;
+    margin-left: auto; /* pegado a la derecha de la barra; el espacio libre queda antes */
     padding-left: .75rem;
     border-left: 1px solid #d3d9e1;
 }
