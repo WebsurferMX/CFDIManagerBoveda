@@ -68,7 +68,7 @@
                     {
                         <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="DescargarConstancia"
                                 title="Baja la constancia vigente del SAT con la CIEC (SAT Móvil, sin captcha)">
-                            <img src="img/logo-sat.png" alt="" class="logo-sat-boton" /> @(Cargando == "CSF" ? "Descargando…" : "SAT")
+                            <img src="img/logo-sat-chico.png" alt="" class="logo-boton" /> @(Cargando == "CSF" ? "Descargando…" : "SAT")
                         </button>
                         <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="() => AbrirCaptcha(PortalSatDocumentos.Constancia)"
                                 title="Baja la constancia del portal del SAT con la CIEC y captcha">
@@ -76,7 +76,7 @@
                         </button>
                     }
                     <label class="boton mb-0 @(Cargando == "CSF-PDF" ? "disabled" : "")" title="Cargar el PDF de la constancia">
-                        <i class="bi bi-upload"></i> @(Cargando == "CSF-PDF" ? "Leyendo…" : "PDF")
+                        <i class="bi bi-file-earmark-pdf-fill icono-pdf"></i> @(Cargando == "CSF-PDF" ? "Leyendo…" : "PDF")
                         <InputFile class="d-none" accept=".pdf,application/pdf" OnChange="CargarConstancia" disabled="@(Cargando != "")" />
                     </label>
                 </div>                @if (CaptchaDocumento == PortalSatDocumentos.Constancia)
@@ -86,7 +86,7 @@
             </ChildContent>
         </Ficha>
 
-        <Ficha Titulo="Opinión de cumplimiento SAT" Icono="bi-patch-check-fill" Logo="img/logo-sat.png" Color="#14b8a6" Clase="ficha-degradado">
+        <Ficha Titulo="Opinión de cumplimiento SAT" Icono="bi-patch-check-fill" Logo="img/logo-sat-chico.png" Color="#14b8a6" Clase="ficha-degradado">
             <Extra>@Sentido(OpinionSat)</Extra>
             <ChildContent>
                 @Emision(OpinionSat)
@@ -99,7 +99,7 @@
                     {
                         <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="DescargarOpinion"
                                 title="Pide una opinión nueva al SAT con la CIEC (SAT Móvil, sin captcha)">
-                            <img src="img/logo-sat.png" alt="" class="logo-sat-boton" /> @(Cargando == "SAT-DESCARGA" ? "Descargando…" : "SAT")
+                            <img src="img/logo-sat-chico.png" alt="" class="logo-boton" /> @(Cargando == "SAT-DESCARGA" ? "Descargando…" : "SAT")
                         </button>
                         <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="() => AbrirCaptcha(PortalSatDocumentos.Opinion)"
                                 title="Baja la opinión del portal del SAT con la CIEC y captcha">
@@ -213,7 +213,7 @@
     </div>;
 
     private RenderFragment CargarPdf(string tipo) => @<label class="boton mb-0 @(Cargando == tipo ? "disabled" : "")" title="Cargar el PDF de la opinión @tipo">
-        <img src="@(tipo == "IMSS" ? "img/logo-imss.png" : "img/logo-sat.png")" alt="" class="@(tipo == "IMSS" ? "logo-imss-boton" : "logo-sat-boton")" /> @(Cargando == tipo ? "Leyendo…" : "PDF")
+        <i class="bi bi-file-earmark-pdf-fill icono-pdf"></i> @(Cargando == tipo ? "Leyendo…" : "PDF")
         <InputFile class="d-none" accept=".pdf,application/pdf" OnChange="e => CargarOpinion(e, tipo)" disabled="@(Cargando != "")" />
     </label>;
 

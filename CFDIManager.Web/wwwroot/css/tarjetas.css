@@ -927,3 +927,9 @@ html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .ficha.ficha-degrada
 :is(.empresas-page, .pagina-fichas) .ficha.ficha-degradado .ficha-icono.con-logo:has(img[src*="logo-imss"]) { background: #2aa89a; }
 html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .ficha.ficha-degradado .ficha-icono.con-logo:has(img[src*="logo-sat"]) { background: #fff; }
 html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .ficha.ficha-degradado .ficha-icono.con-logo:has(img[src*="logo-imss"]) { background: #2aa89a; }
+
+/* Logo compacto (emblema + SAT) dentro de un botón, a la altura del texto; en oscuro sobre placa blanca. */
+.logo-boton { height: .95rem; vertical-align: -.15rem; }
+.icono-pdf { color: #dc2626; }
+html[data-theme="dark"] .logo-boton { padding: .05rem .2rem; border-radius: .25rem; background: #fff; }
+html[data-theme="dark"] .icono-pdf { color: #f87171; }
