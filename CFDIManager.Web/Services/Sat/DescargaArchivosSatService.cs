@@ -116,7 +116,8 @@ public sealed class DescargaArchivosSatService : IDisposable
         using FielSat fiel = AbrirFiel(empresaId, rfc)
             ?? throw new InvalidOperationException("Para el Buzón Tributario se necesita la e.firma de la empresa en Accesos SAT.");
 
-        using var portal = new PortalSatDocumentos(CarpetaStorage.Ruta("Diagnostico", "SatBuzon"));
+        // Diagnóstico por RFC: dos consultas no se mezclan.
+        using var portal = new PortalSatDocumentos(CarpetaStorage.Ruta("Diagnostico", "SatBuzon", rfc.Trim().ToUpperInvariant()));
         BuzonTributarioSat buzon = await portal.LeerBuzonConFielAsync(fiel, BuzonTributarioSat.Carpeta(empresaId), progreso, ct);
         buzon.Guardar(empresaId);
         return buzon;

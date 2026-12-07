@@ -6,7 +6,7 @@
 @using CFDIManager.Web.Services.Sat
 
 @inject EmpresaContext EmpresaContext
-@inject DescargaArchivosSatService Descarga
+@inject BuzonTributarioService Buzones
 
 <PageTitle>Buzón Tributario</PageTitle>
 
@@ -31,7 +31,7 @@
     {
         <div class="alert alert-danger d-flex justify-content-between align-items-center py-2 mb-0">
             <span><i class="bi bi-exclamation-triangle me-1"></i>@Error</span>
-            <button class="btn-close" @onclick='() => Error = ""'></button>
+            <button class="btn-close" @onclick="CerrarError"></button>
         </div>
     }
 
@@ -176,9 +176,15 @@
 @code {
     private BuzonTributarioSat? Buzon;
     private string Vista = "comunicados";
-    private bool Leyendo;
-    private string Progreso = "";
-    private string Error = "";
+
+    /// <summary>Error que la persona ya cerró (se vuelve a mostrar si la siguiente consulta falla con otro).</summary>
+    private string ErrorCerrado = "";
+
+    // La consulta vive en BuzonTributarioService: sigue aunque se cambie de empresa o de pantalla.
+    private EstadoBuzon Estado => Buzones.Estado(EmpresaContext.EmpresaId);
+    private bool Leyendo => EmpresaContext.TieneEmpresaActiva && Estado.EnCurso;
+    private string Progreso => Estado.Progreso;
+    private string Error => Estado.Error == "" || Estado.Error == ErrorCerrado ? "" : $"No se pudo consultar el Buzón Tributario: {Estado.Error}";
 
     private List<ComunicadoBuzon> Comunicados =>
         Buzon?.Comunicados.OrderByDescending(c => c.Fecha ?? DateTime.MinValue).ToList() ?? [];
@@ -194,48 +200,45 @@
     protected override void OnInitialized()
     {
         EmpresaContext.OnChange += EmpresaCambio;
+        Buzones.Cambio += EstadoCambio;
         Cargar();
     }
 
-    public void Dispose() => EmpresaContext.OnChange -= EmpresaCambio;
+    public void Dispose()
+    {
+        EmpresaContext.OnChange -= EmpresaCambio;
+        Buzones.Cambio -= EstadoCambio;
+    }
 
     private void EmpresaCambio() => _ = InvokeAsync(() =>
     {
-        Error = "";
         Cargar();
         StateHasChanged();
     });
 
+    /// <summary>Avance de una consulta; si es de la empresa a la vista y terminó, se lee lo guardado.</summary>
+    private void EstadoCambio(long empresaId)
+    {
+        if (empresaId != EmpresaContext.EmpresaId)
+            return;
+
+        _ = InvokeAsync(() =>
+        {
+            if (!Estado.EnCurso)
+                Cargar();
+
+            StateHasChanged();
+        });
+    }
+
     private void Cargar() =>
         Buzon = EmpresaContext.TieneEmpresaActiva ? BuzonTributarioSat.Leer(EmpresaContext.EmpresaId) : null;
 
-    private async Task Actualizar()
+    private void CerrarError() => ErrorCerrado = Estado.Error;
+
+    private void Actualizar()
     {
-        Leyendo = true;
-        Error = "";
-        Progreso = "";
-        long empresaId = EmpresaContext.EmpresaId;
-
-        var progreso = new Progress<string>(texto => _ = InvokeAsync(() =>
-        {
-            Progreso = texto;
-            StateHasChanged();
-        }));
-
-        try
-        {
-            BuzonTributarioSat leido = await Descarga.LeerBuzonAsync(empresaId, EmpresaContext.Rfc, progreso);
-
-            if (EmpresaContext.EmpresaId == empresaId)
-                Buzon = leido;
-        }
-        catch (Exception ex)
-        {
-            Error = $"No se pudo consultar el Buzón Tributario: {ex.Message}";
-        }
-        finally
-        {
-            Leyendo = false;
-        }
+        ErrorCerrado = "";
+        Buzones.Solicitar(EmpresaContext.EmpresaId, EmpresaContext.Rfc);
     }
 }
