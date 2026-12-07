@@ -202,6 +202,7 @@ html[data-theme="dark"] .tarjeta-3d.tono-vino { --tono: #a8325e; }
 :is(.empresas-page, .pagina-fichas) .campo.c3 { grid-column: span 3; }
 :is(.empresas-page, .pagina-fichas) .campo.c4 { grid-column: span 4; }
 :is(.empresas-page, .pagina-fichas) .campo.c5 { grid-column: span 5; }
+:is(.empresas-page, .pagina-fichas) .campo.c7 { grid-column: span 7; }
 :is(.empresas-page, .pagina-fichas) .campo.c8 { grid-column: span 8; }
 :is(.empresas-page, .pagina-fichas) .campo.c12 { grid-column: 1 / -1; }
 
@@ -642,6 +643,7 @@ html[data-theme="dark"] .pagina-fichas .pie-tabla { border-top-color: #2a3b52; c
 
 /* FechaInput dentro de un .campo: el botón del calendario va dentro del campo. */
 .pagina-fichas .campo .fecha-input input.form-control { border-radius: .45rem; }
+:is(.empresas-page, .pagina-fichas) .campo .fecha-input { min-width: 0; max-width: 100%; }
 
 /* Chip que se alinea a la derecha del renglón de chips (bajo los botones de la cabecera). */
 .pagina-fichas .chips .chip-conexion { max-width: 100%; margin-left: auto; overflow: hidden; text-overflow: ellipsis; }
