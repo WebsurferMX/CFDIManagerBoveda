@@ -253,12 +253,13 @@
         Cif = TieneCif ? Constancias.Obtener(EmpresaId) : null;
     }
 
-    /// <summary>Fecha de "Lugar y Fecha de Emisión" de la constancia (… A 06 DE DICIEMBRE DE 2026), o null.</summary>
+    /// <summary>Fecha de "Lugar y Fecha de Emisión" de la constancia (… A 06 DE DICIEMBRE DE 2026) en dd/MM/yyyy, o null.</summary>
     private string? FechaEmisionCif =>
         Cif is null ? null
         : System.Text.RegularExpressions.Regex.Match(Cif.LugarFechaEmision, @"\d{1,2}\s+DE\s+[A-ZÁÉÍÓÚ]+\s+DE\s+\d{4}", System.Text.RegularExpressions.RegexOptions.IgnoreCase) is { Success: true } m
-            ? Mx.TextInfo.ToTitleCase(m.Value.ToLower(Mx)).Replace(" De ", " de ")
-            : null;
+            && DateTime.TryParseExact(System.Text.RegularExpressions.Regex.Replace(m.Value.ToLower(Mx), @"\s+", " "), ["d 'de' MMMM 'de' yyyy"], Mx, System.Globalization.DateTimeStyles.None, out DateTime f)
+                ? f.ToString("dd/MM/yyyy")
+                : null;
 
     private async Task CargarConstancia(InputFileChangeEventArgs e)
     {
