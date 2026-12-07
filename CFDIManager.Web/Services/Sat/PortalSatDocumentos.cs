@@ -103,6 +103,9 @@ public sealed class PortalSatDocumentos : IDisposable
         if (r.EsPdf)
             return r.Bytes;
 
+        if (_documento == Opinion)
+            await GuardarScriptsAsync(r, ct);
+
         // La pantalla puede traer el PDF incrustado, una liga al PDF o un botón para generarlo.
         for (int paso = 0; paso < 3; paso++)
         {
@@ -516,6 +519,40 @@ public sealed class PortalSatDocumentos : IDisposable
             campos[nombre] = HtmlEntity.DeEntitize(boton.GetAttributeValue("value", ""));
 
         return await PostAsync(destino, campos, r.Url, ct);
+    }
+
+    /// <summary>
+    /// Exploración de la opinión: la pantalla es una aplicación single-spa (importmap con /Portal/Obtener…) que pide el
+    /// PDF por script. Guarda en el diagnóstico los scripts del sitio que carga (y los que esos importan) para ver la llamada.
+    /// </summary>
+    private async Task GuardarScriptsAsync(Respuesta r, CancellationToken ct)
+    {
+        var pendientes = new Queue<string>(Regex.Matches(r.Html, @"""(/[A-Za-z][^""\s]*)""").Select(m => m.Groups[1].Value));
+        var vistos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        int n = 0;
+
+        while (pendientes.Count > 0 && n < 15)
+        {
+            string ruta = pendientes.Dequeue();
+
+            if (!vistos.Add(ruta) || ruta.Contains("Cerrar", StringComparison.OrdinalIgnoreCase) || ruta.Contains("Logout", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            try
+            {
+                Respuesta js = await GetAsync(new Uri(r.Url, ruta), ct);
+                string nombre = Regex.Replace(ruta, @"[^A-Za-z0-9]+", "-").Trim('-');
+                Diagnostico($"{Prefijo}-js-{++n:00}-{nombre[..Math.Min(nombre.Length, 60)]}.txt", js);
+
+                // Scripts del mismo sitio que este importa (System.register / import("…")).
+                foreach (Match m in Regex.Matches(js.Html, @"[""'](/(?:Portal|Content|Scripts|dist|js)/[^""'\s]+)[""']"))
+                    pendientes.Enqueue(m.Groups[1].Value);
+            }
+            catch (HttpRequestException)
+            {
+                // Uno que no responde no detiene la descarga.
+            }
+        }
     }
 
     /// <summary>Iframe con una página de un sitio del SAT (no un PDF), o null.</summary>
