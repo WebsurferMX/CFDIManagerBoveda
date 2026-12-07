@@ -933,3 +933,36 @@ html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .ficha.ficha-degrada
 .icono-pdf { color: #dc2626; }
 html[data-theme="dark"] .logo-boton { padding: .05rem .2rem; border-radius: .25rem; background: #fff; }
 html[data-theme="dark"] .icono-pdf { color: #f87171; }
+
+/* ==========================================================================
+   KPI mediano: el mismo KpiMini (tonos k-*, relieve, ícono en círculo) en tamaño mediano.
+   - Contenedor: <section class="kpis-mini kpis-medianos"> hace medianos a todos y los reparte en la fila.
+   - Suelto: <KpiMini … Tamano="mediano" /> o la clase .kpi-mediano junto a .kpi-mini.
+   ========================================================================== */
+.kpis-medianos { gap: .6rem; }
+.kpis-medianos .kpi-mini { flex: 1 1 170px; }
+
+:is(.kpis-medianos .kpi-mini, .kpi-mini.kpi-mediano) {
+    gap: .65rem;
+    padding: .5rem .9rem .5rem .55rem;
+    border-left-width: 4px;
+    border-radius: .7rem;
+    box-shadow: 0 .25rem .7rem color-mix(in srgb, var(--k) 22%, transparent), inset 0 1px 0 rgb(255 255 255 / 60%);
+    line-height: 1.15;
+}
+
+:is(.kpis-medianos, .kpi-mediano) .kpi-mini-ic {
+    width: 2.2rem;
+    height: 2.2rem;
+    font-size: 1.05rem;
+    box-shadow: 0 2px 6px color-mix(in srgb, var(--k) 45%, transparent), inset 0 1px 0 rgb(255 255 255 / 35%);
+}
+
+:is(.kpis-medianos, .kpi-mediano) .kpi-mini-ic.kpi-mini-logo svg { width: 1.2rem; height: 1.2rem; }
+:is(.kpis-medianos, .kpi-mediano) .kpi-mini-titulo { font-size: .66rem; letter-spacing: .04em; }
+:is(.kpis-medianos, .kpi-mediano) .kpi-mini-valor { font-size: 1.2rem; font-weight: 800; }
+:is(.kpis-medianos, .kpi-mediano) .kpi-mini-detalle { font-size: .66rem; }
+
+html[data-theme="dark"] :is(.kpis-medianos .kpi-mini, .kpi-mini.kpi-mediano) {
+    box-shadow: 0 .3rem .7rem rgb(0 0 0 / 45%), inset 0 1px 0 rgb(255 255 255 / 6%);
+}

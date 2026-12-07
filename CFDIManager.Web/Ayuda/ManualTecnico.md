@@ -166,8 +166,9 @@ aislado de cada página:
 
 | Pieza | Uso |
 |---|---|
-| `Components\Shared\KpiMini.razor` | Indicador compacto: `Titulo`, `Valor`, `Icono`, `Tono`, `Detalle`, `Ayuda` (tooltip) e `IconoContenido` (un logo en lugar del ícono) |
+| `Components\Shared\KpiMini.razor` | Indicador compacto: `Titulo`, `Valor`, `Icono`, `Tono`, `Detalle`, `Ayuda` (tooltip), `IconoContenido` (un logo en lugar del ícono) y `Tamano="mediano"` |
 | `.kpis-mini` | Fila de indicadores; `align-items: stretch` deja todos de la misma altura |
+| `.kpis-medianos` / `.kpi-mediano` | Tamaño mediano del mismo KPI (mismos tonos `k-*`): ícono de 2.2 rem, valor de 1.2 rem; en el contenedor (`kpis-mini kpis-medianos`) reparte los KPI en toda la fila (`flex: 1 1 170px`). Lo usan los KPI de Empresas |
 | `.pestanas-color` / `.pestana-color` | Pestañas con degradado; el color va en `--tab` y la abierta lleva `activa` (o `active`) |
 | `.card.tarjeta-color` | Tarjeta de borde fino con línea superior y encabezado en el color de `--tono` |
 | `[data-tip]` / `.tips-izquierda` | Tooltip propio (el `title` nativo no sale en botones deshabilitados); arriba o a la izquierda |

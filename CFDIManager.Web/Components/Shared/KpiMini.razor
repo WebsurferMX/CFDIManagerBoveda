@@ -1,9 +1,10 @@
 @* KPI compacto con relieve (como los totales de Administración de XML): ícono en círculo del tono, título en
    mayúsculas pequeñas y valor. Clases globales en tarjetas.css (.kpis-mini, .kpi-mini, .k-tono), para usarlo también
    como HTML suelto: <div class="kpi-mini k-azul"><span class="kpi-mini-ic"><i class="bi bi-…"></i></span>
-   <span class="kpi-mini-texto"><span class="kpi-mini-titulo">…</span><span class="kpi-mini-valor">…</span></span></div> *@
+   <span class="kpi-mini-texto"><span class="kpi-mini-titulo">…</span><span class="kpi-mini-valor">…</span></span></div>
+   Tamaño mediano: Tamano="mediano", la clase kpi-mediano o el contenedor kpis-medianos. *@
 
-<div class="kpi-mini k-@Tono" title="@(Ayuda ?? $"{Titulo}: {Valor}" + (string.IsNullOrEmpty(Detalle) ? "" : $" · {Detalle}"))">
+<div class="kpi-mini k-@Tono @(Tamano == "mediano" ? "kpi-mediano" : "")" title="@(Ayuda ?? $"{Titulo}: {Valor}" + (string.IsNullOrEmpty(Detalle) ? "" : $" · {Detalle}"))">
     @if (IconoContenido is not null)
     {
         <span class="kpi-mini-ic kpi-mini-logo">@IconoContenido</span>
@@ -32,6 +33,9 @@
 
     /// <summary>Texto chico bajo el valor (p. ej. "21 anticipos con código genérico").</summary>
     [Parameter] public string? Detalle { get; set; }
+
+    /// <summary>"mediano" para el tamaño mediano (o la clase kpis-medianos en el contenedor); por omisión mini.</summary>
+    [Parameter] public string? Tamano { get; set; }
 
     /// <summary>Tooltip; por omisión "Título: valor".</summary>
     [Parameter] public string? Ayuda { get; set; }

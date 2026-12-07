@@ -70,7 +70,7 @@
     }
 
     @* KPI siempre visibles (en todas las pestañas) para que el marco no suba ni baje al cambiar de pestaña. *@
-        <section class="kpis-mini kpis-empresas">
+        <section class="kpis-mini kpis-medianos kpis-empresas">
             <KpiMini Titulo="Empresas" Valor="@ListaEmpresas.Count.ToString("N0")" Icono="bi-buildings" Tono="indigo" />
             <KpiMini Titulo="Activas" Valor="@ListaEmpresas.Count(e => e.Activa).ToString("N0")" Icono="bi-power" Tono="verde"
                      Detalle="@($"{ListaEmpresas.Count(e => !e.Activa):N0} inactivas")" />
