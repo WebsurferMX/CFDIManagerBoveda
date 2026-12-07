@@ -127,23 +127,6 @@
             </div>
         </div>
 
-        @* ---------- De la facturación a la diferencia (cascada) ---------- *@
-        <div class="card grupo mb-3" style="--color-tipo: var(--tblr-@(Diferencia >= 0 ? "green" : "red"))">
-            <div class="card-header">
-                <div>
-                    <h3 class="card-title"><span class="badge bg-@(Diferencia >= 0 ? "green" : "red")-lt me-2">PERIODO</span>De lo facturado a ventas − compras</h3>
-                    <div class="card-subtitle">Facturas emitidas, menos notas de crédito, menos compras netas</div>
-                </div>
-                <div class="card-actions text-end">
-                    <div class="subheader">Ventas − compras</div>
-                    <div class="h3 mb-0">@Moneda(Diferencia)</div>
-                </div>
-            </div>
-            <div class="card-body">
-                @Cascada()
-            </div>
-        </div>
-
         @* ---------- Emitidos y recibidos por tipo ---------- *@
         <div class="row row-cards">
             @foreach (Grupo grupo in Grupos)
@@ -196,6 +179,23 @@
                     </div>
                 </div>
             }
+        </div>
+
+        @* ---------- De la facturación a la diferencia (cascada), al final ---------- *@
+        <div class="card grupo mt-3" style="--color-tipo: var(--tblr-@(Diferencia >= 0 ? "green" : "red"))">
+            <div class="card-header">
+                <div>
+                    <h3 class="card-title"><span class="badge bg-@(Diferencia >= 0 ? "green" : "red")-lt me-2">PERIODO</span>De lo facturado a ventas − compras</h3>
+                    <div class="card-subtitle">Facturas emitidas, menos notas de crédito, menos compras netas</div>
+                </div>
+                <div class="card-actions text-end">
+                    <div class="subheader">Ventas − compras</div>
+                    <div class="h3 mb-0">@Moneda(Diferencia)</div>
+                </div>
+            </div>
+            <div class="card-body">
+                @Cascada()
+            </div>
         </div>
         }
     }
