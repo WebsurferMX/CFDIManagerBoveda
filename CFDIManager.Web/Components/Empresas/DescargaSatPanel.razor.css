@@ -2,9 +2,9 @@
     display: inline-flex;
     align-items: center;
     gap: .25rem;
-    padding: .1rem .5rem;
+    padding: .12rem .5rem;
     border-radius: 999px;
-    font-size: .75rem;
+    font-size: .66rem;
     font-weight: 600;
     text-decoration: none;
     white-space: nowrap;
@@ -26,3 +26,7 @@ html[data-theme="dark"] .ds-chip.aviso { background: #2e2410; color: #f5d68a; }
 html[data-theme="dark"] .ds-chip.neutro { background: #1c1f4a; color: #b4bcf5; }
 html[data-theme="dark"] .ds-chip.ninguno { background: #1e293b; color: #94a3b8; }
 html[data-theme="dark"] .ds-actual > td { background: #172554; }
+
+.ds-fecha { color: #64748b; font-size: .72rem; font-variant-numeric: tabular-nums; }
+.ds-resultado { font-size: .74rem; }
+html[data-theme="dark"] .ds-fecha { color: #9aa6b8; }

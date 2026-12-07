@@ -70,34 +70,42 @@
         <span class="small text-body-secondary">@Visibles.Count() de @Empresas.Count empresas</span>
     </div>
 
-    <div class="table-responsive">
-        <table class="table table-sm table-hover align-middle mb-0">
-            <thead class="table-light">
+    <div class="lista-empresas-marco">
+        <table class="lista-empresas">
+            <thead>
                 <tr>
-                    <th style="width: 2.5rem">
+                    <th class="col-check">
                         <input class="form-check-input" type="checkbox" title="Marcar o desmarcar las que se ven"
                                checked="@(Visibles.Any() && Visibles.All(e => Elegidas.Contains(e.EmpresaId)))"
                                @onchange="ev => MarcarVisibles(ev.Value is true)" />
                     </th>
-                    <th>Empresa</th>
+                    <th class="col-num">#</th>
                     <th>RFC</th>
+                    <th>Empresa</th>
                     <th>Periodo actual</th>
                 </tr>
             </thead>
             <tbody>
-                @foreach (EmpresaDto e in Visibles)
+                @foreach ((EmpresaDto e, int numero) in Visibles.Select((e, i) => (e, i + 1)))
                 {
                     PeriodoEmpresa actual = Periodo.De(e.EmpresaId);
 
-                    <tr>
-                        <td>
+                    <tr class="@(Elegidas.Contains(e.EmpresaId) ? "marcada" : "")">
+                        <td class="col-check">
                             <input class="form-check-input" type="checkbox"
                                    checked="@Elegidas.Contains(e.EmpresaId)"
                                    @onchange="ev => Marcar(e.EmpresaId, ev.Value is true)" />
                         </td>
-                        <td><strong>@e.NombreParaMostrar</strong></td>
-                        <td class="small font-monospace">@e.Rfc</td>
-                        <td class="small">
+                        <td class="col-num">@numero</td>
+                        <td class="col-rfc">@e.Rfc</td>
+                        <td class="col-empresa">
+                            <strong>@e.NombreParaMostrar</strong>
+                            @if (!string.Equals(e.NombreParaMostrar, e.RazonSocial, StringComparison.OrdinalIgnoreCase))
+                            {
+                                <small>@e.RazonSocial</small>
+                            }
+                        </td>
+                        <td>
                             @if (actual.MesFijo is DateTime fijo)
                             {
                                 <span class="badge" style="@EstiloMes(fijo.Month)">@Mx.TextInfo.ToTitleCase(fijo.ToString("MMMM yyyy", Mx))</span>

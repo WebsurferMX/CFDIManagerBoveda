@@ -968,3 +968,78 @@ html[data-theme="dark"] .icono-correo { color: #22d3ee; }
 html[data-theme="dark"] :is(.kpis-medianos .kpi-mini, .kpi-mini.kpi-mediano) {
     box-shadow: 0 .3rem .7rem rgb(0 0 0 / 45%), inset 0 1px 0 rgb(255 255 255 / 6%);
 }
+
+/* ---------- Lista de empresas con casillas (Periodo de trabajo, Descarga SAT): letra y renglones de la lista de Empresas ---------- */
+
+.lista-empresas-marco {
+    max-height: 70vh;
+    overflow: auto;
+    border: 1px solid #d0dbe6;
+    border-radius: .5rem;
+    background: #fff;
+}
+
+.lista-empresas {
+    width: 100%;
+    margin: 0;
+    border-collapse: collapse;
+    font-size: .78rem;
+    color: #0f172a;
+}
+
+.lista-empresas th,
+.lista-empresas td {
+    padding: .45rem .6rem;
+    border-bottom: 1px solid #dbe3f0;
+    text-align: left;
+    vertical-align: middle;
+}
+
+.lista-empresas thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-top: .5rem;
+    padding-bottom: .5rem;
+    border-bottom: 1px solid #d0dbe6;
+    background: #f3f6f9;
+    color: #5b6b7f;
+    font-size: .66rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.lista-empresas tbody tr:last-child td { border-bottom: 0; }
+.lista-empresas tbody tr:hover td { background: #f5f9fd; }
+.lista-empresas tbody tr.marcada td { background: #eff6ff; }
+.lista-empresas tbody tr.marcada td:first-child { box-shadow: inset 3px 0 0 #2563eb; }
+
+.lista-empresas .col-check { width: 2.5rem; text-align: center; }
+.lista-empresas .col-check .form-check-input { margin: 0; cursor: pointer; }
+.lista-empresas .col-num { width: 2.5rem; color: #64748b; font-size: .72rem; text-align: center; font-variant-numeric: tabular-nums; }
+
+.lista-empresas .col-rfc {
+    color: #334155;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .74rem;
+    font-weight: 600;
+    letter-spacing: .02em;
+    white-space: nowrap;
+}
+
+.lista-empresas .col-empresa strong { display: block; color: #0f172a; font-weight: 600; }
+.lista-empresas .col-empresa small { display: block; color: #64748b; font-size: .68rem; }
+.lista-empresas .col-fecha { color: #64748b; font-size: .72rem; font-variant-numeric: tabular-nums; }
+
+html[data-theme="dark"] .lista-empresas-marco { border-color: #2a3b52; background: transparent; }
+html[data-theme="dark"] .lista-empresas { color: #e8ecf7; }
+html[data-theme="dark"] .lista-empresas th,
+html[data-theme="dark"] .lista-empresas td { border-bottom-color: #2a3b52; }
+html[data-theme="dark"] .lista-empresas thead th { background: #14212e; color: #b3bbc8; }
+html[data-theme="dark"] .lista-empresas tbody tr:hover td { background: #16243a; }
+html[data-theme="dark"] .lista-empresas tbody tr.marcada td { background: #172554; }
+html[data-theme="dark"] .lista-empresas .col-rfc { color: #c5cdd8; }
+html[data-theme="dark"] .lista-empresas .col-empresa strong { color: #e8ecf7; }
+html[data-theme="dark"] .lista-empresas :is(.col-num, .col-fecha, .col-empresa small) { color: #9aa6b8; }
