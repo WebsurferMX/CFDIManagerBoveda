@@ -57,7 +57,17 @@
         <KpiMini Titulo="Último envío" Valor="@(Bitacora.Count == 0 ? "—" : Bitacora.Max(c => c.Fecha).ToString("dd MMM HH:mm", Mx))" Icono="bi-clock-history" Tono="teal" />
     </section>
 
-    <div class="row g-3">
+    <nav class="pestanas-color">
+        @foreach ((string clave, string nombre, string icono, string color) in Pestanas)
+        {
+            <button type="button" class="pestana-color @(Pestana == clave ? "activa" : "")" style="--tab: @color" @onclick="() => CambiarPestana(clave)">
+                <i class="bi @icono"></i> @nombre
+            </button>
+        }
+    </nav>
+
+    @* Las pestañas se ocultan (hidden) en lugar de quitarse: así los editores no pierden lo escrito al cambiar. *@
+    <div class="row g-3" hidden="@(Pestana != "Servidor")">
         <div class="col-xl-7">
             <div class="card tarjeta-tono h-100" style="--tono: #2563eb">
                 <div class="card-header d-flex align-items-center justify-content-between">
@@ -188,6 +198,10 @@
                 </div>
             </div>
 
+        </div>
+    </div>
+
+    <div hidden="@(Pestana != "Mensaje")">
             <div class="card tarjeta-tono" style="--tono: #7c3aed">
                 <div class="card-header">
                     <div class="titulo-tarjeta">
@@ -222,7 +236,10 @@
                 </div>
             </div>
 
-            <div class="card tarjeta-tono flex-grow-1" style="--tono: #0d9488">
+    </div>
+
+    <div hidden="@(Pestana != "Envios")">
+            <div class="card tarjeta-tono" style="--tono: #0d9488">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <div class="titulo-tarjeta"><i class="bi bi-journal-text"></i> Últimos envíos</div>
                     <div class="botones-accion">
@@ -259,7 +276,6 @@
                     }
                 </div>
             </div>
-        </div>
     </div>
 </div>
 
@@ -280,6 +296,24 @@
 
     private string? Exito;
     private string? Error;
+
+    // Pestañas de la página (clave, nombre, ícono, color).
+    private static readonly (string Clave, string Nombre, string Icono, string Color)[] Pestanas =
+    [
+        ("Servidor", "Servidor y prueba", "bi-hdd-network", "#2563eb"),
+        ("Mensaje", "Mensaje, copia y firma", "bi-envelope-paper", "#7c3aed"),
+        ("Envios", "Últimos envíos", "bi-journal-text", "#0d9488")
+    ];
+
+    private string Pestana = "Servidor";
+
+    private void CambiarPestana(string clave)
+    {
+        Pestana = clave;
+
+        if (clave == "Envios")
+            CargarBitacora();
+    }
 
     // Mensaje y copia de la ventana de envío y firma de todos los correos (con formato, como CFDISender).
     private bool Cargado;
