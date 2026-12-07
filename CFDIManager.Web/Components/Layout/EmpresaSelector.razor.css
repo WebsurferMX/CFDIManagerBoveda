@@ -171,9 +171,22 @@ html[data-theme="dark"] .empresa-combo-panel li.vacio {
 }
 /* ===== FIN MODO OSCURO ===== */
 
-/* Reloj (Components/Shared/Reloj) al final de la barra; en pantallas angostas no cabe. */
+/* Reloj (Components/Shared/Reloj) antes del menú de usuario; al pasar el mouse crece hacia abajo sobre la página.
+   En pantallas angostas no cabe. */
 .empresa-selector ::deep .reloj.en-barra {
-    margin-left: .25rem;
+    position: relative;
+    z-index: 1;
+    transform-origin: top center;
+    transition: transform .2s ease;
+}
+
+.empresa-selector ::deep .reloj.en-barra:hover {
+    z-index: 1400;
+    transform: scale(3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .empresa-selector ::deep .reloj.en-barra { transition: none; }
 }
 
 @media (max-width: 900px) {
