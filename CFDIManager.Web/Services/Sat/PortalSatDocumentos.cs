@@ -18,9 +18,11 @@ public sealed class PortalSatDocumentos : IDisposable
     public const string Constancia = "CONSTANCIA";
     public const string Opinion = "OPINION";
 
-    // La constancia se genera desde "Reimprime tus acuses del RFC" (botón Generar Constancia), como en el navegador:
-    // la entrada directa a IdcGeneraConstancia.jsf (accesoC) abre sin datos de sesión ("… ECOE3").
-    private const string UrlConstancia = "https://wwwmat.sat.gob.mx/operacion/43824/reimprime-tus-acuses-del-rfc";
+    // La constancia se genera en la aplicación de "Reimprime tus acuses del RFC" (botón Generar Constancia), la que el
+    // portal de wwwmat carga en su marco. Se entra directo: sin sesión manda a rfcampc/nesp/app/plogin?agAppNa=rfcampc_PTSC.
+    // Otras entradas fallan: accesoC → IdcGeneraConstancia.jsf abre sin datos de sesión ("… ECOE3") y la página de
+    // wwwmat pasa por /app/seg, que rechaza la entrega SAML2 (error.seg.0001).
+    private const string UrlConstancia = "https://rfcampc.siat.sat.gob.mx/PTSC/IdcSiat/autc/ReimpresionTramite/ConsultaTramite.jsf";
     private const string UrlOpinion = "https://ptsc32d.clouda.sat.gob.mx/?/reporteOpinion32DContribuyente";
 
     /// <summary>Visor de comprobantes de nómina del patrón (login loginda, WS-Federation, id=ciec).</summary>
