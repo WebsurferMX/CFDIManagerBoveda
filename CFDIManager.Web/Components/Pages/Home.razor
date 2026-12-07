@@ -127,6 +127,23 @@
             </div>
         </div>
 
+        @* ---------- De la facturación a la diferencia (cascada) ---------- *@
+        <div class="card grupo mb-3" style="--color-tipo: var(--tblr-@(Diferencia >= 0 ? "green" : "red"))">
+            <div class="card-header">
+                <div>
+                    <h3 class="card-title"><span class="badge bg-@(Diferencia >= 0 ? "green" : "red")-lt me-2">PERIODO</span>De lo facturado a ventas − compras</h3>
+                    <div class="card-subtitle">Facturas emitidas, menos notas de crédito, menos compras netas</div>
+                </div>
+                <div class="card-actions text-end">
+                    <div class="subheader">Ventas − compras</div>
+                    <div class="h3 mb-0">@Moneda(Diferencia)</div>
+                </div>
+            </div>
+            <div class="card-body">
+                @Cascada()
+            </div>
+        </div>
+
         @* ---------- Emitidos y recibidos por tipo ---------- *@
         <div class="row row-cards">
             @foreach (Grupo grupo in Grupos)
@@ -152,26 +169,15 @@
                                 <strong>@grupo.Total.ToString("N0") CFDI</strong>
                             </div>
 
-                            @if (grupo.Total > 0)
-                            {
-                                <div class="progress progress-separated progress-lg mb-3">
-                                    @foreach (Renglon r in grupo.Renglones.Where(r => r.Cantidad > 0))
-                                    {
-                                        <div class="progress-bar @r.Fondo" role="progressbar"
-                                             style="width: @Porcentaje(r.Cantidad, grupo.Total).ToString("0.##", CultureInfo.InvariantCulture)%"
-                                             title="@r.Nombre: @r.Cantidad.ToString("N0") (@Porcentaje(r.Cantidad, grupo.Total).ToString("0.#")%)"></div>
-                                    }
-                                </div>
-                            }
-                            else
-                            {
-                                <div class="progress progress-lg mb-3"></div>
-                            }
+                            <div class="graficas-grupo">
+                                @Dona(grupo)
+                                @BarrasImporte(grupo)
+                            </div>
 
-                            <div class="d-flex flex-wrap gap-3 small text-secondary">
+                            <div class="d-flex flex-wrap gap-3 small text-secondary mt-2">
                                 @foreach (Renglon r in grupo.Renglones)
                                 {
-                                    <span><span class="legend @r.Fondo me-1"></span>@r.Nombre</span>
+                                    <span><span class="legend me-1" style="background: var(@r.Variable)"></span>@r.Nombre · @r.Cantidad.ToString("N0")</span>
                                 }
                             </div>
                         </div>
@@ -233,7 +239,184 @@
 
     // Un renglón por tipo, siempre en el orden Facturas, Nómina, Notas de crédito, Traslados, Pagos.
     // Los traslados no llevan importe.
-    private sealed record Renglon(string Icono, string Nombre, string Fondo, string Tono, long Cantidad, decimal? Importe);
+    private sealed record Renglon(string Icono, string Nombre, string Fondo, string Tono, long Cantidad, decimal? Importe)
+    {
+        /// <summary>Color del tipo en las gráficas (variable CSS de Home.razor.css, con su valor para modo claro y oscuro).</summary>
+        public string Variable => Nombre switch
+        {
+            "Facturas" => "--g-facturas",
+            "Nómina" => "--g-nomina",
+            "Notas de crédito" => "--g-notas",
+            "Traslados" => "--g-traslados",
+            _ => "--g-pagos"
+        };
+
+        /// <summary>Orden en la dona: el rojo y el verde (y el amarillo) separados por azul y violeta (validado para daltonismo).</summary>
+        public int OrdenDona => Nombre switch { "Facturas" => 0, "Notas de crédito" => 1, "Pagos" => 2, "Nómina" => 3, _ => 4 };
+    }
+
+    // ---------- Gráficas (SVG y HTML hechos aquí; colores y tamaños en Home.razor.css) ----------
+
+    private static string F(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+
+    // Etiqueta de SVG: dentro de un bloque de código Razor toma <text> como su propia etiqueta, por eso va como cadena
+    // (el contenido se codifica).
+    private static MarkupString Texto(string clase, double x, double y, string contenido, string ancla = "middle") =>
+        new($"<text class=\"{clase}\" x=\"{F(x)}\" y=\"{F(y)}\" text-anchor=\"{ancla}\">{System.Net.WebUtility.HtmlEncode(contenido)}</text>");
+
+    /// <summary>Importe corto para etiquetas: $264.3 mil, $1.94 M.</summary>
+    private static string Corto(decimal v)
+    {
+        decimal a = Math.Abs(v);
+        string signo = v < 0 ? "−" : "";
+        return a >= 1_000_000m ? $"{signo}${a / 1_000_000m:0.##} M"
+             : a >= 1_000m ? $"{signo}${a / 1_000m:0.#} mil"
+             : $"{signo}${a:0}";
+    }
+
+    private sealed record PasoCascada(string Nombre, decimal Desde, decimal Hasta, string Clase, decimal Valor);
+
+    /// <summary>Facturas emitidas → notas de crédito → facturación neta → compras netas → ventas − compras.</summary>
+    private RenderFragment Cascada() => __builder =>
+    {
+        decimal notas = Datos.FacturacionNeta - Datos.TotalIngresosEmitidos; // negativo: lo que restan las NC (y cancelados)
+        PasoCascada[] pasos =
+        [
+            new("Facturas emitidas", 0, Datos.TotalIngresosEmitidos, "sube", Datos.TotalIngresosEmitidos),
+            new("Notas de crédito", Datos.TotalIngresosEmitidos, Datos.FacturacionNeta, notas <= 0 ? "baja" : "sube", notas),
+            new("Facturación neta", 0, Datos.FacturacionNeta, "total", Datos.FacturacionNeta),
+            new("Compras netas", Datos.FacturacionNeta, Diferencia, "baja", -Datos.ComprasNetas),
+            new("Ventas − compras", 0, Diferencia, "total", Diferencia)
+        ];
+
+        const double ancho = 760, alto = 250, arriba = 28, abajo = 38, lado = 12;
+        decimal min = Math.Min(0, pasos.Min(p => Math.Min(p.Desde, p.Hasta)));
+        decimal max = Math.Max(0, pasos.Max(p => Math.Max(p.Desde, p.Hasta)));
+        if (max == min) max = min + 1;
+
+        double Y(decimal v) => arriba + (double)((max - v) / (max - min)) * (alto - arriba - abajo);
+        double banda = (ancho - 2 * lado) / pasos.Length;
+        double barra = Math.Min(64, banda * .42);
+
+        <svg class="grafica cascada" viewBox="0 0 @F(ancho) @F(alto)" role="img" aria-label="Cascada de facturación a ventas menos compras">
+            <line class="base" x1="@F(lado)" x2="@F(ancho - lado)" y1="@F(Y(0))" y2="@F(Y(0))" />
+            @for (int i = 0; i < pasos.Length; i++)
+            {
+                PasoCascada p = pasos[i];
+                double cx = lado + banda * i + banda / 2;
+                double y1 = Y(Math.Max(p.Desde, p.Hasta)), y2 = Y(Math.Min(p.Desde, p.Hasta));
+                double h = Math.Max(2, y2 - y1);
+                bool abajoDelCero = p.Hasta < p.Desde || (p.Clase == "total" && p.Hasta < 0);
+                double yEtiqueta = abajoDelCero ? y1 + h + 15 : y1 - 8;
+
+                @if (i < pasos.Length - 1)
+                {
+                    double xSig = lado + banda * (i + 1) + banda / 2 - barra / 2;
+                    <line class="conector" x1="@F(cx + barra / 2)" x2="@F(xSig)" y1="@F(Y(p.Hasta))" y2="@F(Y(p.Hasta))" />
+                }
+                <g class="paso-cascada">
+                    <title>@p.Nombre: @Moneda(p.Valor)</title>
+                    <rect class="zona" x="@F(cx - banda / 2)" y="0" width="@F(banda)" height="@F(alto)" />
+                    <rect class="barra @p.Clase" x="@F(cx - barra / 2)" y="@F(y1)" width="@F(barra)" height="@F(h)" rx="4" />
+                    @Texto("valor", cx, yEtiqueta, Corto(p.Valor))
+                    @Texto("categoria", cx, alto - 14, p.Nombre)
+                </g>
+            }
+        </svg>
+    };
+
+    /// <summary>Dona de la composición por número de CFDI; en el centro, el total.</summary>
+    private static RenderFragment Dona(Grupo grupo) => __builder =>
+    {
+        const double r = 52, grueso = 16, centro = 70;
+        double circunferencia = 2 * Math.PI * r;
+        double inicio = 0;
+        List<Renglon> partes = grupo.Renglones.Where(x => x.Cantidad > 0).OrderBy(x => x.OrdenDona).ToList();
+        double separacion = partes.Count > 1 ? 2.5 : 0; // 2px de superficie entre rebanadas
+
+        <svg class="grafica dona" viewBox="0 0 140 140" role="img" aria-label="Composición por número de CFDI">
+            <circle class="pista" cx="@F(centro)" cy="@F(centro)" r="@F(r)" stroke-width="@F(grueso)" />
+            @foreach (Renglon parte in partes)
+            {
+                double largo = circunferencia * parte.Cantidad / grupo.Total;
+                <circle class="rebanada" cx="@F(centro)" cy="@F(centro)" r="@F(r)" stroke-width="@F(grueso)"
+                        style="stroke: var(@parte.Variable)"
+                        stroke-dasharray="@F(Math.Max(0.5, largo - separacion)) @F(circunferencia)"
+                        stroke-dashoffset="@F(-inicio)"
+                        transform="rotate(-90 @F(centro) @F(centro))">
+                    <title>@parte.Nombre: @parte.Cantidad.ToString("N0") CFDI (@Porcentaje(parte.Cantidad, grupo.Total).ToString("0.#")%)</title>
+                </circle>
+                inicio += largo;
+            }
+            @Texto("dona-total", centro, centro + 2, grupo.Total.ToString("N0"))
+            @Texto("dona-etiqueta", centro, centro + 18, "CFDI")
+        </svg>
+    };
+
+    /// <summary>Importe por tipo en barras horizontales con el mismo eje (los traslados no llevan importe).</summary>
+    private static RenderFragment BarrasImporte(Grupo grupo) => __builder =>
+    {
+        List<Renglon> conImporte = grupo.Renglones.Where(x => x.Importe is not null).ToList();
+        decimal maximo = Math.Max(1, conImporte.Max(x => Math.Abs(x.Importe!.Value)));
+
+        <div class="barras-importe" role="list" aria-label="Importe por tipo de CFDI">
+            @foreach (Renglon x in conImporte)
+            {
+                decimal importe = x.Importe!.Value;
+                double ancho = (double)(Math.Abs(importe) / maximo) * 100;
+
+                <div class="barra-fila @(x.Cantidad == 0 ? "vacia" : "")" role="listitem" title="@x.Nombre: @Moneda(importe) · @x.Cantidad.ToString("N0") CFDI">
+                    <span class="barra-nombre">@x.Nombre</span>
+                    <span class="barra-pista">
+                        <span class="barra-relleno" style="width: @F(importe == 0 ? 0 : Math.Max(ancho, 1.5))%; background: var(@x.Variable)"></span>
+                    </span>
+                    <span class="barra-valor">@Corto(importe)</span>
+                </div>
+            }
+        </div>
+    };
+
+    /// <summary>IVA cobrado y acreditable por mes (barras agrupadas, un solo eje); el periodo consultado, sombreado.</summary>
+    private RenderFragment GraficaIvaMensual(List<MesIva> meses) => __builder =>
+    {
+        const double ancho = 760, alto = 230, arriba = 14, abajo = 30, izquierda = 64, derecha = 8;
+        decimal max = Math.Max(1, meses.Max(m => Math.Max(m.Cobrado, m.Acreditable)));
+        decimal min = Math.Min(0, meses.Min(m => Math.Min(m.Cobrado, m.Acreditable)));
+        double Y(decimal v) => arriba + (double)((max - v) / (max - min)) * (alto - arriba - abajo);
+        double banda = (ancho - izquierda - derecha) / Math.Max(1, meses.Count);
+        double barra = Math.Min(22, (banda - 10) / 2);
+
+        <div class="d-flex flex-wrap gap-3 small text-secondary mb-1">
+            <span><span class="legend me-1" style="background: var(--g-cobrado)"></span>IVA cobrado</span>
+            <span><span class="legend me-1" style="background: var(--g-acreditable)"></span>IVA acreditable</span>
+        </div>
+        <svg class="grafica iva-meses" viewBox="0 0 @F(ancho) @F(alto)" role="img" aria-label="IVA cobrado y acreditable por mes">
+            @for (int g = 0; g <= 3; g++)
+            {
+                decimal v = min + (max - min) * g / 3;
+                <line class="rejilla" x1="@F(izquierda)" x2="@F(ancho - derecha)" y1="@F(Y(v))" y2="@F(Y(v))" />
+                @Texto("eje", izquierda - 6, Y(v) + 4, Corto(v), "end")
+            }
+            @for (int i = 0; i < meses.Count; i++)
+            {
+                MesIva m = meses[i];
+                double x0 = izquierda + banda * i;
+                double cx = x0 + banda / 2;
+
+                <g class="mes-iva">
+                    <title>@NombreMes(m.Mes): cobrado @Moneda(m.Cobrado) · acreditable @Moneda(m.Acreditable) · neto @Moneda(m.Neto)</title>
+                    <rect class="zona @(EnPeriodo(m.Mes) ? "en-periodo" : "")" x="@F(x0 + 1)" y="@F(arriba)" width="@F(banda - 2)" height="@F(alto - arriba - abajo)" rx="6" />
+                    @foreach ((decimal valor, string variable, double desplazamiento) in new[] { (m.Cobrado, "--g-cobrado", -barra - 1), (m.Acreditable, "--g-acreditable", 1.0) })
+                    {
+                        double ya = Y(Math.Max(valor, 0)), yb = Y(Math.Min(valor, 0));
+                        <rect class="barra" x="@F(cx + desplazamiento)" y="@F(ya)" width="@F(barra)" height="@F(Math.Max(valor == 0 ? 0 : 1.5, yb - ya))" rx="3" style="fill: var(@variable)" />
+                    }
+                    @Texto("categoria", cx, alto - 10, NombreMes(m.Mes)[..3])
+                </g>
+            }
+            <line class="base" x1="@F(izquierda)" x2="@F(ancho - derecha)" y1="@F(Y(0))" y2="@F(Y(0))" />
+        </svg>
+    };
 
     private sealed record Grupo(string Clave, string Insignia, string Titulo, string Descripcion,
                                 string EtiquetaNeto, decimal Neto, long Total, List<Renglon> Renglones);
@@ -532,6 +715,12 @@
                         </div>
                     </div>
                 </div>
+                @if (meses.Count > 0)
+                {
+                    <div class="card-body pb-0">
+                        @GraficaIvaMensual(meses)
+                    </div>
+                }
                 <div class="table-responsive">
                     <table class="table card-table table-vcenter text-nowrap iva-mensual">
                         <thead>
