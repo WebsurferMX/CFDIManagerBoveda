@@ -48,34 +48,45 @@
                 }
             </Extra>
             <ChildContent>
+                <div class="as-emision">
+                    @if (Cif is null)
+                    {
+                        <span>Sin constancia cargada</span>
+                    }
+                    else
+                    {
+                        <span>@(FechaEmisionCif is string emitida ? $"Emitida {emitida}" : $"Cargada {Cif.Cargada:dd/MM/yyyy}")</span>
+                        <small>Actualizada @Cif.Cargada.ToString("dd/MM/yyyy HH:mm")@(Cif.IdCif != "" ? $" · idCIF {Cif.IdCif}" : "")</small>
+                    }
+                </div>
                 <div class="botones">
                     @if (TieneCif)
                     {
-                        <a class="boton" href="@Url("cif")" target="_blank"><i class="bi bi-box-arrow-up-right"></i> Ver CSF</a>
+                        <a class="boton" href="@Url("cif")" target="_blank" title="Ver PDF"><i class="bi bi-box-arrow-up-right"></i> Ver</a>
                     }
                     @if (TieneCiec)
                     {
                         <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="DescargarConstancia"
                                 title="Baja la constancia vigente del SAT con la CIEC (SAT Móvil, sin captcha)">
-                            <i class="bi bi-cloud-arrow-down"></i> @(Cargando == "CSF" ? "Descargando…" : "Descargar del SAT")
+                            <img src="img/logo-sat.png" alt="" class="logo-sat-boton" /> @(Cargando == "CSF" ? "Descargando…" : "SAT")
                         </button>
                         <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="() => AbrirCaptcha(PortalSatDocumentos.Constancia)"
                                 title="Baja la constancia del portal del SAT con la CIEC y captcha">
-                            <i class="bi bi-shield-lock"></i> Con captcha
+                            <i class="bi bi-shield-lock"></i> Captcha
                         </button>
                     }
-                    <button type="button" class="boton" @onclick='() => IrATab.InvokeAsync("Fiscales")'>
-                        <i class="bi bi-arrow-right"></i> @(TieneCif ? "Datos fiscales" : "Cargar CSF (PDF)")
-                    </button>
-                </div>
-                @if (CaptchaDocumento == PortalSatDocumentos.Constancia)
+                    <label class="boton mb-0 @(Cargando == "CSF-PDF" ? "disabled" : "")" title="Cargar el PDF de la constancia">
+                        <i class="bi bi-upload"></i> @(Cargando == "CSF-PDF" ? "Leyendo…" : "PDF")
+                        <InputFile class="d-none" accept=".pdf,application/pdf" OnChange="CargarConstancia" disabled="@(Cargando != "")" />
+                    </label>
+                </div>                @if (CaptchaDocumento == PortalSatDocumentos.Constancia)
                 {
                     @PanelCaptcha
                 }
             </ChildContent>
         </Ficha>
 
-        <Ficha Titulo="Opinión de cumplimiento SAT" Icono="bi-patch-check-fill" Color="#14b8a6" Clase="ficha-degradado">
+        <Ficha Titulo="Opinión de cumplimiento SAT" Icono="bi-patch-check-fill" Logo="img/logo-sat.png" Color="#14b8a6" Clase="ficha-degradado">
             <Extra>@Sentido(OpinionSat)</Extra>
             <ChildContent>
                 @Emision(OpinionSat)
@@ -88,7 +99,7 @@
                     {
                         <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="DescargarOpinion"
                                 title="Pide una opinión nueva al SAT con la CIEC (SAT Móvil, sin captcha)">
-                            <i class="bi bi-cloud-arrow-down"></i> @(Cargando == "SAT-DESCARGA" ? "Descargando…" : "SAT")
+                            <img src="img/logo-sat.png" alt="" class="logo-sat-boton" /> @(Cargando == "SAT-DESCARGA" ? "Descargando…" : "SAT")
                         </button>
                         <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="() => AbrirCaptcha(PortalSatDocumentos.Opinion)"
                                 title="Baja la opinión del portal del SAT con la CIEC y captcha">
@@ -104,7 +115,7 @@
             </ChildContent>
         </Ficha>
 
-        <Ficha Titulo="Opinión de cumplimiento IMSS" Icono="bi-hospital-fill" Color="#2aa89a" Clase="ficha-degradado">
+        <Ficha Titulo="Opinión de cumplimiento IMSS" Icono="bi-hospital-fill" Logo="img/logo-imss.png" Color="#2aa89a" Clase="ficha-degradado">
             <Extra>@Sentido(OpinionImss)</Extra>
             <ChildContent>
                 @Emision(OpinionImss)
@@ -137,6 +148,7 @@
     private OpinionCumplimientoDto? OpinionSat;
     private OpinionCumplimientoDto? OpinionImss;
     private bool TieneCif;
+    private ConstanciaFiscalDto? Cif;
     private string Cargando = "";
     private string Error = "";
     private long? EmpresaCargada;
@@ -170,7 +182,7 @@
         else
         {
             await Descarga.DescargarConstanciaConCaptchaAsync(EmpresaId, Rfc, captcha);
-            TieneCif = true;
+            LeerConstancia();
         }
 
         CaptchaDocumento = "";
@@ -200,8 +212,8 @@
         }
     </div>;
 
-    private RenderFragment CargarPdf(string tipo) => @<label class="boton mb-0 @(Cargando == tipo ? "disabled" : "")" title="Cargar el PDF de la opinión">
-        <i class="bi bi-upload"></i> @(Cargando == tipo ? "Leyendo…" : "PDF")
+    private RenderFragment CargarPdf(string tipo) => @<label class="boton mb-0 @(Cargando == tipo ? "disabled" : "")" title="Cargar el PDF de la opinión @tipo">
+        <img src="@(tipo == "IMSS" ? "img/logo-imss.png" : "img/logo-sat.png")" alt="" class="@(tipo == "IMSS" ? "logo-imss-boton" : "logo-sat-boton")" /> @(Cargando == tipo ? "Leyendo…" : "PDF")
         <InputFile class="d-none" accept=".pdf,application/pdf" OnChange="e => CargarOpinion(e, tipo)" disabled="@(Cargando != "")" />
     </label>;
 
@@ -232,7 +244,47 @@
         Error = "";
         OpinionSat = Archivos.ObtenerOpinion(EmpresaId, "SAT");
         OpinionImss = Archivos.ObtenerOpinion(EmpresaId, "IMSS");
+        LeerConstancia();
+    }
+
+    private void LeerConstancia()
+    {
         TieneCif = Constancias.RutaPdf(EmpresaId) is not null;
+        Cif = TieneCif ? Constancias.Obtener(EmpresaId) : null;
+    }
+
+    /// <summary>Fecha de "Lugar y Fecha de Emisión" de la constancia (… A 06 DE DICIEMBRE DE 2026), o null.</summary>
+    private string? FechaEmisionCif =>
+        Cif is null ? null
+        : System.Text.RegularExpressions.Regex.Match(Cif.LugarFechaEmision, @"\d{1,2}\s+DE\s+[A-ZÁÉÍÓÚ]+\s+DE\s+\d{4}", System.Text.RegularExpressions.RegexOptions.IgnoreCase) is { Success: true } m
+            ? Mx.TextInfo.ToTitleCase(m.Value.ToLower(Mx)).Replace(" De ", " de ")
+            : null;
+
+    private async Task CargarConstancia(InputFileChangeEventArgs e)
+    {
+        Cargando = "CSF-PDF";
+        Error = "";
+
+        try
+        {
+            await using Stream origen = e.File.OpenReadStream(10 * 1024 * 1024);
+            using var ms = new MemoryStream();
+            await origen.CopyToAsync(ms);
+
+            await Task.Run(() => Constancias.Cargar(EmpresaId, Rfc, ms.ToArray(), e.File.Name));
+            LeerConstancia();
+
+            // La lista de empresas muestra los regímenes de la constancia.
+            await OpinionCambio.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+        finally
+        {
+            Cargando = "";
+        }
     }
 
     private async Task DescargarOpinion()
@@ -264,7 +316,7 @@
         try
         {
             await Descarga.DescargarConstanciaAsync(EmpresaId, Rfc);
-            TieneCif = true;
+            LeerConstancia();
 
             // La lista de empresas muestra los regímenes de la constancia.
             await OpinionCambio.InvokeAsync();

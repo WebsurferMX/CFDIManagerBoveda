@@ -907,3 +907,23 @@ html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .ficha.ficha-degrada
     background: linear-gradient(135deg, color-mix(in srgb, var(--ficha) 80%, #fff), var(--ficha) 55%, color-mix(in srgb, var(--ficha) 60%, #000));
     color: #fff;
 }
+
+/* Logo del IMSS (blanco) dentro de un botón, sobre placa verde del IMSS, a la altura del texto. */
+.logo-imss-boton {
+    height: 1.15rem;
+    padding: .1rem .3rem;
+    border-radius: .3rem;
+    background: #2aa89a;
+    vertical-align: -.25rem;
+}
+
+/* Ficha con logo en lugar del icono: el del SAT sobre placa blanca, el del IMSS sobre su verde. */
+:is(.empresas-page, .pagina-fichas) .ficha-icono.con-logo { width: auto; min-width: 26px; padding: 3px 6px; }
+:is(.empresas-page, .pagina-fichas) .ficha-icono.con-logo img { height: 20px; display: block; }
+:is(.empresas-page, .pagina-fichas) .ficha.ficha-degradado .ficha-icono.con-logo:has(img[src*="logo-sat"]) {
+    background: #fff;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ficha) 30%, #e2e8f0);
+}
+:is(.empresas-page, .pagina-fichas) .ficha.ficha-degradado .ficha-icono.con-logo:has(img[src*="logo-imss"]) { background: #2aa89a; }
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .ficha.ficha-degradado .ficha-icono.con-logo:has(img[src*="logo-sat"]) { background: #fff; }
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .ficha.ficha-degradado .ficha-icono.con-logo:has(img[src*="logo-imss"]) { background: #2aa89a; }

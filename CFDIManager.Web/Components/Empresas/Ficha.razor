@@ -2,7 +2,7 @@
    Estilos globales .ficha* en wwwroot/css/tarjetas.css. *@
 <section class="ficha @Clase" style="--ficha: @Color">
     <header class="ficha-cabecera">
-        <span class="ficha-icono"><i class="bi @Icono"></i></span>
+        <span class="ficha-icono @(Logo is null ? "" : "con-logo")">@if (Logo is null) { <i class="bi @Icono"></i> } else { <img src="@Logo" alt="" /> }</span>
         <h3>@Titulo</h3>
         @if (Ayuda is not null)
         {
@@ -23,6 +23,9 @@
 
     /// <summary>Icono de Bootstrap Icons (bi-…).</summary>
     [Parameter] public string Icono { get; set; } = "bi-square";
+
+    /// <summary>Imagen en lugar del icono (img/logo-sat.png, img/logo-imss.png).</summary>
+    [Parameter] public string? Logo { get; set; }
 
     /// <summary>Color del icono (CSS).</summary>
     [Parameter] public string Color { get; set; } = "#2563eb";
