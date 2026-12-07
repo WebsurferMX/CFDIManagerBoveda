@@ -284,3 +284,74 @@ html[data-theme="dark"] .as-cuenta { background: #17253a; color: #c5cdd8; }
 
 html[data-theme="dark"] .as-emision { color: #c5cdd8; }
 html[data-theme="dark"] .as-emision small { color: #9aa6b8; }
+/* ---------- Vista previa al pie de cada ficha (06/12): PDF en marco o datos del certificado ---------- */
+
+.archivos-sat ::deep .ficha-cuerpo { display: flex; flex-direction: column; }
+
+.as-vista {
+    height: 340px;
+    margin-top: auto;
+    padding-top: .7rem;
+}
+
+.as-vista iframe,
+.as-vista-vacia,
+.as-certificado {
+    width: 100%;
+    height: 100%;
+    border: 1px solid #d6e0ea;
+    border-radius: .5rem;
+    background: #fff;
+}
+
+.as-vista iframe { display: block; }
+
+.as-vista-vacia {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    color: #94a3b8;
+    font-size: .78rem;
+}
+
+.as-vista-vacia i { font-size: 2rem; }
+
+/* Certificado: en la ficha sin relleno se le da margen propio. */
+.as-certificado {
+    width: auto;
+    height: calc(340px - .7rem);
+    margin: auto .85rem .75rem;
+    padding: .75rem .85rem;
+    overflow: auto;
+}
+
+.as-certificado:has(.as-vista-vacia) { padding: 0; border: 0; background: none; }
+
+.as-cert-titulo {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    padding-bottom: .5rem;
+    margin-bottom: .6rem;
+    border-bottom: 1px solid #e2e8f0;
+    color: #0f172a;
+    font-size: .82rem;
+    font-weight: 700;
+}
+
+.as-cert-titulo i { color: #0f766e; }
+
+.as-certificado dl { margin: 0; font-size: .76rem; }
+.as-certificado dt { color: #64748b; font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; }
+.as-certificado dd { margin: 0 0 .45rem; color: #0f172a; font-weight: 600; word-break: break-word; }
+.as-certificado dd.mono { font-family: ui-monospace, Consolas, monospace; font-weight: 500; }
+
+html[data-theme="dark"] .as-vista iframe,
+html[data-theme="dark"] .as-vista-vacia,
+html[data-theme="dark"] .as-certificado { border-color: #2a3b52; background: #0f1826; }
+html[data-theme="dark"] .as-vista-vacia { color: #6b7a90; }
+html[data-theme="dark"] .as-cert-titulo { border-bottom-color: #2a3b52; color: #e8ecf7; }
+html[data-theme="dark"] .as-certificado dt { color: #9aa6b8; }
+html[data-theme="dark"] .as-certificado dd { color: #e8ecf7; }

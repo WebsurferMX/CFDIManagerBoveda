@@ -6,6 +6,7 @@
 @inject ArchivosSatService Archivos
 @inject ConstanciaFiscalService Constancias
 @inject CFDIManager.Web.Services.Sat.DescargaArchivosSatService Descarga
+@inject CertificadosEmpresa CertificadosFiel
 
 @* Pestaña General de Empresas: certificados digitales y archivos SAT (constancia y opiniones del SAT y del IMSS). *@
 <div class="archivos-sat">
@@ -32,6 +33,28 @@
                     <button type="button" class="as-liga" @onclick='() => IrATab.InvokeAsync("Sat")'>Accesos SAT <i class="bi bi-arrow-right"></i></button>
                     <span class="as-badge @(TieneCiec ? "ok" : "ninguno")">@(TieneCiec ? "Configurada" : "Sin CIEC")</span>
                 </div>
+            </div>
+            <div class="as-vista as-certificado">
+                @if (Certificado is null)
+                {
+                    <div class="as-vista-vacia"><i class="bi bi-shield-x"></i>@(TieneFiel ? "No se pudo leer el certificado" : "Sin e.firma cargada")</div>
+                }
+                else
+                {
+                    <div class="as-cert-titulo"><i class="bi bi-patch-check-fill"></i> Información del certificado</div>
+                    <dl>
+                        <dt>Emitido para</dt><dd>@Certificado.EmitidoPara</dd>
+                        <dt>RFC</dt><dd>@Certificado.Rfc</dd>
+                        @if (Certificado.Curp != "")
+                        {
+                            <dt>CURP</dt><dd>@Certificado.Curp</dd>
+                        }
+                        <dt>No. de certificado</dt><dd class="mono">@Certificado.Numero</dd>
+                        <dt>Emitido por</dt><dd>@Certificado.EmitidoPor</dd>
+                        <dt>Válido desde</dt><dd>@Certificado.Desde.ToString("dd/MM/yyyy HH:mm")</dd>
+                        <dt>Válido hasta</dt><dd>@Certificado.Hasta.ToString("dd/MM/yyyy HH:mm")</dd>
+                    </dl>
+                }
             </div>
         </Ficha>
 
@@ -83,6 +106,7 @@
                 {
                     @PanelCaptcha
                 }
+                @Vista(TieneCif ? Url("cif") : null, Cif?.Cargada, "Constancia de situación fiscal")
             </ChildContent>
         </Ficha>
 
@@ -112,6 +136,7 @@
                 {
                     @PanelCaptcha
                 }
+                @Vista(OpinionSat is null ? null : Url("opinion-sat"), OpinionSat?.Cargada, "Opinión de cumplimiento SAT")
             </ChildContent>
         </Ficha>
 
@@ -126,6 +151,7 @@
                     }
                     @CargarPdf("IMSS")
                 </div>
+                @Vista(OpinionImss is null ? null : Url("opinion-imss"), OpinionImss?.Cargada, "Opinión de cumplimiento IMSS")
             </ChildContent>
         </Ficha>    </div>
 </div>
@@ -217,6 +243,56 @@
         <InputFile class="d-none" accept=".pdf,application/pdf" OnChange="e => CargarOpinion(e, tipo)" disabled="@(Cargando != "")" />
     </label>;
 
+    /// <summary>Primera página del PDF en un marco (el visor del navegador); ?v= cambia al bajar uno nuevo.</summary>
+    private RenderFragment Vista(string? url, DateTime? version, string titulo) => url is null
+        ? @<div class="as-vista"><div class="as-vista-vacia"><i class="bi bi-file-earmark-pdf"></i>Sin documento cargado</div></div>
+        : @<div class="as-vista"><iframe src="@($"{url}?v={version?.Ticks}#toolbar=0&navpanes=0&view=FitH")" title="@titulo" loading="lazy"></iframe></div>;
+
+    private sealed record DatosCertificado(string EmitidoPara, string Rfc, string Curp, string Numero, string EmitidoPor, DateTime Desde, DateTime Hasta);
+
+    private DatosCertificado? Certificado;
+
+    /// <summary>Datos del .cer de la e.firma (Storage\Certificados\{RFC}\{RFC}.cer), como la ventana de certificado de Windows.</summary>
+    private void LeerCertificado()
+    {
+        Certificado = null;
+
+        if (!TieneFiel || string.IsNullOrWhiteSpace(Rfc) || CertificadosFiel.Leer(CertificadosEmpresa.RutaCer(Rfc)) is not byte[] cer)
+            return;
+
+        try
+        {
+            using var x509 = System.Security.Cryptography.X509Certificates.X509CertificateLoader.LoadCertificate(cer);
+
+            // Atributos del SAT: 2.5.4.45 (RFC, "RFC / RFC del representante") y 2.5.4.5 (CURP, " / CURP del representante").
+            var atributos = x509.SubjectName.EnumerateRelativeDistinguishedNames()
+                .Where(r => !r.HasMultipleElements)
+                .GroupBy(r => r.GetSingleElementType().Value ?? "")
+                .ToDictionary(g => g.Key, g => g.First().GetSingleElementValue() ?? "");
+
+            string Atributo(string oid) => atributos.TryGetValue(oid, out string? v) ? v.Split('/')[0].Trim() : "";
+
+            // El número de certificado del SAT va en el número de serie como dígitos ASCII (3330… → 30…).
+            string serie = x509.SerialNumber;
+            string numero = serie.Length % 2 == 0 && System.Text.RegularExpressions.Regex.IsMatch(serie, "^(3[0-9])+$")
+                ? string.Concat(Enumerable.Range(0, serie.Length / 2).Select(i => (char)Convert.ToByte(serie.Substring(i * 2, 2), 16)))
+                : serie;
+
+            Certificado = new DatosCertificado(
+                x509.GetNameInfo(System.Security.Cryptography.X509Certificates.X509NameType.SimpleName, false),
+                Atributo("2.5.4.45"),
+                Atributo("2.5.4.5"),
+                numero,
+                x509.GetNameInfo(System.Security.Cryptography.X509Certificates.X509NameType.SimpleName, true),
+                x509.NotBefore,
+                x509.NotAfter);
+        }
+        catch (System.Security.Cryptography.CryptographicException)
+        {
+            // Archivo dañado: la vista dice que no se pudo leer.
+        }
+    }
+
     private int? DiasFiel => FechaVencimientoFiel is DateTime f ? (f.Date - DateTime.Today).Days : null;
 
     private string ClaseFiel =>
@@ -244,6 +320,7 @@
         Error = "";
         OpinionSat = Archivos.ObtenerOpinion(EmpresaId, "SAT");
         OpinionImss = Archivos.ObtenerOpinion(EmpresaId, "IMSS");
+        LeerCertificado();
         LeerConstancia();
     }
 
