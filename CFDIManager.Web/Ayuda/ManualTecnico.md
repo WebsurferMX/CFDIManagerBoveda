@@ -217,6 +217,13 @@ la CIEC guardada de la empresa, por dos caminos:
   misma entrada a la aplicación y la misma descarga que con captcha. Diagnóstico: `*-1-login.html`, `*-1-efirma.html`,
   `*-2-login.html`.
 
+**Descarga masiva** (pestaña **Descarga SAT** de Empresas, `Components\Empresas\DescargaSatPanel.razor`): recorre
+las empresas marcadas una por una y llama a `DescargarOpinionAsync` y/o `DescargarConstanciaAsync` (los mismos del
+botón SAT: e.firma o SAT Móvil, sin captcha), con `CancellationToken` para **Detener**. Columna Acceso: `FIEL` si
+`empresas_sat` tiene `ruta_cer`, `ruta_key` y `password_key`; `CIEC` si solo `sat_password`; sin ninguno no se puede
+marcar. El panel se monta al abrir la pestaña y queda oculto (`hidden`) al cambiar a otra, para que la descarga siga;
+al terminar avisa a `Empresas.razor` (`Descargado` → `CargarArchivosSat`) para refrescar opiniones, regímenes y KPI.
+
 El componente `Components\Sat\CaptchaSat.razor` sirve a los dos portales: sin parámetros usa el de facturas
 (`DescargaCiecService`); con `PedirCaptcha` y `Enviar`, cualquier otro. El texto del captcha se pasa a mayúsculas al
 teclear (también en Declaraciones).

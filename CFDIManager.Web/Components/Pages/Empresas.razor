@@ -115,7 +115,7 @@
                     }
                 </div>
             }
-            else if (Editando || TabActiva is not ("Analizar" or "Periodo"))
+            else if (Editando || TabActiva is not ("Analizar" or "Periodo" or "DescargaSat"))
             {
                 <div class="identidad">
                     <strong title="@(Editando ? Modelo.RazonSocial : "")">@(Editando ? Modelo.NombreParaMostrar : "Nueva empresa")</strong>
@@ -148,6 +148,15 @@
         {
             <div class="p-3">
                 <PeriodoTrabajoPanel Empresas="ListaEmpresas" Aplicado="PeriodoAplicado" />
+            </div>
+        }
+
+        @* Página "Descarga SAT": opinión y constancia de las empresas marcadas. Se monta al abrirla y se queda
+           (oculta) para que una descarga en curso siga al cambiar de pestaña. *@
+        @if (DescargaSatAbierta)
+        {
+            <div class="p-3" hidden="@(TabActiva != "DescargaSat")">
+                <DescargaSatPanel Empresas="ListaEmpresas" Descargado="DescargaSatTerminada" />
             </div>
         }
 
@@ -759,7 +768,7 @@
 
         // configuracion/empresas?tab=Sinube abre esa pestaña con la empresa activa (ligas de otras pantallas).
         if (Editando && TabUrl is string tab && PestanasVisibles.Any(p => p.Clave == tab))
-            TabActiva = tab;
+            CambiarTab(tab);
     }
 
     [SupplyParameterFromQuery(Name = "tab")]
@@ -1236,11 +1245,21 @@
         ("Declaraciones", "Declaraciones", "bi-calendar3", "#ea580c"),
         ("Sinube", "Herramientas SINUBE", "bi-tools", "#0e7490"),
         ("Periodo", "Periodo de trabajo", "bi-calendar-check", "#db2777"),
+        ("DescargaSat", "Descarga SAT", "bi-cloud-arrow-down", "#4f46e5"),
         ("Analizar", "Analizar", "bi-clipboard-data", "#0891b2")
     ];
 
+    /// <summary>La pestaña Descarga SAT ya se abrió: su panel queda montado (una descarga sigue al cambiar de pestaña).</summary>
+    private bool DescargaSatAbierta;
+
+    /// <summary>Al terminar la descarga masiva, la lista y los KPI toman las opiniones y regímenes nuevos.</summary>
+    private void DescargaSatTerminada(IReadOnlyCollection<long> empresas) => CargarArchivosSat();
+
     private void CambiarTab(string clave)
     {
+        if (clave == "DescargaSat")
+            DescargaSatAbierta = true;
+
         if (clave == "Lista")
             IrALista();
         else

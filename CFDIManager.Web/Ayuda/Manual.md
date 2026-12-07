@@ -143,6 +143,13 @@ Con la CIEC guardada, en **General** bajas del SAT la constancia y la opinión d
 cada ficha, sin captcha: entra con la e.firma de Accesos SAT (sin e.firma, por el SAT Móvil). Si no se puede, usa
 **Captcha** (se abre solo cuando falla): escribe el texto de la imagen y da clic en **Descargar**.
 
+**Varias empresas a la vez**: en la pestaña **Descarga SAT** de Empresas marca las empresas (la casilla del
+encabezado marca las que se ven con la búsqueda), elige **Opinión de cumplimiento**, **Constancia de situación
+fiscal** o las dos, y da clic en **Descargar en N empresas**. Se bajan una por una con la e.firma (o la CIEC por SAT
+Móvil); la columna **Resultado** dice qué bajó o por qué falló, y **Detener** corta al terminar la empresa en curso.
+Las empresas sin e.firma ni CIEC no se pueden marcar. Las que fallen se bajan con **Captcha** en su pestaña General.
+La descarga sigue aunque cambies de pestaña dentro de Empresas.
+
 **Correo** (en cada ficha con documento) envía solo el documento de esa ficha. Los destinatarios se recuerdan por
 empresa para el siguiente envío.
 

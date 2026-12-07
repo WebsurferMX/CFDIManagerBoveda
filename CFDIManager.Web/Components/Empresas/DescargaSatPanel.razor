@@ -1,0 +1,432 @@
+@using System.Text.RegularExpressions
+@using CFDIManager.Web.Services.Cif
+@using CFDIManager.Web.Services.Sat
+@using CFDIParser.Models
+@using CFDIParser.Services
+
+@inject PostgreSqlRepository Repo
+@inject ArchivosSatService Archivos
+@inject ConstanciaFiscalService Constancias
+@inject DescargaArchivosSatService Descarga
+@inject IJSRuntime JS
+@implements IDisposable
+
+@* Descarga masiva del SAT: opinión de cumplimiento y constancia de situación fiscal de las empresas marcadas. *@
+<div class="descarga-sat">
+    <div class="cabecera-tab seccion-tab"><i class="bi bi-cloud-arrow-down"></i> Opinión de cumplimiento y constancia de situación fiscal</div>
+
+    @if (!string.IsNullOrEmpty(Error))
+    {
+        <div class="alert alert-danger alert-dismissible d-flex gap-2 py-2" role="alert">
+            <i class="bi bi-x-octagon-fill"></i>
+            <span>@Error</span>
+            <button type="button" class="btn-close" @onclick="() => Error = null"></button>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(Exito))
+    {
+        <div class="alert alert-success alert-dismissible d-flex gap-2 py-2" role="status">
+            <i class="bi bi-check-circle-fill"></i>
+            <span>@Exito</span>
+            <button type="button" class="btn-close" @onclick="() => Exito = null"></button>
+        </div>
+    }
+
+    <div class="d-flex flex-wrap gap-3 align-items-center mb-3">
+        <div class="form-check mb-0">
+            <input class="form-check-input" type="checkbox" id="ds-opinion" @bind="ConOpinion" disabled="@Trabajando" />
+            <label class="form-check-label" for="ds-opinion">Opinión de cumplimiento</label>
+        </div>
+        <div class="form-check mb-0">
+            <input class="form-check-input" type="checkbox" id="ds-constancia" @bind="ConConstancia" disabled="@Trabajando" />
+            <label class="form-check-label" for="ds-constancia">Constancia de situación fiscal</label>
+        </div>
+
+        @if (Trabajando)
+        {
+            <button type="button" class="boton" @onclick="Detener" disabled="@(Cancelacion?.IsCancellationRequested == true)">
+                <i class="bi bi-stop-circle"></i> @(Cancelacion?.IsCancellationRequested == true ? "Deteniendo…" : "Detener")
+            </button>
+            <span class="small text-body-secondary">
+                <span class="spinner-border spinner-border-sm me-1"></span>@Hechas de @Total
+            </span>
+        }
+        else
+        {
+            <button type="button" class="boton principal" disabled="@(ElegidasValidas.Count == 0 || !(ConOpinion || ConConstancia))" @onclick="Descargar">
+                <i class="bi bi-cloud-arrow-down"></i> Descargar en @ElegidasValidas.Count @(ElegidasValidas.Count == 1 ? "empresa" : "empresas")
+            </button>
+        }
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+        <div class="input-group input-group-sm" style="max-width: 360px">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="search" class="form-control" placeholder="Buscar por RFC o empresa"
+                   @bind="Busqueda" @bind:event="oninput" />
+        </div>
+        <span class="small text-body-secondary">@Visibles.Count() de @Empresas.Count empresas</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th style="width: 2.5rem">
+                        <input class="form-check-input" type="checkbox" title="Marcar o desmarcar las que se ven"
+                               disabled="@Trabajando"
+                               checked="@(VisiblesConAcceso.Any() && VisiblesConAcceso.All(e => Elegidas.Contains(e.EmpresaId)))"
+                               @onchange="ev => MarcarVisibles(ev.Value is true)" />
+                    </th>
+                    <th>Empresa</th>
+                    <th>RFC</th>
+                    <th>Acceso</th>
+                    <th>Opinión SAT</th>
+                    <th>Constancia</th>
+                    <th>Resultado</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (EmpresaDto e in Visibles)
+                {
+                    Fila f = Filas[e.EmpresaId];
+
+                    <tr class="@(f.Estado == "trabajando" ? "ds-actual" : "")">
+                        <td>
+                            <input class="form-check-input" type="checkbox"
+                                   disabled="@(Trabajando || f.Acceso == "")"
+                                   title="@(f.Acceso == "" ? "Sin e.firma ni CIEC en Accesos SAT" : "")"
+                                   checked="@Elegidas.Contains(e.EmpresaId)"
+                                   @onchange="ev => Marcar(e.EmpresaId, ev.Value is true)" />
+                        </td>
+                        <td><strong>@e.NombreParaMostrar</strong></td>
+                        <td class="small font-monospace">@e.Rfc</td>
+                        <td class="small">
+                            @switch (f.Acceso)
+                            {
+                                case "FIEL":
+                                    <span class="ds-chip ok" title="Entra con la e.firma, sin captcha">e.firma</span>
+                                    break;
+                                case "CIEC":
+                                    <span class="ds-chip neutro" title="Entra con la CIEC por SAT Móvil">CIEC</span>
+                                    break;
+                                default:
+                                    <span class="ds-chip ninguno">Sin acceso</span>
+                                    break;
+                            }
+                        </td>
+                        <td class="small text-nowrap">
+                            @if (f.Opinion is OpinionCumplimientoDto o)
+                            {
+                                <a class="ds-chip @ArchivosSatPanel.ClaseSentido(o.Sentido)" href="@($"api/empresa/{e.EmpresaId}/archivos-sat/opinion-sat?v={o.Cargada.Ticks}")" target="_blank"
+                                   title="Ver opinión SAT">
+                                    @o.Sentido <i class="bi bi-box-arrow-up-right"></i>
+                                </a>
+                                <span class="text-body-secondary ms-1">@((o.FechaEmision ?? o.Cargada).ToString("dd/MM/yyyy"))</span>
+                            }
+                            else
+                            {
+                                <span class="text-body-secondary">—</span>
+                            }
+                        </td>
+                        <td class="small text-nowrap">
+                            @if (f.Constancia is DateTime cargada)
+                            {
+                                <a class="ds-chip neutro" href="@($"api/empresa/{e.EmpresaId}/archivos-sat/cif?v={cargada.Ticks}")" target="_blank" title="Ver constancia">
+                                    @(f.EmisionConstancia ?? cargada.ToString("dd/MM/yyyy")) <i class="bi bi-box-arrow-up-right"></i>
+                                </a>
+                            }
+                            else
+                            {
+                                <span class="text-body-secondary">—</span>
+                            }
+                        </td>
+                        <td class="small">
+                            @switch (f.Estado)
+                            {
+                                case "pendiente":
+                                    <span class="text-body-secondary"><i class="bi bi-hourglass"></i> En espera</span>
+                                    break;
+                                case "trabajando":
+                                    <span><span class="spinner-border spinner-border-sm me-1"></span>@f.Mensaje</span>
+                                    break;
+                                case "ok":
+                                    <span class="text-success"><i class="bi bi-check-circle-fill"></i> @f.Mensaje</span>
+                                    break;
+                                case "error":
+                                    <span class="text-danger"><i class="bi bi-exclamation-triangle-fill"></i> @f.Mensaje</span>
+                                    break;
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    private static readonly System.Globalization.CultureInfo Mx = new("es-MX");
+
+    /// <summary>Empresas que el usuario puede ver.</summary>
+    [Parameter, EditorRequired] public List<EmpresaDto> Empresas { get; set; } = [];
+
+    /// <summary>Se avisa al terminar, con las empresas a las que se les bajó algo (la lista refresca opiniones y regímenes).</summary>
+    [Parameter] public EventCallback<IReadOnlyCollection<long>> Descargado { get; set; }
+
+    private sealed class Fila
+    {
+        /// <summary>FIEL, CIEC o "" (sin acceso).</summary>
+        public string Acceso = "";
+        public OpinionCumplimientoDto? Opinion;
+        public DateTime? Constancia;
+        public string? EmisionConstancia;
+
+        /// <summary>"", pendiente, trabajando, ok o error.</summary>
+        public string Estado = "";
+        public string Mensaje = "";
+    }
+
+    private Dictionary<long, Fila> Filas = [];
+    private HashSet<long> Elegidas = [];
+    private string Busqueda = "";
+    private bool ConOpinion = true;
+    private bool ConConstancia = true;
+    private bool Trabajando;
+    private int Hechas;
+    private int Total;
+    private CancellationTokenSource? Cancelacion;
+    private string? Exito;
+    private string? Error;
+    private List<EmpresaDto>? EmpresasLeidas;
+
+    private IEnumerable<EmpresaDto> Visibles =>
+        Empresas.Where(e => Busqueda.Trim() is var b && (b == "" ||
+            e.Rfc.Contains(b, StringComparison.OrdinalIgnoreCase) ||
+            e.NombreParaMostrar.Contains(b, StringComparison.OrdinalIgnoreCase) ||
+            e.RazonSocial.Contains(b, StringComparison.OrdinalIgnoreCase)));
+
+    private IEnumerable<EmpresaDto> VisiblesConAcceso => Visibles.Where(e => Filas[e.EmpresaId].Acceso != "");
+
+    private List<long> ElegidasValidas =>
+        Empresas.Where(e => Elegidas.Contains(e.EmpresaId) && Filas[e.EmpresaId].Acceso != "").Select(e => e.EmpresaId).ToList();
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(EmpresasLeidas, Empresas))
+            return;
+
+        EmpresasLeidas = Empresas;
+        Filas = Empresas.ToDictionary(e => e.EmpresaId, e => Filas.TryGetValue(e.EmpresaId, out Fila? previa) ? previa : LeerFila(e.EmpresaId));
+        Elegidas.IntersectWith(Filas.Keys);
+    }
+
+    private Fila LeerFila(long empresaId)
+    {
+        var fila = new Fila();
+
+        try
+        {
+            EmpresaSatDto? sat = Repo.ObtenerEmpresaSat(empresaId);
+
+            fila.Acceso =
+                !string.IsNullOrWhiteSpace(sat?.RutaCer) && !string.IsNullOrWhiteSpace(sat.RutaKey) && !string.IsNullOrEmpty(sat.PasswordKey) ? "FIEL"
+                : !string.IsNullOrEmpty(sat?.SatPassword) ? "CIEC"
+                : "";
+        }
+        catch (Exception)
+        {
+            // Sin acceso legible: la empresa no se puede marcar.
+        }
+
+        LeerDocumentos(empresaId, fila);
+        return fila;
+    }
+
+    /// <summary>Opinión SAT y constancia guardadas; un archivo dañado solo deja la celda vacía.</summary>
+    private void LeerDocumentos(long empresaId, Fila fila)
+    {
+        try
+        {
+            fila.Opinion = Archivos.ObtenerOpinion(empresaId, "SAT");
+        }
+        catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException)
+        {
+            fila.Opinion = null;
+        }
+
+        try
+        {
+            ConstanciaFiscalDto? cif = Constancias.RutaPdf(empresaId) is not null ? Constancias.Obtener(empresaId) : null;
+            fila.Constancia = cif?.Cargada;
+            fila.EmisionConstancia = cif is null ? null : FechaEmision(cif.LugarFechaEmision);
+        }
+        catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException)
+        {
+            fila.Constancia = null;
+            fila.EmisionConstancia = null;
+        }
+    }
+
+    /// <summary>"… A 06 DE DICIEMBRE DE 2026" → 06/12/2026, o null.</summary>
+    private static string? FechaEmision(string lugarFecha) =>
+        Regex.Match(lugarFecha ?? "", @"\d{1,2}\s+DE\s+[A-ZÁÉÍÓÚ]+\s+DE\s+\d{4}", RegexOptions.IgnoreCase) is { Success: true } m
+        && DateTime.TryParseExact(Regex.Replace(m.Value.ToLower(Mx), @"\s+", " "), ["d 'de' MMMM 'de' yyyy"], Mx, System.Globalization.DateTimeStyles.None, out DateTime f)
+            ? f.ToString("dd/MM/yyyy")
+            : null;
+
+    private void Marcar(long empresaId, bool marcada)
+    {
+        if (marcada) Elegidas.Add(empresaId); else Elegidas.Remove(empresaId);
+    }
+
+    private void MarcarVisibles(bool marcar)
+    {
+        if (marcar) Elegidas.UnionWith(VisiblesConAcceso.Select(e => e.EmpresaId));
+        else Elegidas.ExceptWith(Visibles.Select(e => e.EmpresaId));
+    }
+
+    private void Detener() => Cancelacion?.Cancel();
+
+    private async Task Descargar()
+    {
+        Error = null;
+        Exito = null;
+
+        List<EmpresaDto> lista = Empresas.Where(e => ElegidasValidas.Contains(e.EmpresaId)).ToList();
+        string documentos = ConOpinion && ConConstancia ? "la opinión y la constancia"
+            : ConOpinion ? "la opinión de cumplimiento" : "la constancia de situación fiscal";
+
+        if (!await JS.InvokeAsync<bool>("confirm", $"¿Descargar del SAT {documentos} de {lista.Count} empresa(s)?"))
+            return;
+
+        foreach (Fila f in Filas.Values)
+        {
+            f.Estado = "";
+            f.Mensaje = "";
+        }
+
+        foreach (EmpresaDto e in lista)
+            Filas[e.EmpresaId].Estado = "pendiente";
+
+        Cancelacion = new CancellationTokenSource();
+        CancellationToken ct = Cancelacion.Token;
+        Trabajando = true;
+        Hechas = 0;
+        Total = lista.Count;
+        int conError = 0;
+        var cambiadas = new List<long>();
+
+        try
+        {
+            foreach (EmpresaDto e in lista)
+            {
+                if (ct.IsCancellationRequested)
+                    break;
+
+                Fila fila = Filas[e.EmpresaId];
+                fila.Estado = "trabajando";
+                var errores = new List<string>();
+                var bajados = new List<string>();
+
+                // Las descargas van una por una: el SAT corta sesiones si se le piden varias a la vez.
+                if (ConOpinion && !ct.IsCancellationRequested)
+                {
+                    fila.Mensaje = "Opinión…";
+                    StateHasChanged();
+
+                    try
+                    {
+                        OpinionCumplimientoDto o = await Descarga.DescargarOpinionAsync(e.EmpresaId, e.Rfc, ct);
+                        bajados.Add($"opinión {o.Sentido.ToLower(Mx)}");
+                    }
+                    catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                    {
+                    }
+                    catch (Exception ex)
+                    {
+                        errores.Add($"Opinión: {ex.Message}");
+                    }
+                }
+
+                if (ConConstancia && !ct.IsCancellationRequested)
+                {
+                    fila.Mensaje = "Constancia…";
+                    StateHasChanged();
+
+                    try
+                    {
+                        await Descarga.DescargarConstanciaAsync(e.EmpresaId, e.Rfc, ct);
+                        bajados.Add("constancia");
+                    }
+                    catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                    {
+                    }
+                    catch (Exception ex)
+                    {
+                        errores.Add($"Constancia: {ex.Message}");
+                    }
+                }
+
+                LeerDocumentos(e.EmpresaId, fila);
+
+                if (bajados.Count > 0)
+                    cambiadas.Add(e.EmpresaId);
+
+                if (errores.Count > 0)
+                {
+                    conError++;
+                    fila.Estado = "error";
+                    if (bajados.Count > 0)
+                        errores.Insert(0, $"Bajó {string.Join(" y ", bajados)}");
+
+                    fila.Mensaje = string.Join(" · ", errores);
+                }
+                else if (bajados.Count > 0)
+                {
+                    fila.Estado = "ok";
+                    fila.Mensaje = $"Bajó {string.Join(" y ", bajados)}";
+                }
+                else
+                {
+                    fila.Estado = "";
+                    fila.Mensaje = "";
+                }
+
+                Hechas++;
+                StateHasChanged();
+            }
+        }
+        finally
+        {
+            bool detenida = ct.IsCancellationRequested;
+
+            foreach (Fila f in Filas.Values.Where(f => f.Estado is "pendiente" or "trabajando"))
+            {
+                f.Estado = "";
+                f.Mensaje = "";
+            }
+
+            Trabajando = false;
+            Cancelacion.Dispose();
+            Cancelacion = null;
+
+            string resumen = $"{Hechas - conError} de {Total} empresa(s) sin errores" + (conError > 0 ? $", {conError} con error" : "") + ".";
+
+            if (detenida)
+                Error = $"Descarga detenida: {resumen}";
+            else if (conError > 0)
+                Error = $"Terminó: {resumen} Las que fallaron se pueden bajar con captcha en General.";
+            else
+                Exito = $"Terminó: {resumen}";
+
+            Elegidas.ExceptWith(lista.Where(e => Filas[e.EmpresaId].Estado == "ok").Select(e => e.EmpresaId));
+        }
+
+        if (cambiadas.Count > 0)
+            await Descargado.InvokeAsync(cambiadas);
+    }
+
+    public void Dispose() => Cancelacion?.Cancel();
+}

@@ -3,6 +3,14 @@
 Lo nuevo de CFDI Manager, de lo más reciente a lo más antiguo. La versión que tienes instalada aparece en el menú
 del usuario → **Acerca de**.
 
+## 7 de diciembre de 2026
+
+### Descarga SAT de varias empresas a la vez
+
+- Nueva pestaña **Descarga SAT** en Empresas: marca las empresas y baja del SAT la opinión de cumplimiento, la
+  constancia de situación fiscal o las dos, una empresa tras otra, sin captcha. Cada renglón muestra el acceso
+  (e.firma o CIEC), la opinión y la constancia guardadas (clic para verlas) y el resultado de la descarga.
+
 ## 6 de diciembre de 2026
 
 ### Mensaje, copia y firma de los correos con formato
