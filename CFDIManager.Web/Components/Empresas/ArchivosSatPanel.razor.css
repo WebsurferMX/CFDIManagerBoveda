@@ -256,7 +256,7 @@ html[data-theme="dark"] .as-icono { color: #9aa6b8; }
 html[data-theme="dark"] .as-liga { color: #7aa7f7; }
 html[data-theme="dark"] .as-cuenta { background: #17253a; color: #c5cdd8; }
 
-/* ---------- Cuatro fichas de la misma altura con degradado de su color (06/12) ---------- */
+/* ---------- Cuatro fichas de la misma altura (06/12); el degradado es .ficha-degradado de tarjetas.css ---------- */
 
 .archivos-sat .fichas-2.as-fichas {
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -267,20 +267,9 @@ html[data-theme="dark"] .as-cuenta { background: #17253a; color: #c5cdd8; }
     display: flex;
     flex-direction: column;
     height: 100%;
-    border-color: color-mix(in srgb, var(--ficha) 28%, #d6e0ea);
-    background: linear-gradient(160deg, color-mix(in srgb, var(--ficha) 13%, #fff) 0%, color-mix(in srgb, var(--ficha) 4%, #fff) 55%, #fff 100%);
-    box-shadow: 0 2px 6px color-mix(in srgb, var(--ficha) 12%, transparent);
-}
-
-.archivos-sat ::deep .ficha-cabecera { border-bottom-color: color-mix(in srgb, var(--ficha) 20%, #e2e8f0); }
-
-.archivos-sat ::deep .ficha-icono {
-    background: linear-gradient(135deg, color-mix(in srgb, var(--ficha) 75%, #fff), var(--ficha) 55%, color-mix(in srgb, var(--ficha) 70%, #000));
-    color: #fff;
 }
 
 .archivos-sat ::deep .ficha-cuerpo { flex: 1; }
-.archivos-sat ::deep .ficha-cuerpo .renglon { background: transparent; }
 
 .as-emision {
     display: flex;
@@ -293,13 +282,5 @@ html[data-theme="dark"] .as-cuenta { background: #17253a; color: #c5cdd8; }
 
 .as-emision small { color: #64748b; font-size: .7rem; font-weight: 500; }
 
-html[data-theme="dark"] .archivos-sat ::deep .ficha {
-    border-color: color-mix(in srgb, var(--ficha) 35%, #2a3b52);
-    background: linear-gradient(160deg, color-mix(in srgb, var(--ficha) 22%, #121c2b) 0%, color-mix(in srgb, var(--ficha) 7%, #121c2b) 55%, #121c2b 100%);
-    box-shadow: none;
-}
-
-html[data-theme="dark"] .archivos-sat ::deep .ficha-cabecera { border-bottom-color: color-mix(in srgb, var(--ficha) 30%, #2a3b52); }
 html[data-theme="dark"] .as-emision { color: #c5cdd8; }
 html[data-theme="dark"] .as-emision small { color: #9aa6b8; }
-html[data-theme="dark"] .archivos-sat ::deep .ficha-icono { background: linear-gradient(135deg, color-mix(in srgb, var(--ficha) 80%, #fff), var(--ficha) 55%, color-mix(in srgb, var(--ficha) 60%, #000)); color: #fff; }

@@ -15,7 +15,7 @@
     }
 
     <div class="fichas-2 as-fichas">
-        <Ficha Titulo="Certificados digitales" Icono="bi-shield-fill-check" Color="#16a34a" SinPadding="true">
+        <Ficha Titulo="Certificados digitales" Icono="bi-shield-fill-check" Color="#115e59" Clase="ficha-degradado" SinPadding="true">
             <div class="renglones">
                 <div class="renglon">
                     <i class="bi bi-pen-fill as-icono"></i>
@@ -35,7 +35,7 @@
             </div>
         </Ficha>
 
-        <Ficha Titulo="Constancia de situación fiscal" Icono="bi-file-earmark-text-fill" Color="#7c3aed">
+        <Ficha Titulo="Constancia de situación fiscal" Icono="bi-file-earmark-text-fill" Color="#0f766e" Clase="ficha-degradado">
             <Extra>
                 <i class="bi bi-folder2-open" title="@Archivos.Carpeta(EmpresaId)"></i>
                 @if (TieneCif)
@@ -75,7 +75,7 @@
             </ChildContent>
         </Ficha>
 
-        <Ficha Titulo="Opinión de cumplimiento SAT" Icono="bi-patch-check-fill" Color="#0891b2">
+        <Ficha Titulo="Opinión de cumplimiento SAT" Icono="bi-patch-check-fill" Color="#14b8a6" Clase="ficha-degradado">
             <Extra>@Sentido(OpinionSat)</Extra>
             <ChildContent>
                 @Emision(OpinionSat)
@@ -104,7 +104,7 @@
             </ChildContent>
         </Ficha>
 
-        <Ficha Titulo="Opinión de cumplimiento IMSS" Icono="bi-hospital-fill" Color="#be185d">
+        <Ficha Titulo="Opinión de cumplimiento IMSS" Icono="bi-hospital-fill" Color="#235b4e" Clase="ficha-degradado">
             <Extra>@Sentido(OpinionImss)</Extra>
             <ChildContent>
                 @Emision(OpinionImss)

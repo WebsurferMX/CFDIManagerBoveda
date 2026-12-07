@@ -880,3 +880,30 @@ html[data-theme="dark"] .card.tarjeta-color > .card-header {
     background: linear-gradient(90deg, color-mix(in srgb, var(--tono) 32%, #121c2b) 0%, color-mix(in srgb, var(--tono) 8%, #121c2b) 100%) !important;
     color: color-mix(in srgb, var(--tono) 35%, #fff);
 }
+
+/* Ficha con degradado de su color (--ficha): pestaña General de Empresas, en tonos del verde de la pestaña. */
+:is(.empresas-page, .pagina-fichas) .ficha.ficha-degradado {
+    border-color: color-mix(in srgb, var(--ficha) 28%, #d6e0ea);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--ficha) 13%, #fff) 0%, color-mix(in srgb, var(--ficha) 4%, #fff) 55%, #fff 100%);
+    box-shadow: 0 2px 6px color-mix(in srgb, var(--ficha) 12%, transparent);
+}
+
+:is(.empresas-page, .pagina-fichas) .ficha.ficha-degradado .ficha-cabecera { border-bottom-color: color-mix(in srgb, var(--ficha) 20%, #e2e8f0); }
+
+:is(.empresas-page, .pagina-fichas) .ficha.ficha-degradado .ficha-icono {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--ficha) 75%, #fff), var(--ficha) 55%, color-mix(in srgb, var(--ficha) 70%, #000));
+    color: #fff;
+}
+
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .ficha.ficha-degradado {
+    border-color: color-mix(in srgb, var(--ficha) 35%, #2a3b52);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--ficha) 22%, #121c2b) 0%, color-mix(in srgb, var(--ficha) 7%, #121c2b) 55%, #121c2b 100%);
+    box-shadow: none;
+}
+
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .ficha.ficha-degradado .ficha-cabecera { border-bottom-color: color-mix(in srgb, var(--ficha) 30%, #2a3b52); }
+
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .ficha.ficha-degradado .ficha-icono {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--ficha) 80%, #fff), var(--ficha) 55%, color-mix(in srgb, var(--ficha) 60%, #000));
+    color: #fff;
+}

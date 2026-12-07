@@ -1,4 +1,4 @@
-﻿@page "/configuracion/empresas"
+@page "/configuracion/empresas"
 @attribute [Authorize(Policy = "Tarea:empresas")]
 
 @using System.Text.RegularExpressions
@@ -389,7 +389,7 @@
                 @if (TabActiva == "General")
                     {
                         <div class="fichas">
-                        <Ficha Titulo="Datos generales" Icono="bi-building" Color="#0d9488">
+                        <Ficha Titulo="Datos generales" Icono="bi-building" Color="#0d9488" Clase="ficha-degradado">
                             <Extra>
                                 <label class="switch-row" title="Las empresas inactivas no aparecen en el selector ni se descargan">
                                     <input type="checkbox" @bind="Modelo.Activa" />
