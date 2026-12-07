@@ -98,10 +98,11 @@ public sealed class PortalSatDocumentos : IDisposable
             ?? throw new InvalidOperationException("El SAT no mostró la opción de e.firma; intenta de nuevo en unos minutos.");
 
         // La pantalla de e.firma no se pasa por SeguirFormulariosAsync: su certform (solo campos ocultos) se enviaría vacío.
-        Respuesta pantalla = await GetAsync(urlFiel, ct);
+        // Sin Referer (la página del login, como el clic del navegador) el SAT la responde vacía.
+        Respuesta pantalla = await GetAsync(urlFiel, ct, referer: login.Url);
 
         for (int i = 0; i < 2 && !pantalla.Html.Contains("certform", StringComparison.OrdinalIgnoreCase); i++)
-            pantalla = await GetAsync(pantalla.Url, ct);
+            pantalla = await GetAsync(urlFiel, ct, referer: login.Url);
 
         Diagnostico($"{Prefijo}-1-efirma.html", pantalla);
 
@@ -512,9 +513,12 @@ public sealed class PortalSatDocumentos : IDisposable
 
     private sealed record Respuesta(byte[] Bytes, string Html, Uri Url, bool EsPdf);
 
-    private async Task<Respuesta> GetAsync(Uri url, CancellationToken ct)
+    private async Task<Respuesta> GetAsync(Uri url, CancellationToken ct, Uri? referer = null)
     {
-        using HttpResponseMessage r = await _http.GetAsync(url, ct);
+        using var solicitud = new HttpRequestMessage(HttpMethod.Get, url);
+        solicitud.Headers.Referrer = referer;
+
+        using HttpResponseMessage r = await _http.SendAsync(solicitud, ct);
         return await LeerAsync(r, url, ct);
     }
 
