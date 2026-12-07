@@ -19,10 +19,10 @@ public sealed class PortalSatDocumentos : IDisposable
     public const string Opinion = "OPINION";
 
     // La constancia se genera en la aplicación de "Reimprime tus acuses del RFC" (botón Generar Constancia), la que el
-    // portal de wwwmat carga en su marco. Se entra directo: sin sesión manda a rfcampc/nesp/app/plogin?agAppNa=rfcampc_PTSC.
-    // Otras entradas fallan: accesoC → IdcGeneraConstancia.jsf abre sin datos de sesión ("… ECOE3") y la página de
-    // wwwmat pasa por /app/seg, que rechaza la entrega SAML2 (error.seg.0001).
-    private const string UrlConstancia = "https://rfcampc.siat.sat.gob.mx/PTSC/IdcSiat/autc/ReimpresionTramite/ConsultaTramite.jsf";
+    // portal de wwwmat carga en su marco como ConsultaTramite.jsf?idSessionBit=…; accesoC crea ese idSessionBit.
+    // Otras entradas fallan: accesoC → IdcGeneraConstancia.jsf ("… ECOE3"), ConsultaTramite.jsf sin idSessionBit
+    // ("Faltan datos en la sesión") y la página de wwwmat, que pasa por /app/seg y rechaza la entrega SAML2 (error.seg.0001).
+    private const string UrlConstancia = "https://rfcampc.siat.sat.gob.mx/app/seg/cont/accesoC?url=/PTSC/IdcSiat/autc/ReimpresionTramite/ConsultaTramite.jsf";
     private const string UrlOpinion = "https://ptsc32d.clouda.sat.gob.mx/?/reporteOpinion32DContribuyente";
 
     /// <summary>Visor de comprobantes de nómina del patrón (login loginda, WS-Federation, id=ciec).</summary>
