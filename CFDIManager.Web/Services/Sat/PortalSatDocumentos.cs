@@ -104,7 +104,7 @@ public sealed class PortalSatDocumentos : IDisposable
             return r.Bytes;
 
         if (_documento == Opinion)
-            await GuardarScriptsAsync(r, ct);
+            return await OpinionPdfAsync(r, ct);
 
         // La pantalla puede traer el PDF incrustado, una liga al PDF o un botón para generarlo.
         for (int paso = 0; paso < 3; paso++)
@@ -522,39 +522,78 @@ public sealed class PortalSatDocumentos : IDisposable
     }
 
     /// <summary>
-    /// Exploración de la opinión: la pantalla es una aplicación single-spa (importmap con /Portal/Obtener…) que pide el
-    /// PDF por script. Guarda en el diagnóstico los scripts del sitio que carga (y los que esos importan) para ver la llamada.
+    /// Opinión de cumplimiento: la pantalla de ptsc32d es una aplicación Angular (single-spa) que pide el PDF por JSON con
+    /// la sesión de cookies, como el componente del contribuyente: Autorizacion/ConsultarEncabezado (RfcUsuario, RfcCorto)
+    /// y RespuestaCompleta/ObtenerRespuestaCompletaPdf (ContenidoBase64).
     /// </summary>
-    private async Task GuardarScriptsAsync(Respuesta r, CancellationToken ct)
+    private async Task<byte[]> OpinionPdfAsync(Respuesta r, CancellationToken ct)
     {
-        var pendientes = new Queue<string>(Regex.Matches(r.Html, @"""(/[A-Za-z][^""\s]*)""").Select(m => m.Groups[1].Value));
-        var vistos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        int n = 0;
+        JsonNode? encabezado = await JsonSatAsync(r.Url, "Autorizacion/ConsultarEncabezado",
+            new JsonObject { ["IdCorrelacion"] = Guid.NewGuid().ToString() }, "opinion-4-encabezado.json", ct);
 
-        while (pendientes.Count > 0 && n < 15)
+        string rfc = encabezado?["RfcUsuario"]?.GetValue<string>() ?? "";
+        string rfcCorto = encabezado?["RfcCorto"]?.GetValue<string>() ?? "";
+
+        if (rfc == "")
+            throw new InvalidOperationException("El SAT abrió la opinión de cumplimiento pero no regresó el RFC de la sesión. Intenta de nuevo.");
+
+        JsonNode? pdf = await JsonSatAsync(r.Url, "RespuestaCompleta/ObtenerRespuestaCompletaPdf", new JsonObject
         {
-            string ruta = pendientes.Dequeue();
+            ["canal"] = "G",
+            ["curp"] = "",
+            ["idCorrelacion"] = Guid.NewGuid().ToString(),
+            ["ip"] = "127.0.0.1",
+            ["rfc"] = rfc,
+            ["tipoConsulta"] = "COMPLETA",
+            ["tipoReporte"] = "32D",
+            ["usuario"] = rfc,
+            ["rfcCorto"] = rfcCorto
+        }, "opinion-5-pdf.json", ct);
 
-            if (!vistos.Add(ruta) || ruta.Contains("Cerrar", StringComparison.OrdinalIgnoreCase) || ruta.Contains("Logout", StringComparison.OrdinalIgnoreCase))
-                continue;
+        string base64 = pdf?["ContenidoBase64"]?.GetValue<string>() ?? "";
 
-            try
-            {
-                Respuesta js = await GetAsync(new Uri(r.Url, ruta), ct);
-                string nombre = Regex.Replace(ruta, @"[^A-Za-z0-9]+", "-").Trim('-');
-                Diagnostico($"{Prefijo}-js-{++n:00}-{nombre[..Math.Min(nombre.Length, 60)]}.txt", js);
+        if (base64 != "")
+        {
+            byte[] bytes = Convert.FromBase64String(base64);
 
-                // Scripts del mismo sitio que este importa (System.register / import("…")).
-                foreach (Match m in Regex.Matches(js.Html, @"[""'](/(?:Portal|Content|Scripts|dist|js)/[^""'\s]+)[""']"))
-                    pendientes.Enqueue(m.Groups[1].Value);
-            }
-            catch (HttpRequestException)
-            {
-                // Uno que no responde no detiene la descarga.
-            }
+            if (EsPdf(bytes))
+                return bytes;
         }
+
+        string mensaje = pdf?["Respuesta"]?["Mensaje"]?.GetValue<string>() ?? "";
+        throw new InvalidOperationException(mensaje != ""
+            ? $"El SAT no generó la opinión de cumplimiento: {mensaje}"
+            : "El SAT abrió la opinión de cumplimiento pero no entregó el PDF. Intenta de nuevo más tarde.");
     }
 
+    /// <summary>POST JSON a un servicio del sitio (como HttpClient de Angular); guarda la respuesta en el diagnóstico.</summary>
+    private async Task<JsonNode?> JsonSatAsync(Uri sitio, string ruta, JsonObject cuerpo, string diagnostico, CancellationToken ct)
+    {
+        Uri url = new(new Uri(sitio.GetLeftPart(UriPartial.Authority) + "/"), ruta);
+
+        using var solicitud = new HttpRequestMessage(HttpMethod.Post, url)
+        {
+            Content = new StringContent(cuerpo.ToJsonString(), Encoding.UTF8, "application/json")
+        };
+        solicitud.Headers.Accept.ParseAdd("application/json");
+        solicitud.Headers.Referrer = sitio;
+        solicitud.Headers.TryAddWithoutValidation("Origin", sitio.GetLeftPart(UriPartial.Authority));
+
+        using HttpResponseMessage http = await _http.SendAsync(solicitud, ct);
+        Respuesta respuesta = await LeerAsync(http, url, ct);
+
+        // El PDF en base64 no se guarda completo en el diagnóstico.
+        Diagnostico(diagnostico, respuesta with { Html = Regex.Replace(respuesta.Html, @"(""ContenidoBase64""\s*:\s*"")([^""]{40})[^""]*", "$1$2…") });
+
+        try
+        {
+            return JsonNode.Parse(respuesta.Html);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
     /// <summary>Iframe con una página de un sitio del SAT (no un PDF), o null.</summary>
     private Uri? MarcoDeLaAplicacion(Respuesta r)
     {
