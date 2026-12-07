@@ -3,7 +3,7 @@
 
 @* Fecha en dd/mm/aaaa sin depender del idioma del navegador (el <input type="date"> nativo muestra el formato
    de Windows/Chrome). Se escribe a mano o se elige en el calendario nativo. TValor: DateTime o DateTime?. *@
-<div class="input-group fecha-input @Tamano @Class">
+<div class="fecha-input @Tamano @Class">
     <input type="text"
            id="@Id"
            class="form-control @(Invalida ? "is-invalid" : "")"
@@ -15,9 +15,9 @@
            disabled="@Disabled"
            @onchange="CambiarTexto" />
 
-    <button type="button" class="btn btn-outline-secondary" title="Elegir en el calendario" tabindex="-1"
+    <button type="button" class="fecha-boton" title="Elegir en el calendario" tabindex="-1"
             disabled="@Disabled" @onclick="AbrirCalendario">
-        <i class="bi bi-calendar3"></i>
+        <i class="bi bi-calendar2-week-fill"></i>
     </button>
 
     <input type="date"
@@ -48,7 +48,7 @@
 
     [Parameter] public string? Class { get; set; }
 
-    /// <summary>input-group-sm o input-group-lg.</summary>
+    /// <summary>input-group-sm o input-group-lg (alto chico o grande del campo).</summary>
     [Parameter] public string Tamano { get; set; } = "";
 
     [Parameter] public bool Disabled { get; set; }

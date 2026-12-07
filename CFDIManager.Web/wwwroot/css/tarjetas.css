@@ -640,10 +640,9 @@ html[data-theme="dark"] .pagina-fichas .tabla-ficha tbody tr:hover { background:
 html[data-theme="dark"] .pagina-fichas .tabla-ficha .uuid { color: #b3bbc8; }
 html[data-theme="dark"] .pagina-fichas .pie-tabla { border-top-color: #2a3b52; color: #9aa6b8; }
 
-/* FechaInput dentro de un .campo: el selector nativo sigue oculto y el botón del calendario mide 34 px. */
+/* FechaInput dentro de un .campo: el selector nativo sigue oculto; el botón del calendario va dentro del campo. */
 .pagina-fichas .campo .fecha-input input.selector-oculto { width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; }
-.pagina-fichas .campo .fecha-input input.form-control { border-radius: .45rem 0 0 .45rem; }
-.pagina-fichas .campo .fecha-input .btn { height: 34px; padding: 0 .6rem; border-radius: 0 .45rem .45rem 0; }
+.pagina-fichas .campo .fecha-input input.form-control { border-radius: .45rem; }
 
 /* Chip que se alinea a la derecha del renglón de chips (bajo los botones de la cabecera). */
 .pagina-fichas .chips .chip-conexion { max-width: 100%; margin-left: auto; overflow: hidden; text-overflow: ellipsis; }

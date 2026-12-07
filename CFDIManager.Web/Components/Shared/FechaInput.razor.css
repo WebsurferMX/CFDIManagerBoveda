@@ -1,13 +1,45 @@
+/* Campo de fecha con el botón del calendario dentro, a la derecha: ícono de color sin recuadro aparte. */
 .fecha-input {
     position: relative;
-    flex-wrap: nowrap;
+    display: block;
     width: auto;
-    min-width: 150px;
+    min-width: 128px;
 }
 
 .fecha-input .form-control {
+    padding-right: 2.1rem;
     font-variant-numeric: tabular-nums;
 }
+
+.fecha-boton {
+    position: absolute;
+    top: 50%;
+    right: .3rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.65rem;
+    height: 1.65rem;
+    padding: 0;
+    border: 0;
+    border-radius: .4rem;
+    background: transparent;
+    color: #2563eb;
+    font-size: .95rem;
+    transform: translateY(-50%);
+    cursor: pointer;
+}
+
+.fecha-boton:hover:not(:disabled) { background: #dbeafe; color: #1d4ed8; }
+.fecha-boton:disabled { color: #94a3b8; cursor: default; }
+
+.input-group-sm .form-control { min-height: 31px; font-size: .82rem; }
+.input-group-sm .fecha-boton { width: 1.4rem; height: 1.4rem; font-size: .82rem; }
+.input-group-lg .fecha-boton { width: 2rem; height: 2rem; font-size: 1.1rem; }
+
+html[data-theme="dark"] .fecha-boton { color: #7aa7f7; }
+html[data-theme="dark"] .fecha-boton:hover:not(:disabled) { background: #17253a; color: #a9c6f5; }
+html[data-theme="dark"] .fecha-boton:disabled { color: #4b5b70; }
 
 /* El selector nativo solo sirve para abrir el calendario: invisible pero presente (showPicker lo requiere). */
 .selector-oculto {
