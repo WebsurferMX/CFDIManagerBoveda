@@ -1541,6 +1541,9 @@
     private bool TrabajadoresBoveda;
     private TrabajadorVisorNominaSat? TrabajadorSat;
 
+    /// <summary>Visor del SAT del patrón del Acumulado Anual por Patrón abierto (la empresa activa u otra).</summary>
+    private VisorNominaSat? TrabajadorSatOrigen;
+
     private const string ConceptoComprobantes = "Comprobantes recibidos";
     private const string ConceptoIngresos = "Total de ingresos por sueldos y salarios";
     private const string ConceptoExentos = "Total de ingresos exentos por sueldos y salarios";
@@ -1609,6 +1612,7 @@
                                 <th class="text-end">Ingresos por sueldos y salarios</th>
                                 <th class="text-end">Ingresos exentos</th>
                                 <th class="text-end">ISR retenido</th>
+                                <th>Acumulado anual por patrón</th>
                                 <th></th>
                             </tr>
                         </thead>
@@ -1617,19 +1621,30 @@
                             {
                                 @if (!t.ConDatos)
                                 {
-                                    <tr class="text-body-tertiary">
+                                    <tr class="text-body-tertiary" role="button" @onclick="() => AbrirRecibos(t.Rfc)">
                                         <td class="font-monospace small">@t.Rfc</td>
-                                        <td colspan="6"><span class="badge text-bg-light border"><i class="bi bi-info-circle me-1"></i>El SAT no tiene información de este RFC con @(Sat.Rfc == "" ? EmpresaContext.Rfc : Sat.Rfc)</span></td>
+                                        <td colspan="7"><span class="badge text-bg-light border"><i class="bi bi-info-circle me-1"></i>El SAT no tiene información de este RFC con @(Sat.Rfc == "" ? EmpresaContext.Rfc : Sat.Rfc)</span></td>
                                     </tr>
                                     continue;
                                 }
-                                <tr role="button" @onclick="() => AbrirTrabajadorSat(t)">
+                                <tr role="button" @onclick="() => AbrirRecibos(t.Rfc)" title="Recibos del trabajador">
                                     <td class="font-monospace small">@t.Rfc</td>
                                     <td>@t.Nombre</td>
                                     <td class="text-center"><span class="badge rounded-pill text-bg-light border">@t.Valor(ConceptoComprobantes, mes).ToString("N0")</span></td>
                                     <td class="text-end font-monospace">@M(t.Valor(ConceptoIngresos, mes))</td>
                                     <td class="text-end font-monospace">@M(t.Valor(ConceptoExentos, mes))</td>
                                     <td class="text-end font-monospace text-success">@M(t.Valor(ConceptoIsr, mes))</td>
+                                    <td @onclick:stopPropagation>
+                                        <span class="d-flex flex-wrap gap-1">
+                                            @foreach (PatronNominaDto p in PatronesDe(RfcDeRecibos(t.Rfc)))
+                                            {
+                                                <button type="button" class="btn btn-sm vn-btn-degradado vn-btn-patron @(p.EmpresaId == EmpresaContext.EmpresaId ? "" : "vn-btn-teal")"
+                                                        disabled="@CargandoPatron" @onclick="() => AbrirPatronSat(t.Rfc, p)" title="Acumulado anual por patrón · @p.NombrePatron">
+                                                    <i class="bi bi-building me-1"></i>@p.RfcPatron
+                                                </button>
+                                            }
+                                        </span>
+                                    </td>
                                     <td class="text-end"><i class="bi bi-chevron-right text-body-secondary"></i></td>
                                 </tr>
                             }
@@ -1642,6 +1657,7 @@
                                 <td class="text-end font-monospace">@M(conDatos.Sum(t => t.Valor(ConceptoExentos, mes)))</td>
                                 <td class="text-end font-monospace">@M(conDatos.Sum(t => t.Valor(ConceptoIsr, mes)))</td>
                                 <td></td>
+                                <td></td>
                             </tr>
                         </tfoot>
                     </table>
@@ -1650,10 +1666,37 @@
         </div>
     };
 
-    private void AbrirTrabajadorSat(TrabajadorVisorNominaSat t)
+    // El RFC tal como viene en los recibos (los del SAT van en mayúsculas y sin espacios).
+    private string RfcDeRecibos(string rfc) =>
+        Ejercicio?.Recibos.FirstOrDefault(r => r.Rfc.Trim().Equals(rfc, StringComparison.OrdinalIgnoreCase))?.Rfc ?? rfc;
+
+    // Renglón y flecha: los recibos del trabajador.
+    private void AbrirRecibos(string rfc) => Seleccionado = RfcDeRecibos(rfc);
+
+    // Chip del patrón: su Acumulado Anual por Patrón del SAT (la empresa activa o la del chip, si ya se trajo su visor);
+    // sin consulta del SAT de ese patrón, el armado con sus recibos.
+    private async Task AbrirPatronSat(string rfc, PatronNominaDto p)
     {
-        TrabajadorSat = t;
-        ArbolTodo(true);
+        CargandoPatron = true;
+        try
+        {
+            int anio = Anio;
+            VisorNominaSat? sat = p.EmpresaId == EmpresaContext.EmpresaId ? Sat : await Task.Run(() => VisorNominaSat.Cargar(p.EmpresaId, anio));
+
+            if (sat?.Trabajadores.FirstOrDefault(x => x.ConDatos && x.Rfc.Equals(rfc.Trim(), StringComparison.OrdinalIgnoreCase)) is { } trabajador)
+            {
+                TrabajadorSat = trabajador;
+                TrabajadorSatOrigen = sat;
+                ArbolTodo(true);
+                return;
+            }
+        }
+        finally
+        {
+            CargandoPatron = false;
+        }
+
+        await AbrirAcumPatron(p);
     }
 
     // "Acumulado Anual por Patrón" del SAT y su "Detalle mensual".
@@ -1661,6 +1704,8 @@
     {
         DetalleMensualSat? dm = t.Mensual;
         var columnas = dm is null ? [] : ColumnasSat(dm, -1);
+        VisorNominaSat sat = TrabajadorSatOrigen ?? Sat!;
+        bool activa = ReferenceEquals(sat, Sat);
 
         <div class="modal d-block vn-modal" tabindex="-1" role="dialog" @onclick="() => TrabajadorSat = null">
             <div class="modal-dialog modal-xl modal-dialog-scrollable" @onclick:stopPropagation>
@@ -1669,7 +1714,7 @@
                         <span><i class="bi bi-person-vcard me-2"></i>Acumulado Anual por Patrón</span>
                         <span class="d-flex flex-wrap align-items-center gap-2">
                             <span class="vn-anual-ejercicio">Ejercicio @Anio</span>
-                            <span class="vn-anual-ejercicio" title="Datos del visor de nómina del SAT"><i class="bi bi-bank me-1"></i>SAT · @Sat!.Consultado.ToString("dd/MM/yyyy HH:mm")</span>
+                            <span class="vn-anual-ejercicio" title="Datos del visor de nómina del SAT"><i class="bi bi-bank me-1"></i>SAT · @sat.Consultado.ToString("dd/MM/yyyy HH:mm")</span>
                             <button type="button" class="btn-close btn-close-white" aria-label="Cerrar" @onclick="() => TrabajadorSat = null"></button>
                         </span>
                     </div>
@@ -1679,8 +1724,8 @@
                             {
                                 ("RFC del contribuyente", "bi-person-vcard", t.Rfc, "col-12 col-md-4", "vn-kpi-bosque"),
                                 ("Nombre del contribuyente", "bi-person", t.Nombre, "col-12 col-md-8", "vn-kpi-verde"),
-                                ("RFC del retenedor", "bi-building", Sat.Rfc == "" ? EmpresaContext.Rfc : Sat.Rfc, "col-12 col-md-4", "vn-kpi-esmeralda"),
-                                ("Nombre, denominación o razón social", "bi-buildings", Sat.Nombre == "" ? EmpresaContext.NombreEmpresa : Sat.Nombre, "col-12 col-md-5", "vn-kpi-teal"),
+                                ("RFC del retenedor", "bi-building", sat.Rfc != "" ? sat.Rfc : activa ? EmpresaContext.Rfc : "", "col-12 col-md-4", "vn-kpi-esmeralda"),
+                                ("Nombre, denominación o razón social", "bi-buildings", sat.Nombre != "" ? sat.Nombre : activa ? EmpresaContext.NombreEmpresa : "", "col-12 col-md-5", "vn-kpi-teal"),
                                 ("Periodo", "bi-calendar-range", dm?.Informacion is { Length: > 0 } info ? info : $"Enero-Diciembre {Anio}", "col-12 col-md-3", "vn-kpi-gris")
                             })
                             {
