@@ -54,20 +54,12 @@
 
         @if (!string.IsNullOrEmpty(Error))
         {
-            <div class="alert alert-danger alert-dismissible d-flex align-items-center gap-2 mb-0" role="alert">
-                <i class="bi bi-exclamation-octagon-fill fs-5"></i>
-                <span>@Error</span>
-                <button type="button" class="btn-close" @onclick="() => Error = null"></button>
-            </div>
+            <Aviso Tipo="TipoDialogo.Peligro" Texto="@Error" OnCerrar="() => Error = null" Clase="mb-0" />
         }
 
         @if (!string.IsNullOrEmpty(Mensaje))
         {
-            <div class="alert alert-success alert-dismissible d-flex align-items-center gap-2 mb-0" role="status">
-                <i class="bi bi-check-circle-fill fs-5"></i>
-                <span>@Mensaje</span>
-                <button type="button" class="btn-close" @onclick="() => Mensaje = null"></button>
-            </div>
+            <Aviso Tipo="TipoDialogo.Exito" Texto="@Mensaje" OnCerrar="() => Mensaje = null" Clase="mb-0" />
         }
 
         @* ---------- Periodo ---------- *@

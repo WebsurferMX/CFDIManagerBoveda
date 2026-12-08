@@ -1,0 +1,74 @@
+/*
+ * Avisos en pantalla (.alert de Bootstrap) con el mismo estilo que los cuadros de diálogo (DialogoHost):
+ * franja de color a la izquierda, fondo con degradado del color e icono en círculo con degradado.
+ * Aplica a todos los .alert de la app (también el aviso de sesión de js/sesion.js) y al componente Aviso.
+ */
+.alert {
+    --c1: #3b82f6;
+    --c2: #6366f1;
+    --c-icono: "\f430"; /* info-circle-fill */
+    position: relative;
+    border: 1px solid color-mix(in srgb, var(--c1) 40%, var(--bs-border-color));
+    border-left: 4px solid var(--c1);
+    border-radius: .75rem;
+    background:
+        linear-gradient(90deg, color-mix(in srgb, var(--c1) 16%, transparent), color-mix(in srgb, var(--c2) 5%, transparent)),
+        var(--bs-body-bg);
+    color: var(--bs-body-color);
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--c1) 14%, transparent);
+}
+
+.alert-danger { --c1: #ef4444; --c2: #e11d48; --c-icono: "\f626"; /* x-octagon-fill */ }
+.alert-success { --c1: #22c55e; --c2: #10b981; --c-icono: "\f26a"; /* check-circle-fill */ }
+.alert-warning { --c1: #f59e0b; --c2: #f97316; --c-icono: "\f33a"; /* exclamation-triangle-fill */ }
+.alert-info { --c1: #06b6d4; --c2: #0ea5e9; }
+.alert-secondary { --c1: #64748b; --c2: #94a3b8; }
+.alert-primary { --c1: #3b82f6; --c2: #6366f1; --c-icono: "\f504"; /* question-circle-fill */ }
+
+.alert .alert-link,
+.alert a:not(.btn) {
+    color: color-mix(in srgb, var(--c1) 75%, var(--bs-body-color));
+}
+
+/* Icono propio del aviso (primer elemento): círculo con degradado. */
+.alert > i.bi:first-child,
+.alert > i.ti:first-child {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    font-size: .95rem !important;
+    color: #fff;
+    background: linear-gradient(135deg, var(--c1), var(--c2));
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--c1) 40%, transparent);
+    vertical-align: middle;
+}
+
+/* Avisos sin icono: se les pone el del tipo, a la izquierda. */
+.alert:not(:has(> i:first-child, > .spinner-border:first-child, > span:first-child > .spinner-border:first-child)) {
+    padding-left: 3.4rem;
+}
+
+.alert:not(:has(> i:first-child, > .spinner-border:first-child, > span:first-child > .spinner-border:first-child))::before {
+    content: var(--c-icono);
+    font-family: "bootstrap-icons";
+    position: absolute;
+    left: .9rem;
+    top: calc(50% - 15px);
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    font-size: .95rem;
+    line-height: 1;
+    color: #fff;
+    background: linear-gradient(135deg, var(--c1), var(--c2));
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--c1) 40%, transparent);
+}
+
+.alert .spinner-border {
+    color: var(--c1);
+}

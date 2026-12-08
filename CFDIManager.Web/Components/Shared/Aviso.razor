@@ -1,0 +1,47 @@
+@using CFDIManager.Web.Services
+
+@* Aviso en pantalla con el estilo de los cuadros de diálogo (css/avisos.css). No se pinta si no hay texto ni contenido. *@
+@if (!string.IsNullOrEmpty(Texto) || ChildContent is not null)
+{
+    <div class="alert alert-@Variante d-flex align-items-center gap-2 py-2 @Clase @(OnCerrar.HasDelegate ? "alert-dismissible" : "")"
+         role="@(Tipo is TipoDialogo.Peligro or TipoDialogo.Advertencia ? "alert" : "status")">
+        <i class="bi @Icono"></i>
+        <span>@Texto @ChildContent</span>
+        @if (OnCerrar.HasDelegate)
+        {
+            <button type="button" class="btn-close" aria-label="Cerrar" @onclick="OnCerrar"></button>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public TipoDialogo Tipo { get; set; } = TipoDialogo.Info;
+
+    [Parameter] public string? Texto { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Si se da, el aviso lleva botón para cerrarlo.</summary>
+    [Parameter] public EventCallback OnCerrar { get; set; }
+
+    /// <summary>Clases extra (p. ej. mb-0, shadow-sm).</summary>
+    [Parameter] public string Clase { get; set; } = "";
+
+    private string Variante => Tipo switch
+    {
+        TipoDialogo.Peligro => "danger",
+        TipoDialogo.Advertencia => "warning",
+        TipoDialogo.Exito => "success",
+        TipoDialogo.Pregunta => "primary",
+        _ => "info",
+    };
+
+    private string Icono => Tipo switch
+    {
+        TipoDialogo.Peligro => "bi-x-octagon-fill",
+        TipoDialogo.Advertencia => "bi-exclamation-triangle-fill",
+        TipoDialogo.Exito => "bi-check-circle-fill",
+        TipoDialogo.Pregunta => "bi-question-circle-fill",
+        _ => "bi-info-circle-fill",
+    };
+}

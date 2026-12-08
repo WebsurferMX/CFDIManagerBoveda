@@ -11,20 +11,12 @@
 
     @if (!string.IsNullOrEmpty(Error))
     {
-        <div class="alert alert-danger alert-dismissible d-flex gap-2 py-2" role="alert">
-            <i class="bi bi-x-octagon-fill"></i>
-            <span>@Error</span>
-            <button type="button" class="btn-close" @onclick="() => Error = null"></button>
-        </div>
+        <Aviso Tipo="TipoDialogo.Peligro" Texto="@Error" OnCerrar="() => Error = null" />
     }
 
     @if (!string.IsNullOrEmpty(Exito))
     {
-        <div class="alert alert-success alert-dismissible d-flex gap-2 py-2" role="status">
-            <i class="bi bi-check-circle-fill"></i>
-            <span>@Exito</span>
-            <button type="button" class="btn-close" @onclick="() => Exito = null"></button>
-        </div>
+        <Aviso Tipo="TipoDialogo.Exito" Texto="@Exito" OnCerrar="() => Exito = null" />
     }
 
     <div class="d-flex flex-wrap gap-2 align-items-end mb-3">

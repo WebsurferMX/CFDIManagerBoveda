@@ -40,20 +40,12 @@
 
     @if (!string.IsNullOrWhiteSpace(MensajeExito))
     {
-        <div class="alert alert-success alert-dismissible d-flex align-items-center gap-2 mb-0 shadow-sm" role="status">
-            <i class="bi bi-check-circle-fill fs-5"></i>
-            <span>@MensajeExito</span>
-            <button type="button" class="btn-close" aria-label="Cerrar" @onclick="() => MensajeExito = null"></button>
-        </div>
+        <Aviso Tipo="TipoDialogo.Exito" Texto="@MensajeExito" OnCerrar="() => MensajeExito = null" Clase="mb-0 shadow-sm" />
     }
 
     @if (!string.IsNullOrWhiteSpace(MensajeError))
     {
-        <div class="alert alert-danger alert-dismissible d-flex align-items-center gap-2 mb-0 shadow-sm" role="alert">
-            <i class="bi bi-exclamation-octagon-fill fs-5"></i>
-            <span>@MensajeError</span>
-            <button type="button" class="btn-close" aria-label="Cerrar" @onclick="() => MensajeError = null"></button>
-        </div>
+        <Aviso Tipo="TipoDialogo.Peligro" Texto="@MensajeError" OnCerrar="() => MensajeError = null" Clase="mb-0 shadow-sm" />
     }
 
     @* ---------- Indicadores ---------- *@
