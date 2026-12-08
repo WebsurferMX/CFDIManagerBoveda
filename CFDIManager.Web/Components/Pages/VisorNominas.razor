@@ -1434,34 +1434,73 @@
 
     private static ReciboNomina Ultimo(IEnumerable<ReciboNomina> recibos) => recibos.OrderByDescending(r => r.FechaPago).First();
 
+    // Una sola vista para los dos orígenes: del SAT (consulta por trabajador) o con los recibos de la bóveda (comparativo).
+    // Mismas columnas; el renglón abre los recibos del trabajador y el chip del patrón su Acumulado Anual por Patrón.
+
+    private sealed record FilaTrabajador(string Rfc, string Nombre, string NumEmpleado, string Departamento, bool ConDatos,
+        decimal Recibos, decimal Ingresos, decimal Exentos, decimal Isr);
+
     private RenderFragment Trabajadores() => __builder =>
     {
-        if (!TrabajadoresBoveda)
+        bool delSat = !TrabajadoresBoveda;
+
+        @PanelSat()
+
+        if (delSat && Sat is not { Trabajadores.Count: > 0 })
         {
-            @TrabajadoresSat()
+            @SinSat($"Sin la consulta por trabajador del SAT para {Anio}")
+            <div class="vn-mensual-fuente mt-2">
+                <button type="button" class="btn btn-sm vn-btn-claro" @onclick="() => TrabajadoresBoveda = true" title="Comparativo con los recibos de la bóveda">
+                    <i class="bi bi-archive me-1"></i>Ver con los recibos
+                </button>
+            </div>
             return;
         }
 
-        var grupos = TrabajadoresFiltrados.ToList();
+        int mes = PorMes ? MesFiltro : 0;
+        string b = Busqueda.Trim();
+        var filas = (delSat ? FilasSat(mes) : FilasBoveda())
+            .Where(t => b == "" || t.Rfc.Contains(b, StringComparison.OrdinalIgnoreCase) || t.Nombre.Contains(b, StringComparison.OrdinalIgnoreCase) ||
+                        t.NumEmpleado.Contains(b, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(t => t.ConDatos ? 0 : 1).ThenBy(t => t.Nombre, StringComparer.CurrentCulture)
+            .ToList();
+        var conDatos = filas.Where(t => t.ConDatos).ToList();
+        string retenedor = Sat?.Rfc is { Length: > 0 } rfcSat ? rfcSat : EmpresaContext.Rfc;
+        int fuera = delSat ? 0 : FueraDelMes(filas.Count);
 
-        @* Comparativo: los trabajadores con los recibos de la bóveda. *@
-        <div class="vn-mensual-fuente mb-3">
-            <span class="chip chip-success"><i class="bi bi-archive"></i>Bóveda · recibos por fecha de pago</span>
-            <button type="button" class="btn btn-sm vn-btn-degradado" @onclick="() => TrabajadoresBoveda = false">
-                <i class="bi bi-bank me-1"></i>Ver el del SAT
-            </button>
-        </div>
-
-        <div class="card shadow-sm">
+        <div class="card vn-anual">
+            <div class="vn-anual-titulo">
+                <span><i class="bi bi-people me-2"></i>Trabajadores @(mes > 0 ? $"· {NombreMes(mes)}" : "")</span>
+                <span class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="vn-anual-ejercicio">Ejercicio @Anio</span>
+                    @if (delSat)
+                    {
+                        <span class="vn-anual-ejercicio" title="Datos del visor de nómina del SAT"><i class="bi bi-bank me-1"></i>SAT · @Sat!.Consultado.ToString("dd/MM/yyyy HH:mm")</span>
+                        @ChipActualizado()
+                        <button type="button" class="btn btn-sm vn-btn-claro" @onclick="() => TrabajadoresBoveda = true" title="Comparativo con los recibos de la bóveda">
+                            <i class="bi bi-archive me-1"></i>Ver con los recibos
+                        </button>
+                    }
+                    else
+                    {
+                        <span class="vn-anual-ejercicio" title="Recibos vigentes de la bóveda, por fecha de pago"><i class="bi bi-archive me-1"></i>Bóveda · recibos por fecha de pago</span>
+                        @if (Sat is { Trabajadores.Count: > 0 })
+                        {
+                            <button type="button" class="btn btn-sm vn-btn-claro" @onclick="() => TrabajadoresBoveda = false" title="Datos del visor de nómina del SAT">
+                                <i class="bi bi-bank me-1"></i>Ver el del SAT
+                            </button>
+                        }
+                    }
+                    @BotonSat("Traer del SAT", "vn-btn-claro")
+                </span>
+            </div>
             <div class="card-body">
                 <div class="d-flex flex-wrap gap-2 mb-2">
                     <div class="input-group input-group-sm vn-busqueda">
                         <span class="input-group-text"><i class="bi bi-search"></i></span>
-                        <input type="search" class="form-control" placeholder="RFC, nombre o número de empleado"
-                               @bind="Busqueda" @bind:event="oninput" />
+                        <input type="search" class="form-control" placeholder="RFC, nombre o número de empleado" @bind="Busqueda" @bind:event="oninput" />
                     </div>
-                    <span class="badge rounded-pill text-bg-light border align-self-center">@grupos.Count trabajadores</span>
-                    @{ int fuera = FueraDelMes(grupos.Count); }
+                    <span class="badge rounded-pill text-bg-light border align-self-center">@filas.Count trabajadores</span>
                     @if (fuera > 0)
                     {
                         <button type="button" class="btn btn-sm vn-btn-degradado vn-btn-claro align-self-center" @onclick="() => MesFiltro = 0">
@@ -1479,34 +1518,39 @@
                                 <th>No. empleado</th>
                                 <th>Departamento</th>
                                 <th class="text-center">Recibos</th>
-                                <th class="text-end">Percepciones</th>
+                                <th class="text-end">Ingresos por sueldos y salarios</th>
+                                <th class="text-end">Ingresos exentos</th>
                                 <th class="text-end">ISR retenido</th>
-                                <th class="text-end">Subsidio</th>
-                                <th class="text-end">Neto pagado</th>
                                 <th>Acumulado anual por patrón</th>
                                 <th></th>
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach (var g in grupos)
+                            @foreach (FilaTrabajador t in filas)
                             {
-                                ReciboNomina u = Ultimo(g);
-                                <tr role="button" @onclick="() => Seleccionado = g.Key">
-                                    <td class="font-monospace small">@g.Key</td>
-                                    <td>@u.Nombre</td>
-                                    <td class="small">@u.NumEmpleado</td>
-                                    <td class="small text-body-secondary">@u.Departamento</td>
-                                    <td class="text-center"><span class="badge rounded-pill text-bg-light border">@g.Count()</span></td>
-                                    <td class="text-end font-monospace">@M(g.Sum(r => r.TotalPercepciones))</td>
-                                    <td class="text-end font-monospace text-success">@M(g.Sum(r => r.IsrRetenido))</td>
-                                    <td class="text-end font-monospace text-success-emphasis">@M(g.Sum(r => r.SubsidioPagado))</td>
-                                    <td class="text-end font-monospace text-success fw-semibold">@M(g.Sum(r => r.Neto))</td>
+                                <tr role="button" class="@(t.ConDatos ? "" : "text-body-tertiary")" @onclick="() => AbrirRecibos(t.Rfc)" title="Recibos del trabajador">
+                                    <td class="font-monospace small">@t.Rfc</td>
+                                    <td>@t.Nombre</td>
+                                    <td class="small">@t.NumEmpleado</td>
+                                    <td class="small text-body-secondary">@t.Departamento</td>
+                                    @if (t.ConDatos)
+                                    {
+                                        <td class="text-center"><span class="badge rounded-pill text-bg-light border">@t.Recibos.ToString("N0")</span></td>
+                                        <td class="text-end font-monospace">@M(t.Ingresos)</td>
+                                        <td class="text-end font-monospace">@M(t.Exentos)</td>
+                                        <td class="text-end font-monospace text-success">@M(t.Isr)</td>
+                                    }
+                                    else
+                                    {
+                                        <td colspan="4"><span class="badge text-bg-light border"><i class="bi bi-info-circle me-1"></i>El SAT no tiene información de este RFC con @retenedor</span></td>
+                                    }
                                     <td @onclick:stopPropagation>
                                         <span class="d-flex flex-wrap gap-1">
-                                            @foreach (PatronNominaDto p in PatronesDe(g.Key))
+                                            @foreach (PatronNominaDto p in PatronesDe(RfcDeRecibos(t.Rfc)))
                                             {
                                                 <button type="button" class="btn btn-sm vn-btn-degradado vn-btn-patron @(p.EmpresaId == EmpresaContext.EmpresaId ? "" : "vn-btn-teal")"
-                                                        disabled="@CargandoPatron" @onclick="() => AbrirAcumPatron(p)" title="Acumulado anual por patrón · @p.NombrePatron">
+                                                        disabled="@CargandoPatron" title="Acumulado anual por patrón · @p.NombrePatron"
+                                                        @onclick="() => delSat ? AbrirPatronSat(t.Rfc, p) : AbrirAcumPatron(p)">
                                                     <i class="bi bi-building me-1"></i>@p.RfcPatron
                                                 </button>
                                             }
@@ -1519,11 +1563,10 @@
                         <tfoot class="table-light fw-bold">
                             <tr>
                                 <td colspan="4">Totales</td>
-                                <td class="text-center">@grupos.Sum(g => g.Count())</td>
-                                <td class="text-end font-monospace">@M(grupos.Sum(g => g.Sum(r => r.TotalPercepciones)))</td>
-                                <td class="text-end font-monospace">@M(grupos.Sum(g => g.Sum(r => r.IsrRetenido)))</td>
-                                <td class="text-end font-monospace">@M(grupos.Sum(g => g.Sum(r => r.SubsidioPagado)))</td>
-                                <td class="text-end font-monospace">@M(grupos.Sum(g => g.Sum(r => r.Neto)))</td>
+                                <td class="text-center">@conDatos.Sum(t => t.Recibos).ToString("N0")</td>
+                                <td class="text-end font-monospace">@M(conDatos.Sum(t => t.Ingresos))</td>
+                                <td class="text-end font-monospace">@M(conDatos.Sum(t => t.Exentos))</td>
+                                <td class="text-end font-monospace">@M(conDatos.Sum(t => t.Isr))</td>
                                 <td></td>
                                 <td></td>
                             </tr>
@@ -1533,6 +1576,32 @@
             </div>
         </div>
     };
+
+    // Del SAT: comprobantes, ingresos, exentos e ISR del Detalle mensual de cada trabajador (año o mes elegido);
+    // número de empleado y departamento, de su último recibo.
+    private List<FilaTrabajador> FilasSat(int mes) =>
+        (Sat?.Trabajadores ?? []).Select(t =>
+        {
+            ReciboNomina? u = Ejercicio?.Recibos.Where(r => r.Rfc.Trim().Equals(t.Rfc, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(r => r.FechaPago).FirstOrDefault();
+            return new FilaTrabajador(t.Rfc, t.Nombre != "" ? t.Nombre : u?.Nombre ?? "", u?.NumEmpleado ?? "", u?.Departamento ?? "", t.ConDatos,
+                t.Valor(ConceptoComprobantes, mes), t.Valor(ConceptoIngresos, mes), t.Valor(ConceptoExentos, mes), t.Valor(ConceptoIsr, mes));
+        }).ToList();
+
+    // Con los recibos de la bóveda (año o mes elegido): los mismos conceptos, de sueldos y salarios.
+    private List<FilaTrabajador> FilasBoveda()
+    {
+        IEnumerable<ReciboNomina> recibos = Ejercicio!.Recibos;
+        if (PorMes)
+            recibos = recibos.Where(r => r.FechaPago.Month == MesFiltro);
+
+        return recibos.GroupBy(r => r.Rfc).Select(g =>
+        {
+            ReciboNomina u = Ultimo(g);
+            var t = new TotalesNomina(g.ToList());
+            return new FilaTrabajador(g.Key, u.Nombre, u.NumEmpleado, u.Departamento, true, t.Comprobantes, t.ImporteSueldos, t.ExentoSueldos, t.IsrSueldos);
+        }).ToList();
+    }
 
     // ---------- Trabajadores del SAT ----------
     // "Consultar información de un trabajador" del visor del SAT, de cada RFC de los recibos del ejercicio. Los recibos
@@ -1549,122 +1618,6 @@
     private const string ConceptoExentos = "Total de ingresos exentos por sueldos y salarios";
     private const string ConceptoIsr = "Total del impuesto retenido";
 
-    private List<TrabajadorVisorNominaSat> TrabajadoresSatFiltrados
-    {
-        get
-        {
-            string b = Busqueda.Trim();
-            return (Sat?.Trabajadores ?? [])
-                .Where(t => b == "" || t.Rfc.Contains(b, StringComparison.OrdinalIgnoreCase) || t.Nombre.Contains(b, StringComparison.OrdinalIgnoreCase))
-                .OrderBy(t => t.ConDatos ? 0 : 1).ThenBy(t => t.Nombre, StringComparer.CurrentCulture)
-                .ToList();
-        }
-    }
-
-    private RenderFragment TrabajadoresSat() => __builder =>
-    {
-        @PanelSat()
-
-        if (Sat is not { Trabajadores.Count: > 0 })
-        {
-            @SinSat($"Sin la consulta por trabajador del SAT para {Anio}")
-            <div class="vn-mensual-fuente mt-2">
-                <button type="button" class="btn btn-sm vn-btn-claro" @onclick="() => TrabajadoresBoveda = true" title="Comparativo con los recibos de la bóveda">
-                    <i class="bi bi-archive me-1"></i>Ver con los recibos
-                </button>
-            </div>
-            return;
-        }
-
-        int mes = PorMes ? MesFiltro : 0;
-        var lista = TrabajadoresSatFiltrados;
-        var conDatos = lista.Where(t => t.ConDatos).ToList();
-
-        <div class="card vn-anual">
-            <div class="vn-anual-titulo">
-                <span><i class="bi bi-people me-2"></i>Trabajadores @(mes > 0 ? $"· {NombreMes(mes)}" : "")</span>
-                <span class="d-flex flex-wrap align-items-center gap-2">
-                    <span class="vn-anual-ejercicio">Ejercicio @Anio</span>
-                    <span class="vn-anual-ejercicio" title="Datos del visor de nómina del SAT"><i class="bi bi-bank me-1"></i>SAT · @Sat.Consultado.ToString("dd/MM/yyyy HH:mm")</span>
-                    @ChipActualizado()
-                    <button type="button" class="btn btn-sm vn-btn-claro" @onclick="() => TrabajadoresBoveda = true" title="Comparativo con los recibos de la bóveda">
-                        <i class="bi bi-archive me-1"></i>Ver con los recibos
-                    </button>
-                    @BotonSat("Traer del SAT", "vn-btn-claro")
-                </span>
-            </div>
-            <div class="card-body">
-                <div class="d-flex flex-wrap gap-2 mb-2">
-                    <div class="input-group input-group-sm vn-busqueda">
-                        <span class="input-group-text"><i class="bi bi-search"></i></span>
-                        <input type="search" class="form-control" placeholder="RFC o nombre" @bind="Busqueda" @bind:event="oninput" />
-                    </div>
-                    <span class="badge rounded-pill text-bg-light border align-self-center">@lista.Count trabajadores</span>
-                </div>
-
-                <div class="table-responsive">
-                    <table class="table table-sm table-hover align-middle mb-0 vn-tabla">
-                        <thead class="table-light">
-                            <tr>
-                                <th>RFC</th>
-                                <th>Nombre</th>
-                                <th class="text-center">Comprobantes</th>
-                                <th class="text-end">Ingresos por sueldos y salarios</th>
-                                <th class="text-end">Ingresos exentos</th>
-                                <th class="text-end">ISR retenido</th>
-                                <th>Acumulado anual por patrón</th>
-                                <th></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (TrabajadorVisorNominaSat t in lista)
-                            {
-                                @if (!t.ConDatos)
-                                {
-                                    <tr class="text-body-tertiary" role="button" @onclick="() => AbrirRecibos(t.Rfc)">
-                                        <td class="font-monospace small">@t.Rfc</td>
-                                        <td colspan="7"><span class="badge text-bg-light border"><i class="bi bi-info-circle me-1"></i>El SAT no tiene información de este RFC con @(Sat.Rfc == "" ? EmpresaContext.Rfc : Sat.Rfc)</span></td>
-                                    </tr>
-                                    continue;
-                                }
-                                <tr role="button" @onclick="() => AbrirRecibos(t.Rfc)" title="Recibos del trabajador">
-                                    <td class="font-monospace small">@t.Rfc</td>
-                                    <td>@t.Nombre</td>
-                                    <td class="text-center"><span class="badge rounded-pill text-bg-light border">@t.Valor(ConceptoComprobantes, mes).ToString("N0")</span></td>
-                                    <td class="text-end font-monospace">@M(t.Valor(ConceptoIngresos, mes))</td>
-                                    <td class="text-end font-monospace">@M(t.Valor(ConceptoExentos, mes))</td>
-                                    <td class="text-end font-monospace text-success">@M(t.Valor(ConceptoIsr, mes))</td>
-                                    <td @onclick:stopPropagation>
-                                        <span class="d-flex flex-wrap gap-1">
-                                            @foreach (PatronNominaDto p in PatronesDe(RfcDeRecibos(t.Rfc)))
-                                            {
-                                                <button type="button" class="btn btn-sm vn-btn-degradado vn-btn-patron @(p.EmpresaId == EmpresaContext.EmpresaId ? "" : "vn-btn-teal")"
-                                                        disabled="@CargandoPatron" @onclick="() => AbrirPatronSat(t.Rfc, p)" title="Acumulado anual por patrón · @p.NombrePatron">
-                                                    <i class="bi bi-building me-1"></i>@p.RfcPatron
-                                                </button>
-                                            }
-                                        </span>
-                                    </td>
-                                    <td class="text-end"><i class="bi bi-chevron-right text-body-secondary"></i></td>
-                                </tr>
-                            }
-                        </tbody>
-                        <tfoot class="table-light fw-bold">
-                            <tr>
-                                <td colspan="2">Totales</td>
-                                <td class="text-center">@conDatos.Sum(t => t.Valor(ConceptoComprobantes, mes)).ToString("N0")</td>
-                                <td class="text-end font-monospace">@M(conDatos.Sum(t => t.Valor(ConceptoIngresos, mes)))</td>
-                                <td class="text-end font-monospace">@M(conDatos.Sum(t => t.Valor(ConceptoExentos, mes)))</td>
-                                <td class="text-end font-monospace">@M(conDatos.Sum(t => t.Valor(ConceptoIsr, mes)))</td>
-                                <td></td>
-                                <td></td>
-                            </tr>
-                        </tfoot>
-                    </table>
-                </div>
-            </div>
-        </div>
-    };
 
     // El RFC tal como viene en los recibos (los del SAT van en mayúsculas y sin espacios).
     private string RfcDeRecibos(string rfc) =>
