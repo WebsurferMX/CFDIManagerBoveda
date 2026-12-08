@@ -511,3 +511,19 @@ html[data-theme="dark"] .vn-ms-tabla td { border-bottom-color: #244233; }
     height: 34px;
     width: auto;
 }
+
+/* Icono de la barra de título: cuadro blanco con el icono del color de su pestaña. */
+.vn-titulo-icono {
+    display: inline-grid;
+    place-items: center;
+    width: 1.65rem;
+    height: 1.65rem;
+    margin-right: .55rem;
+    border-radius: .45rem;
+    background: linear-gradient(180deg, #fff, color-mix(in srgb, var(--icono, #16a34a) 10%, #fff));
+    box-shadow: 0 1px 3px rgb(0 0 0 / 25%), inset 0 -1px 0 color-mix(in srgb, var(--icono, #16a34a) 25%, transparent);
+    color: var(--icono, #16a34a);
+    font-size: .9rem;
+    vertical-align: middle;
+}
+html[data-theme="dark"] .vn-titulo-icono { background: #f1f5f9; }

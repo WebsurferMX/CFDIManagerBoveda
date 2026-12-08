@@ -580,7 +580,7 @@
 
         <div class="card vn-anual">
             <div class="vn-anual-titulo">
-                <span><i class="bi bi-diagram-3 me-2"></i>Acumulado Anual Total</span>
+                <span><i class="bi bi-diagram-3 vn-titulo-icono" style="--icono: #7c3aed"></i>Acumulado Anual Total</span>
                 <span class="d-flex flex-wrap align-items-center gap-2">
                     <span class="vn-anual-ejercicio">
                         Ejercicio @Anio · @(Sat is not null ? $"{Sat.MesInicial}–{Sat.MesFinal}" : $"{NombreMes(primero)}–{NombreMes(ultimo)}")
@@ -772,7 +772,7 @@
 
         <div class="card vn-anual">
             <div class="vn-anual-titulo">
-                <span><i class="bi bi-clipboard-data me-2"></i>Sueldos, salarios y asimilados</span>
+                <span><i class="bi bi-clipboard-data vn-titulo-icono" style="--icono: #2563eb"></i>Sueldos, salarios y asimilados</span>
                 <span class="d-flex flex-wrap align-items-center gap-2">
                     <span class="vn-anual-ejercicio">Total de nómina @M(totalNomina) · @trabajadores.ToString("N0") trabajadores</span>
                     <span class="vn-anual-ejercicio">Ejercicio @Anio</span>
@@ -1235,7 +1235,7 @@
 
         <div class="card vn-anual">
             <div class="vn-anual-titulo">
-                <span><i class="bi @(columna < 0 ? "bi-calendar3" : "bi-bar-chart-line") me-2"></i>@titulo</span>
+                <span><i class="bi @(columna < 0 ? "bi-calendar3" : "bi-bar-chart-line") vn-titulo-icono" style="--icono: @(columna < 0 ? "#dc2626" : "#ea580c")"></i>@titulo</span>
                 <span class="d-flex flex-wrap align-items-center gap-2">
                     <span class="vn-anual-ejercicio">Ejercicio @Anio · @dm.Informacion</span>
                     <span class="vn-anual-ejercicio" title="Datos del visor de nómina del SAT"><i class="bi bi-bank me-1"></i>SAT · @Sat!.Consultado.ToString("dd/MM/yyyy HH:mm")</span>
@@ -1474,7 +1474,7 @@
 
         <div class="card vn-anual">
             <div class="vn-anual-titulo">
-                <span><i class="bi bi-people me-2"></i>Trabajadores @(mes > 0 ? $"· {NombreMes(mes)}" : "")</span>
+                <span><i class="bi bi-people vn-titulo-icono" style="--icono: #db2777"></i>Trabajadores @(mes > 0 ? $"· {NombreMes(mes)}" : "")</span>
                 <span class="d-flex flex-wrap align-items-center gap-2">
                     <span class="vn-anual-ejercicio">Ejercicio @Anio</span>
                     @if (delSat)
@@ -1659,7 +1659,7 @@
             <div class="modal-dialog modal-xl modal-dialog-scrollable" @onclick:stopPropagation>
                 <div class="modal-content">
                     <div class="vn-anual-titulo">
-                        <span><i class="bi bi-person-vcard me-2"></i>Acumulado Anual por Patrón</span>
+                        <span><i class="bi bi-person-vcard vn-titulo-icono" style="--icono: #0891b2"></i>Acumulado Anual por Patrón</span>
                         <span class="d-flex flex-wrap align-items-center gap-2">
                             <span class="vn-anual-ejercicio">Ejercicio @Anio</span>
                             <span class="vn-anual-ejercicio" title="Datos del visor de nómina del SAT"><i class="bi bi-bank me-1"></i>SAT · @sat.Consultado.ToString("dd/MM/yyyy HH:mm")</span>
@@ -1865,7 +1865,7 @@
             <div class="modal-dialog modal-xl modal-dialog-scrollable" @onclick:stopPropagation>
                 <div class="modal-content">
                     <div class="vn-anual-titulo">
-                        <span><i class="bi bi-person-vcard me-2"></i>Acumulado Anual por Patrón</span>
+                        <span><i class="bi bi-person-vcard vn-titulo-icono" style="--icono: #0891b2"></i>Acumulado Anual por Patrón</span>
                         <span class="d-flex flex-wrap align-items-center gap-2">
                             <span class="vn-anual-ejercicio">Ejercicio @Anio</span>
                             <span class="vn-anual-ejercicio"><i class="bi bi-calendar-check me-1"></i>@corte</span>
