@@ -527,3 +527,29 @@ html[data-theme="dark"] .vn-ms-tabla td { border-bottom-color: #244233; }
     vertical-align: middle;
 }
 html[data-theme="dark"] .vn-titulo-icono { background: #f1f5f9; }
+
+/* Iconos de los chips de las barras de título y de los botones con degradado: círculo blanco con el icono en color. */
+:is(.vn-btn-degradado, .vn-btn-claro, .vn-anual-ejercicio) > i.bi {
+    --icono: #16a34a;
+    display: inline-grid;
+    place-items: center;
+    width: 1.45em;
+    height: 1.45em;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 25%);
+    color: var(--icono);
+    font-size: .82em;
+    vertical-align: -.15em;
+}
+:is(.vn-btn-degradado, .vn-btn-claro, .vn-anual-ejercicio) > i.bi::before { vertical-align: 0; }
+:is(.vn-btn-degradado, .vn-btn-claro, .vn-anual-ejercicio) > i.bi-bank { --icono: #b45309; }
+:is(.vn-btn-degradado, .vn-btn-claro, .vn-anual-ejercicio) > i.bi-archive { --icono: #0284c7; }
+:is(.vn-btn-degradado, .vn-btn-claro, .vn-anual-ejercicio) > i.bi-clock-history { --icono: #7c3aed; }
+:is(.vn-btn-degradado, .vn-btn-claro, .vn-anual-ejercicio) > :is(i.bi-calendar3, i.bi-calendar-check) { --icono: #db2777; }
+:is(.vn-btn-degradado, .vn-btn-claro, .vn-anual-ejercicio) > i.bi-file-earmark-pdf-fill { --icono: #dc2626; }
+:is(.vn-btn-degradado, .vn-btn-claro, .vn-anual-ejercicio) > i.bi-file-earmark-excel-fill { --icono: #15803d; }
+:is(.vn-btn-degradado, .vn-btn-claro, .vn-anual-ejercicio) > i.bi-arrows-expand { --icono: #2563eb; }
+:is(.vn-btn-degradado, .vn-btn-claro, .vn-anual-ejercicio) > i.bi-arrows-collapse { --icono: #ea580c; }
+:is(.vn-btn-degradado, .vn-btn-claro, .vn-anual-ejercicio) > i.bi-building { --icono: #0891b2; }
+:is(.vn-btn-degradado, .vn-btn-claro, .vn-anual-ejercicio) > i.bi-arrow-left { --icono: #475569; }
