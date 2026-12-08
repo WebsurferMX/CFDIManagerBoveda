@@ -34,8 +34,11 @@ public sealed class Actualizaciones
     /// <summary>Instalada con el instalador (en desarrollo no hay actualizaciones).</summary>
     public bool Disponible => _manager.IsInstalled;
 
+    /// <summary>Versión con su etiqueta de estabilidad (p. ej. 0.2.0-beta.1), sin el commit; ver Directory.Build.props.</summary>
     public static string VersionActual =>
-        typeof(Actualizaciones).Assembly.GetName().Version is Version v ? $"{v.Major}.{v.Minor}.{v.Build}" : "";
+        (System.Reflection.CustomAttributeExtensions
+            .GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(Actualizaciones).Assembly)?
+            .InformationalVersion ?? "").Split('+')[0];
 
     public void Iniciar()
     {

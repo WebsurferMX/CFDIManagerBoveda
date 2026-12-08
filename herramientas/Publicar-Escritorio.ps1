@@ -7,7 +7,9 @@
     WebView2 y Visual C++ 2015-2022, que necesita PostgreSQL).
 
 .PARAMETER Version
-    Versión a publicar (p. ej. 0.2.0). Por omisión, la <Version> de CFDIManager.Escritorio.csproj.
+    Versión a publicar (p. ej. 0.2.0 o 0.2.0-beta.1). Por omisión, VersionPrefix y VersionSuffix de Directory.Build.props
+    (la misma versión de la web). Con etiqueta (alpha, beta, rc) se publica como pre-release: las apps instaladas no
+    la toman, solo las estables.
 
 .PARAMETER Subir
     Publica la versión en GitHub Releases (WebsurferMX/CFDIManagerBoveda) con la etiqueta escritorio-v{Version};
@@ -31,10 +33,20 @@ $carpeta = Join-Path $raiz "publish\Escritorio"
 $versiones = Join-Path $raiz "publish\Releases"
 $repositorio = "https://github.com/WebsurferMX/CFDIManagerBoveda"
 
+$propiedades = Join-Path $raiz "Directory.Build.props"
+
 if (-not $Version) {
-    $Version = ([xml](Get-Content $proyecto)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+    # La versión única de la web y la app (Directory.Build.props): número y etiqueta de estabilidad.
+    $grupo = ([xml](Get-Content $propiedades)).Project.PropertyGroup
+    $prefijo = "$($grupo.VersionPrefix)".Trim()
+    $sufijo = "$($grupo.VersionSuffix)".Trim()
+    $Version = if ($sufijo) { "$prefijo-$sufijo" } else { $prefijo }
 }
-if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "Versión no válida: '$Version' (se espera 0.2.0)." }
+if ($Version -notmatch '^\d+\.\d+\.\d+(-(alpha|beta|rc)(\.\d+)?)?$') {
+    throw "Versión no válida: '$Version' (se espera 0.2.0, o con etiqueta 0.2.0-alpha.1, 0.2.0-beta.1 o 0.2.0-rc.1)."
+}
+$preliminar = $Version.Contains("-")
+$nombreEtiqueta = switch -Regex ($Version) { '-alpha' { "Alfa" } '-beta' { "Beta" } '-rc' { "Candidata" } default { "Estable" } }
 
 if (-not $Pgsql) {
     $Pgsql = Get-ChildItem "$env:ProgramFiles\PostgreSQL" -Directory -ErrorAction SilentlyContinue |
@@ -61,7 +73,7 @@ if ($Subir) {
     try {
         Invoke-RestMethod "https://api.github.com/repos/WebsurferMX/CFDIManagerBoveda/releases/tags/$etiqueta" `
             -Headers @{ Authorization = "Bearer $token"; "User-Agent" = "Publicar-Escritorio" } | Out-Null
-        throw "La versión $Version ya está publicada ($etiqueta). Sube el número en <Version> de CFDIManager.Escritorio.csproj (p. ej. a la siguiente) o usa -Version."
+        throw "La versión $Version ya está publicada ($etiqueta). Sube VersionPrefix (o la etiqueta) en Directory.Build.props o usa -Version."
     }
     catch [Microsoft.PowerShell.Commands.HttpResponseException] {
         if ($_.Exception.Response.StatusCode.value__ -ne 404) { throw }
@@ -69,7 +81,7 @@ if ($Subir) {
     }
 }
 
-Write-Host "CFDI Manager Escritorio $Version"
+Write-Host "CFDI Manager Escritorio $Version ($nombreEtiqueta)"
 
 # ---------- app y web (solo Windows x64, sin .NET dentro) ----------
 if (Test-Path $carpeta) { Remove-Item $carpeta -Recurse -Force }
@@ -79,7 +91,7 @@ dotnet publish $proyecto -c Release -r win-x64 --self-contained false -p:Version
 if ($LASTEXITCODE -ne 0) { throw "Falló la publicación de CFDIManager.Escritorio." }
 
 Write-Host "Publicando la web..."
-dotnet publish (Join-Path $raiz "CFDIManager.Web\CFDIManager.Web.csproj") -c Release -r win-x64 --self-contained false `
+dotnet publish (Join-Path $raiz "CFDIManager.Web\CFDIManager.Web.csproj") -c Release -r win-x64 --self-contained false -p:Version=$Version `
     -o (Join-Path $carpeta "web") --nologo -v q
 if ($LASTEXITCODE -ne 0) { throw "Falló la publicación de CFDIManager.Web." }
 
@@ -145,7 +157,7 @@ try {
     if ($Subir) {
         Write-Host "Publicando en GitHub Releases (escritorio-v$Version)..."
         dotnet vpk upload github --repoUrl $repositorio --token $token -o $versiones `
-            --publish --releaseName "CFDI Manager Escritorio $Version" --tag "escritorio-v$Version"
+            --publish --releaseName "CFDI Manager Escritorio $Version" --tag "escritorio-v$Version" @(if ($preliminar) { "--pre" })
         if ($LASTEXITCODE -ne 0) { throw "Falló la publicación en GitHub." }
         Write-Host "Publicada: $repositorio/releases/tag/escritorio-v$Version"
     }

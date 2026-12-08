@@ -95,7 +95,7 @@ Arriba a la derecha aparece tu nombre. Al darle clic:
 | **Idioma: Español** | Por ahora CFDI Manager solo está en español |
 | **Registro de cambios** | Lo nuevo en cada versión |
 | **Manual técnico** | Solo el Administrador: cómo está hecho el sistema, cómo se publica y la bitácora de cambios |
-| **Acerca de** | La versión de CFDI Manager que estás usando |
+| **Acerca de** | La versión de CFDI Manager que estás usando, con su etiqueta: **Estable**, **Candidata**, **Beta** o **Alfa** |
 | **Cerrar sesión** | Salir de tu usuario (CFDI Manager sigue abierto) |
 
 ## Dar de alta una empresa
@@ -113,6 +113,18 @@ Solo el **Administrador** puede dar de alta empresas. Entra a **Empresas** en el
   [Periodo de trabajo](#periodo-de-trabajo)).
 
 Da clic en **Registrar empresa**. Al guardar se crean las carpetas de la empresa para sus XML.
+
+Con la empresa guardada, **General** muestra abajo cuatro fichas: **Certificados digitales**, **Constancia de
+situación fiscal**, **Opinión de cumplimiento SAT** y **Opinión de cumplimiento IMSS**.
+
+- **Certificados digitales**: si la empresa tiene e.firma, dice cuándo vence y cuántos días le quedan, si tiene CIEC,
+  y muestra el certificado como la ventana **Certificado** de Windows, con sus pestañas **General**, **Detalles** y
+  **Ruta de certificación**. **Instalar certificado...** descarga el `.cer`; al abrirlo, Windows ofrece instalarlo.
+- **Descargar e.firma** (arriba de la ficha) baja en un ZIP los dos archivos de la e.firma, el `.cer` y el `.key`,
+  con el RFC como nombre. La contraseña no va en el ZIP.
+
+En la lista de **Empresas**, al abrir una empresa para modificarla, esa empresa pasa a ser la **Empresa activa** del
+encabezado.
 
 ### Datos fiscales
 
@@ -359,7 +371,7 @@ Arriba de cada pantalla está la barra con lo que usas todo el tiempo:
 
 | Elemento | Para qué |
 |---|---|
-| **Empresa activa** | Elige con qué empresa trabajas. Escribe parte del RFC o del nombre para buscarla. Todas las pantallas muestran solo esa empresa |
+| **Empresa activa** | Elige con qué empresa trabajas. Escribe parte del RFC o del nombre para buscarla; con ↑ ↓ y Enter la eliges con el teclado. La lista abre en la empresa activa, marcada en amarillo. Todas las pantallas muestran solo esa empresa |
 | **Descarga SAT automática** | Enciende o apaga la descarga del SAT de la empresa activa (ver [Descargar tus CFDI del SAT](#descargar-tus-cfdi-del-sat)) |
 | **XML indexados** | Cuántos XML de la empresa tiene registrados CFDI Manager |
 | **Actualizar índice** | Lee otra vez la carpeta de XML de la empresa y registra los nuevos. Se hace solo cada 10 minutos; úsalo si acabas de copiar XML a la carpeta |
@@ -495,7 +507,7 @@ WhatsApp** o **Descargar imagen**. Pégala con <kbd>Ctrl</kbd> + <kbd>V</kbd> en
 
 ## Visor de nóminas
 
-En **Administración de XML** → **Visor de nóminas** ves los acumulados de la nómina que timbró la empresa, por fecha
+En **Administración de XML** → **Visor de nóminas** ves los acumulados de la nómina que timbró la empresa (y la que recibe, ver [Nómina recibida](#nómina-recibida)), por fecha
 de pago. Los recibos cancelados no se cuentan.
 
 ![Visor de nóminas](ayuda/img/visor-nominas.png)
@@ -560,6 +572,21 @@ percepciones con clave que no está en el catálogo del SAT (por ejemplo, 055 "f
 descuentos por **incapacidad** (006) y por **ausencia** (020) se restan como **ajustes de sueldos y salarios**. Por eso
 el total de sueldos es menor que la suma de percepciones de los recibos. Si las cifras de la bóveda no se parecen a las
 del SAT, revisa primero que no falten semanas de nómina en la bóveda.
+
+### Nómina recibida
+
+Si la empresa **recibe** recibos de nómina (por ejemplo, una persona física asalariada), el visor muestra su nómina
+recibida. Si la empresa solo recibe, el visor abre directo en ella. Si también timbra nómina, arriba aparece el
+selector **Emitida (patrón)** / **Recibida (trabajador)**.
+
+- Arriba, el RFC, el nombre y la CURP, y las tarjetas de ingresos por sueldos, asimilados (si los hay), exentos, ISR
+  retenido, subsidio y neto del ejercicio.
+- **Por patrón**: un renglón por cada patrón que le timbró nómina en el año. **Bóveda** abre el **Acumulado Anual por
+  Patrón** armado con los recibos recibidos. **SAT** se habilita cuando ese patrón también es empresa en CFDI Manager,
+  ya se trajo su visor del SAT y el trabajador aparece ahí; muestra las cifras oficiales del SAT.
+- **Detalle mensual**: los conceptos mes por mes. Da clic en un mes para filtrar.
+- **Ver recibos**: la lista de recibos con la columna **Patrón**, con el PDF y XML de cada uno.
+- **Excel** descarga la nómina recibida en tres hojas: **Detalle mensual**, **Por patrón** y **Recibos**.
 
 ## Importar XML
 
@@ -707,6 +734,10 @@ El administrador captura primero el acceso en **Empresas** → **Herramientas SI
 
 Si un folio ya existe en SINUBE con otra factura, en **Empresas** → **Herramientas SINUBE** → **Series alternas cuando el folio ya existe**
 se indica qué serie usar en su lugar.
+
+**Recibos de nómina.** En **Facturas de proveedores** se suben: en **Tipos de comprobante** está la casilla
+**Nómina** (marcada de inicio). En **Facturas de clientes** no se suben; la tarjeta **Nómina (no se sube)** dice
+cuántos hay en el periodo.
 
 ### Conciliación SINUBE
 

@@ -11,8 +11,22 @@ Plan y decisiones: https://claude.ai/artifact/5Bqjxfgbw5pP3DztupzRjU
 
 ## Publicar una versión
 
-1. Sube el número en `<Version>` de `CFDIManager.Escritorio\CFDIManager.Escritorio.csproj` (p. ej. `0.2.0`) y haz
-   commit. Las apps instaladas solo se actualizan a un número mayor.
+1. Sube `VersionPrefix` en `Directory.Build.props` (raíz del repositorio; p. ej. `0.2.0`) y haz commit. Es la versión
+   única de CFDI Manager: la usan la web (servicio) y la app de escritorio, y se ve en **Acerca de**. Las apps
+   instaladas solo se actualizan a un número mayor.
+
+   **Etiqueta de estabilidad** (`VersionSuffix`):
+
+   | `VersionSuffix` | Etiqueta | Uso | Se ve como |
+   |---|---|---|---|
+   | (vacío) | **Estable** | Versión para todos | `0.2.0` |
+   | `rc.1` | **Candidata** | Lista para salir, en prueba final | `0.2.0-rc.1` |
+   | `beta.1` | **Beta** | Completa, en prueba con usuarios | `0.2.0-beta.1` |
+   | `alpha.1` | **Alfa** | En desarrollo, puede faltar o fallar algo | `0.2.0-alpha.1` |
+
+   Con etiqueta, `-Subir` la publica como **pre-release** en GitHub y las apps instaladas no la toman: solo se
+   actualizan a versiones estables. Para probar una pre-release se instala con su `Setup.exe`. Orden:
+   `0.2.0-alpha.1` < `0.2.0-beta.1` < `0.2.0-rc.1` < `0.2.0`.
 2. Desde la carpeta raíz del proyecto:
 
    ```powershell
@@ -20,7 +34,7 @@ Plan y decisiones: https://claude.ai/artifact/5Bqjxfgbw5pP3DztupzRjU
    ```
 
    Usa el acceso de `git push` de este equipo (o `GITHUB_TOKEN` si está definida). Antes de compilar revisa en GitHub
-   que esa versión no esté publicada; si ya existe, se detiene y pide subir `<Version>`. Sin `-Subir` solo arma el
+   que esa versión no esté publicada; si ya existe, se detiene y pide subir `VersionPrefix` (o la etiqueta). Sin `-Subir` solo arma el
    instalador en `publish\Releases` para probarlo (la carpeta se vacía en cada corrida).
 3. Queda en GitHub Releases con la etiqueta `escritorio-v<versión>`. Las apps instaladas la encuentran sola (un minuto
    después de abrirlas, cada 6 horas o con "Buscar actualizaciones" de la bandeja), la bajan y se instala al salir o
@@ -57,6 +71,8 @@ Qué hace el script:
 | 0.1.13 | Menú reordenado y opción **DIOT**: catálogo de proveedores de SINUBE, Calcular DIOT, TXT y Conciliar con SINUBE (causa de cada CFDI de las pólizas, PPD sin complemento por póliza, cancelados sin XML) |
 | 0.1.14 | La base se crea aunque el usuario de Windows lleve acento (p. ej. Hernández); la carpeta de datos no acepta acentos ni ñ |
 | 0.1.15 | **Respaldo** con contraseña (lleva las llaves de cifrado) y **Restaurar** en Herramientas → Respaldo, para pasar la información a otra PC; el respaldo diario corre en la app |
+| 0.1.17 | Publicación sin advertencias de compilación; incluye lo de la web del 04 al 07/12 (ver Registro de cambios) |
+| 0.1.18 | Empresas → General: e.firma como la ventana Certificado de Windows y **Descargar e.firma** (ZIP con `.cer` y `.key`); el certificado ya no se pierde al guardar. Visor de nóminas: **nómina recibida** con su Excel. SINUBE: la nómina se sube en proveedores. Empresa activa: la lista abre en la empresa seleccionada, marcada en amarillo |
 
 ## Instalar
 

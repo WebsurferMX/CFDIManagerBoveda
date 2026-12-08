@@ -147,6 +147,7 @@ factura). Por eso:
 | Marcados como "ya en SINUBE" que SINUBE no tiene con su UUID | No cuentan como subidos; aviso con botón **Quitar marca** para volver a subirlos | — (nunca usar "Marcar como ya en SINUBE" cuando es otro comprobante) |
 | Subidos por la app (OK) que después **borraron en SINUBE** | Al **Revisar en SINUBE** manda SINUBE, no la bitácora: se cuentan como **Borrados en SINUBE** y quedan en "Por subir". Solo facturas y notas de crédito de clientes (`DbFactura` guarda su UUID); pagos y proveedores siguen la bitácora. También en Empresas → Analizar | Para forzar todo: **Reenviar los que SINUBE ya aceptó** (Importación a SINUBE y XML Azulejeras) |
 | Traslados propios (emisor = receptor) | Se suben como cliente **y** como proveedor, estén guardados en Emitidos o en Recibidos | Casilla **Traslado** en proveedores |
+| Recibos de nómina (tipo N) | **Clientes**: no se suben (estatus NOMINA, tarjeta "Nómina (no se sube)"), porque SINUBE los rechaza en facturas de clientes. **Proveedores**: sí se suben, como cualquier recibido (desde 08/12/2026); en emitidos la consulta los excluye (`ObtenerCfdiParaSinube` con `emitidos`) | Casilla **Nómina** en Tipos de comprobante de proveedores (marcada de inicio) |
 | Rechazo "no tiene un rango de folios" | Es configuración del certificado/serie en SINUBE (rango agotado); no es un problema de la app | Ampliar el rango de folios en SINUBE |
 
 Formato de las series alternas: separadas por coma; `+X` agrega X a la serie original; `*` dentro del sufijo es la

@@ -104,6 +104,15 @@ cambiados de la carpeta de la empresa; clasifica emitido o recibido por el RFC d
   en `Storage\Llaves` con DPAPI (en otro equipo hay que recapturarlas).
 - **Secretos del servidor** en `C:\CFDIManager\appsettings.Production.json` (contraseña de PostgreSQL y clave maestra;
   solo SYSTEM y Administradores; no se sobrescribe al actualizar).
+- **e.firma en Empresas → General** (`Components\Empresas\ArchivosSatPanel.razor`): el certificado se lee de
+  `Storage\Certificados\<RFC>\<RFC>.cer` (`CertificadosEmpresa`) y se pinta como la ventana Certificado de Windows
+  (estilos `wc-*`). Se relee al cambiar de empresa y también cuando cambian RFC, `TieneFiel` o la vigencia (alta o
+  reemplazo de la e.firma). **Descargar e.firma** (`DescargarFiel`) arma un ZIP con `<RFC>.cer` y `<RFC>.key` (sin la
+  contraseña) en `DescargasTemporales.CarpetaTemporal` y lo baja por `GET /api/descargas/{token}`: token de un solo
+  uso, del mismo usuario, y el temporal se borra al bajarlo. Disponible para todo usuario que ve la empresa.
+- **Empresa activa** (`Components\Layout\EmpresaSelector.razor`): al abrir, la lista se desplaza a la empresa activa
+  (`wwwroot\js\listas.js`, `mostrarOpcionLista`: mueve solo el `ul`, centrada al abrir y lo justo con ↑ ↓) y la marca
+  en amarillo (`li.activa`). En Empresas, `EditarEmpresa` vuelve activa la empresa que se abre (si está activa).
 
 ## Configuración
 
@@ -124,9 +133,9 @@ Variables de entorno: `CFDI_CLAVE_MAESTRA` (servidor). Solo para pruebas de la a
 |---|---|---|
 | Servicio del servidor | `pwsh -File .\herramientas\Actualizar-Servicio.ps1` | Compila, pide UAC, detiene el servicio (si en 60 s no se detiene, cierra su proceso), copia a `C:\CFDIManager` sin tocar configuración ni datos y lo arranca. Espera el resultado leyendo `actualizar.log`, no con `-Wait`. Ver [Publicar el servicio](Guia_Publicacion_Servicio.md) |
 | Servidor nuevo | `herramientas\Instalar-Servicio.ps1` | Instalación por primera vez |
-| App de escritorio | Subir `<Version>` en `CFDIManager.Escritorio.csproj` y `pwsh -File .\herramientas\Publicar-Escritorio.ps1 -Subir` | GitHub Releases con la etiqueta `escritorio-v<versión>`; las apps instaladas la toman solas. Ver [App de escritorio](Guia_Escritorio.md) |
+| App de escritorio | Subir `VersionPrefix` (y la etiqueta `VersionSuffix`: vacía = estable, `rc.N`, `beta.N`, `alpha.N`) en `Directory.Build.props` y `pwsh -File .\herramientas\Publicar-Escritorio.ps1 -Subir` | GitHub Releases con la etiqueta `escritorio-v<versión>`; las apps instaladas la toman solas. Ver [App de escritorio](Guia_Escritorio.md) |
 
-Para confirmar qué versión corre: menú del usuario → **Acerca de** (commit y fecha de la web; versión de la app de
+Para confirmar qué versión corre: menú del usuario → **Acerca de** (versión única de `Directory.Build.props` con su etiqueta de estabilidad, commit y fecha de la web; versión de la app de
 escritorio y su modo).
 
 ## Herramientas del repositorio
@@ -345,6 +354,16 @@ del SAT (`PanelSatHtml`) va en la sección de su portal y usa `EjercicioSat` (el
   búsqueda de Trabajadores no da nadie en el mes, `FueraDelMes` cuenta los del año y ofrece "Ver todo el año".
 - **Excel**: hojas Dashboard (fórmulas sobre las tablas `TblRecibos` y `TblTrabajadores` y el renglón de ISR enterado),
   Detalle mensual, Trabajadores y Recibos; el gráfico se agrega con OpenXML (`AgregarGraficoDashboard`).
+- **Nómina recibida** (persona física asalariada): `ObtenerNominasRecibidas` (mismo query que las emitidas, con
+  `clasificacion = 'RECIBIDO'`; las dos delegan en `ObtenerNominas`) y `VisorNominaService.LeerRecibidos` (mismo
+  lector, caché aparte `visor-nomina-recibida:`). `ObtenerAniosNomina` toma los años de emitidos y recibidos. La página
+  carga las dos (`Emitida`, `Recibida`); con las dos muestra el selector Emitida (patrón) / Recibida (trabajador)
+  (`VerRecibida`, `CambiarVista`); con una sola, esa (`ModoRecibida`). `NominaRecibida()` pinta KPI, **Por patrón**
+  (botón Bóveda → `AbrirAcumPatron` con los recibos recibidos cuando el patrón es la propia empresa; botón SAT →
+  `AbrirPatronSat`, la consulta por trabajador del visor del SAT del patrón si es empresa de la app y ya se trajo),
+  Detalle mensual y recibos (columna Patrón). `Patrones(…, vista)` lleva la vista en la llave de caché.
+  Excel: `GenerarExcelRecibida` (hojas Detalle mensual, Por patrón con `TblPatrones` y Recibos con `TblRecibos`); los
+  conceptos del detalle mensual salen de `ConceptosMensuales(conTrabajadores)`, compartido con el Excel del patrón.
 
 ## DIOT
 
@@ -435,7 +454,7 @@ Todo cambio al sistema queda registrado el mismo día. La bitácora es la secci�
 4. Si el usuario lo nota, una línea en `Novedades.md` (Registro de cambios), en palabras del usuario.
 5. Si cambia una pantalla del manual, se actualiza `Manual.md` y, si hace falta, se vuelven a tomar las capturas con
    `Capturas-Manual.ps1`.
-6. `git push` y publicar: el servicio con `Actualizar-Servicio.ps1`; la app de escritorio subiendo `<Version>` y con
+6. `git push` y publicar: el servicio con `Actualizar-Servicio.ps1`; la app de escritorio subiendo `VersionPrefix` de `Directory.Build.props` y con
    `Publicar-Escritorio.ps1 -Subir`. Las versiones publicadas también van a la bitácora.
 
 ## Diagnóstico

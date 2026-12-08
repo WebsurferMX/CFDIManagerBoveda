@@ -170,3 +170,20 @@ html[data-theme="dark"] .flecha {
 }
 
 /* ===== FIN MODO OSCURO ===== */
+
+/* Etiqueta de estabilidad junto a la versión (Acerca de). */
+.etiqueta-version {
+    display: inline-block;
+    margin-left: .35rem;
+    padding: .05rem .45rem;
+    border-radius: 999px;
+    font-size: .72rem;
+    font-weight: 600;
+    vertical-align: middle;
+    color: #fff;
+}
+
+.etiqueta-version.estable { background: #16a34a; }
+.etiqueta-version.rc { background: #2563eb; }
+.etiqueta-version.beta { background: #d97706; }
+.etiqueta-version.alpha { background: #dc2626; }

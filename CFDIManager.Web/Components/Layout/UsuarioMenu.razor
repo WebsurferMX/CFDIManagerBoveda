@@ -84,12 +84,25 @@
                         </div>
                         <div class="modal-body">
                             <dl class="datos-version">
+                                <dt>Versión</dt>
+                                <dd>@VersionApp.Numero <span class="etiqueta-version @EstiloEtiqueta(VersionApp.Numero)">@VersionApp.Etiqueta(VersionApp.Numero)</span></dd>
                                 @if (Escritorio is not null)
                                 {
                                     <dt>App de escritorio</dt>
-                                    <dd>@(string.IsNullOrEmpty(Escritorio.Version) ? "anterior a 0.1.4" : Escritorio.Version)@(Escritorio.Modo switch { "Local" => " · instalación propia", "Servidor" => " · conectada a un servidor", _ => "" })</dd>
+                                    <dd>
+                                        @if (string.IsNullOrEmpty(Escritorio.Version))
+                                        {
+                                            @("anterior a 0.1.4")
+                                        }
+                                        else
+                                        {
+                                            @Escritorio.Version
+                                            <span class="etiqueta-version @EstiloEtiqueta(Escritorio.Version)">@VersionApp.Etiqueta(Escritorio.Version)</span>
+                                        }
+                                        @(Escritorio.Modo switch { "Local" => " · instalación propia", "Servidor" => " · conectada a un servidor", _ => "" })
+                                    </dd>
                                 }
-                                <dt>Aplicación web</dt>
+                                <dt>Compilación web</dt>
                                 <dd>@Compilacion</dd>
                                 <dt>Equipo</dt>
                                 <dd>@Environment.MachineName</dd>
@@ -111,7 +124,11 @@
     private sealed record InfoEscritorio(string? Version, string? Modo);
 
     /// <summary>Commit y fecha de la compilación publicada (la versión informativa trae "+commit").</summary>
-    private static readonly string Compilacion = LeerCompilacion();
+    private static readonly string Compilacion = VersionApp.Commit is string commit
+        ? $"{commit} · {VersionApp.Fecha:dd/MM/yyyy HH:mm}"
+        : $"{VersionApp.Fecha:dd/MM/yyyy HH:mm}";
+
+    private static string EstiloEtiqueta(string? version) => VersionApp.Clave(version) is { Length: > 0 } clave ? clave : "estable";
 
     private async Task AbrirAcercaDe()
     {
@@ -125,15 +142,6 @@
         {
             Escritorio = null;
         }
-    }
-
-    private static string LeerCompilacion()
-    {
-        Assembly ensamblado = typeof(UsuarioMenu).Assembly;
-        string? informativa = ensamblado.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-        string? commit = informativa?.Split('+', 2) is [_, var c] ? c[..Math.Min(7, c.Length)] : null;
-        DateTime fecha = File.GetLastWriteTime(ensamblado.Location);
-        return commit is null ? $"{fecha:dd/MM/yyyy HH:mm}" : $"{commit} · {fecha:dd/MM/yyyy HH:mm}";
     }
 
     private static string RolesDe(AuthenticationState estado) =>

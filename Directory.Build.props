@@ -1,0 +1,19 @@
+<Project>
+  <!--
+    Versión única de CFDI Manager: la web (servicio), la app de escritorio y CFDIParser.
+    Se ve en el menú del usuario → Acerca de y es la que publica herramientas\Publicar-Escritorio.ps1.
+
+    VersionPrefix: número (mayor.menor.parche). Súbelo antes de publicar una versión de escritorio.
+    VersionSuffix: etiqueta de estabilidad.
+      (vacío)  Estable: la reciben todas las apps instaladas.
+      rc.N     Candidata: lista para salir, en prueba final.
+      beta.N   Beta: completa, en prueba con usuarios.
+      alpha.N  Alfa: en desarrollo, puede faltar o fallar algo.
+    Con etiqueta se publica como pre-release en GitHub y las apps instaladas no la toman (solo las estables).
+    Orden: 0.2.0-alpha.1 < 0.2.0-beta.1 < 0.2.0-rc.1 < 0.2.0.
+  -->
+  <PropertyGroup>
+    <VersionPrefix>0.1.18</VersionPrefix>
+    <VersionSuffix></VersionSuffix>
+  </PropertyGroup>
+</Project>

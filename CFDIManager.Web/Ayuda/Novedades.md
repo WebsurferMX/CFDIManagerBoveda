@@ -31,6 +31,11 @@ del usuario → **Acerca de**.
 - La empresa activa se marca en amarillo en la lista.
 - En Empresas, al abrir una empresa para modificarla pasa a ser la empresa activa del encabezado.
 
+### Versión de la web
+
+- **Acerca de** (menú del usuario) muestra la versión de CFDI Manager, la misma de la app de escritorio, con su
+  etiqueta de estabilidad: **Estable**, **Candidata**, **Beta** o **Alfa**.
+
 ## 7 de diciembre de 2026
 
 ### Descarga SAT de varias empresas a la vez
