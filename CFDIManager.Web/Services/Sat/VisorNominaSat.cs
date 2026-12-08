@@ -15,6 +15,9 @@ public sealed record MesVisorNominaSat(
     decimal? Diferencia,
     int Trabajadores);
 
+/// <summary>Importe anual exento y gravado de la "Información adicional" del SAT (viáticos o PTU).</summary>
+public sealed record AdicionalVisorNominaSat(decimal Exento, decimal Gravado);
+
 /// <summary>Un renglón del "Acumulado Anual" (Detalle anual) del SAT: un padre con su total e hijos, o una hoja con signo y monto.</summary>
 public sealed record NodoVisorNominaSat(string Concepto, string Signo, string Monto, List<NodoVisorNominaSat> Hijos);
 
@@ -42,6 +45,13 @@ public sealed class VisorNominaSat
     /// diferencia y trabajadores del ejercicio; Mes = 0), o null si la consulta no los trae.
     /// </summary>
     public MesVisorNominaSat? TotalSueldos { get; init; }
+
+    /// <summary>"Total de nómina" del ejercicio (importe y trabajadores; Mes = 0), o null.</summary>
+    public MesVisorNominaSat? TotalNomina { get; init; }
+
+    /// <summary>Información adicional: viáticos y PTU, importe anual exento y gravado.</summary>
+    public AdicionalVisorNominaSat? Viaticos { get; init; }
+    public AdicionalVisorNominaSat? Ptu { get; init; }
     public MesVisorNominaSat? TotalAsimilados { get; init; }
 
     /// <summary>Tabla Concepto / Salarios / Total sueldos / Total pagado por nómina, con los textos tal como los da el SAT.</summary>
@@ -114,8 +124,11 @@ public sealed class VisorNominaSat
             Rfc = Dato(3),
             Nombre = Dato(4),
             Resumen = TablaResumen(doc),
+            TotalNomina = TotalGrupo(doc, "Total de nómina"),
             TotalSueldos = TotalGrupo(doc, "Sueldos y salarios"),
             TotalAsimilados = TotalGrupo(doc, "Asimilados a salarios"),
+            Viaticos = Adicional(doc, "Viáticos"),
+            Ptu = Adicional(doc, "PTU"),
             HtmlConsulta = html,
             HtmlDetalle = htmlDetalle,
             Consultado = consultado ?? DateTime.Now,
@@ -252,40 +265,50 @@ public sealed class VisorNominaSat
             .ToList() ?? [];
     }
 
-    /// <summary>Renglón del grupo en la tabla Importe / ISR retenido / ISR enterado / Diferencia / Núm. de trabajadores.</summary>
-    private static MesVisorNominaSat? TotalGrupo(HtmlDocument doc, string grupo)
+    /// <summary>
+    /// Renglón de la consulta cuyo primer dato es <paramref name="concepto"/> ("Total de nómina", "Sueldos y salarios",
+    /// "Viáticos"…): los textos del encabezado de su tabla, en minúsculas, y los de sus celdas, alineados por columna.
+    /// </summary>
+    private static (List<string> Encabezados, List<string> Celdas)? Renglon(HtmlDocument doc, string concepto)
     {
         foreach (HtmlNode tabla in doc.DocumentNode.SelectNodes("//table") ?? Enumerable.Empty<HtmlNode>())
-        {
-            var encabezados = (tabla.SelectNodes(".//thead//th") ?? Enumerable.Empty<HtmlNode>()).Select(th => Texto(th).ToLower(Mx)).ToList();
-            int Columna(string clave) => encabezados.FindIndex(e => e.Contains(clave));
-
-            int importe = Columna("importe"), retenido = Columna("isr retenido"), enterado = Columna("isr enterado"),
-                diferencia = Columna("diferencia"), trabajadores = Columna("trabajadores");
-
-            if (retenido < 0 || enterado < 0)
-                continue;
-
             foreach (HtmlNode fila in tabla.SelectNodes(".//tbody/tr") ?? Enumerable.Empty<HtmlNode>())
             {
                 var celdas = (fila.SelectNodes("td") ?? Enumerable.Empty<HtmlNode>()).Select(Texto).ToList();
-                if (celdas.Count == 0 || !string.Equals(celdas[0], grupo, StringComparison.OrdinalIgnoreCase))
-                    continue;
-
-                string Celda(int i) => i >= 0 && i < celdas.Count ? celdas[i] : "";
-
-                return new MesVisorNominaSat(
-                    0,
-                    Importe(Celda(importe)) ?? 0,
-                    0,
-                    Importe(Celda(retenido)) ?? 0,
-                    Importe(Celda(enterado)),
-                    Importe(Celda(diferencia)),
-                    int.TryParse(Celda(trabajadores).Replace(",", ""), out int t) ? t : 0);
+                if (celdas.Count > 1 && string.Equals(celdas[0], concepto, StringComparison.OrdinalIgnoreCase))
+                    return ((tabla.SelectNodes(".//thead//th") ?? Enumerable.Empty<HtmlNode>()).Select(th => Texto(th).ToLower(Mx)).ToList(), celdas);
             }
-        }
 
         return null;
+    }
+
+    /// <summary>Importe, ISR retenido y enterado, diferencia y trabajadores de un renglón (Mes = 0), o null si no está.</summary>
+    private static MesVisorNominaSat? TotalGrupo(HtmlDocument doc, string concepto)
+    {
+        if (Renglon(doc, concepto) is not var (encabezados, celdas))
+            return null;
+
+        string Celda(string clave) => encabezados.FindIndex(e => e.Contains(clave)) is int i and >= 0 && i < celdas.Count ? celdas[i] : "";
+
+        return new MesVisorNominaSat(
+            0,
+            Importe(Celda("importe")) ?? 0,
+            0,
+            Importe(Celda("isr retenido")) ?? 0,
+            Importe(Celda("isr enterado")),
+            Importe(Celda("diferencia")),
+            int.TryParse(Celda("trabajadores").Replace(",", ""), out int t) ? t : 0);
+    }
+
+    /// <summary>Importe anual exento y gravado de "Viáticos" o "PTU" (Información adicional), o null si no está.</summary>
+    private static AdicionalVisorNominaSat? Adicional(HtmlDocument doc, string concepto)
+    {
+        if (Renglon(doc, concepto) is not var (encabezados, celdas))
+            return null;
+
+        string Celda(string clave) => encabezados.FindIndex(e => e.Contains(clave)) is int i and >= 0 && i < celdas.Count ? celdas[i] : "";
+
+        return new AdicionalVisorNominaSat(Importe(Celda("exento")) ?? 0, Importe(Celda("gravado")) ?? 0);
     }
 
     private static List<MesVisorNominaSat> Tabla(HtmlDocument doc, string id)

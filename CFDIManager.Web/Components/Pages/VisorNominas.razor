@@ -91,7 +91,7 @@
         {
             <div class="text-center text-body-secondary py-5"><span class="spinner-border spinner-border-sm me-2"></span>Leyendo recibos de nómina…</div>
         }
-        else if (Ejercicio is { Recibos.Count: 0 })
+        else if (Ejercicio is { Recibos.Count: 0 } && Sat is null)
         {
             <div class="alert alert-info mb-0">No hay recibos de nómina con fecha de pago en @Anio.</div>
         }
@@ -259,10 +259,6 @@
 
     private decimal EnteradoTotal => Enterado.Sum(v => v ?? 0);
 
-    // ISR retenido de los KPI: el del SAT (el que da el Acumulado Anual Total) si ya se trajo; si no, el de los recibos.
-    private decimal IsrSueldosKpi => Sat?.TotalSueldos?.IsrRetenido ?? Total.IsrSueldos;
-    private decimal IsrAsimiladosKpi => Sat?.TotalAsimilados?.IsrRetenido ?? Total.IsrAsimilados;
-
     // Mes elegido arriba (0 = todo el año): lo usan el acumulado y Trabajadores; Detalle mensual siempre trae los 12.
     private bool PorMes => MesFiltro is >= 1 and <= 12 && Meses.Length == 12;
     private TotalesNomina Vista => PorMes ? Meses[MesFiltro - 1] : Total;
@@ -295,24 +291,24 @@
         @PanelSat()
 
         DetalleMensualSat? dm = Sat?.DetalleMensual;
-        if (dm is not null && !MensualBoveda)
+        if (dm is null)
+        {
+            @SinSat($"Sin el detalle mensual del SAT para {Anio}")
+            return;
+        }
+
+        if (!MensualBoveda)
         {
             @MensualSat(dm, PorMes ? MesFiltro : 0)
             return;
         }
 
+        @* Comparativo: el mismo acumulado armado con los recibos de la bóveda. *@
         <div class="vn-mensual-fuente mb-3">
             <span class="chip chip-success"><i class="bi bi-archive"></i>Bóveda · recibos por fecha de pago</span>
-            @if (dm is not null)
-            {
-                <button type="button" class="btn btn-sm vn-btn-degradado" @onclick="() => MensualBoveda = false">
+            <button type="button" class="btn btn-sm vn-btn-degradado" @onclick="() => MensualBoveda = false">
                     <i class="bi bi-bank me-1"></i>Ver el del SAT
                 </button>
-            }
-            else
-            {
-                @BotonSat("Traer del SAT")
-            }
         </div>
 
         @AnualBoveda()
@@ -570,6 +566,12 @@
 
         @PanelSat()
 
+        if (Sat is null)
+        {
+            @SinSat($"Sin datos del visor de nómina del SAT para {Anio}")
+            return;
+        }
+
         <div class="card vn-anual">
             <div class="vn-anual-titulo">
                 <span><i class="bi bi-diagram-3 me-2"></i>Acumulado Anual Total</span>
@@ -674,6 +676,8 @@
             }
         </div>
 
+        @if (ArbolDelSat)
+        {
         <div class="card vn-arbol-card">
             <div class="card-header d-flex align-items-center justify-content-between">
                 <span class="fw-semibold"><i class="bi bi-list-nested me-2 text-success"></i>Acumulado anual
@@ -707,6 +711,7 @@
                 </div>
             </div>
         </div>
+        }
     };
 
     private RenderFragment Nodo(NodoAcum n, int nivel) => __builder =>
@@ -741,37 +746,52 @@
     };
 
     // ---------- Sueldos, salarios y asimilados ----------
-    // Ejercicio completo como lo presenta la declaración anual (datos del retenedor): no cambia con el mes elegido.
-    // El ISR enterado capturado se asigna a sueldos y salarios, como en la declaración.
+    // Ejercicio completo como lo presenta el visor de nómina del SAT (datos del retenedor): no cambia con el mes elegido.
+    // Todo sale del SAT; los recibos de la bóveda quedan para el comparativo.
 
     private RenderFragment Declaracion() => __builder =>
     {
-        decimal totalNomina = Total.ImporteSueldos + Total.ImporteAsimilados;
-
         @PanelSat()
+
+        if (Sat is null)
+        {
+            @SinSat($"Sin datos del visor de nómina del SAT para {Anio}")
+            return;
+        }
+
+        MesVisorNominaSat sueldos = Sat.TotalSueldos ?? TotalDeMeses(Sat.Sueldos);
+        MesVisorNominaSat asimilados = Sat.TotalAsimilados ?? TotalDeMeses(Sat.Asimilados);
+        decimal totalNomina = Sat.TotalNomina?.TotalNomina ?? sueldos.TotalNomina + asimilados.TotalNomina;
+        int trabajadores = Sat.TotalNomina?.Trabajadores ?? Math.Max(sueldos.Trabajadores, asimilados.Trabajadores);
 
         <div class="card vn-anual">
             <div class="vn-anual-titulo">
                 <span><i class="bi bi-clipboard-data me-2"></i>Sueldos, salarios y asimilados</span>
-                <span class="d-flex flex-wrap gap-2">
-                    <span class="vn-anual-ejercicio">Total de nómina @M(totalNomina) · @Total.Trabajadores.ToString("N0") trabajadores</span>
+                <span class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="vn-anual-ejercicio">Total de nómina @M(totalNomina) · @trabajadores.ToString("N0") trabajadores</span>
                     <span class="vn-anual-ejercicio">Ejercicio @Anio</span>
+                    <span class="vn-anual-ejercicio" title="Datos del visor de nómina del SAT">
+                        <i class="bi bi-bank me-1"></i>SAT · @Sat.Consultado.ToString("dd/MM/yyyy HH:mm")
+                    </span>
+                    @ChipActualizado()
+                    @BotonSat("Traer del SAT", "vn-btn-claro")
                 </span>
             </div>
             <div class="card-body">
-                @KpisGrupo("Sueldos y salarios", "bi-briefcase", Total.ImporteSueldos, Total.TrabajadoresNomina, IsrSueldosKpi, EnteradoTotal,
-                    $"{Enterado.Count(v => v is not null)} de 12 meses del SAT", "vn-kpi-verde", "vn-kpi-esmeralda", "vn-kpi-teal")
-                @KpisGrupo("Asimilados a salarios", "bi-person-badge", Total.ImporteAsimilados, Total.TrabajadoresAsimilados, IsrAsimiladosKpi, 0,
-                    "Sin captura", "vn-kpi-lima", "vn-kpi-bosque", "vn-kpi-oliva")
+                @KpisGrupo("Sueldos y salarios", "bi-briefcase", sueldos.TotalNomina, sueldos.Trabajadores, sueldos.IsrRetenido, sueldos.IsrEnterado ?? 0,
+                    MesesConEntero(Sat.Sueldos), "vn-kpi-verde", "vn-kpi-esmeralda", "vn-kpi-teal")
+                @KpisGrupo("Asimilados a salarios", "bi-person-badge", asimilados.TotalNomina, asimilados.Trabajadores, asimilados.IsrRetenido, asimilados.IsrEnterado ?? 0,
+                    MesesConEntero(Sat.Asimilados), "vn-kpi-lima", "vn-kpi-bosque", "vn-kpi-oliva")
 
                 <div class="vn-grupo"><i class="bi bi-info-circle"></i>Información adicional</div>
                 <div class="row g-2">
-                    @foreach (var (concepto, icono, exento, gravado) in new[]
+                    @foreach (var (concepto, icono, dato) in new[]
                     {
-                        ("Viáticos", "bi-airplane", Total.ViaticosExentos, Total.ViaticosGravados),
-                        ("PTU", "bi-pie-chart", Total.PtuExenta, Total.PtuGravada)
+                        ("Viáticos", "bi-airplane", Sat.Viaticos),
+                        ("PTU", "bi-pie-chart", Sat.Ptu)
                     })
                     {
+                        decimal exento = dato?.Exento ?? 0, gravado = dato?.Gravado ?? 0;
                         <div class="col-12 col-lg-6">
                             <div class="vn-adicional">
                                 <div class="vn-adicional-concepto"><i class="bi @icono"></i>@concepto</div>
@@ -796,13 +816,26 @@
 
         <div class="row g-3">
             <div class="col-12 col-xxl-6">
-                @DetalleDeclaracion("Total de nómina por sueldos y salarios", "bi-briefcase", "#15803d", asimilados: false)
+                @DetalleDeclaracion("Total de nómina por sueldos y salarios", "bi-briefcase", "#15803d", Sat.Sueldos, sueldos)
             </div>
             <div class="col-12 col-xxl-6">
-                @DetalleDeclaracion("Total de nómina por asimilados a salarios", "bi-person-badge", "#65a30d", asimilados: true)
+                @DetalleDeclaracion("Total de nómina por asimilados a salarios", "bi-person-badge", "#65a30d", Sat.Asimilados, asimilados)
             </div>
         </div>
     };
+
+    private static string MesesConEntero(List<MesVisorNominaSat> meses) =>
+        meses.Count(m => m.IsrEnterado is not null) is var n && n == 0 ? "Sin entero en el SAT" : $"{n} de 12 meses del SAT";
+
+    /// <summary>Totales armados con los meses, si la consulta no trajo el renglón del ejercicio.</summary>
+    private static MesVisorNominaSat TotalDeMeses(List<MesVisorNominaSat> meses) => new(
+        0,
+        meses.Sum(m => m.TotalNomina),
+        meses.Sum(m => m.NominaExenta),
+        meses.Sum(m => m.IsrRetenido),
+        meses.Any(m => m.IsrEnterado is not null) ? meses.Sum(m => m.IsrEnterado ?? 0) : null,
+        null,
+        meses.Count == 0 ? 0 : meses.Max(m => m.Trabajadores));
 
     private RenderFragment KpisGrupo(string titulo, string icono, decimal importe, int trabajadores, decimal isr, decimal enterado, string pieEnterado,
         string colorImporte, string colorIsr, string colorEnterado) => __builder =>
@@ -842,15 +875,11 @@
         </div>
     };
 
-    // Mes por mes como el "Ver detalle" de la declaración; los 12 meses siempre, en ceros si no hay recibos.
-    private RenderFragment DetalleDeclaracion(string titulo, string icono, string color, bool asimilados) => __builder =>
+    // Mes por mes como el "Ver detalle" del visor del SAT; los 12 meses siempre, en ceros los que el SAT no trae.
+    private RenderFragment DetalleDeclaracion(string titulo, string icono, string color, List<MesVisorNominaSat> meses, MesVisorNominaSat total) => __builder =>
     {
-        decimal Importe(TotalesNomina t) => asimilados ? t.ImporteAsimilados : t.ImporteSueldos;
-        decimal Exento(TotalesNomina t) => asimilados ? t.ExentoAsimilados : t.ExentoSueldos;
-        decimal Isr(TotalesNomina t) => asimilados ? t.IsrAsimilados : t.IsrSueldos;
-        int Trab(TotalesNomina t) => asimilados ? t.TrabajadoresAsimilados : t.TrabajadoresNomina;
-        decimal? EnteradoMes(int i) => asimilados ? 0 : Enterado[i];
-        decimal enteradoTotal = asimilados ? 0 : EnteradoTotal;
+        decimal? enteradoTotal = total.IsrEnterado;
+        decimal diferenciaTotal = total.Diferencia ?? total.IsrRetenido - (enteradoTotal ?? 0);
 
         <div class="card vn-detalle-decl h-100" style="--tono: @color">
             <div class="vn-detalle-titulo"><i class="bi @icono me-2"></i>@titulo</div>
@@ -869,41 +898,49 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @for (int i = 0; i < 12; i++)
+                            @for (int i = 1; i <= 12; i++)
                             {
-                                TotalesNomina t = Meses[i];
-                                decimal? ent = EnteradoMes(i);
-                                decimal? dif = ent is decimal e ? Isr(t) - e : null;
-                                <tr class="@(Importe(t) == 0 ? "text-body-tertiary" : "")">
-                                    <td>@NombreMes(i + 1)</td>
-                                    <td class="text-end font-monospace">@M(Importe(t))</td>
-                                    <td class="text-end font-monospace">@M(Exento(t))</td>
-                                    <td class="text-end font-monospace">@M(Isr(t))</td>
-                                    <td class="text-end font-monospace">@(ent is decimal en ? M(en) : "")</td>
+                                MesVisorNominaSat m = meses.FirstOrDefault(x => x.Mes == i) ?? new MesVisorNominaSat(i, 0, 0, 0, null, null, 0);
+                                decimal? dif = m.Diferencia ?? (m.IsrEnterado is decimal e ? m.IsrRetenido - e : null);
+                                <tr class="@(m.TotalNomina == 0 ? "text-body-tertiary" : "")">
+                                    <td>@NombreMes(i)</td>
+                                    <td class="text-end font-monospace">@M(m.TotalNomina)</td>
+                                    <td class="text-end font-monospace">@M(m.NominaExenta)</td>
+                                    <td class="text-end font-monospace">@M(m.IsrRetenido)</td>
+                                    <td class="text-end font-monospace">@(m.IsrEnterado is decimal en ? M(en) : "")</td>
                                     <td class="text-end font-monospace @(dif is > 1 ? "text-warning-emphasis fw-semibold" : dif is < -1 ? "text-danger" : "")">@(dif is decimal d ? M(d) : "")</td>
-                                    <td class="text-center">@Trab(t)</td>
+                                    <td class="text-center">@m.Trabajadores</td>
                                 </tr>
                             }
                         </tbody>
                         <tfoot>
                             <tr>
                                 <td>Totales</td>
-                                <td class="text-end font-monospace">@M(Importe(Total))</td>
-                                <td class="text-end font-monospace">@M(Exento(Total))</td>
-                                <td class="text-end font-monospace">@M(Isr(Total))</td>
-                                <td class="text-end font-monospace">@M(enteradoTotal)</td>
-                                <td class="text-end font-monospace">@M(Isr(Total) - enteradoTotal)</td>
-                                <td class="text-center">@Trab(Total)</td>
+                                <td class="text-end font-monospace">@M(total.TotalNomina)</td>
+                                <td class="text-end font-monospace">@M(meses.Sum(m => m.NominaExenta))</td>
+                                <td class="text-end font-monospace">@M(total.IsrRetenido)</td>
+                                <td class="text-end font-monospace">@M(enteradoTotal ?? 0)</td>
+                                <td class="text-end font-monospace">@M(diferenciaTotal)</td>
+                                <td class="text-center">@total.Trabajadores</td>
                             </tr>
                         </tfoot>
                     </table>
                 </div>
-                @if (!asimilados)
-                {
-                    <div class="d-flex flex-wrap align-items-center gap-2 px-3 py-2 vn-decl-pie">
-                        @BotonSat("Traer ISR enterado del SAT")
-                    </div>
-                }
+            </div>
+        </div>
+    };
+
+    // Sin la consulta del SAT: los datos del visor vienen solo de ahí.
+    private RenderFragment SinSat(string texto) => __builder =>
+    {
+        if (SatAbierto)
+            return;
+
+        <div class="card vn-sin-sat">
+            <div class="card-body d-flex flex-wrap align-items-center gap-3">
+                <img src="img/logo-sat.png" alt="SAT" class="vn-sin-sat-logo" />
+                <span class="fw-semibold flex-grow-1">@texto</span>
+                @BotonSat("Traer del SAT")
             </div>
         </div>
     };
@@ -1061,24 +1098,24 @@
         @PanelSat()
 
         DetalleMensualSat? dm = Sat?.DetalleMensual;
-        if (dm is not null && !MensualBoveda)
+        if (dm is null)
+        {
+            @SinSat($"Sin el detalle mensual del SAT para {Anio}")
+            return;
+        }
+
+        if (!MensualBoveda)
         {
             @MensualSat(dm)
             return;
         }
 
+        @* Comparativo: el detalle armado con los recibos de la bóveda. *@
         <div class="vn-mensual-fuente">
             <span class="chip chip-success"><i class="bi bi-archive"></i>Bóveda · recibos por fecha de pago</span>
-            @if (dm is not null)
-            {
-                <button type="button" class="btn btn-sm vn-btn-degradado" @onclick="() => MensualBoveda = false">
+            <button type="button" class="btn btn-sm vn-btn-degradado" @onclick="() => MensualBoveda = false">
                     <i class="bi bi-bank me-1"></i>Ver el del SAT
                 </button>
-            }
-            else
-            {
-                @BotonSat("Traer del SAT")
-            }
         </div>
 
         @SeccionMensual("Pagos por sueldos y salarios", "bi-cash-stack", "text-success", true,

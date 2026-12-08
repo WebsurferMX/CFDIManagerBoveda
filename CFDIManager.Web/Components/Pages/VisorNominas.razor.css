@@ -500,3 +500,14 @@ html[data-theme="dark"] .vn-ms-tabla td { border-bottom-color: #244233; }
     font-family: var(--bs-font-monospace);
     white-space: nowrap;
 }
+
+/* Sin la consulta del SAT (los datos del visor vienen de ahí). */
+.vn-sin-sat {
+    border: 1px dashed color-mix(in srgb, var(--acento) 55%, var(--bs-border-color));
+    background: linear-gradient(90deg, color-mix(in srgb, var(--acento) 10%, transparent), transparent 70%), var(--bs-body-bg);
+}
+
+.vn-sin-sat-logo {
+    height: 34px;
+    width: auto;
+}
