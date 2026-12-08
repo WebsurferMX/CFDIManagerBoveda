@@ -1446,14 +1446,18 @@
 
         @PanelSat()
 
+        <nav class="pestanas mb-0 mt-1 vn-subpestanas">
+            <button type="button" class="pestana @(delSat ? "activa" : "")" style="--tab: #0d9488" @onclick="() => TrabajadoresBoveda = false">
+                <i class="bi bi-bank"></i>Ver el del SAT
+            </button>
+            <button type="button" class="pestana @(delSat ? "" : "activa")" style="--tab: #0f766e" @onclick="() => TrabajadoresBoveda = true">
+                <i class="bi bi-archive"></i>Ver con los recibos
+            </button>
+        </nav>
+
         if (delSat && Sat is not { Trabajadores.Count: > 0 })
         {
             @SinSat($"Sin la consulta por trabajador del SAT para {Anio}")
-            <div class="vn-mensual-fuente mt-2">
-                <button type="button" class="btn btn-sm vn-btn-claro" @onclick="() => TrabajadoresBoveda = true" title="Comparativo con los recibos de la bóveda">
-                    <i class="bi bi-archive me-1"></i>Ver con los recibos
-                </button>
-            </div>
             return;
         }
 
@@ -1477,19 +1481,10 @@
                     {
                         <span class="vn-anual-ejercicio" title="Datos del visor de nómina del SAT"><i class="bi bi-bank me-1"></i>SAT · @Sat!.Consultado.ToString("dd/MM/yyyy HH:mm")</span>
                         @ChipActualizado()
-                        <button type="button" class="btn btn-sm vn-btn-claro" @onclick="() => TrabajadoresBoveda = true" title="Comparativo con los recibos de la bóveda">
-                            <i class="bi bi-archive me-1"></i>Ver con los recibos
-                        </button>
                     }
                     else
                     {
                         <span class="vn-anual-ejercicio" title="Recibos vigentes de la bóveda, por fecha de pago"><i class="bi bi-archive me-1"></i>Bóveda · recibos por fecha de pago</span>
-                        @if (Sat is { Trabajadores.Count: > 0 })
-                        {
-                            <button type="button" class="btn btn-sm vn-btn-claro" @onclick="() => TrabajadoresBoveda = false" title="Datos del visor de nómina del SAT">
-                                <i class="bi bi-bank me-1"></i>Ver el del SAT
-                            </button>
-                        }
                     }
                     @BotonSat("Traer del SAT", "vn-btn-claro")
                 </span>
