@@ -1135,11 +1135,17 @@
             CrearCarpetas(Modelo.RutaXml);
             GuardarPeriodo();
 
-            EmpresaDto? empresaGuardada = Repo.ObtenerEmpresaPorId(Modelo.EmpresaId);
+            CargarEmpresas();
+
+            // La lista trae también la e.firma (tiene_fiel y vigencia); ObtenerEmpresaPorId no.
+            EmpresaDto? empresaGuardada =
+                ListaEmpresas.FirstOrDefault(e => e.EmpresaId == Modelo.EmpresaId)
+                ?? Repo.ObtenerEmpresaPorId(Modelo.EmpresaId);
 
             if (empresaGuardada is not null)
             {
                 Modelo = CopiarEmpresa(empresaGuardada);
+                TieneCiec = !string.IsNullOrEmpty(Repo.ObtenerEmpresaSat(empresaGuardada.EmpresaId)?.SatPassword);
 
                 // En un alta queda como empresa activa: así aparece también en el selector del encabezado.
                 if (empresaGuardada.Activa &&
@@ -1150,7 +1156,6 @@
                 }
             }
 
-            CargarEmpresas();
             MensajeExito = !esAlta
                 ? "Los cambios de la empresa se guardaron correctamente."
                 : "La empresa se registró correctamente.";

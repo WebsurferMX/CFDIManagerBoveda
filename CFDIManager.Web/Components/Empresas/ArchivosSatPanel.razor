@@ -267,6 +267,7 @@
     private string Cargando = "";
     private string Error = "";
     private long? EmpresaCargada;
+    private (string?, bool, DateTime?)? FielCargada;
 
     /// <summary>Documento que se baja del portal del SAT con captcha (Constancia u Opinion), o "".</summary>
     private string CaptchaDocumento = "";
@@ -525,6 +526,15 @@
 
     protected override void OnParametersSet()
     {
+        // Al dar de alta o reemplazar la e.firma cambia TieneFiel o su vigencia sin cambiar de empresa.
+        var fiel = (Rfc, TieneFiel, FechaVencimientoFiel);
+        if (fiel != FielCargada)
+        {
+            FielCargada = fiel;
+            if (EmpresaCargada == EmpresaId)
+                LeerCertificado();
+        }
+
         if (EmpresaCargada == EmpresaId)
             return;
 
