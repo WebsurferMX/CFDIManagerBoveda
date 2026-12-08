@@ -531,7 +531,7 @@ html[data-theme="dark"] .logo-sinube { border-color: transparent; box-shadow: 0 
     transition: background .15s, border-color .15s, color .15s;
 }
 
-:is(.pestana-color, .pagina-fichas .pestana) i { color: var(--tab); }
+:is(.pestana-color, .pagina-fichas .pestana) i { color: var(--tab-icono, var(--tab)); }
 :is(.pestana-color, .pagina-fichas .pestana) small { color: #94a3b8; font-weight: 500; }
 
 :is(.pestana-color, .pagina-fichas .pestana):hover:not(:disabled) {

@@ -98,9 +98,9 @@
         else if (Ejercicio is not null)
         {
             <nav class="pestanas mb-0">
-                @foreach (var (clave, titulo, icono, color) in Pestanas)
+                @foreach (var (clave, titulo, icono, color, colorIcono) in Pestanas)
                 {
-                    <button type="button" class="pestana @(Pestana == clave ? "activa" : "")" style="--tab: @color" @onclick="() => Pestana = clave">
+                    <button type="button" class="pestana @(Pestana == clave ? "activa" : "")" style="--tab: @color; --tab-icono: @colorIcono" @onclick="() => Pestana = clave">
                         <i class="bi @icono"></i>@TituloPestana(clave, titulo)
                     </button>
                 }
@@ -148,13 +148,13 @@
 @code {
     private static readonly CultureInfo Mx = CultureInfo.GetCultureInfo("es-MX");
 
-    private static readonly (string Clave, string Titulo, string Icono, string Color)[] Pestanas =
+    private static readonly (string Clave, string Titulo, string Icono, string Color, string ColorIcono)[] Pestanas =
     [
-        ("declaracion", "Sueldos, salarios y asimilados", "bi-clipboard-data", "#15803d"),
-        ("total", "Acumulado Anual Total", "bi-diagram-3", "#166534"),
-        ("anual", "Acumulado anual", "bi-bar-chart-line", "#16a34a"),
-        ("mensual", "Detalle mensual", "bi-calendar3", "#059669"),
-        ("trabajadores", "Trabajadores", "bi-people", "#0d9488")
+        ("declaracion", "Sueldos, salarios y asimilados", "bi-clipboard-data", "#15803d", "#2563eb"),
+        ("total", "Acumulado Anual Total", "bi-diagram-3", "#166534", "#7c3aed"),
+        ("anual", "Acumulado anual", "bi-bar-chart-line", "#16a34a", "#ea580c"),
+        ("mensual", "Detalle mensual", "bi-calendar3", "#059669", "#dc2626"),
+        ("trabajadores", "Trabajadores", "bi-people", "#0d9488", "#db2777")
     ];
 
     private List<int> Anios = [];
@@ -1447,10 +1447,10 @@
         @PanelSat()
 
         <nav class="pestanas mb-0 mt-1 vn-subpestanas">
-            <button type="button" class="pestana @(delSat ? "activa" : "")" style="--tab: #0d9488" @onclick="() => TrabajadoresBoveda = false">
+            <button type="button" class="pestana @(delSat ? "activa" : "")" style="--tab: #0d9488; --tab-icono: #b45309" @onclick="() => TrabajadoresBoveda = false">
                 <i class="bi bi-bank"></i>Ver el del SAT
             </button>
-            <button type="button" class="pestana @(delSat ? "" : "activa")" style="--tab: #0f766e" @onclick="() => TrabajadoresBoveda = true">
+            <button type="button" class="pestana @(delSat ? "" : "activa")" style="--tab: #0f766e; --tab-icono: #0284c7" @onclick="() => TrabajadoresBoveda = true">
                 <i class="bi bi-archive"></i>Ver con los recibos
             </button>
         </nav>
