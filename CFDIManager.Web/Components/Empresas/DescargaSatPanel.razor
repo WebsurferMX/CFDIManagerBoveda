@@ -7,7 +7,7 @@
 @inject PostgreSqlRepository Repo
 @inject ArchivosSatService Archivos
 @inject ConstanciaFiscalService Constancias
-@inject DescargaArchivosSatService Descarga
+@inject DescargaMasivaSatService Masiva
 @inject IJSRuntime JS
 @implements IDisposable
 
@@ -45,11 +45,11 @@
 
         @if (Trabajando)
         {
-            <button type="button" class="boton" @onclick="Detener" disabled="@(Cancelacion?.IsCancellationRequested == true)">
-                <i class="bi bi-stop-circle"></i> @(Cancelacion?.IsCancellationRequested == true ? "Deteniendo…" : "Detener")
+            <button type="button" class="boton" @onclick="Masiva.Detener" disabled="@Masiva.Deteniendo">
+                <i class="bi bi-stop-circle"></i> @(Masiva.Deteniendo ? "Deteniendo…" : "Detener")
             </button>
             <span class="small text-body-secondary">
-                <span class="spinner-border spinner-border-sm me-1"></span>@Hechas de @Total
+                <span class="spinner-border spinner-border-sm me-1"></span>@Masiva.Hechas de @Masiva.Total
             </span>
         }
         else
@@ -92,8 +92,9 @@
                 @foreach ((EmpresaDto e, int numero) in Visibles.Select((e, i) => (e, i + 1)))
                 {
                     Fila f = Filas[e.EmpresaId];
+                    EstadoDescargaMasiva r = Masiva.Estado(e.EmpresaId);
 
-                    <tr class="@(f.Estado == "trabajando" ? "ds-actual" : Elegidas.Contains(e.EmpresaId) ? "marcada" : "")">
+                    <tr class="@(r.Estado == "trabajando" ? "ds-actual" : Elegidas.Contains(e.EmpresaId) ? "marcada" : "")">
                         <td class="col-check">
                             <input class="form-check-input" type="checkbox"
                                    disabled="@(Trabajando || f.Acceso == "")"
@@ -151,19 +152,19 @@
                             }
                         </td>
                         <td class="ds-resultado">
-                            @switch (f.Estado)
+                            @switch (r.Estado)
                             {
                                 case "pendiente":
                                     <span class="text-body-secondary"><i class="bi bi-hourglass"></i> En espera</span>
                                     break;
                                 case "trabajando":
-                                    <span><span class="spinner-border spinner-border-sm me-1"></span>@f.Mensaje</span>
+                                    <span><span class="spinner-border spinner-border-sm me-1"></span>@r.Mensaje</span>
                                     break;
                                 case "ok":
-                                    <span class="text-success"><i class="bi bi-check-circle-fill"></i> @f.Mensaje</span>
+                                    <span class="text-success"><i class="bi bi-check-circle-fill"></i> @r.Mensaje</span>
                                     break;
                                 case "error":
-                                    <span class="text-danger"><i class="bi bi-exclamation-triangle-fill"></i> @f.Mensaje</span>
+                                    <span class="text-danger"><i class="bi bi-exclamation-triangle-fill"></i> @r.Mensaje</span>
                                     break;
                             }
                         </td>
@@ -190,10 +191,6 @@
         public OpinionCumplimientoDto? Opinion;
         public DateTime? Constancia;
         public string? EmisionConstancia;
-
-        /// <summary>"", pendiente, trabajando, ok o error.</summary>
-        public string Estado = "";
-        public string Mensaje = "";
     }
 
     private Dictionary<long, Fila> Filas = [];
@@ -201,10 +198,15 @@
     private string Busqueda = "";
     private bool ConOpinion = true;
     private bool ConConstancia = true;
-    private bool Trabajando;
-    private int Hechas;
-    private int Total;
-    private CancellationTokenSource? Cancelacion;
+
+    // La descarga vive en DescargaMasivaSatService: sigue aunque se salga de la pantalla.
+    private bool Trabajando => Masiva.Trabajando;
+
+    /// <summary>Estado de cada empresa la última vez que se vio, para releer sus documentos cuando termina.</summary>
+    private readonly Dictionary<long, string> EstadosVistos = [];
+
+    /// <summary>Descarga cuyo final ya se procesó (resumen y aviso a la lista).</summary>
+    private int CorridaVista;
     private string? Exito;
     private string? Error;
     private List<EmpresaDto>? EmpresasLeidas;
@@ -295,7 +297,51 @@
         else Elegidas.ExceptWith(Visibles.Select(e => e.EmpresaId));
     }
 
-    private void Detener() => Cancelacion?.Cancel();
+    protected override void OnInitialized()
+    {
+        Masiva.Cambio += EstadoCambio;
+
+        // Si terminó mientras no se veía la pantalla, se enseña su resumen (los documentos ya se leen frescos).
+        if (!Masiva.Trabajando)
+        {
+            CorridaVista = Masiva.Corrida;
+            MostrarResumen();
+        }
+    }
+
+    public void Dispose() => Masiva.Cambio -= EstadoCambio;
+
+    private void EstadoCambio() => _ = InvokeAsync(async () =>
+    {
+        foreach ((long id, Fila fila) in Filas)
+        {
+            string estado = Masiva.Estado(id).Estado;
+            EstadosVistos.TryGetValue(id, out string? antes);
+
+            if (estado != antes && estado is "ok" or "error")
+                LeerDocumentos(id, fila);
+
+            EstadosVistos[id] = estado;
+        }
+
+        if (!Masiva.Trabajando && CorridaVista != Masiva.Corrida)
+        {
+            CorridaVista = Masiva.Corrida;
+            MostrarResumen();
+            Elegidas.RemoveWhere(id => Masiva.Estado(id).Estado == "ok");
+
+            if (Masiva.Cambiadas.Count > 0)
+                await Descargado.InvokeAsync(Masiva.Cambiadas);
+        }
+
+        StateHasChanged();
+    });
+
+    private void MostrarResumen()
+    {
+        Error = Masiva.ResumenConError ? Masiva.Resumen : null;
+        Exito = Masiva.ResumenConError || Masiva.Resumen == "" ? null : Masiva.Resumen;
+    }
 
     private async Task Descargar()
     {
@@ -309,132 +355,9 @@
         if (!await JS.InvokeAsync<bool>("confirm", $"¿Descargar del SAT {documentos} de {lista.Count} empresa(s)?"))
             return;
 
-        foreach (Fila f in Filas.Values)
-        {
-            f.Estado = "";
-            f.Mensaje = "";
-        }
+        EstadosVistos.Clear();
 
-        foreach (EmpresaDto e in lista)
-            Filas[e.EmpresaId].Estado = "pendiente";
-
-        Cancelacion = new CancellationTokenSource();
-        CancellationToken ct = Cancelacion.Token;
-        Trabajando = true;
-        Hechas = 0;
-        Total = lista.Count;
-        int conError = 0;
-        var cambiadas = new List<long>();
-
-        try
-        {
-            foreach (EmpresaDto e in lista)
-            {
-                if (ct.IsCancellationRequested)
-                    break;
-
-                Fila fila = Filas[e.EmpresaId];
-                fila.Estado = "trabajando";
-                var errores = new List<string>();
-                var bajados = new List<string>();
-
-                // Las descargas van una por una: el SAT corta sesiones si se le piden varias a la vez.
-                if (ConOpinion && !ct.IsCancellationRequested)
-                {
-                    fila.Mensaje = "Opinión…";
-                    StateHasChanged();
-
-                    try
-                    {
-                        OpinionCumplimientoDto o = await Descarga.DescargarOpinionAsync(e.EmpresaId, e.Rfc, ct);
-                        bajados.Add($"opinión {o.Sentido.ToLower(Mx)}");
-                    }
-                    catch (OperationCanceledException) when (ct.IsCancellationRequested)
-                    {
-                    }
-                    catch (Exception ex)
-                    {
-                        errores.Add($"Opinión: {ex.Message}");
-                    }
-                }
-
-                if (ConConstancia && !ct.IsCancellationRequested)
-                {
-                    fila.Mensaje = "Constancia…";
-                    StateHasChanged();
-
-                    try
-                    {
-                        await Descarga.DescargarConstanciaAsync(e.EmpresaId, e.Rfc, ct);
-                        bajados.Add("constancia");
-                    }
-                    catch (OperationCanceledException) when (ct.IsCancellationRequested)
-                    {
-                    }
-                    catch (Exception ex)
-                    {
-                        errores.Add($"Constancia: {ex.Message}");
-                    }
-                }
-
-                LeerDocumentos(e.EmpresaId, fila);
-
-                if (bajados.Count > 0)
-                    cambiadas.Add(e.EmpresaId);
-
-                if (errores.Count > 0)
-                {
-                    conError++;
-                    fila.Estado = "error";
-                    if (bajados.Count > 0)
-                        errores.Insert(0, $"Bajó {string.Join(" y ", bajados)}");
-
-                    fila.Mensaje = string.Join(" · ", errores);
-                }
-                else if (bajados.Count > 0)
-                {
-                    fila.Estado = "ok";
-                    fila.Mensaje = $"Bajó {string.Join(" y ", bajados)}";
-                }
-                else
-                {
-                    fila.Estado = "";
-                    fila.Mensaje = "";
-                }
-
-                Hechas++;
-                StateHasChanged();
-            }
-        }
-        finally
-        {
-            bool detenida = ct.IsCancellationRequested;
-
-            foreach (Fila f in Filas.Values.Where(f => f.Estado is "pendiente" or "trabajando"))
-            {
-                f.Estado = "";
-                f.Mensaje = "";
-            }
-
-            Trabajando = false;
-            Cancelacion.Dispose();
-            Cancelacion = null;
-
-            string resumen = $"{Hechas - conError} de {Total} empresa(s) sin errores" + (conError > 0 ? $", {conError} con error" : "") + ".";
-
-            if (detenida)
-                Error = $"Descarga detenida: {resumen}";
-            else if (conError > 0)
-                Error = $"Terminó: {resumen} Las que fallaron se pueden bajar con captcha en General.";
-            else
-                Exito = $"Terminó: {resumen}";
-
-            Elegidas.ExceptWith(lista.Where(e => Filas[e.EmpresaId].Estado == "ok").Select(e => e.EmpresaId));
-        }
-
-        if (cambiadas.Count > 0)
-            await Descargado.InvokeAsync(cambiadas);
+        if (!Masiva.Iniciar(lista.Select(e => (e.EmpresaId, e.Rfc)).ToList(), ConOpinion, ConConstancia))
+            Error = "Ya hay una descarga en curso; espera a que termine.";
     }
-
-    public void Dispose() => Cancelacion?.Cancel();
 }

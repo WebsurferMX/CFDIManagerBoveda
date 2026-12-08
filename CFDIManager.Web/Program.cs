@@ -142,6 +142,7 @@ builder.Services.AddSingleton<CFDIManager.Web.Services.Sat.EstadoDescargaAutomat
 // Cierre de mes del SAT (metadatos + XML faltantes); lo lanza la descarga automática o Descargas SAT.
 builder.Services.AddSingleton<CFDIManager.Web.Services.Sat.CierreMesSatService>();
 builder.Services.AddSingleton<CFDIManager.Web.Services.Sat.BuzonTributarioService>();
+builder.Services.AddSingleton<CFDIManager.Web.Services.Sat.DescargaMasivaSatService>();
 
 builder.Services.AddHostedService<CFDIManager.Web.Services.Sat.DescargaAutomaticaSatHostedService>();
 
