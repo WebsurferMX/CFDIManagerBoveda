@@ -4,6 +4,7 @@
 
 @inject AccesoEmpresasService Acceso
 @inject EmpresaContext EmpresaContext
+@inject IJSRuntime JS
 
 <div class="empresa-selector">
     <label for="empresa-activa">Empresa activa</label>
@@ -27,7 +28,7 @@
                        @bind="Busqueda" @bind:event="oninput" @bind:after="() => Resaltada = 0"
                        @onkeydown="Tecla" />
 
-                <ul role="listbox">
+                <ul role="listbox" @ref="Lista">
                     @if (Filtradas.Count == 0)
                     {
                         <li class="vacio">@(Empresas.Count == 0 ? "Sin empresas asignadas" : "Sin coincidencias")</li>
@@ -73,6 +74,10 @@
     private string Busqueda = "";
     private int Resaltada;
     private ElementReference CampoBusqueda;
+    private ElementReference Lista;
+
+    // Tras abrir: centrar la empresa activa; tras ↑ ↓: que la resaltada siga a la vista.
+    private bool? Desplazar;
 
     private string TextoActual =>
         Empresas.FirstOrDefault(e => e.EmpresaId == EmpresaContext.EmpresaId) is EmpresaDto actual
@@ -100,6 +105,12 @@
             Enfocar = false;
             await CampoBusqueda.FocusAsync();
         }
+
+        if (Desplazar is bool centrar && Abierto)
+        {
+            Desplazar = null;
+            await JS.InvokeVoidAsync("mostrarOpcionLista", Lista, centrar);
+        }
     }
 
     private void Abrir()
@@ -114,6 +125,7 @@
         Resaltada = Math.Max(0, Empresas.FindIndex(e => e.EmpresaId == EmpresaContext.EmpresaId));
         Abierto = true;
         Enfocar = true;
+        Desplazar = true;
     }
 
     private void Cerrar() => Abierto = false;
@@ -126,9 +138,11 @@
         {
             case "ArrowDown":
                 Resaltada = Math.Min(Resaltada + 1, filtradas.Count - 1);
+                Desplazar = false;
                 break;
             case "ArrowUp":
                 Resaltada = Math.Max(Resaltada - 1, 0);
+                Desplazar = false;
                 break;
             case "Enter" when filtradas.Count > 0:
                 Elegir(filtradas[Math.Clamp(Resaltada, 0, filtradas.Count - 1)]);

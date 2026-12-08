@@ -1040,14 +1040,19 @@
     {
         TabActiva = "General";
 
-        if (Modelo.EmpresaId == empresa.EmpresaId)
-            return;
+        if (Modelo.EmpresaId != empresa.EmpresaId)
+        {
+            LimpiarMensajes();
 
-        LimpiarMensajes();
+            Modelo = CopiarEmpresa(empresa);
+            CargarPeriodo();
+            TieneCiec = !string.IsNullOrEmpty(Repo.ObtenerEmpresaSat(empresa.EmpresaId)?.SatPassword);
+        }
 
-        Modelo = CopiarEmpresa(empresa);
-        CargarPeriodo();
-        TieneCiec = !string.IsNullOrEmpty(Repo.ObtenerEmpresaSat(empresa.EmpresaId)?.SatPassword);
+        // La empresa que se edita pasa a ser la activa del encabezado (las inactivas no se pueden seleccionar).
+        // Va después de cargar el modelo: así SeleccionarActiva ya la encuentra cargada y no hace nada.
+        if (empresa.Activa && EmpresaContext.EmpresaId != empresa.EmpresaId)
+            EmpresaContext.Seleccionar(empresa);
     }
 
     private void CancelarEdicion()

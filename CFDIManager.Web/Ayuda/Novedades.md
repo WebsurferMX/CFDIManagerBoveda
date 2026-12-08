@@ -25,6 +25,12 @@ del usuario → **Acerca de**.
   General, Detalles y Ruta de certificación. **Instalar certificado...** descarga el `.cer`.
 - El botón **Descargar e.firma** de la ficha Certificados digitales descarga el `.cer` y el `.key` juntos en un ZIP (sin la contraseña).
 
+### Empresa activa
+
+- Al volver a abrir la lista de **Empresa activa** aparece en la empresa seleccionada, no al principio.
+- La empresa activa se marca en amarillo en la lista.
+- En Empresas, al abrir una empresa para modificarla pasa a ser la empresa activa del encabezado.
+
 ## 7 de diciembre de 2026
 
 ### Descarga SAT de varias empresas a la vez

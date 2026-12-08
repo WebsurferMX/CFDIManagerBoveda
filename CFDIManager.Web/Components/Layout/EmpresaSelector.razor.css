@@ -193,3 +193,20 @@ html[data-theme="dark"] .empresa-combo-panel li.vacio {
 @media (max-width: 900px) {
     .empresa-selector ::deep .reloj.en-barra { display: none; }
 }
+
+/* Empresa activa: amarillo marcatexto (también en el tema oscuro, con texto oscuro). */
+.empresa-combo-panel li.activa,
+html[data-theme="dark"] .empresa-combo-panel li.activa {
+    background: #fff176;
+    color: #1f2937;
+}
+
+.empresa-combo-panel li.activa .rfc,
+html[data-theme="dark"] .empresa-combo-panel li.activa .rfc {
+    color: #374151;
+}
+
+.empresa-combo-panel li.activa.resaltada,
+html[data-theme="dark"] .empresa-combo-panel li.activa.resaltada {
+    background: #ffe94d;
+}
