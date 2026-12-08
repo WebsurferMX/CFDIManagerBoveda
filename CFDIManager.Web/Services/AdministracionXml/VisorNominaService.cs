@@ -156,9 +156,17 @@ public partial class VisorNominaService(PostgreSqlRepository repo, IMemoryCache 
     public List<int> Anios(long empresaId) => repo.ObtenerAniosNomina(empresaId);
 
     /// <summary>Recibos con FechaPago en el año (se buscan emitidos de diciembre anterior a marzo siguiente). Se guardan 5 min.</summary>
-    public EjercicioNomina Leer(long empresaId, int anio, bool recargar = false)
+    public EjercicioNomina Leer(long empresaId, int anio, bool recargar = false) => LeerRecibos(empresaId, anio, recargar, recibidos: false);
+
+    /// <summary>
+    /// Nómina que recibió la empresa como trabajador (persona física asalariada), con el mismo criterio que
+    /// <see cref="Leer"/>: recibos vigentes con FechaPago en el año. Se guardan 5 min.
+    /// </summary>
+    public EjercicioNomina LeerRecibidos(long empresaId, int anio, bool recargar = false) => LeerRecibos(empresaId, anio, recargar, recibidos: true);
+
+    private EjercicioNomina LeerRecibos(long empresaId, int anio, bool recargar, bool recibidos)
     {
-        string llave = $"visor-nomina:{empresaId}:{anio}";
+        string llave = $"visor-nomina{(recibidos ? "-recibida" : "")}:{empresaId}:{anio}";
         if (recargar)
             cache.Remove(llave);
 
@@ -167,8 +175,9 @@ public partial class VisorNominaService(PostgreSqlRepository repo, IMemoryCache 
             entrada.AbsoluteExpirationRelativeToNow = Vigencia;
             var recibos = new List<ReciboNomina>();
             int cancelados = 0, ilegibles = 0;
+            DateTime desde = new(anio - 1, 12, 1), hasta = new(anio + 1, 4, 1);
 
-            foreach (NominaCfdiDto c in repo.ObtenerNominasEmitidas(empresaId, new DateTime(anio - 1, 12, 1), new DateTime(anio + 1, 4, 1)))
+            foreach (NominaCfdiDto c in recibidos ? repo.ObtenerNominasRecibidas(empresaId, desde, hasta) : repo.ObtenerNominasEmitidas(empresaId, desde, hasta))
             {
                 ReciboNomina? r = LeerRecibo(c);
                 if (r is null)
@@ -197,9 +206,10 @@ public partial class VisorNominaService(PostgreSqlRepository repo, IMemoryCache 
     /// Patrones de la bóveda (cualquier empresa) que les timbraron nómina en el año a los trabajadores de la empresa, por
     /// RFC del trabajador. Se guardan 5 min.
     /// </summary>
-    public Dictionary<string, List<PatronNominaDto>> Patrones(long empresaId, int anio, IReadOnlyCollection<string> rfcs, bool recargar = false)
+    public Dictionary<string, List<PatronNominaDto>> Patrones(long empresaId, int anio, IReadOnlyCollection<string> rfcs, bool recargar = false, string vista = "")
     {
-        string llave = $"visor-nomina-patrones:{empresaId}:{anio}";
+        // La vista (nómina emitida o recibida) separa la llave: los RFC de los trabajadores son otros.
+        string llave = $"visor-nomina-patrones{(vista == "" ? "" : "-" + vista)}:{empresaId}:{anio}";
         if (recargar)
             cache.Remove(llave);
 

@@ -10,6 +10,14 @@ del usuario → **Acerca de**.
 - **Importación a SINUBE**, facturas de proveedores: los recibos de nómina ahora sí se suben. Hay una casilla nueva,
   **Nómina**, en Tipos de comprobante (marcada de inicio). En clientes la nómina sigue sin subirse.
 
+### Visor de nóminas: nómina recibida
+
+- El **Visor de nóminas** ahora muestra también la nómina que **recibe** la empresa, por ejemplo una persona física
+  asalariada: ingresos, exentos, ISR retenido, subsidio y neto, por patrón y por mes, con el Acumulado Anual por
+  Patrón. Si el patrón también es empresa en CFDI Manager y ya se trajo su visor del SAT, el botón **SAT** muestra
+  sus cifras oficiales.
+- Si la empresa emite y recibe nómina, elige arriba **Emitida (patrón)** o **Recibida (trabajador)**.
+
 ### La e.firma como la ventana de certificado de Windows
 
 - En Empresas → General, la ficha de la e.firma se ve como la ventana **Certificado** de Windows, con sus pestañas

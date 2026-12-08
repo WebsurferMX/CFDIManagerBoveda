@@ -6,7 +6,14 @@ namespace CFDIParser.Services;
 public partial class PostgreSqlRepository
 {
     /// <summary>Recibos de nómina emitidos por la empresa con fecha de emisión en [desde, hasta).</summary>
-    public List<NominaCfdiDto> ObtenerNominasEmitidas(long empresaId, DateTime desde, DateTime hasta)
+    public List<NominaCfdiDto> ObtenerNominasEmitidas(long empresaId, DateTime desde, DateTime hasta) =>
+        ObtenerNominas(empresaId, "EMITIDO", desde, hasta);
+
+    /// <summary>Recibos de nómina que recibió la empresa (como trabajador) con fecha de emisión en [desde, hasta).</summary>
+    public List<NominaCfdiDto> ObtenerNominasRecibidas(long empresaId, DateTime desde, DateTime hasta) =>
+        ObtenerNominas(empresaId, "RECIBIDO", desde, hasta);
+
+    private List<NominaCfdiDto> ObtenerNominas(long empresaId, string clasificacion, DateTime desde, DateTime hasta)
     {
         using var conn = new NpgsqlConnection(_connectionString);
         conn.Open();
@@ -14,10 +21,11 @@ public partial class PostgreSqlRepository
         using var cmd = new NpgsqlCommand(@"
             SELECT cfdi_id, uuid, fecha_emision, COALESCE(estado_sat, ''), COALESCE(ruta_xml, '')
             FROM cfdi
-            WHERE empresa_id = @empresa AND clasificacion = 'EMITIDO' AND tipo_cfdi = 'N'
+            WHERE empresa_id = @empresa AND clasificacion = @clasificacion AND tipo_cfdi = 'N'
               AND fecha_emision >= @desde AND fecha_emision < @hasta
             ORDER BY fecha_emision;", conn);
         cmd.Parameters.AddWithValue("empresa", empresaId);
+        cmd.Parameters.AddWithValue("clasificacion", clasificacion);
         cmd.Parameters.AddWithValue("desde", desde);
         cmd.Parameters.AddWithValue("hasta", hasta);
 
@@ -38,7 +46,7 @@ public partial class PostgreSqlRepository
         return lista;
     }
 
-    /// <summary>Años con recibos de nómina emitidos (por fecha de emisión), del más reciente al más antiguo.</summary>
+    /// <summary>Años con recibos de nómina emitidos o recibidos (por fecha de emisión), del más reciente al más antiguo.</summary>
     public List<int> ObtenerAniosNomina(long empresaId)
     {
         using var conn = new NpgsqlConnection(_connectionString);
@@ -47,7 +55,7 @@ public partial class PostgreSqlRepository
         using var cmd = new NpgsqlCommand(@"
             SELECT DISTINCT EXTRACT(YEAR FROM fecha_emision)::int
             FROM cfdi
-            WHERE empresa_id = @empresa AND clasificacion = 'EMITIDO' AND tipo_cfdi = 'N'
+            WHERE empresa_id = @empresa AND clasificacion IN ('EMITIDO', 'RECIBIDO') AND tipo_cfdi = 'N'
             ORDER BY 1 DESC;", conn);
         cmd.Parameters.AddWithValue("empresa", empresaId);
 

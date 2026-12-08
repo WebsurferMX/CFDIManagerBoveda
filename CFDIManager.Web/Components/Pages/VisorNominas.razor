@@ -59,6 +59,17 @@
                         }
                     </select>
                 </label>
+                @if (TieneEmitida && TieneRecibida)
+                {
+                    <div class="btn-group btn-group-sm vn-vista-nomina" role="group" aria-label="Nómina emitida o recibida">
+                        <button type="button" class="btn @(ModoRecibida ? "btn-outline-success" : "btn-success")" disabled="@Cargando" @onclick="() => CambiarVista(false)">
+                            <i class="bi bi-building me-1"></i>Emitida (patrón)
+                        </button>
+                        <button type="button" class="btn @(ModoRecibida ? "btn-primary" : "btn-outline-primary")" disabled="@Cargando" @onclick="() => CambiarVista(true)">
+                            <i class="bi bi-person-badge me-1"></i>Recibida (trabajador)
+                        </button>
+                    </div>
+                }
                 @if (Ejercicio is not null)
                 {
                     <span class="chip chip-success"><i class="bi bi-file-earmark-check"></i>@RecibosVista.Count.ToString("N0") recibos</span>
@@ -75,7 +86,7 @@
                     <button type="button" class="boton" @onclick="() => Cargar(true)" disabled="@Cargando">
                         <i class="bi bi-arrow-clockwise"></i>Recargar
                     </button>
-                    <button type="button" class="boton exito" @onclick="Excel" disabled="@(Cargando || Ejercicio is not { Recibos.Count: > 0 })">
+                    <button type="button" class="boton exito" @onclick="Excel" disabled="@(Cargando || ModoRecibida || Ejercicio is not { Recibos.Count: > 0 })">
                         <i class="bi bi-file-earmark-excel-fill vn-icono-excel"></i>Excel
                     </button>
                 </div>
@@ -93,7 +104,11 @@
         }
         else if (Ejercicio is { Recibos.Count: 0 } && Sat is null)
         {
-            <div class="alert alert-info mb-0">No hay recibos de nómina con fecha de pago en @Anio.</div>
+            <div class="alert alert-info mb-0">No hay recibos de nómina emitidos ni recibidos con fecha de pago en @Anio.</div>
+        }
+        else if (Ejercicio is not null && ModoRecibida)
+        {
+            @NominaRecibida()
         }
         else if (Ejercicio is not null)
         {
@@ -182,6 +197,7 @@
     {
         Ejercicio = null;
         Seleccionado = null;
+        VerRecibida = false;
 
         if (!EmpresaContext.TieneEmpresaActiva)
             return;
@@ -206,17 +222,20 @@
         {
             long empresa = EmpresaContext.EmpresaId;
             int anio = Anio;
-            Ejercicio = await Task.Run(() => Visor.Leer(empresa, anio, recargar));
-            var rfcs = Ejercicio.Recibos.Select(r => r.Rfc).Distinct().ToList();
-            PatronesPorTrabajador = await Task.Run(() => Visor.Patrones(empresa, anio, rfcs, recargar));
-            Permitidos = await Acceso.ObtenerIdsPermitidosAsync();
-            AcumPatron = null;
-            TrabajadorSat = null;
-            Total = new TotalesNomina(Ejercicio.Recibos);
-            Meses = Enumerable.Range(1, 12).Select(m => new TotalesNomina(Ejercicio.Recibos.Where(r => r.FechaPago.Month == m).ToList())).ToArray();
-            Enterado = Visor.IsrEnterado(empresa, anio);
+
+            // La nómina que emite (como patrón) y la que recibe (como trabajador): una persona física puede tener las dos.
+            Emitida = await Task.Run(() => Visor.Leer(empresa, anio, recargar));
+            Recibida = await Task.Run(() => Visor.LeerRecibidos(empresa, anio, recargar));
             Sat = VisorNominaSat.Cargar(empresa, anio);
+            Permitidos = await Acceso.ObtenerIdsPermitidosAsync();
+            Enterado = Visor.IsrEnterado(empresa, anio);
             ReportesSat();
+
+            // Con las dos, se queda la que se estaba viendo; con una sola, esa.
+            if (!TieneRecibida) VerRecibida = false;
+            else if (!TieneEmitida) VerRecibida = true;
+
+            await AplicarVista(recargar);
             if (!recargar) MesFiltro = MesInicial();
         }
         catch (Exception ex)
@@ -1572,6 +1591,237 @@
         </div>
     };
 
+    // ---------- Nómina recibida ----------
+    // La empresa no emite nómina pero la recibe (persona física asalariada): sus recibos de la bóveda por patrón y por
+    // mes. Del SAT, el Acumulado Anual por Patrón que trae la consulta por trabajador del visor de ese patrón, cuando el
+    // patrón también es empresa de la app y ya se trajo su visor.
+
+    private EjercicioNomina? Emitida;
+    private EjercicioNomina? Recibida;
+
+    /// <summary>Con nómina emitida y recibida: la pestaña de arriba que se está viendo.</summary>
+    private bool VerRecibida;
+
+    private bool TieneEmitida => Emitida is { Recibos.Count: > 0 } || Sat is not null;
+    private bool TieneRecibida => Recibida is { Recibos.Count: > 0 };
+    private bool ModoRecibida => VerRecibida && TieneRecibida;
+
+    // Arma el visor con la nómina elegida (emitida o recibida): totales, meses y patrones de sus trabajadores.
+    private async Task AplicarVista(bool recargar = false)
+    {
+        Ejercicio = ModoRecibida ? Recibida : Emitida;
+        Seleccionado = null;
+        AcumPatron = null;
+        TrabajadorSat = null;
+        PatronesApp = [];
+        if (Ejercicio is null)
+            return;
+
+        long empresa = EmpresaContext.EmpresaId;
+        int anio = Anio;
+        bool recibida = ModoRecibida;
+        var rfcs = Ejercicio.Recibos.Select(r => r.Rfc).Distinct().ToList();
+        PatronesPorTrabajador = await Task.Run(() => Visor.Patrones(empresa, anio, rfcs, recargar, recibida ? "recibida" : ""));
+        await Task.Run(CargarPatronesApp);
+        Total = new TotalesNomina(Ejercicio.Recibos);
+        Meses = Enumerable.Range(1, 12).Select(m => new TotalesNomina(Ejercicio.Recibos.Where(r => r.FechaPago.Month == m).ToList())).ToArray();
+    }
+
+    private async Task CambiarVista(bool recibida)
+    {
+        if (VerRecibida == recibida)
+            return;
+
+        VerRecibida = recibida;
+        await AplicarVista();
+        MesFiltro = MesInicial();
+    }
+
+    /// <summary>Patrones que son empresas de la app (que el usuario puede ver) y si su visor del SAT trae al trabajador.</summary>
+    private Dictionary<string, (PatronNominaDto Patron, bool ConSat)> PatronesApp = [];
+
+    private void CargarPatronesApp()
+    {
+        PatronesApp = [];
+        if (!ModoRecibida || Ejercicio is not { Recibos.Count: > 0 })
+            return;
+
+        string rfc = Ejercicio.Recibos[0].Rfc;
+        foreach (PatronNominaDto p in PatronesPorTrabajador.GetValueOrDefault(rfc) ?? [])
+        {
+            if (p.EmpresaId == EmpresaContext.EmpresaId || Permitidos is not null && !Permitidos.Contains(p.EmpresaId))
+                continue;
+
+            bool conSat = VisorNominaSat.Cargar(p.EmpresaId, Anio)?.Trabajadores
+                .Any(t => t.ConDatos && t.Rfc.Equals(rfc.Trim(), StringComparison.OrdinalIgnoreCase)) == true;
+            PatronesApp.TryAdd(p.RfcPatron, (p, conSat));
+        }
+    }
+
+    private RenderFragment NominaRecibida() => __builder =>
+    {
+        var recibos = RecibosVista;
+        var t = new TotalesNomina(recibos);
+        ReciboNomina u = Ejercicio!.Recibos.OrderByDescending(r => r.FechaPago).First();
+        var patrones = recibos
+            .GroupBy(r => r.RfcEmisor.Trim().ToUpperInvariant())
+            .Select(g => (Rfc: g.Key, Nombre: g.Select(r => r.NombreEmisor).FirstOrDefault(n => n != "") ?? "", T: new TotalesNomina(g.ToList())))
+            .OrderByDescending(p => p.T.TotalPercepciones)
+            .ToList();
+
+        <div class="card vn-anual">
+            <div class="vn-anual-titulo">
+                <span><i class="bi bi-person-badge vn-titulo-icono" style="--icono: #2563eb"></i>Nómina recibida @(PorMes ? $"· {NombreMes(MesFiltro)}" : "")</span>
+                <span class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="vn-anual-ejercicio">Ejercicio @Anio</span>
+                    <span class="vn-anual-ejercicio" title="Recibos vigentes de la bóveda, por fecha de pago"><i class="bi bi-archive me-1"></i>Bóveda · recibos por fecha de pago</span>
+                    <button type="button" class="btn btn-sm vn-btn-degradado vn-btn-claro" @onclick="() => Seleccionado = u.Rfc">
+                        <i class="bi bi-list-ul me-1"></i>Ver recibos
+                    </button>
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="row g-2 mb-3">
+                    @foreach (var (etiqueta, icono, valor, ancho, color) in new[]
+                    {
+                        ("RFC del contribuyente", "bi-person-vcard", u.Rfc, "col-12 col-md-3", "vn-kpi-bosque"),
+                        ("Nombre del contribuyente", "bi-person", u.Nombre, "col-12 col-md-6", "vn-kpi-verde"),
+                        ("CURP", "bi-fingerprint", u.Curp, "col-12 col-md-3", "vn-kpi-gris")
+                    })
+                    {
+                        <div class="@ancho">
+                            <div class="vn-kpi vn-kpi-dato @color">
+                                <div class="vn-kpi-etiqueta text-truncate"><i class="bi @icono"></i>@etiqueta</div>
+                                <div class="vn-kpi-dato-valor text-truncate" title="@valor">@(valor == "" ? "—" : valor)</div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <TarjetaTotal Ancho="col-6 col-lg" Titulo="Ingresos por sueldos y salarios" Valor="@M(t.ImporteSueldos)" Icono="bi-cash-stack" Color="success" />
+                    @if (t.ImporteAsimilados != 0)
+                    {
+                        <TarjetaTotal Ancho="col-6 col-lg" Titulo="Asimilados a salarios" Valor="@M(t.ImporteAsimilados)" Icono="bi-person-workspace" Color="info" />
+                    }
+                    <TarjetaTotal Ancho="col-6 col-lg" Titulo="Ingresos exentos" Valor="@M(t.ExentoSueldos + t.ExentoAsimilados)" Icono="bi-shield-check" Color="secondary" />
+                    <TarjetaTotal Ancho="col-6 col-lg" Titulo="ISR retenido" Valor="@M(t.IsrRetenido)" Icono="bi-bank" Color="primary" />
+                    <TarjetaTotal Ancho="col-6 col-lg" Titulo="Subsidio para el empleo" Valor="@M(t.SubsidioNeto)" Icono="bi-gift" Color="warning" />
+                    <TarjetaTotal Ancho="col-6 col-lg" Titulo="Neto pagado" Valor="@M(t.Neto)" Icono="bi-wallet2" Color="success" />
+                </div>
+
+                <div class="vn-grupo"><i class="bi bi-buildings"></i>Por patrón</div>
+                <div class="table-responsive mb-3">
+                    <table class="table table-sm table-hover align-middle mb-0 vn-tabla">
+                        <thead class="table-light">
+                            <tr>
+                                <th>RFC del retenedor</th>
+                                <th>Nombre, denominación o razón social</th>
+                                <th class="text-center">Recibos</th>
+                                <th class="text-end">Ingresos</th>
+                                <th class="text-end">Ingresos exentos</th>
+                                <th class="text-end">ISR retenido</th>
+                                <th class="text-end">Neto pagado</th>
+                                <th>Acumulado anual por patrón</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var p in patrones)
+                            {
+                                var propio = new PatronNominaDto(u.Rfc, p.Rfc, p.Nombre, EmpresaContext.EmpresaId);
+                                <tr>
+                                    <td class="font-monospace small">@p.Rfc</td>
+                                    <td>@p.Nombre</td>
+                                    <td class="text-center"><span class="badge rounded-pill text-bg-light border">@p.T.Comprobantes.ToString("N0")</span></td>
+                                    <td class="text-end font-monospace">@M(p.T.ImporteSueldos + p.T.ImporteAsimilados)</td>
+                                    <td class="text-end font-monospace">@M(p.T.ExentoSueldos + p.T.ExentoAsimilados)</td>
+                                    <td class="text-end font-monospace text-success">@M(p.T.IsrRetenido)</td>
+                                    <td class="text-end font-monospace">@M(p.T.Neto)</td>
+                                    <td>
+                                        <span class="d-flex flex-wrap gap-1">
+                                            <button type="button" class="btn btn-sm vn-btn-degradado vn-btn-patron" disabled="@CargandoPatron"
+                                                    title="Acumulado anual con los recibos recibidos de @p.Nombre" @onclick="() => AbrirAcumPatron(propio)">
+                                                <i class="bi bi-archive me-1"></i>Bóveda
+                                            </button>
+                                            @if (PatronesApp.TryGetValue(p.Rfc, out var app))
+                                            {
+                                                <button type="button" class="btn btn-sm vn-btn-degradado vn-btn-patron vn-btn-teal" disabled="@(CargandoPatron || !app.ConSat)"
+                                                        title="@(app.ConSat ? $"Acumulado Anual por Patrón del SAT, del visor de {p.Rfc}" : $"Trae el visor del SAT en la empresa {p.Rfc} para ver aquí sus datos")"
+                                                        @onclick="() => AbrirPatronSat(u.Rfc, app.Patron)">
+                                                    <i class="bi bi-bank me-1"></i>SAT
+                                                </button>
+                                            }
+                                        </span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                        @if (patrones.Count > 1)
+                        {
+                            <tfoot class="table-light fw-bold">
+                                <tr>
+                                    <td colspan="2">Totales</td>
+                                    <td class="text-center">@t.Comprobantes.ToString("N0")</td>
+                                    <td class="text-end font-monospace">@M(t.ImporteSueldos + t.ImporteAsimilados)</td>
+                                    <td class="text-end font-monospace">@M(t.ExentoSueldos + t.ExentoAsimilados)</td>
+                                    <td class="text-end font-monospace">@M(t.IsrRetenido)</td>
+                                    <td class="text-end font-monospace">@M(t.Neto)</td>
+                                    <td></td>
+                                </tr>
+                            </tfoot>
+                        }
+                    </table>
+                </div>
+
+                <div class="vn-grupo"><i class="bi bi-calendar3"></i>Detalle mensual</div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0 vn-tabla">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Mes</th>
+                                <th class="text-center">Recibos</th>
+                                <th class="text-end">Ingresos</th>
+                                <th class="text-end">Ingresos exentos</th>
+                                <th class="text-end">ISR retenido</th>
+                                <th class="text-end">Subsidio para el empleo</th>
+                                <th class="text-end">Neto pagado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (int m = 1; m <= 12; m++)
+                            {
+                                int mes = m;
+                                TotalesNomina tm = Meses[m - 1];
+                                if (tm.Comprobantes == 0 || PorMes && mes != MesFiltro)
+                                    continue;
+                                <tr role="button" title="Ver solo @NombreMes(mes).ToLower(Mx)" @onclick="() => MesFiltro = mes">
+                                    <td>@NombreMes(mes)</td>
+                                    <td class="text-center"><span class="badge rounded-pill text-bg-light border">@tm.Comprobantes.ToString("N0")</span></td>
+                                    <td class="text-end font-monospace">@M(tm.ImporteSueldos + tm.ImporteAsimilados)</td>
+                                    <td class="text-end font-monospace">@M(tm.ExentoSueldos + tm.ExentoAsimilados)</td>
+                                    <td class="text-end font-monospace text-success">@M(tm.IsrRetenido)</td>
+                                    <td class="text-end font-monospace">@M(tm.SubsidioNeto)</td>
+                                    <td class="text-end font-monospace">@M(tm.Neto)</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot class="table-light fw-bold">
+                            <tr>
+                                <td>@(PorMes ? NombreMes(MesFiltro) : "Total del año")</td>
+                                <td class="text-center">@t.Comprobantes.ToString("N0")</td>
+                                <td class="text-end font-monospace">@M(t.ImporteSueldos + t.ImporteAsimilados)</td>
+                                <td class="text-end font-monospace">@M(t.ExentoSueldos + t.ExentoAsimilados)</td>
+                                <td class="text-end font-monospace">@M(t.IsrRetenido)</td>
+                                <td class="text-end font-monospace">@M(t.SubsidioNeto)</td>
+                                <td class="text-end font-monospace">@M(t.Neto)</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    };
+
     // Del SAT: comprobantes, ingresos, exentos e ISR del Detalle mensual de cada trabajador (año o mes elegido);
     // número de empleado y departamento, de su último recibo.
     private List<FilaTrabajador> FilasSat(int mes) =>
@@ -1770,6 +2020,11 @@
             int anio = Anio, mesElegido = PorMes ? MesFiltro : 0;
             long empresaActiva = EmpresaContext.EmpresaId;
             VisorNominaSat? satActivo = Sat;
+
+            // Nómina recibida: con el patrón de la propia bóveda, los recibos que recibió la empresa de ese patrón.
+            List<ReciboNomina>? recibidos = ModoRecibida && p.EmpresaId == empresaActiva
+                ? Ejercicio!.Recibos.Where(r => r.RfcEmisor.Trim().Equals(p.RfcPatron, StringComparison.OrdinalIgnoreCase)).OrderBy(r => r.FechaPago).ToList()
+                : null;
             var (recibos, mesFinal, corte) = await Task.Run(() =>
             {
                 // Como el SAT: de enero al mes elegido; con "Todo el año", al mes de corte del visor del SAT de ese
@@ -1787,7 +2042,7 @@
                     fin = mesSat;
                     corte = sat.Actualizado != "" ? $"Corte del SAT · actualizado al {sat.Actualizado}" : "Corte del SAT";
                 }
-                var lista = Visor.RecibosPorPatron(p, anio).Where(r => r.FechaPago.Month <= fin).ToList();
+                var lista = (recibidos ?? Visor.RecibosPorPatron(p, anio)).Where(r => r.FechaPago.Month <= fin).ToList();
                 return (lista, fin, corte);
             });
             AcumPatron = (p, recibos, mesFinal, corte);
@@ -1966,6 +2221,10 @@
                                     <tr>
                                         <th>Fecha de pago</th>
                                         <th>Tipo</th>
+                                        @if (ModoRecibida)
+                                        {
+                                            <th>Patrón</th>
+                                        }
                                         <th>UUID</th>
                                         <th class="text-end">Percepciones</th>
                                         <th class="text-end">Deducciones</th>
@@ -1980,6 +2239,10 @@
                                         <tr>
                                             <td>@r.FechaPago.ToString("dd/MM/yyyy")</td>
                                             <td><span class="badge @(r.TipoNomina == "E" ? "text-bg-warning" : "text-bg-light border")">@(r.TipoNomina == "E" ? "Extraordinaria" : "Ordinaria")</span></td>
+                                            @if (ModoRecibida)
+                                            {
+                                                <td class="small" title="@r.NombreEmisor"><span class="font-monospace">@r.RfcEmisor</span></td>
+                                            }
                                             <td class="font-monospace small">@r.Uuid</td>
                                             <td class="text-end font-monospace">@M(r.TotalPercepciones)</td>
                                             <td class="text-end font-monospace">@M(r.TotalDeducciones)</td>
