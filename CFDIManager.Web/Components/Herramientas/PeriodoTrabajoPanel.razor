@@ -3,7 +3,7 @@
 @using CFDIParser.Models
 
 @inject PeriodoTrabajoService Periodo
-@inject IJSRuntime JS
+@inject Dialogos Dialogos
 
 @* Periodo de trabajo por empresa, aplicado de golpe a las marcadas. Se usa en Herramientas y en Empresas. *@
 <div>
@@ -185,7 +185,7 @@
         DateTime? mes = PeriodoModo == "fijo" ? new DateTime(PeriodoAnio, PeriodoMes, 1) : null;
         string texto = mes is DateTime m ? Mx.TextInfo.ToTitleCase(m.ToString("MMMM yyyy", Mx)) : "Automático";
 
-        if (!await JS.InvokeAsync<bool>("confirm", $"¿Poner el periodo de trabajo en {texto} a {Elegidas.Count} empresa(s)?"))
+        if (!await Dialogos.ConfirmarAsync("Periodo de trabajo", $"¿Poner el periodo de trabajo en {texto} a {Elegidas.Count} empresa(s)?", TipoDialogo.Pregunta, "Aplicar"))
             return;
 
         try

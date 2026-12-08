@@ -317,6 +317,7 @@ builder.Services.AddMudServices(c =>
     c.SnackbarConfiguration.MaxDisplayedSnackbars = 3;
 });
 builder.Services.AddScoped<TemaUi>();
+builder.Services.AddScoped<CFDIManager.Web.Services.Dialogos>();
 
 builder.Services
     .AddRazorComponents()

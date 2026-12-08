@@ -1,0 +1,85 @@
+@using CFDIManager.Web.Services
+@implements IDisposable
+@inject Dialogos Dialogos
+
+@* Pinta el cuadro de diálogo pedido con Dialogos (va una vez en el layout). *@
+@if (Dialogos.Actual is Dialogo d)
+{
+    (string clase, string icono) = Estilo(d.Tipo);
+
+    <div class="dialogo-fondo" @onclick="() => Responder(false)"></div>
+    <div class="dialogo @clase" role="alertdialog" aria-modal="true" aria-labelledby="dialogo-titulo" aria-describedby="dialogo-mensaje"
+         tabindex="-1" @onkeydown="Tecla">
+        <div class="dialogo-franja"></div>
+        <div class="dialogo-cuerpo">
+            <div class="dialogo-icono"><i class="bi @icono"></i></div>
+            <div class="dialogo-texto">
+                <h5 id="dialogo-titulo">@d.Titulo</h5>
+                <p id="dialogo-mensaje">@d.Mensaje</p>
+                @if (!string.IsNullOrEmpty(d.Detalle))
+                {
+                    <div class="dialogo-detalle">@d.Detalle</div>
+                }
+            </div>
+        </div>
+        <div class="dialogo-botones">
+            @if (d.TextoCancelar is not null)
+            {
+                <button type="button" class="dialogo-boton cancelar" @onclick="() => Responder(false)">@d.TextoCancelar</button>
+            }
+            <button type="button" class="dialogo-boton aceptar" @ref="BotonAceptar" @onclick="() => Responder(true)">
+                <i class="bi @icono"></i> @d.TextoAceptar
+            </button>
+        </div>
+    </div>
+}
+
+@code {
+    private ElementReference BotonAceptar;
+    private Dialogo? Enfocado;
+
+    protected override void OnInitialized() => Dialogos.Cambio += Cambio;
+
+    public void Dispose()
+    {
+        Dialogos.Cambio -= Cambio;
+        Dialogos.CancelarTodos();
+    }
+
+    private void Cambio() => _ = InvokeAsync(StateHasChanged);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Al abrir un diálogo, el foco va al botón de aceptar: Enter acepta y Escape cancela.
+        if (Dialogos.Actual is Dialogo d && !ReferenceEquals(d, Enfocado))
+        {
+            Enfocado = d;
+
+            try
+            {
+                await BotonAceptar.FocusAsync();
+            }
+            catch (Exception)
+            {
+                // Sin foco no pasa nada: se puede dar clic.
+            }
+        }
+    }
+
+    private void Responder(bool aceptar) => Dialogos.Responder(aceptar);
+
+    private void Tecla(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            Responder(false);
+    }
+
+    private static (string Clase, string Icono) Estilo(TipoDialogo tipo) => tipo switch
+    {
+        TipoDialogo.Info => ("info", "bi-info-circle-fill"),
+        TipoDialogo.Advertencia => ("advertencia", "bi-exclamation-triangle-fill"),
+        TipoDialogo.Peligro => ("peligro", "bi-trash3-fill"),
+        TipoDialogo.Exito => ("exito", "bi-check-circle-fill"),
+        _ => ("pregunta", "bi-question-circle-fill"),
+    };
+}

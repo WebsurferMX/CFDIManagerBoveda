@@ -7,6 +7,7 @@
 @inject PostgreSqlRepository Repo
 @inject RutaXmlService Rutas
 @inject IJSRuntime JS
+@inject Dialogos Dialogos
 
 @* Pestaña "Herramientas SINUBE" de Empresas: acceso a SINUBE, series alternas, nombre de los XML, ZIP renombrado
    e historial de envíos de la empresa abierta. Antes era la pestaña Herramientas de Importación a SINUBE. *@
@@ -361,9 +362,10 @@
 
     private async Task BorrarHistorialAsync()
     {
-        bool confirmar = await JS.InvokeAsync<bool>(
-            "confirm",
-            "¿Borrar el historial de envíos a SINUBE de esta empresa? Después se podrán volver a enviar todos los XML.");
+        bool confirmar = await Dialogos.ConfirmarAsync(
+            "Borrar historial de SINUBE",
+            "¿Borrar el historial de envíos a SINUBE de esta empresa? Después se podrán volver a enviar todos los XML.",
+            TipoDialogo.Peligro, "Borrar historial");
 
         if (!confirmar)
             return;

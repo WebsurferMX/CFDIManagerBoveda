@@ -24,6 +24,7 @@
 @inject EnvioCfdiService EnvioCfdi
 @inject ISnackbar Snackbar
 @inject IAuthorizationService Autorizacion
+@inject Dialogos Dialogos
 
 <PageTitle>Administración de XML</PageTitle>
 
@@ -2474,7 +2475,7 @@
             .Where(p => p.Cantidad > 0)
             .Select(p => $"{NombreTipo(p.Tipo)}: {p.Cantidad:N0}"));
 
-        if (!await JS.InvokeAsync<bool>("confirm", $"Se validará el estado SAT de {filas.Count:N0} comprobantes ({conteo}). ¿Continuar?"))
+        if (!await Dialogos.ConfirmarAsync("Validar estado SAT", $"Se validará el estado SAT de {filas.Count:N0} comprobantes. ¿Continuar?", TipoDialogo.Pregunta, "Validar", detalle: conteo))
         {
             return;
         }

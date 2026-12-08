@@ -8,7 +8,7 @@
 @inject ArchivosSatService Archivos
 @inject ConstanciaFiscalService Constancias
 @inject DescargaMasivaSatService Masiva
-@inject IJSRuntime JS
+@inject Dialogos Dialogos
 @implements IDisposable
 
 @* Descarga masiva del SAT: opinión de cumplimiento y constancia de situación fiscal de las empresas marcadas. *@
@@ -352,7 +352,7 @@
         string documentos = ConOpinion && ConConstancia ? "la opinión y la constancia"
             : ConOpinion ? "la opinión de cumplimiento" : "la constancia de situación fiscal";
 
-        if (!await JS.InvokeAsync<bool>("confirm", $"¿Descargar del SAT {documentos} de {lista.Count} empresa(s)?"))
+        if (!await Dialogos.ConfirmarAsync("Descargar del SAT", $"¿Descargar del SAT {documentos} de {lista.Count} empresa(s)?", TipoDialogo.Pregunta, "Descargar"))
             return;
 
         EstadosVistos.Clear();

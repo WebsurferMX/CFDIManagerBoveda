@@ -8,6 +8,7 @@
 @inject DiotBovedaService DiotBoveda
 @inject CFDIManager.Web.Services.PeriodoTrabajoService PeriodoTrabajo
 @inject IJSRuntime JS
+@inject Dialogos Dialogos
 
 @* Acuses de la empresa por ejercicio: un marco con dos pestañas, declaraciones mensuales y anual o DIOT. *@
 <div class="declaraciones">
@@ -668,7 +669,7 @@
     {
         string periodo = d.Tipo == "ANUAL" ? $"anual {d.Ejercicio}" : $"{Mx.DateTimeFormat.GetMonthName(d.Periodo)} {d.Ejercicio}";
 
-        if (!await JS.InvokeAsync<bool>("confirm", $"¿Eliminar el acuse de la {(d.Tipo == "DIOT" ? "DIOT" : "declaración")} {periodo}?"))
+        if (!await Dialogos.ConfirmarAsync("Eliminar acuse", $"¿Eliminar el acuse de la {(d.Tipo == "DIOT" ? "DIOT" : "declaración")} {periodo}?", TipoDialogo.Peligro, "Eliminar"))
             return;
 
         Archivos.EliminarDeclaracion(EmpresaId, d.Id);

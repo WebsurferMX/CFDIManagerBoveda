@@ -9,8 +9,8 @@
 
 @inject EmpresaContext EmpresaContext
 @inject ISatDescargaService SatDescargaService
-@inject IJSRuntime JS
 @inject PeriodoTrabajoService Periodo
+@inject Dialogos Dialogos
 @using CFDIManager.Web.Components.Empresas
 
 <PageTitle>Descarga SAT</PageTitle>
@@ -596,7 +596,9 @@ else
 
     private async Task Cancelar(SolicitudSatDto solicitud)
     {
-        if (!await JS.InvokeAsync<bool>("confirm", $"¿Cancelar la solicitud {solicitud.Descripcion} del {solicitud.FechaInicial:dd/MM/yyyy} al {solicitud.FechaFinal:dd/MM/yyyy}?\nEl SAT no permite cancelarla allá; aquí ya no se verificará ni se descargará."))
+        if (!await Dialogos.ConfirmarAsync("Cancelar solicitud", $"¿Cancelar la solicitud {solicitud.Descripcion} del {solicitud.FechaInicial:dd/MM/yyyy} al {solicitud.FechaFinal:dd/MM/yyyy}?",
+            TipoDialogo.Advertencia, "Cancelar solicitud", "Regresar",
+            detalle: "El SAT no permite cancelarla allá; aquí ya no se verificará ni se descargará."))
         {
             return;
         }
@@ -610,7 +612,9 @@ else
 
     private async Task Eliminar(SolicitudSatDto solicitud)
     {
-        if (!await JS.InvokeAsync<bool>("confirm", $"¿Eliminar la solicitud {solicitud.Descripcion} del {solicitud.FechaInicial:dd/MM/yyyy} al {solicitud.FechaFinal:dd/MM/yyyy}?\nLos CFDI ya importados se conservan." +
+        if (!await Dialogos.ConfirmarAsync("Eliminar solicitud", $"¿Eliminar la solicitud {solicitud.Descripcion} del {solicitud.FechaInicial:dd/MM/yyyy} al {solicitud.FechaFinal:dd/MM/yyyy}?",
+            TipoDialogo.Peligro, "Eliminar",
+            detalle: "Los CFDI ya importados se conservan." +
             (solicitud.Automatica ? "\nEs automática: si la descarga automática está encendida, el servicio volverá a pedir ese periodo al SAT." : "")))
         {
             return;
@@ -665,7 +669,8 @@ else
             (enProceso > 0 ? $"\n{enProceso} todavía están en proceso en el SAT; ya no se verificarán ni descargarán." : "") +
             (automaticas > 0 ? $"\n{automaticas} son automáticas: si la descarga automática está encendida, el servicio volverá a pedir esos periodos al SAT." : "");
 
-        if (!await JS.InvokeAsync<bool>("confirm", $"¿Eliminar {elegidas.Count} solicitud(es) de la lista?\nLos CFDI ya importados se conservan.{aviso}"))
+        if (!await Dialogos.ConfirmarAsync("Eliminar solicitudes", $"¿Eliminar {elegidas.Count} solicitud(es) de la lista?",
+            TipoDialogo.Peligro, "Eliminar", detalle: $"Los CFDI ya importados se conservan.{aviso}"))
             return;
 
         await Ejecutar(async () =>

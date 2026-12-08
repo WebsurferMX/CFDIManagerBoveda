@@ -1,0 +1,139 @@
+/* Por encima de la barra y el menú de MudBlazor (1300/1100) y de Modal (1360). */
+.dialogo-fondo {
+    position: fixed;
+    inset: 0;
+    z-index: 1400;
+    background: rgba(2, 6, 23, .55);
+    backdrop-filter: blur(2px);
+    animation: dialogo-aparece .15s ease-out;
+}
+
+.dialogo {
+    --c1: #3b82f6;
+    --c2: #6366f1;
+    position: fixed;
+    z-index: 1401;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(480px, calc(100vw - 2rem));
+    overflow: hidden;
+    border-radius: 1rem;
+    border: 1px solid color-mix(in srgb, var(--c1) 45%, var(--bs-border-color));
+    background:
+        linear-gradient(160deg, color-mix(in srgb, var(--c1) 16%, transparent), transparent 55%),
+        var(--bs-body-bg);
+    color: var(--bs-body-color);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .03);
+    outline: none;
+    animation: dialogo-entra .18s ease-out;
+}
+
+.dialogo.info { --c1: #06b6d4; --c2: #0ea5e9; }
+.dialogo.advertencia { --c1: #f59e0b; --c2: #f97316; }
+.dialogo.peligro { --c1: #ef4444; --c2: #e11d48; }
+.dialogo.exito { --c1: #22c55e; --c2: #10b981; }
+
+.dialogo-franja {
+    height: 4px;
+    background: linear-gradient(90deg, var(--c1), var(--c2));
+}
+
+.dialogo-cuerpo {
+    display: flex;
+    gap: 1rem;
+    padding: 1.25rem 1.35rem .5rem;
+}
+
+.dialogo-icono {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    font-size: 1.35rem;
+    color: #fff;
+    background: linear-gradient(135deg, var(--c1), var(--c2));
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--c1) 45%, transparent);
+}
+
+.dialogo-texto {
+    min-width: 0;
+}
+
+.dialogo-texto h5 {
+    margin: .15rem 0 .4rem;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.dialogo-texto p {
+    margin: 0;
+    white-space: pre-line;
+    line-height: 1.45;
+    color: color-mix(in srgb, var(--bs-body-color) 85%, transparent);
+}
+
+.dialogo-detalle {
+    margin-top: .75rem;
+    padding: .5rem .7rem;
+    border-radius: .55rem;
+    border-left: 3px solid var(--c1);
+    background: color-mix(in srgb, var(--c1) 10%, transparent);
+    font-size: .85rem;
+    white-space: pre-line;
+}
+
+.dialogo-botones {
+    display: flex;
+    justify-content: flex-end;
+    gap: .5rem;
+    padding: 1rem 1.35rem 1.2rem;
+}
+
+.dialogo-boton {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .45rem 1.1rem;
+    border-radius: .6rem;
+    font-weight: 600;
+    font-size: .9rem;
+    cursor: pointer;
+    transition: filter .12s, background .12s;
+}
+
+.dialogo-boton.cancelar {
+    border: 1px solid var(--bs-border-color);
+    background: transparent;
+    color: var(--bs-body-color);
+}
+
+.dialogo-boton.cancelar:hover {
+    background: color-mix(in srgb, var(--bs-body-color) 8%, transparent);
+}
+
+.dialogo-boton.aceptar {
+    border: 0;
+    color: #fff;
+    background: linear-gradient(135deg, var(--c1), var(--c2));
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--c1) 40%, transparent);
+}
+
+.dialogo-boton.aceptar:hover {
+    filter: brightness(1.1);
+}
+
+.dialogo-boton:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--c1) 70%, #fff);
+    outline-offset: 2px;
+}
+
+@keyframes dialogo-aparece {
+    from { opacity: 0; }
+}
+
+@keyframes dialogo-entra {
+    from { opacity: 0; transform: translate(-50%, -46%) scale(.97); }
+}

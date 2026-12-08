@@ -19,6 +19,7 @@
 @inject IConfiguration Configuracion
 @inject RespaldoService Respaldos
 @inject RestauracionService Restauraciones
+@inject Dialogos Dialogos
 
 <PageTitle>Herramientas</PageTitle>
 
@@ -617,9 +618,10 @@
         if (Empresas.FirstOrDefault(e => e.EmpresaId == EmpresaElegida) is not EmpresaDto empresa)
             return;
 
-        if (!await JS.InvokeAsync<bool>("confirm",
-                $"¿Re-sincronizar {empresa.NombreParaMostrar} ({empresa.Rfc}) con la bóveda?\n\nSe vuelven a leer todos sus XML; con miles puede tardar varios minutos. " +
-                "El Estado SAT y las validaciones se conservan."))
+        if (!await Dialogos.ConfirmarAsync("Re-sincronizar con la bóveda",
+                $"¿Re-sincronizar {empresa.NombreParaMostrar} ({empresa.Rfc}) con la bóveda?",
+                TipoDialogo.Advertencia, "Re-sincronizar",
+                detalle: "Se vuelven a leer todos sus XML; con miles puede tardar varios minutos. El Estado SAT y las validaciones se conservan."))
             return;
 
         if (!Resincronizacion.Iniciar(empresa))
@@ -628,9 +630,10 @@
 
     private async Task QuitarSinXml(ResultadoResincronizacion r)
     {
-        if (!await JS.InvokeAsync<bool>("confirm",
-                $"¿Quitar de la base {r.SinXml.Count:N0} CFDI de {r.Nombre} cuyo XML no está en la bóveda?\n\n" +
-                "Se borran con sus conceptos, validaciones y marcas. Si después aparece su XML, se vuelven a importar al sincronizar."))
+        if (!await Dialogos.ConfirmarAsync("Quitar CFDI sin XML",
+                $"¿Quitar de la base {r.SinXml.Count:N0} CFDI de {r.Nombre} cuyo XML no está en la bóveda?",
+                TipoDialogo.Peligro, "Quitar",
+                detalle: "Se borran con sus conceptos, validaciones y marcas. Si después aparece su XML, se vuelven a importar al sincronizar."))
             return;
 
         int quitados = Resincronizacion.QuitarSinXml(r.EmpresaId);
@@ -857,13 +860,16 @@
             return;
 
         if (r.TieneLlaves && RestaurarContrasena == "" &&
-            !await JS.InvokeAsync<bool>("confirm",
-                "No escribiste la contraseña del respaldo: se restaura sin las contraseñas guardadas (CIEC, SINUBE, correo, e.firma) y habrá que volver a capturarlas.\n\n¿Continuar?"))
+            !await Dialogos.ConfirmarAsync("Restaurar sin contraseña",
+                "No escribiste la contraseña del respaldo: se restaura sin las contraseñas guardadas (CIEC, SINUBE, correo, e.firma) y habrá que volver a capturarlas.\n\n¿Continuar?",
+                TipoDialogo.Advertencia, "Continuar"))
             return;
 
         string origen = r.Manifiesto is null ? Path.GetFileName(r.Archivo) : $"{r.Manifiesto.Equipo} del {r.Manifiesto.Fecha:dd/MM/yyyy HH:mm}";
-        if (!await JS.InvokeAsync<bool>("confirm",
-                $"¿Restaurar el respaldo de {origen}?\n\nSe reemplazan la base de datos (empresas, CFDI, usuarios…) y los archivos de esta PC. " +
+        if (!await Dialogos.ConfirmarAsync("Restaurar respaldo",
+                $"¿Restaurar el respaldo de {origen}?",
+                TipoDialogo.Peligro, "Restaurar",
+                detalle: "Se reemplazan la base de datos (empresas, CFDI, usuarios…) y los archivos de esta PC. " +
                 "Los archivos actuales se apartan en una carpeta junto a Storage. Al terminar, CFDI Manager se reinicia y entras con los usuarios del respaldo."))
             return;
 
@@ -916,8 +922,9 @@
     {
         int empresas = AccesosSat.Values.Count(s => s is { DescargaAutomatica: true });
 
-        if (!await JS.InvokeAsync<bool>("confirm",
-                $"¿Pedir al SAT ahora los CFDI de los últimos días de las {empresas} empresas con descarga automática?"))
+        if (!await Dialogos.ConfirmarAsync("Descarga automática",
+                $"¿Pedir al SAT ahora los CFDI de los últimos días de las {empresas} empresas con descarga automática?",
+                TipoDialogo.Pregunta, "Pedir ahora"))
             return;
 
         DescargaSat.ForzarVentanaAhora();
