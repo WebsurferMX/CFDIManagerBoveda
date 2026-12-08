@@ -140,6 +140,11 @@
     @AcumuladoPatron()
 }
 
+@if (TrabajadorSat is not null)
+{
+    @TrabajadorSatModal(TrabajadorSat)
+}
+
 @code {
     private static readonly CultureInfo Mx = CultureInfo.GetCultureInfo("es-MX");
 
@@ -206,6 +211,7 @@
             PatronesPorTrabajador = await Task.Run(() => Visor.Patrones(empresa, anio, rfcs, recargar));
             Permitidos = await Acceso.ObtenerIdsPermitidosAsync();
             AcumPatron = null;
+            TrabajadorSat = null;
             Total = new TotalesNomina(Ejercicio.Recibos);
             Meses = Enumerable.Range(1, 12).Select(m => new TotalesNomina(Ejercicio.Recibos.Where(r => r.FechaPago.Month == m).ToList())).ToArray();
             Enterado = Visor.IsrEnterado(empresa, anio);
@@ -1003,9 +1009,9 @@
     {
         SatMensaje = null;
         int anio = Anio;
-        // Un trabajador de los recibos para explorar la consulta por trabajador del SAT (DiagnosticoSatDocumentosvisor-t*).
-        string? rfcTrabajador = Ejercicio?.Recibos.Select(r => r.Rfc).FirstOrDefault(r => !string.IsNullOrWhiteSpace(r));
-        VisorNominaSat sat = await DescargaSat.LeerVisorNominaAsync(EmpresaContext.EmpresaId, EmpresaContext.Rfc, captcha, anio, rfcTrabajador);
+        // El SAT no da la lista de trabajadores: se consultan los RFC de los recibos del ejercicio.
+        List<string> rfcsTrabajadores = Ejercicio?.Recibos.Select(r => r.Rfc.Trim().ToUpperInvariant()).Where(r => r != "").Distinct().Order().ToList() ?? [];
+        VisorNominaSat sat = await DescargaSat.LeerVisorNominaAsync(EmpresaContext.EmpresaId, EmpresaContext.Rfc, captcha, anio, rfcsTrabajadores);
         if (anio != Anio)
             return;
 
@@ -1026,6 +1032,7 @@
             sat.Actualizado == "" ? "" : $"actualizado por el SAT al {sat.Actualizado}",
             sat.HtmlDetalle == "" ? "" : "detalle anual",
             $"{ReportesPdf.Count} de 3 reportes PDF",
+            sat.Trabajadores.Count == 0 ? "" : $"{sat.Trabajadores.Count(t => t.ConDatos)} de {sat.Trabajadores.Count} trabajadores",
             $"ISR enterado {meses} {(meses == 1 ? "mes" : "meses")}",
             $"nómina {M(nominaSat)}",
             $"retenido {M(isrSat)}",
@@ -1411,7 +1418,21 @@
 
     private RenderFragment Trabajadores() => __builder =>
     {
+        if (!TrabajadoresBoveda)
+        {
+            @TrabajadoresSat()
+            return;
+        }
+
         var grupos = TrabajadoresFiltrados.ToList();
+
+        @* Comparativo: los trabajadores con los recibos de la bóveda. *@
+        <div class="vn-mensual-fuente mb-3">
+            <span class="chip chip-success"><i class="bi bi-archive"></i>Bóveda · recibos por fecha de pago</span>
+            <button type="button" class="btn btn-sm vn-btn-degradado" @onclick="() => TrabajadoresBoveda = false">
+                <i class="bi bi-bank me-1"></i>Ver el del SAT
+            </button>
+        </div>
 
         <div class="card shadow-sm">
             <div class="card-body">
@@ -1490,6 +1511,220 @@
                             </tr>
                         </tfoot>
                     </table>
+                </div>
+            </div>
+        </div>
+    };
+
+    // ---------- Trabajadores del SAT ----------
+    // "Consultar información de un trabajador" del visor del SAT, de cada RFC de los recibos del ejercicio. Los recibos
+    // de la bóveda quedan como comparativo (Ver con los recibos).
+
+    private bool TrabajadoresBoveda;
+    private TrabajadorVisorNominaSat? TrabajadorSat;
+
+    private const string ConceptoComprobantes = "Comprobantes recibidos";
+    private const string ConceptoIngresos = "Total de ingresos por sueldos y salarios";
+    private const string ConceptoExentos = "Total de ingresos exentos por sueldos y salarios";
+    private const string ConceptoIsr = "Total del impuesto retenido";
+
+    private List<TrabajadorVisorNominaSat> TrabajadoresSatFiltrados
+    {
+        get
+        {
+            string b = Busqueda.Trim();
+            return (Sat?.Trabajadores ?? [])
+                .Where(t => b == "" || t.Rfc.Contains(b, StringComparison.OrdinalIgnoreCase) || t.Nombre.Contains(b, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(t => t.ConDatos ? 0 : 1).ThenBy(t => t.Nombre, StringComparer.CurrentCulture)
+                .ToList();
+        }
+    }
+
+    private RenderFragment TrabajadoresSat() => __builder =>
+    {
+        @PanelSat()
+
+        if (Sat is not { Trabajadores.Count: > 0 })
+        {
+            @SinSat($"Sin la consulta por trabajador del SAT para {Anio}")
+            <div class="vn-mensual-fuente mt-2">
+                <button type="button" class="btn btn-sm vn-btn-claro" @onclick="() => TrabajadoresBoveda = true" title="Comparativo con los recibos de la bóveda">
+                    <i class="bi bi-archive me-1"></i>Ver con los recibos
+                </button>
+            </div>
+            return;
+        }
+
+        int mes = PorMes ? MesFiltro : 0;
+        var lista = TrabajadoresSatFiltrados;
+        var conDatos = lista.Where(t => t.ConDatos).ToList();
+
+        <div class="card vn-anual">
+            <div class="vn-anual-titulo">
+                <span><i class="bi bi-people me-2"></i>Trabajadores @(mes > 0 ? $"· {NombreMes(mes)}" : "")</span>
+                <span class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="vn-anual-ejercicio">Ejercicio @Anio</span>
+                    <span class="vn-anual-ejercicio" title="Datos del visor de nómina del SAT"><i class="bi bi-bank me-1"></i>SAT · @Sat.Consultado.ToString("dd/MM/yyyy HH:mm")</span>
+                    @ChipActualizado()
+                    <button type="button" class="btn btn-sm vn-btn-claro" @onclick="() => TrabajadoresBoveda = true" title="Comparativo con los recibos de la bóveda">
+                        <i class="bi bi-archive me-1"></i>Ver con los recibos
+                    </button>
+                    @BotonSat("Traer del SAT", "vn-btn-claro")
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <div class="input-group input-group-sm vn-busqueda">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="search" class="form-control" placeholder="RFC o nombre" @bind="Busqueda" @bind:event="oninput" />
+                    </div>
+                    <span class="badge rounded-pill text-bg-light border align-self-center">@lista.Count trabajadores</span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0 vn-tabla">
+                        <thead class="table-light">
+                            <tr>
+                                <th>RFC</th>
+                                <th>Nombre</th>
+                                <th class="text-center">Comprobantes</th>
+                                <th class="text-end">Ingresos por sueldos y salarios</th>
+                                <th class="text-end">Ingresos exentos</th>
+                                <th class="text-end">ISR retenido</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (TrabajadorVisorNominaSat t in lista)
+                            {
+                                @if (!t.ConDatos)
+                                {
+                                    <tr class="text-body-tertiary">
+                                        <td class="font-monospace small">@t.Rfc</td>
+                                        <td colspan="6"><span class="badge text-bg-light border"><i class="bi bi-info-circle me-1"></i>El SAT no tiene información de este RFC con @(Sat.Rfc == "" ? EmpresaContext.Rfc : Sat.Rfc)</span></td>
+                                    </tr>
+                                    continue;
+                                }
+                                <tr role="button" @onclick="() => AbrirTrabajadorSat(t)">
+                                    <td class="font-monospace small">@t.Rfc</td>
+                                    <td>@t.Nombre</td>
+                                    <td class="text-center"><span class="badge rounded-pill text-bg-light border">@t.Valor(ConceptoComprobantes, mes).ToString("N0")</span></td>
+                                    <td class="text-end font-monospace">@M(t.Valor(ConceptoIngresos, mes))</td>
+                                    <td class="text-end font-monospace">@M(t.Valor(ConceptoExentos, mes))</td>
+                                    <td class="text-end font-monospace text-success">@M(t.Valor(ConceptoIsr, mes))</td>
+                                    <td class="text-end"><i class="bi bi-chevron-right text-body-secondary"></i></td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot class="table-light fw-bold">
+                            <tr>
+                                <td colspan="2">Totales</td>
+                                <td class="text-center">@conDatos.Sum(t => t.Valor(ConceptoComprobantes, mes)).ToString("N0")</td>
+                                <td class="text-end font-monospace">@M(conDatos.Sum(t => t.Valor(ConceptoIngresos, mes)))</td>
+                                <td class="text-end font-monospace">@M(conDatos.Sum(t => t.Valor(ConceptoExentos, mes)))</td>
+                                <td class="text-end font-monospace">@M(conDatos.Sum(t => t.Valor(ConceptoIsr, mes)))</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    };
+
+    private void AbrirTrabajadorSat(TrabajadorVisorNominaSat t)
+    {
+        TrabajadorSat = t;
+        ArbolTodo(true);
+    }
+
+    // "Acumulado Anual por Patrón" del SAT y su "Detalle mensual".
+    private RenderFragment TrabajadorSatModal(TrabajadorVisorNominaSat t) => __builder =>
+    {
+        DetalleMensualSat? dm = t.Mensual;
+        var columnas = dm is null ? [] : ColumnasSat(dm, -1);
+
+        <div class="modal d-block vn-modal" tabindex="-1" role="dialog" @onclick="() => TrabajadorSat = null">
+            <div class="modal-dialog modal-xl modal-dialog-scrollable" @onclick:stopPropagation>
+                <div class="modal-content">
+                    <div class="vn-anual-titulo">
+                        <span><i class="bi bi-person-vcard me-2"></i>Acumulado Anual por Patrón</span>
+                        <span class="d-flex flex-wrap align-items-center gap-2">
+                            <span class="vn-anual-ejercicio">Ejercicio @Anio</span>
+                            <span class="vn-anual-ejercicio" title="Datos del visor de nómina del SAT"><i class="bi bi-bank me-1"></i>SAT · @Sat!.Consultado.ToString("dd/MM/yyyy HH:mm")</span>
+                            <button type="button" class="btn-close btn-close-white" aria-label="Cerrar" @onclick="() => TrabajadorSat = null"></button>
+                        </span>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row g-2 mb-3">
+                            @foreach (var (etiqueta, icono, valor, ancho, color) in new[]
+                            {
+                                ("RFC del contribuyente", "bi-person-vcard", t.Rfc, "col-12 col-md-4", "vn-kpi-bosque"),
+                                ("Nombre del contribuyente", "bi-person", t.Nombre, "col-12 col-md-8", "vn-kpi-verde"),
+                                ("RFC del retenedor", "bi-building", Sat.Rfc == "" ? EmpresaContext.Rfc : Sat.Rfc, "col-12 col-md-4", "vn-kpi-esmeralda"),
+                                ("Nombre, denominación o razón social", "bi-buildings", Sat.Nombre == "" ? EmpresaContext.NombreEmpresa : Sat.Nombre, "col-12 col-md-5", "vn-kpi-teal"),
+                                ("Periodo", "bi-calendar-range", dm?.Informacion is { Length: > 0 } info ? info : $"Enero-Diciembre {Anio}", "col-12 col-md-3", "vn-kpi-gris")
+                            })
+                            {
+                                <div class="@ancho">
+                                    <div class="vn-kpi vn-kpi-dato @color">
+                                        <div class="vn-kpi-etiqueta text-truncate"><i class="bi @icono"></i>@etiqueta</div>
+                                        <div class="vn-kpi-dato-valor text-truncate" title="@valor">@(valor == "" ? "—" : valor)</div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="card vn-arbol-card mb-3">
+                            <div class="card-header d-flex align-items-center justify-content-between">
+                                <span class="fw-semibold"><i class="bi bi-list-nested me-2 text-success"></i>Acumulado anual</span>
+                                <span class="d-flex gap-2">
+                                    <button type="button" class="btn btn-sm vn-btn-degradado" @onclick="() => ArbolTodo(true)"><i class="bi bi-arrows-expand me-1"></i>Expandir todo</button>
+                                    <button type="button" class="btn btn-sm vn-btn-degradado vn-btn-gris" @onclick="() => ArbolTodo(false)"><i class="bi bi-arrows-collapse me-1"></i>Contraer todo</button>
+                                </span>
+                            </div>
+                            <div class="card-body p-0">
+                                <div class="vn-arbol" @key="ArbolVersion">
+                                    <div class="vn-arbol-encabezado">
+                                        <span>Concepto</span><span></span><span class="text-end">Monto</span><span class="text-end">Total</span>
+                                    </div>
+                                    @foreach (NodoAcum n in t.Arbol.Select(DelSat))
+                                    {
+                                        @Nodo(n, 0)
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
+                        @if (dm is not null && columnas.Count > 0)
+                        {
+                            <div class="vn-grupo"><i class="bi bi-calendar3"></i>Detalle mensual</div>
+                            <div class="vn-ms-marco">
+                                <table class="vn-ms-tabla">
+                                    <thead>
+                                        <tr>
+                                            <th class="vn-ms-concepto">CONCEPTO</th>
+                                            @foreach (var (encabezado, _) in columnas)
+                                            {
+                                                <th>@encabezado</th>
+                                            }
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (FilaMensualSat f in dm.Filas)
+                                        {
+                                            @FilaSat(f, 0, columnas)
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn vn-btn-degradado vn-btn-gris" @onclick="() => TrabajadorSat = null">
+                            <i class="bi bi-arrow-left me-1"></i>Regresar
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>

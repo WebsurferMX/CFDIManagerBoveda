@@ -90,6 +90,9 @@ public sealed class VisorNominaSat
     public byte[]? PdfDetalleAnual { get; set; }
     public byte[]? PdfAcumuladoAnual { get; set; }
 
+    /// <summary>"Consultar información de un trabajador": Acumulado Anual por Patrón y Detalle mensual de cada trabajador.</summary>
+    public List<TrabajadorVisorNominaSat> Trabajadores { get; set; } = [];
+
     /// <summary>Árbol del "Acumulado Anual" tal como lo presenta el SAT (vacío si no se trajo el detalle anual).</summary>
     public List<NodoVisorNominaSat> Arbol { get; init; } = [];
 
@@ -146,7 +149,7 @@ public sealed class VisorNominaSat
     // div.table_collapsRows-tcell (concepto, signo, monto) y otros padres anidados. Un elemento es hijo directo del panel
     // más cercano que lo contiene.
 
-    private static List<NodoVisorNominaSat> LeerArbol(HtmlDocument doc)
+    internal static List<NodoVisorNominaSat> LeerArbol(HtmlDocument doc)
     {
         HtmlNode raiz = doc.DocumentNode.SelectSingleNode("//*[@id='grupoAnual-Retenedor']") ?? doc.DocumentNode;
         return Hijos(doc, raiz, null);
@@ -203,6 +206,22 @@ public sealed class VisorNominaSat
         Escribir(NombrePdf(Ejercicio, ReporteDetalleAnual), PdfDetalleAnual);
         Escribir(NombrePdf(Ejercicio, ReporteAcumuladoAnual), PdfAcumuladoAnual);
 
+        // Trabajadores: la carpeta se reemplaza completa si la consulta los trajo.
+        if (Trabajadores.Count > 0)
+        {
+            string carpetaTrabajadores = CarpetaTrabajadores(empresaId, Ejercicio);
+            if (Directory.Exists(carpetaTrabajadores))
+                Directory.Delete(carpetaTrabajadores, recursive: true);
+            Directory.CreateDirectory(carpetaTrabajadores);
+
+            foreach (TrabajadorVisorNominaSat t in Trabajadores)
+            {
+                File.WriteAllText(Path.Combine(carpetaTrabajadores, $"{t.Rfc}-acumulado.html"), t.HtmlAcumulado);
+                if (t.HtmlMensual != "")
+                    File.WriteAllText(Path.Combine(carpetaTrabajadores, $"{t.Rfc}-mensual.html"), t.HtmlMensual);
+            }
+        }
+
         // Lo que esta consulta no trajo se borra, para no mezclar con una consulta anterior.
         void Escribir(string nombre, byte[]? contenido)
         {
@@ -244,12 +263,39 @@ public sealed class VisorNominaSat
             string mensual = Path.Combine(Carpeta(empresaId), $"{ejercicio}-mensual.html");
             VisorNominaSat sat = Leer(File.ReadAllText(consulta), ejercicio, File.Exists(detalle) ? File.ReadAllText(detalle) : "", File.GetLastWriteTime(consulta));
             sat.HtmlMensual = File.Exists(mensual) ? File.ReadAllText(mensual) : "";
+            sat.Trabajadores = CargarTrabajadores(empresaId, ejercicio);
             return sat;
         }
         catch (InvalidOperationException)
         {
             return null;
         }
+    }
+
+    private static string CarpetaTrabajadores(long empresaId, int ejercicio) => Path.Combine(Carpeta(empresaId), $"{ejercicio}-trabajadores");
+
+    private static List<TrabajadorVisorNominaSat> CargarTrabajadores(long empresaId, int ejercicio)
+    {
+        string carpeta = CarpetaTrabajadores(empresaId, ejercicio);
+        if (!Directory.Exists(carpeta))
+            return [];
+
+        var lista = new List<TrabajadorVisorNominaSat>();
+        foreach (string acumulado in Directory.GetFiles(carpeta, "*-acumulado.html"))
+        {
+            string rfc = Path.GetFileName(acumulado)[..^"-acumulado.html".Length];
+            string mensual = Path.Combine(carpeta, $"{rfc}-mensual.html");
+            try
+            {
+                lista.Add(TrabajadorVisorNominaSat.Leer(rfc, File.ReadAllText(acumulado), File.Exists(mensual) ? File.ReadAllText(mensual) : ""));
+            }
+            catch (IOException)
+            {
+                // Un archivo dañado solo deja fuera a ese trabajador.
+            }
+        }
+
+        return lista.OrderBy(t => t.Nombre).ToList();
     }
 
     private static string Texto(HtmlNode n) => HtmlEntity.DeEntitize(n.InnerText).Trim();

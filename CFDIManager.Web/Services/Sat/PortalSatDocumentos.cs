@@ -243,7 +243,7 @@ public sealed partial class PortalSatDocumentos : IDisposable
     /// Visor de nómina del patrón: entra con el captcha, manda la consulta global del ejercicio (formulario ajax de
     /// Home/Inicio; responde con la pantalla Home/Constancia) y lee las tablas mes por mes de sueldos y asimilados.
     /// </summary>
-    public async Task<VisorNominaSat> LeerVisorNominaAsync(string rfc, string ciec, string captcha, int ejercicio, string? rfcTrabajador = null, CancellationToken ct = default)
+    public async Task<VisorNominaSat> LeerVisorNominaAsync(string rfc, string ciec, string captcha, int ejercicio, IReadOnlyList<string>? rfcsTrabajadores = null, CancellationToken ct = default)
     {
         if (_documento != VisorNomina)
             throw new InvalidOperationException("Pide primero el captcha del visor de nómina.");
@@ -269,7 +269,7 @@ public sealed partial class PortalSatDocumentos : IDisposable
         resultado.PdfAcumuladoAnual = await PdfAcumuladoAnualAsync(consulta, $"visor-6-acumulado-{ejercicio}.pdf", ct);
         if (detalle is null)
         {
-            await ExplorarTrabajadorSinFallarAsync(r, ejercicio, rfcTrabajador, ct);
+            resultado.Trabajadores = await LeerTrabajadoresSinFallarAsync(r, ejercicio, rfcsTrabajadores ?? [], ct);
             return resultado;
         }
 
@@ -281,22 +281,24 @@ public sealed partial class PortalSatDocumentos : IDisposable
             resultado.PdfDetalleMensual = await PdfDetalleMensualAsync(mensual, $"visor-8-mensual-{ejercicio}.pdf", ct);
         }
 
-        await ExplorarTrabajadorSinFallarAsync(r, ejercicio, rfcTrabajador, ct);
+        resultado.Trabajadores = await LeerTrabajadoresSinFallarAsync(r, ejercicio, rfcsTrabajadores ?? [], ct);
         return resultado;
     }
 
-    // La consulta por trabajador está en exploración: si falla, la consulta global sigue.
-    private async Task ExplorarTrabajadorSinFallarAsync(Respuesta inicio, int ejercicio, string? rfcTrabajador, CancellationToken ct)
+    // Si la consulta por trabajador falla, la consulta global sigue (y se guarda el error para revisarlo).
+    private async Task<List<TrabajadorVisorNominaSat>> LeerTrabajadoresSinFallarAsync(Respuesta inicio, int ejercicio, IReadOnlyList<string> rfcs, CancellationToken ct)
     {
         try
         {
-            await ExplorarTrabajadorAsync(inicio, ejercicio, rfcTrabajador, ct);
+            return await LeerTrabajadoresAsync(inicio, ejercicio, rfcs, ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             if (_carpetaDiagnostico is not null)
                 File.WriteAllText(Path.Combine(_carpetaDiagnostico, $"visor-t-error-{ejercicio}.txt"), ex.ToString());
         }
+
+        return [];
     }
 
     /// <summary>
