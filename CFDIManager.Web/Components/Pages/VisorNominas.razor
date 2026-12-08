@@ -259,6 +259,10 @@
 
     private decimal EnteradoTotal => Enterado.Sum(v => v ?? 0);
 
+    // ISR retenido de los KPI: el del SAT (el que da el Acumulado Anual Total) si ya se trajo; si no, el de los recibos.
+    private decimal IsrSueldosKpi => Sat?.TotalSueldos?.IsrRetenido ?? Total.IsrSueldos;
+    private decimal IsrAsimiladosKpi => Sat?.TotalAsimilados?.IsrRetenido ?? Total.IsrAsimilados;
+
     // Mes elegido arriba (0 = todo el año): lo usan el acumulado y Trabajadores; Detalle mensual siempre trae los 12.
     private bool PorMes => MesFiltro is >= 1 and <= 12 && Meses.Length == 12;
     private TotalesNomina Vista => PorMes ? Meses[MesFiltro - 1] : Total;
@@ -755,9 +759,9 @@
                 </span>
             </div>
             <div class="card-body">
-                @KpisGrupo("Sueldos y salarios", "bi-briefcase", Total.ImporteSueldos, Total.TrabajadoresNomina, Total.IsrSueldos, EnteradoTotal,
+                @KpisGrupo("Sueldos y salarios", "bi-briefcase", Total.ImporteSueldos, Total.TrabajadoresNomina, IsrSueldosKpi, EnteradoTotal,
                     $"{Enterado.Count(v => v is not null)} de 12 meses del SAT", "vn-kpi-verde", "vn-kpi-esmeralda", "vn-kpi-teal")
-                @KpisGrupo("Asimilados a salarios", "bi-person-badge", Total.ImporteAsimilados, Total.TrabajadoresAsimilados, Total.IsrAsimilados, 0,
+                @KpisGrupo("Asimilados a salarios", "bi-person-badge", Total.ImporteAsimilados, Total.TrabajadoresAsimilados, IsrAsimiladosKpi, 0,
                     "Sin captura", "vn-kpi-lima", "vn-kpi-bosque", "vn-kpi-oliva")
 
                 <div class="vn-grupo"><i class="bi bi-info-circle"></i>Información adicional</div>

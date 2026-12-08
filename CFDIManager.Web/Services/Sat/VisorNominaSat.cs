@@ -37,6 +37,13 @@ public sealed class VisorNominaSat
     public string Rfc { get; init; } = "";
     public string Nombre { get; init; } = "";
 
+    /// <summary>
+    /// Renglones "Sueldos y salarios" y "Asimilados a salarios" de la consulta del SAT (importe, ISR retenido y enterado,
+    /// diferencia y trabajadores del ejercicio; Mes = 0), o null si la consulta no los trae.
+    /// </summary>
+    public MesVisorNominaSat? TotalSueldos { get; init; }
+    public MesVisorNominaSat? TotalAsimilados { get; init; }
+
     /// <summary>Tabla Concepto / Salarios / Total sueldos / Total pagado por nómina, con los textos tal como los da el SAT.</summary>
     public List<string[]> Resumen { get; init; } = [];
 
@@ -107,6 +114,8 @@ public sealed class VisorNominaSat
             Rfc = Dato(3),
             Nombre = Dato(4),
             Resumen = TablaResumen(doc),
+            TotalSueldos = TotalGrupo(doc, "Sueldos y salarios"),
+            TotalAsimilados = TotalGrupo(doc, "Asimilados a salarios"),
             HtmlConsulta = html,
             HtmlDetalle = htmlDetalle,
             Consultado = consultado ?? DateTime.Now,
@@ -241,6 +250,42 @@ public sealed class VisorNominaSat
             .Select(tr => (tr.SelectNodes("td") ?? Enumerable.Empty<HtmlNode>()).Select(Texto).ToArray())
             .Where(c => c.Length >= 4)
             .ToList() ?? [];
+    }
+
+    /// <summary>Renglón del grupo en la tabla Importe / ISR retenido / ISR enterado / Diferencia / Núm. de trabajadores.</summary>
+    private static MesVisorNominaSat? TotalGrupo(HtmlDocument doc, string grupo)
+    {
+        foreach (HtmlNode tabla in doc.DocumentNode.SelectNodes("//table") ?? Enumerable.Empty<HtmlNode>())
+        {
+            var encabezados = (tabla.SelectNodes(".//thead//th") ?? Enumerable.Empty<HtmlNode>()).Select(th => Texto(th).ToLower(Mx)).ToList();
+            int Columna(string clave) => encabezados.FindIndex(e => e.Contains(clave));
+
+            int importe = Columna("importe"), retenido = Columna("isr retenido"), enterado = Columna("isr enterado"),
+                diferencia = Columna("diferencia"), trabajadores = Columna("trabajadores");
+
+            if (retenido < 0 || enterado < 0)
+                continue;
+
+            foreach (HtmlNode fila in tabla.SelectNodes(".//tbody/tr") ?? Enumerable.Empty<HtmlNode>())
+            {
+                var celdas = (fila.SelectNodes("td") ?? Enumerable.Empty<HtmlNode>()).Select(Texto).ToList();
+                if (celdas.Count == 0 || !string.Equals(celdas[0], grupo, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                string Celda(int i) => i >= 0 && i < celdas.Count ? celdas[i] : "";
+
+                return new MesVisorNominaSat(
+                    0,
+                    Importe(Celda(importe)) ?? 0,
+                    0,
+                    Importe(Celda(retenido)) ?? 0,
+                    Importe(Celda(enterado)),
+                    Importe(Celda(diferencia)),
+                    int.TryParse(Celda(trabajadores).Replace(",", ""), out int t) ? t : 0);
+            }
+        }
+
+        return null;
     }
 
     private static List<MesVisorNominaSat> Tabla(HtmlDocument doc, string id)
