@@ -102,10 +102,11 @@ if (ClaveMaestra.Leer(builder.Configuration) is byte[] claveMaestra)
 }
 else
 {
-    proteccion
-        .PersistKeysToFileSystem(new DirectoryInfo(CarpetaStorage.Ruta("Llaves")))
-        // En Escritorio, DPAPI del equipo: así las lee cualquier usuario de Windows de esa PC.
-        .ProtectKeysWithDpapi(protectToLocalMachine: ModoApp.Escritorio);
+    proteccion.PersistKeysToFileSystem(new DirectoryInfo(CarpetaStorage.Ruta("Llaves")));
+
+    // En Escritorio, DPAPI del equipo: así las lee cualquier usuario de Windows de esa PC.
+    if (OperatingSystem.IsWindows())
+        proteccion.ProtectKeysWithDpapi(protectToLocalMachine: ModoApp.Escritorio);
 }
 
 // Los paquetes de la descarga masiva pueden pesar decenas de MB.

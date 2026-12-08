@@ -46,7 +46,7 @@ public static partial class HtmlCorreo
 
         var documento = new HtmlDocument();
         documento.LoadHtml($"<div>{html}</div>");
-        HtmlNode cuerpo = documento.DocumentNode.FirstChild;
+        HtmlNode cuerpo = documento.DocumentNode.FirstChild!; // el <div> que envuelve: siempre existe
 
         Limpiar(cuerpo);
 
@@ -137,7 +137,7 @@ public static partial class HtmlCorreo
         documento.LoadHtml($"<div>{html}</div>");
 
         var texto = new StringBuilder();
-        Texto(documento.DocumentNode.FirstChild, texto);
+        Texto(documento.DocumentNode.FirstChild!, texto);
 
         return Regex.Replace(texto.ToString(), @"[ \t]*\n[ \t]*(\n[ \t]*)+", "\n\n").Trim();
     }
