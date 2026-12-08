@@ -11,9 +11,21 @@
       alpha.N  Alfa: en desarrollo, puede faltar o fallar algo.
     Con etiqueta se publica como pre-release en GitHub y las apps instaladas no la toman (solo las estables).
     Orden: 0.2.0-alpha.1 < 0.2.0-beta.1 < 0.2.0-rc.1 < 0.2.0.
+    Solo letras de la lista y un número después del punto: 0.1.18a o beta.N (con la N) no compilan o el script
+    de publicación los rechaza. En pantalla se muestra la forma corta: 0.2.0a1, 0.2.0b1, 0.2.0rc1, 0.2.0.
+    Después de una estable, la siguiente con etiqueta sube el número (0.1.18 → 0.1.19-alpha.1): 0.1.18-alpha.1
+    sería anterior a 0.1.18.
   -->
   <PropertyGroup>
-    <VersionPrefix>0.1.18</VersionPrefix>
-    <VersionSuffix></VersionSuffix>
+    <VersionPrefix>0.1.19</VersionPrefix>
+    <VersionSuffix>alpha.1</VersionSuffix>
+
+    <!--
+      NO CAMBIAR. La versión del ensamblado se queda fija en 1.0.0.0: las llaves de cifrado guardadas en
+      proteccion_llaves nombran a su descifrador como "CFDIManager.Web, Version=1.0.0.0" y .NET no carga una versión
+      menor que la pedida. Con 0.1.18.0 el servicio dejó de leer la llave (08/12/2026) y con ella la CIEC, la e.firma,
+      SINUBE y el correo. La versión visible sale de VersionPrefix/VersionSuffix (InformationalVersion y FileVersion).
+    -->
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
   </PropertyGroup>
 </Project>

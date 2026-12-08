@@ -17,16 +17,19 @@ Plan y decisiones: https://claude.ai/artifact/5Bqjxfgbw5pP3DztupzRjU
 
    **Etiqueta de estabilidad** (`VersionSuffix`):
 
-   | `VersionSuffix` | Etiqueta | Uso | Se ve como |
-   |---|---|---|---|
-   | (vacío) | **Estable** | Versión para todos | `0.2.0` |
-   | `rc.1` | **Candidata** | Lista para salir, en prueba final | `0.2.0-rc.1` |
-   | `beta.1` | **Beta** | Completa, en prueba con usuarios | `0.2.0-beta.1` |
-   | `alpha.1` | **Alfa** | En desarrollo, puede faltar o fallar algo | `0.2.0-alpha.1` |
+   | `VersionSuffix` | Etiqueta | Uso | Versión | En pantalla |
+   |---|---|---|---|---|
+   | (vacío) | **Estable** | Versión para todos | `0.2.0` | 0.2.0 |
+   | `rc.1` | **Candidata** | Lista para salir, en prueba final | `0.2.0-rc.1` | 0.2.0rc1 |
+   | `beta.1` | **Beta** | Completa, en prueba con usuarios | `0.2.0-beta.1` | 0.2.0b1 |
+   | `alpha.1` | **Alfa** | En desarrollo, puede faltar o fallar algo | `0.2.0-alpha.1` | 0.2.0a1 |
 
    Con etiqueta, `-Subir` la publica como **pre-release** en GitHub y las apps instaladas no la toman: solo se
    actualizan a versiones estables. Para probar una pre-release se instala con su `Setup.exe`. Orden:
-   `0.2.0-alpha.1` < `0.2.0-beta.1` < `0.2.0-rc.1` < `0.2.0`.
+   `0.2.0-alpha.1` < `0.2.0-beta.1` < `0.2.0-rc.1` < `0.2.0`. La versión completa es la que entienden .NET y Velopack
+   (GitHub, actualizaciones); `0.1.18a` o `beta.N` (con la N) no compilan o el script los rechaza. **Acerca de**, la
+   bandeja y la ventana de configuración muestran la forma corta (con la completa al pasar el mouse en Acerca de).
+   Después de una estable, la siguiente con etiqueta sube el número: tras `0.1.18` va `0.1.19-alpha.1`.
 2. Desde la carpeta raíz del proyecto:
 
    ```powershell

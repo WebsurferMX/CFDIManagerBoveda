@@ -40,6 +40,20 @@ public sealed class Actualizaciones
             .GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(Actualizaciones).Assembly)?
             .InformationalVersion ?? "").Split('+')[0];
 
+    /// <summary>Forma corta para la pantalla (0.1.19-alpha.1 → 0.1.19a1); la misma regla que VersionApp.Corta de la web.</summary>
+    public static string VersionCorta
+    {
+        get
+        {
+            if (VersionActual.Split('-', 2) is not [var numero, var sufijo])
+                return VersionActual;
+
+            string[] partes = sufijo.Split('.', 2);
+            string letra = partes[0].ToLowerInvariant() switch { "alpha" => "a", "beta" => "b", "rc" => "rc", var otra => "-" + otra + (partes.Length > 1 ? "." : "") };
+            return numero + letra + (partes.Length > 1 ? partes[1] : "");
+        }
+    }
+
     public void Iniciar()
     {
         if (!Disponible)
@@ -71,7 +85,7 @@ public sealed class Actualizaciones
             if (await _manager.CheckForUpdatesAsync() is not UpdateInfo nueva)
             {
                 Anotar($"Sin versiones nuevas (instalada {VersionActual}).");
-                return $"Ya tienes la versión más reciente ({VersionActual}).";
+                return $"Ya tienes la versión más reciente ({VersionCorta}).";
             }
 
             var version = nueva.TargetFullRelease.Version.ToString();

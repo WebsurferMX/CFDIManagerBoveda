@@ -65,7 +65,7 @@ public partial class MainWindow : Window
     /// <summary>Desde la bandeja: revisa ya; si hay versión nueva avisa el evento Descargada, si no se dice el resultado.</summary>
     private async void BuscarActualizaciones()
     {
-        _bandeja.Avisar("Buscando actualizaciones…", $"Versión instalada: {Actualizaciones.VersionActual}");
+        _bandeja.Avisar("Buscando actualizaciones…", $"Versión instalada: {Actualizaciones.VersionCorta}");
         var antes = _actualizaciones.Lista;
         var resultado = await _actualizaciones.RevisarAsync();
         // Si se acaba de descargar, el aviso ya lo dio Descargada.

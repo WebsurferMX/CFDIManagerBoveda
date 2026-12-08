@@ -26,7 +26,7 @@ public sealed class Bandeja : IDisposable
         _icono = new Forms.NotifyIcon
         {
             Icon = Icon.ExtractAssociatedIcon(Environment.ProcessPath!) ?? SystemIcons.Application,
-            Text = $"CFDI Manager {Actualizaciones.VersionActual}",
+            Text = $"CFDI Manager {Actualizaciones.VersionCorta}",
             ContextMenuStrip = menu,
             Visible = true
         };

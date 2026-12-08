@@ -21,6 +21,29 @@ public static class VersionApp
     /// <summary>Fecha de la compilación instalada (la del ensamblado).</summary>
     public static DateTime Fecha { get; } = File.GetLastWriteTime(typeof(VersionApp).Assembly.Location);
 
+    /// <summary>
+    /// Forma corta para la pantalla: 0.1.19-alpha.1 → 0.1.19a1, -beta.2 → b2, -rc.1 → rc1; la estable queda igual.
+    /// Por dentro (compilación, GitHub, actualizaciones) se usa la completa, que es la que entienden .NET y Velopack.
+    /// </summary>
+    public static string Corta(string? version)
+    {
+        string limpia = (version ?? "").Split('+')[0];
+
+        if (limpia.Split('-', 2) is not [var numero, var sufijo])
+            return limpia;
+
+        string[] partes = sufijo.Split('.', 2);
+        string letra = partes[0].ToLowerInvariant() switch
+        {
+            "alpha" => "a",
+            "beta" => "b",
+            "rc" => "rc",
+            var otra => "-" + otra + (partes.Length > 1 ? "." : "")
+        };
+
+        return numero + letra + (partes.Length > 1 ? partes[1] : "");
+    }
+
     /// <summary>Nombre de la etiqueta de estabilidad de una versión (Estable, Candidata, Beta o Alfa).</summary>
     public static string Etiqueta(string? version) => Clave(version) switch
     {

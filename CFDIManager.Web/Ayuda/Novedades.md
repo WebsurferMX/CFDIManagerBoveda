@@ -34,7 +34,8 @@ del usuario → **Acerca de**.
 ### Versión de la web
 
 - **Acerca de** (menú del usuario) muestra la versión de CFDI Manager, la misma de la app de escritorio, con su
-  etiqueta de estabilidad: **Estable**, **Candidata**, **Beta** o **Alfa**.
+  etiqueta de estabilidad: **Estable**, **Candidata**, **Beta** o **Alfa**, en forma corta (por ejemplo 0.1.19a1 = 0.1.19
+  alfa 1; con el mouse encima se ve la completa, 0.1.19-alpha.1).
 
 ## 7 de diciembre de 2026
 

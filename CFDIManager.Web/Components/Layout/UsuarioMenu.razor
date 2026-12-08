@@ -85,7 +85,7 @@
                         <div class="modal-body">
                             <dl class="datos-version">
                                 <dt>Versión</dt>
-                                <dd>@VersionApp.Numero <span class="etiqueta-version @EstiloEtiqueta(VersionApp.Numero)">@VersionApp.Etiqueta(VersionApp.Numero)</span></dd>
+                                <dd><span title="@VersionApp.Numero">@VersionApp.Corta(VersionApp.Numero)</span> <span class="etiqueta-version @EstiloEtiqueta(VersionApp.Numero)">@VersionApp.Etiqueta(VersionApp.Numero)</span></dd>
                                 @if (Escritorio is not null)
                                 {
                                     <dt>App de escritorio</dt>
@@ -96,7 +96,7 @@
                                         }
                                         else
                                         {
-                                            @Escritorio.Version
+                                            <span title="@Escritorio.Version">@VersionApp.Corta(Escritorio.Version)</span>
                                             <span class="etiqueta-version @EstiloEtiqueta(Escritorio.Version)">@VersionApp.Etiqueta(Escritorio.Version)</span>
                                         }
                                         @(Escritorio.Modo switch { "Local" => " · instalación propia", "Servidor" => " · conectada a un servidor", _ => "" })
