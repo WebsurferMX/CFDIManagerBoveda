@@ -243,7 +243,7 @@ public sealed partial class PortalSatDocumentos : IDisposable
     /// Visor de nómina del patrón: entra con el captcha, manda la consulta global del ejercicio (formulario ajax de
     /// Home/Inicio; responde con la pantalla Home/Constancia) y lee las tablas mes por mes de sueldos y asimilados.
     /// </summary>
-    public async Task<VisorNominaSat> LeerVisorNominaAsync(string rfc, string ciec, string captcha, int ejercicio, CancellationToken ct = default)
+    public async Task<VisorNominaSat> LeerVisorNominaAsync(string rfc, string ciec, string captcha, int ejercicio, string? rfcTrabajador = null, CancellationToken ct = default)
     {
         if (_documento != VisorNomina)
             throw new InvalidOperationException("Pide primero el captcha del visor de nómina.");
@@ -268,7 +268,10 @@ public sealed partial class PortalSatDocumentos : IDisposable
         VisorNominaSat resultado = VisorNominaSat.Leer(consulta.Html, ejercicio, detalle?.Html ?? "", visor.Consultado);
         resultado.PdfAcumuladoAnual = await PdfAcumuladoAnualAsync(consulta, $"visor-6-acumulado-{ejercicio}.pdf", ct);
         if (detalle is null)
+        {
+            await ExplorarTrabajadorSinFallarAsync(r, ejercicio, rfcTrabajador, ct);
             return resultado;
+        }
 
         resultado.PdfDetalleAnual = await PdfVisorAsync(detalle, $"visor-6-detalle-{ejercicio}.pdf", ct);
         Respuesta? mensual = await FormularioVisorAsync(detalle, "DetalleMensualCFDIParametros", $"visor-7-mensual-{ejercicio}.html", ct);
@@ -278,7 +281,22 @@ public sealed partial class PortalSatDocumentos : IDisposable
             resultado.PdfDetalleMensual = await PdfDetalleMensualAsync(mensual, $"visor-8-mensual-{ejercicio}.pdf", ct);
         }
 
+        await ExplorarTrabajadorSinFallarAsync(r, ejercicio, rfcTrabajador, ct);
         return resultado;
+    }
+
+    // La consulta por trabajador está en exploración: si falla, la consulta global sigue.
+    private async Task ExplorarTrabajadorSinFallarAsync(Respuesta inicio, int ejercicio, string? rfcTrabajador, CancellationToken ct)
+    {
+        try
+        {
+            await ExplorarTrabajadorAsync(inicio, ejercicio, rfcTrabajador, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            if (_carpetaDiagnostico is not null)
+                File.WriteAllText(Path.Combine(_carpetaDiagnostico, $"visor-t-error-{ejercicio}.txt"), ex.ToString());
+        }
     }
 
     /// <summary>

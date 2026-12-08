@@ -142,9 +142,9 @@ public sealed class DescargaArchivosSatService : IDisposable
     }
 
     /// <summary>Lee el visor de nómina del patrón del SAT del ejercicio (acumulado, detalle anual y mes por mes con el ISR enterado) y lo guarda.</summary>
-    public async Task<VisorNominaSat> LeerVisorNominaAsync(long empresaId, string rfc, string captcha, int ejercicio, CancellationToken ct = default)
+    public async Task<VisorNominaSat> LeerVisorNominaAsync(long empresaId, string rfc, string captcha, int ejercicio, string? rfcTrabajador = null, CancellationToken ct = default)
     {
-        VisorNominaSat visor = await _documentos.LeerVisorNominaAsync(rfc, Ciec(empresaId), captcha, ejercicio, ct);
+        VisorNominaSat visor = await _documentos.LeerVisorNominaAsync(rfc, Ciec(empresaId), captcha, ejercicio, rfcTrabajador, ct);
         visor.Guardar(empresaId);
         return visor;
     }

@@ -1003,7 +1003,9 @@
     {
         SatMensaje = null;
         int anio = Anio;
-        VisorNominaSat sat = await DescargaSat.LeerVisorNominaAsync(EmpresaContext.EmpresaId, EmpresaContext.Rfc, captcha, anio);
+        // Un trabajador de los recibos para explorar la consulta por trabajador del SAT (DiagnosticoSatDocumentosvisor-t*).
+        string? rfcTrabajador = Ejercicio?.Recibos.Select(r => r.Rfc).FirstOrDefault(r => !string.IsNullOrWhiteSpace(r));
+        VisorNominaSat sat = await DescargaSat.LeerVisorNominaAsync(EmpresaContext.EmpresaId, EmpresaContext.Rfc, captcha, anio, rfcTrabajador);
         if (anio != Anio)
             return;
 
