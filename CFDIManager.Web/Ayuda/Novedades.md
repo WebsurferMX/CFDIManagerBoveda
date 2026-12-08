@@ -17,6 +17,7 @@ del usuario → **Acerca de**.
   Patrón. Si el patrón también es empresa en CFDI Manager y ya se trajo su visor del SAT, el botón **SAT** muestra
   sus cifras oficiales.
 - Si la empresa emite y recibe nómina, elige arriba **Emitida (patrón)** o **Recibida (trabajador)**.
+- El botón **Excel** de la nómina recibida baja su detalle mensual, el resumen por patrón y los recibos.
 
 ### La e.firma como la ventana de certificado de Windows
 

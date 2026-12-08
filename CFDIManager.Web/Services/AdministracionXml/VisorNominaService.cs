@@ -456,29 +456,7 @@ public partial class VisorNominaService(PostgreSqlRepository repo, IMemoryCache 
         TotalesNomina Mes(int m) => new(ej.Recibos.Where(r => r.FechaPago.Month == m).ToList());
         var meses = Enumerable.Range(1, 12).Select(Mes).ToArray();
         var anual = new TotalesNomina(ej.Recibos);
-        (string Concepto, Func<TotalesNomina, decimal> Valor, bool Dinero)[] filas =
-        [
-            ("Comprobantes", t => t.Comprobantes, false),
-            ("Trabajadores por sueldos y salarios", t => t.TrabajadoresSueldos, false),
-            ("Pagos por sueldos y salarios (gravados)", t => t.SueldosGravados, true),
-            ("Pagos exentos de sueldos", t => t.SueldosExentos, true),
-            ("   Aguinaldo exento", t => t.AguinaldoExento, true),
-            ("   Prima vacacional exenta", t => t.PrimaVacacionalExenta, true),
-            ("   Prima dominical exenta", t => t.PrimaDominicalExenta, true),
-            ("Pagos de asimilados a salarios", t => t.Asimilados, true),
-            ("Indemnizaciones", t => t.Indemnizaciones, true),
-            ("Jubilaciones y pensiones", t => t.Jubilaciones, true),
-            ("PTU gravada", t => t.PtuGravada, true),
-            ("PTU exenta", t => t.PtuExenta, true),
-            ("Subsidio para el empleo causado", t => t.SubsidioCausado, true),
-            ("(-) Ajustes al subsidio", t => t.AjusteSubsidio, true),
-            ("Subsidio pagado en efectivo", t => t.SubsidioPagado, true),
-            ("ISR retenido", t => t.IsrRetenido, true),
-            ("(+) ISR retenido de ejercicio anterior", t => t.IsrEjercicioAnterior, true),
-            ("(-) Saldo a favor por compensación anual", t => t.SaldoFavorCompensado, true),
-            ("(-) Reintegro de ISR retenido en exceso", t => t.ReintegroIsr, true),
-            ("Neto pagado", t => t.Neto, true),
-        ];
+        var filas = ConceptosMensuales(conTrabajadores: true);
         int r = 5;
         foreach (var (concepto, valor, dinero) in filas)
         {
@@ -557,4 +535,121 @@ public partial class VisorNominaService(PostgreSqlRepository repo, IMemoryCache 
         AgregarGraficoDashboard(memoria);
         return memoria.ToArray();
     }
+
+    /// <summary>
+    /// Excel de la nómina recibida (la empresa como trabajador): Detalle mensual, Por patrón y Recibos, con el mismo
+    /// criterio que la pantalla (recibos vigentes por fecha de pago).
+    /// </summary>
+    public byte[] GenerarExcelRecibida(EjercicioNomina ej)
+    {
+        const string moneda = "\"$\"#,##0.00;\\(\"$\"#,##0.00\\);\\-";
+        var mx = CultureInfo.GetCultureInfo("es-MX");
+        using var libro = new XLWorkbook();
+        libro.Style.Font.FontName = "Segoe UI";
+        ReciboNomina? u = ej.Recibos.OrderByDescending(x => x.FechaPago).FirstOrDefault();
+        int patrones = ej.Recibos.Select(x => x.RfcEmisor.Trim().ToUpperInvariant()).Distinct().Count();
+
+        // Detalle mensual: un renglón por concepto, Total + Ene..Dic.
+        var ws = libro.AddWorksheet("Detalle mensual");
+        ws.Cell("A1").Value = $"NÓMINA RECIBIDA · {u?.Rfc} {u?.Nombre} · EJERCICIO {ej.Anio}";
+        ws.Range("A1:N1").Merge().Style.Font.SetBold().Font.SetFontSize(13).Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#0B2E4F"));
+        ws.Cell("A2").Value = $"Acumulado por fecha de pago · {ej.Recibos.Count} recibos vigentes · {patrones} {(patrones == 1 ? "patrón" : "patrones")}" +
+                              (u?.Curp is { Length: > 0 } curp ? $" · CURP {curp}" : "") +
+                              (ej.Cancelados > 0 ? $" · {ej.Cancelados} cancelados no considerados" : "");
+        ws.Cell("A2").Style.Font.SetFontSize(9).Font.SetFontColor(XLColor.Gray);
+
+        ws.Cell(4, 1).Value = "CONCEPTO";
+        ws.Cell(4, 2).Value = "TOTAL";
+        for (int m = 1; m <= 12; m++) ws.Cell(4, m + 2).Value = mx.DateTimeFormat.GetAbbreviatedMonthName(m).TrimEnd('.').ToUpperInvariant();
+        ws.Range(4, 1, 4, 14).Style.Font.SetBold().Fill.SetBackgroundColor(XLColor.FromHtml("#D9EEF9"));
+
+        var meses = Enumerable.Range(1, 12).Select(m => new TotalesNomina(ej.Recibos.Where(x => x.FechaPago.Month == m).ToList())).ToArray();
+        var anual = new TotalesNomina(ej.Recibos);
+        int r = 5;
+        foreach (var (concepto, valor, dinero) in ConceptosMensuales(conTrabajadores: false))
+        {
+            ws.Cell(r, 1).Value = concepto;
+            ws.Cell(r, 2).Value = valor(anual);
+            for (int m = 0; m < 12; m++) ws.Cell(r, m + 3).Value = valor(meses[m]);
+            if (dinero) ws.Range(r, 2, r, 14).Style.NumberFormat.Format = moneda;
+            r++;
+        }
+        ws.Column(1).Width = 42;
+        ws.Columns(2, 14).Width = 15;
+        ws.SheetView.FreezeRows(4);
+
+        // Por patrón.
+        var wp = libro.AddWorksheet("Por patrón");
+        string[] encP = ["RFC DEL RETENEDOR", "NOMBRE", "RECIBOS", "INGRESOS POR SUELDOS Y SALARIOS", "ASIMILADOS A SALARIOS", "INGRESOS EXENTOS", "ISR RETENIDO", "SUBSIDIO NETO", "NETO PAGADO"];
+        for (int i = 0; i < encP.Length; i++) wp.Cell(1, i + 1).Value = encP[i];
+        int fp = 2;
+        foreach (var g in ej.Recibos.GroupBy(x => x.RfcEmisor.Trim().ToUpperInvariant()).OrderByDescending(g => g.Sum(x => x.TotalPercepciones)))
+        {
+            var t = new TotalesNomina(g.ToList());
+            object[] v = [g.Key, g.Select(x => x.NombreEmisor).FirstOrDefault(n => n != "") ?? "", t.Comprobantes,
+                t.ImporteSueldos, t.ImporteAsimilados, t.ExentoSueldos + t.ExentoAsimilados, t.IsrRetenido, t.SubsidioNeto, t.Neto];
+            for (int i = 0; i < v.Length; i++) wp.Cell(fp, i + 1).Value = XLCellValue.FromObject(v[i], Inv);
+            fp++;
+        }
+        var tp = wp.Range(1, 1, Math.Max(2, fp - 1), encP.Length).CreateTable("TblPatrones");
+        tp.Theme = XLTableTheme.TableStyleMedium2;
+        tp.ShowTotalsRow = true;
+        tp.Field("RFC DEL RETENEDOR").TotalsRowLabel = "TOTAL";
+        foreach (string c in encP[2..]) tp.Field(c).TotalsRowFunction = XLTotalsRowFunction.Sum;
+        wp.Columns(4, 9).Style.NumberFormat.Format = moneda;
+        wp.Columns().AdjustToContents(1, Math.Min(fp, 300), 8, 50);
+        wp.SheetView.FreezeRows(1);
+
+        // Recibos.
+        var wr = libro.AddWorksheet("Recibos");
+        string[] encR = ["FECHA PAGO", "MES", "TIPO", "RFC DEL RETENEDOR", "NOMBRE DEL RETENEDOR", "UUID", "SUELDOS GRAVADOS", "SUELDOS EXENTOS", "PTU", "PERCEPCIONES", "OTROS PAGOS", "DEDUCCIONES", "ISR", "SUBSIDIO NETO", "NETO"];
+        for (int i = 0; i < encR.Length; i++) wr.Cell(1, i + 1).Value = encR[i];
+        int fr = 2;
+        foreach (var x in ej.Recibos.OrderBy(x => x.FechaPago).ThenBy(x => x.RfcEmisor))
+        {
+            object[] v = [x.FechaPago, x.FechaPago.Month, x.TipoNomina == "E" ? "Extraordinaria" : "Ordinaria", x.RfcEmisor, x.NombreEmisor, x.Uuid, x.SueldosGravados + x.Asimilados,
+                x.SueldosExentos, x.PtuGravada + x.PtuExenta, x.TotalPercepciones, x.TotalOtrosPagos, x.TotalDeducciones, x.IsrRetenido, x.SubsidioCausado - x.AjusteSubsidio, x.Neto];
+            for (int i = 0; i < v.Length; i++) wr.Cell(fr, i + 1).Value = XLCellValue.FromObject(v[i], Inv);
+            fr++;
+        }
+        var tr = wr.Range(1, 1, Math.Max(2, fr - 1), encR.Length).CreateTable("TblRecibos");
+        tr.Theme = XLTableTheme.TableStyleMedium2;
+        tr.ShowTotalsRow = true;
+        tr.Field("FECHA PAGO").TotalsRowLabel = "TOTAL";
+        foreach (string c in encR[6..]) tr.Field(c).TotalsRowFunction = XLTotalsRowFunction.Sum;
+        wr.Column(1).Style.NumberFormat.Format = "dd/mm/yyyy";
+        wr.Columns(7, 15).Style.NumberFormat.Format = moneda;
+        wr.Columns().AdjustToContents(1, Math.Min(fr, 300), 8, 50);
+        wr.SheetView.FreezeRows(1);
+
+        ws.SetTabActive();
+        using var memoria = new MemoryStream();
+        libro.SaveAs(memoria);
+        return memoria.ToArray();
+    }
+
+    /// <summary>Conceptos del Detalle mensual del Excel; los trabajadores solo en la nómina emitida.</summary>
+    private static (string Concepto, Func<TotalesNomina, decimal> Valor, bool Dinero)[] ConceptosMensuales(bool conTrabajadores) =>
+    [
+            ("Comprobantes", t => t.Comprobantes, false),
+            .. conTrabajadores ? new (string, Func<TotalesNomina, decimal>, bool)[] { ("Trabajadores por sueldos y salarios", t => t.TrabajadoresSueldos, false) } : [],
+            ("Pagos por sueldos y salarios (gravados)", t => t.SueldosGravados, true),
+            ("Pagos exentos de sueldos", t => t.SueldosExentos, true),
+            ("   Aguinaldo exento", t => t.AguinaldoExento, true),
+            ("   Prima vacacional exenta", t => t.PrimaVacacionalExenta, true),
+            ("   Prima dominical exenta", t => t.PrimaDominicalExenta, true),
+            ("Pagos de asimilados a salarios", t => t.Asimilados, true),
+            ("Indemnizaciones", t => t.Indemnizaciones, true),
+            ("Jubilaciones y pensiones", t => t.Jubilaciones, true),
+            ("PTU gravada", t => t.PtuGravada, true),
+            ("PTU exenta", t => t.PtuExenta, true),
+            ("Subsidio para el empleo causado", t => t.SubsidioCausado, true),
+            ("(-) Ajustes al subsidio", t => t.AjusteSubsidio, true),
+            ("Subsidio pagado en efectivo", t => t.SubsidioPagado, true),
+            ("ISR retenido", t => t.IsrRetenido, true),
+            ("(+) ISR retenido de ejercicio anterior", t => t.IsrEjercicioAnterior, true),
+            ("(-) Saldo a favor por compensación anual", t => t.SaldoFavorCompensado, true),
+            ("(-) Reintegro de ISR retenido en exceso", t => t.ReintegroIsr, true),
+            ("Neto pagado", t => t.Neto, true),
+    ];
 }

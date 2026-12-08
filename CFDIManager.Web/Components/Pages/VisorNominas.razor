@@ -86,7 +86,7 @@
                     <button type="button" class="boton" @onclick="() => Cargar(true)" disabled="@Cargando">
                         <i class="bi bi-arrow-clockwise"></i>Recargar
                     </button>
-                    <button type="button" class="boton exito" @onclick="Excel" disabled="@(Cargando || ModoRecibida || Ejercicio is not { Recibos.Count: > 0 })">
+                    <button type="button" class="boton exito" @onclick="Excel" disabled="@(Cargando || Ejercicio is not { Recibos.Count: > 0 })">
                         <i class="bi bi-file-earmark-excel-fill vn-icono-excel"></i>Excel
                     </button>
                 </div>
@@ -273,8 +273,10 @@
         if (Ejercicio is null)
             return;
 
-        byte[] archivo = Visor.GenerarExcel(Ejercicio, Enterado);
-        await JS.InvokeVoidAsync("descargarArchivoBase64", $"{EmpresaContext.Rfc} Visor nomina {Anio}.xlsx",
+        bool recibida = ModoRecibida;
+        EjercicioNomina ej = Ejercicio;
+        byte[] archivo = await Task.Run(() => recibida ? Visor.GenerarExcelRecibida(ej) : Visor.GenerarExcel(ej, Enterado));
+        await JS.InvokeVoidAsync("descargarArchivoBase64", $"{EmpresaContext.Rfc} {(recibida ? "Nomina recibida" : "Visor nomina")} {Anio}.xlsx",
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Convert.ToBase64String(archivo));
     }
 
