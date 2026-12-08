@@ -318,43 +318,177 @@ html[data-theme="dark"] .as-emision small { color: #9aa6b8; }
 
 .as-vista-vacia i { font-size: 2rem; }
 
-/* Certificado: en la ficha sin relleno se le da margen propio. */
+/* Certificado: réplica de la ventana "Certificado" de Windows; queda clara también en tema oscuro, como en Windows. */
 .as-certificado {
     width: auto;
-    height: calc(340px - .7rem);
+    height: auto;
+    min-height: calc(340px - .7rem);
     margin: auto .85rem .75rem;
-    padding: .75rem .85rem;
-    overflow: auto;
+    border: 0;
+    border-radius: 0;
+    background: none;
 }
 
-.as-certificado:has(.as-vista-vacia) { padding: 0; border: 0; background: none; }
+.as-certificado:has(.as-vista-vacia) { height: calc(340px - .7rem); }
 
-.as-cert-titulo {
+.wc-ventana {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border: 1px solid #0078d4;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #f0f0f0;
+    color: #000;
+    /* Fuente de los diálogos clásicos de Windows (MS Shell Dlg 2 = Tahoma 8 pt). */
+    font: 11px/1.3 "MS Shell Dlg 2", Tahoma, sans-serif;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+}
+
+/* Barra de título activa con el color de énfasis de Windows (#0078d4) y el título en blanco, en Segoe UI. */
+.wc-barra {
     display: flex;
     align-items: center;
-    gap: .4rem;
-    padding-bottom: .5rem;
-    margin-bottom: .6rem;
-    border-bottom: 1px solid #e2e8f0;
-    color: #0f172a;
-    font-size: .82rem;
-    font-weight: 700;
+    gap: 8px;
+    height: 30px;
+    padding: 0 10px;
+    background: #0078d4;
+    color: #fff;
+    font: 12px "Segoe UI", sans-serif;
 }
 
-.as-cert-titulo i { color: #0f766e; }
+.wc-cuerpo { flex: 1; display: flex; flex-direction: column; padding: 6px 7px 8px; }
 
-.as-certificado dl { margin: 0; font-size: .76rem; }
-.as-certificado dt { color: #64748b; font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; }
-.as-certificado dd { margin: 0 0 .45rem; color: #0f172a; font-weight: 600; word-break: break-word; }
-.as-certificado dd.mono { font-family: ui-monospace, Consolas, monospace; font-weight: 500; }
+.wc-pestanas { display: flex; align-items: flex-end; position: relative; z-index: 1; margin-bottom: -1px; }
+
+.wc-pestana {
+    padding: 2px 6px 3px;
+    border: 1px solid #d9d9d9;
+    border-left-width: 0;
+    background: #f0f0f0;
+    color: #000;
+    font: inherit;
+}
+
+.wc-pestana:first-child { border-left-width: 1px; }
+.wc-pestana:hover { background: #e5f1fb; }
+.wc-pestana.activa { padding-bottom: 5px; border-bottom-color: #fff; background: #fff; }
+
+.wc-hoja {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 9px 13px 10px;
+    border: 1px solid #d9d9d9;
+    background: #fff;
+}
+
+/* General */
+.wc-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 255px;
+    border: 1px solid;
+    border-color: #a0a0a0 #fff #fff #a0a0a0;
+    outline: 1px solid #e3e3e3;
+    background: #fff;
+}
+
+.wc-info-titulo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 4px;
+    padding: 9px 2px 9px 4px;
+    border-bottom: 1px solid #000;
+}
+
+.wc-info-texto { padding: 9px 12px 0; font-weight: 700; }
+.wc-info-hueco { flex: 1; min-height: 30px; margin: 0 4px; border-bottom: 1px solid #000; }
+.wc-info-datos { padding: 12px 10px 14px 24px; }
+
+.wc-dato { display: grid; grid-template-columns: 72px 1fr; column-gap: 10px; margin-bottom: 14px; }
+.wc-dato b { text-align: right; }
+.wc-dato:last-child { margin-bottom: 0; }
+
+.wc-validez { display: flex; gap: 8px; padding-left: 14px; white-space: nowrap; }
+
+.wc-botones { display: flex; justify-content: flex-end; gap: 7px; margin-top: 10px; }
+
+.wc-boton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 98px;
+    height: 23px;
+    padding: 0 10px;
+    border: 1px solid #d0d0d0;
+    border-bottom-color: #b8b8b8;
+    border-radius: 4px;
+    background: #fdfdfd;
+    color: #000;
+    font: inherit;
+    text-decoration: none;
+    cursor: default;
+}
+
+.wc-boton:hover:not(:disabled) { border-color: #0067c0; background: #e5f1fb; color: #000; }
+.wc-boton:first-child:not(:disabled) { border-color: #0067c0; box-shadow: inset 0 0 0 1px #0067c0; }
+.wc-boton:disabled { border-color: #e0e0e0; background: #f5f5f5; color: #a0a0a0; }
+
+/* Detalles */
+.wc-mostrar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+
+.wc-combo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 190px;
+    height: 22px;
+    padding: 0 6px;
+    border: 1px solid #a0a0a0;
+    background: #fff;
+}
+
+.wc-combo i { font-size: 9px; }
+
+.wc-tabla { height: 165px; overflow: auto; border: 1px solid #828790; background: #fff; }
+.wc-tabla table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.wc-tabla th { position: sticky; top: 0; padding: 2px 6px; border-right: 1px solid #e5e5e5; border-bottom: 1px solid #e5e5e5; background: #fff; font-weight: 400; text-align: left; }
+.wc-tabla th:first-child { width: 42%; }
+.wc-tabla td { padding: 1px 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: default; }
+.wc-tabla td .wc-icono { margin-right: 4px; vertical-align: -2px; }
+.wc-tabla tr.sel td { background: #cce8ff; }
+.wc-tabla tbody tr:hover:not(.sel) td { background: #e5f3ff; }
+
+.wc-valor {
+    height: 92px;
+    margin-top: 8px;
+    padding: 3px 5px;
+    overflow: auto;
+    border: 1px solid #828790;
+    background: #fff;
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+
+/* Ruta de certificación */
+.wc-grupo { flex: 1; margin: 0; padding: 4px 9px 9px; border: 1px solid #dcdcdc; }
+.wc-grupo legend { float: none; width: auto; margin: 0 0 4px; padding: 0 3px; font-size: inherit; }
+.wc-arbol { height: 175px; padding: 4px; overflow: auto; border: 1px solid #828790; background: #fff; }
+.wc-nodo { display: flex; align-items: center; gap: 5px; width: fit-content; padding: 1px 3px; white-space: nowrap; }
+.wc-hijo { margin-left: 18px; }
+.wc-nodo.sel { background: #cce8ff; }
+
+.wc-estado-titulo { margin-top: 6px; }
+.wc-estado { height: 46px; margin-top: 4px; padding: 3px 5px; border: 1px solid #828790; background: #fff; }
+
+.wc-icono { flex: none; }
 
 html[data-theme="dark"] .as-vista iframe,
-html[data-theme="dark"] .as-vista-vacia,
-html[data-theme="dark"] .as-certificado { border-color: #2a3b52; background: #0f1826; }
+html[data-theme="dark"] .as-vista-vacia { border-color: #2a3b52; background: #0f1826; }
 html[data-theme="dark"] .as-vista-vacia { color: #6b7a90; }
-html[data-theme="dark"] .as-cert-titulo { border-bottom-color: #2a3b52; color: #e8ecf7; }
-html[data-theme="dark"] .as-certificado dt { color: #9aa6b8; }
-html[data-theme="dark"] .as-certificado dd { color: #e8ecf7; }
 
 /* Cinco botones (Ver, SAT, Captcha, PDF, Correo) en un renglón de la ficha. */
 .archivos-sat .botones {

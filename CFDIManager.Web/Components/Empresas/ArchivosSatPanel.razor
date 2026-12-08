@@ -49,19 +49,75 @@
                 }
                 else
                 {
-                    <div class="as-cert-titulo"><i class="bi bi-patch-check-fill"></i> Información del certificado</div>
-                    <dl>
-                        <dt>Emitido para</dt><dd>@Certificado.EmitidoPara</dd>
-                        <dt>RFC</dt><dd>@Certificado.Rfc</dd>
-                        @if (Certificado.Curp != "")
-                        {
-                            <dt>CURP</dt><dd>@Certificado.Curp</dd>
-                        }
-                        <dt>No. de certificado</dt><dd class="mono">@Certificado.Numero</dd>
-                        <dt>Emitido por</dt><dd>@Certificado.EmitidoPor</dd>
-                        <dt>Válido desde</dt><dd>@Certificado.Desde.ToString("dd/MM/yyyy HH:mm")</dd>
-                        <dt>Válido hasta</dt><dd>@Certificado.Hasta.ToString("dd/MM/yyyy HH:mm")</dd>
-                    </dl>
+                    @* Réplica de la ventana "Certificado" de Windows (certmgr): General, Detalles y Ruta de certificación. *@
+                    <div class="wc-ventana">
+                        <div class="wc-barra">@IconoCertificado(false, 16) Certificado</div>
+                        <div class="wc-cuerpo">
+                            <div class="wc-pestanas">
+                                @foreach (string pestana in new[] { "General", "Detalles", "Ruta de certificación" })
+                                {
+                                    <button type="button" class="wc-pestana @(PestanaCert == pestana ? "activa" : "")" @onclick="() => PestanaCert = pestana">@pestana</button>
+                                }
+                            </div>
+                            <div class="wc-hoja">
+                                @if (PestanaCert == "General")
+                                {
+                                    <div class="wc-info">
+                                        <div class="wc-info-titulo">@IconoCertificado(true, 32) <b>Información del certificado</b></div>
+                                        <div class="wc-info-texto">@MensajeCertificado</div>
+                                        <div class="wc-info-hueco"></div>
+                                        <div class="wc-info-datos">
+                                            <div class="wc-dato"><b>Emitido para:</b><span>@Certificado.EmitidoPara</span></div>
+                                            <div class="wc-dato"><b>Emitido por:</b><span>@Certificado.EmitidoPor</span></div>
+                                            <div class="wc-dato wc-validez"><b>Válido desde</b><span>@Certificado.Desde.ToString("dd/MM/yyyy")</span><b>hasta</b><span>@Certificado.Hasta.ToString("dd/MM/yyyy")</span></div>
+                                        </div>
+                                    </div>
+                                    <div class="wc-botones">
+                                        <a class="wc-boton" href="@CerDataUri" download="@($"{Certificado.Rfc}.cer")" title="Descarga el .cer; al abrirlo Windows ofrece instalarlo">Instalar certificado...</a>
+                                        <button type="button" class="wc-boton" disabled>Declaración del emisor</button>
+                                    </div>
+                                }
+                                else if (PestanaCert == "Detalles")
+                                {
+                                    <div class="wc-mostrar">Mostrar: <span class="wc-combo">&lt;Todos&gt;<i class="bi bi-chevron-down"></i></span></div>
+                                    <div class="wc-tabla">
+                                        <table>
+                                            <thead><tr><th>Campo</th><th>Valor</th></tr></thead>
+                                            <tbody>
+                                                @for (int i = 0; i < Certificado.Campos.Count; i++)
+                                                {
+                                                    int indice = i;
+                                                    <tr class="@(CampoCert == indice ? "sel" : "")" @onclick="() => CampoCert = indice">
+                                                        <td>@IconoCampo() @Certificado.Campos[i].Campo</td>
+                                                        <td>@Certificado.Campos[i].Valor.ReplaceLineEndings(", ")</td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="wc-valor">@(CampoCert < Certificado.Campos.Count ? Certificado.Campos[CampoCert].Valor : "")</div>
+                                    <div class="wc-botones">
+                                        <a class="wc-boton" href="@CerDataUri" download="@($"{Certificado.Rfc}.cer")">Copiar en archivo...</a>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <fieldset class="wc-grupo">
+                                        <legend>Ruta de certificación</legend>
+                                        <div class="wc-arbol">
+                                            <div class="wc-nodo">@IconoCertificado(true, 16) @Certificado.EmitidoPor</div>
+                                            <div class="wc-nodo wc-hijo sel">@IconoCertificado(false, 16) @Certificado.EmitidoPara</div>
+                                        </div>
+                                    </fieldset>
+                                    <div class="wc-botones">
+                                        <button type="button" class="wc-boton" disabled>Ver certificado</button>
+                                    </div>
+                                    <div class="wc-estado-titulo">Estado del certificado:</div>
+                                    <div class="wc-estado">@MensajeCertificado</div>
+                                }
+                            </div>
+                        </div>
+                    </div>
                 }
             </div>
         </Ficha>
@@ -345,9 +401,51 @@
         ? @<div class="as-vista"><div class="as-vista-vacia"><i class="bi bi-file-earmark-pdf"></i>Sin documento cargado</div></div>
         : @<div class="as-vista"><iframe src="@($"{url}?v={version?.Ticks}#toolbar=0&navpanes=0&view=FitH")" title="@titulo" loading="lazy"></iframe></div>;
 
-    private sealed record DatosCertificado(string EmitidoPara, string Rfc, string Curp, string Numero, string EmitidoPor, DateTime Desde, DateTime Hasta);
+    private sealed record DatosCertificado(string EmitidoPara, string Rfc, string EmitidoPor, DateTime Desde, DateTime Hasta,
+                                           IReadOnlyList<(string Campo, string Valor)> Campos, string CerBase64);
 
     private DatosCertificado? Certificado;
+    private string PestanaCert = "General";
+    private int CampoCert;
+
+    private string CerDataUri => $"data:application/pkix-cert;base64,{Certificado?.CerBase64}";
+
+    private bool CertificadoVencido => Certificado is not null && (DateTime.Now > Certificado.Hasta || DateTime.Now < Certificado.Desde);
+
+    /// <summary>Texto de Windows para un certificado del SAT (su raíz no está en el almacén de Windows).</summary>
+    private string MensajeCertificado => CertificadoVencido
+        ? "Este certificado ha expirado o todavía no es válido."
+        : "Windows no tiene información suficiente para comprobar este certificado.";
+
+    /// <summary>Icono del certificado de Windows; con estado le pone el triángulo de advertencia (o la X si venció).</summary>
+    private RenderFragment IconoCertificado(bool estado, int tam) => @<svg class="wc-icono" width="@tam" height="@tam" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="1.5" y="4.5" width="27" height="20" rx="1" fill="#fffef5" stroke="#8a8a6a" />
+        <rect x="3.5" y="6.5" width="23" height="16" fill="none" stroke="#d8c88a" />
+        <line x1="6" y1="10" x2="18" y2="10" stroke="#9aa4b4" stroke-width="1.4" />
+        <line x1="6" y1="13.5" x2="16" y2="13.5" stroke="#9aa4b4" stroke-width="1.4" />
+        <line x1="6" y1="17" x2="14" y2="17" stroke="#9aa4b4" stroke-width="1.4" />
+        <path d="M18.5 20 l-2 9 l3.5 -2 l2 3 l1.5 -9z" fill="#c0392b" />
+        <path d="M24 20 l2 9 l-3.5 -2 l-2 3 l-1.5 -9z" fill="#e05a47" />
+        <circle cx="21.5" cy="18" r="4.5" fill="#f2c230" stroke="#b8860b" />
+        @if (estado && CertificadoVencido)
+        {
+            <circle cx="9" cy="23" r="7" fill="#d13438" stroke="#fff" />
+            <path d="M6 20 l6 6 M12 20 l-6 6" stroke="#fff" stroke-width="2" />
+        }
+        else if (estado)
+        {
+            <path d="M9 15.5 l8 14 h-16z" fill="#fcd116" stroke="#8a6d00" stroke-linejoin="round" />
+            <rect x="8.1" y="20" width="1.8" height="5" fill="#000" />
+            <rect x="8.1" y="26.2" width="1.8" height="1.8" fill="#000" />
+        }
+    </svg>;
+
+    private static RenderFragment IconoCampo() => @<svg class="wc-icono" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+        <rect x="1.5" y="1.5" width="11" height="11" fill="#fff" stroke="#7a8aa0" />
+        <line x1="4" y1="5" x2="10" y2="5" stroke="#4a7cc0" />
+        <line x1="4" y1="7.5" x2="10" y2="7.5" stroke="#4a7cc0" />
+        <line x1="4" y1="10" x2="8" y2="10" stroke="#4a7cc0" />
+    </svg>;
 
     /// <summary>Datos del .cer de la e.firma (Storage\Certificados\{RFC}\{RFC}.cer), como la ventana de certificado de Windows.</summary>
     private void LeerCertificado()
@@ -361,28 +459,45 @@
         {
             using var x509 = System.Security.Cryptography.X509Certificates.X509CertificateLoader.LoadCertificate(cer);
 
-            // Atributos del SAT: 2.5.4.45 (RFC, "RFC / RFC del representante") y 2.5.4.5 (CURP, " / CURP del representante").
-            var atributos = x509.SubjectName.EnumerateRelativeDistinguishedNames()
-                .Where(r => !r.HasMultipleElements)
-                .GroupBy(r => r.GetSingleElementType().Value ?? "")
-                .ToDictionary(g => g.Key, g => g.First().GetSingleElementValue() ?? "");
+            // Atributo del SAT 2.5.4.45 (RFC, "RFC / RFC del representante"): nombre del .cer al descargarlo.
+            string rfc = x509.SubjectName.EnumerateRelativeDistinguishedNames()
+                .Where(r => !r.HasMultipleElements && r.GetSingleElementType().Value == "2.5.4.45")
+                .Select(r => (r.GetSingleElementValue() ?? "").Split('/')[0].Trim())
+                .FirstOrDefault(v => v != "") ?? Rfc.Trim().ToUpperInvariant();
 
-            string Atributo(string oid) => atributos.TryGetValue(oid, out string? v) ? v.Split('/')[0].Trim() : "";
+            // Campos de la pestaña Detalles, en el orden y formato de Windows.
+            string Fecha(DateTime f) => f.ToString("dddd, d 'de' MMMM 'de' yyyy H:mm:ss", Mx);
+            string firma = x509.SignatureAlgorithm.FriendlyName ?? x509.SignatureAlgorithm.Value ?? "";
+            var clave = x509.PublicKey;
+            int bits = clave.GetRSAPublicKey()?.KeySize ?? clave.GetECDsaPublicKey()?.KeySize ?? 0;
 
-            // El número de certificado del SAT va en el número de serie como dígitos ASCII (3330… → 30…).
-            string serie = x509.SerialNumber;
-            string numero = serie.Length % 2 == 0 && System.Text.RegularExpressions.Regex.IsMatch(serie, "^(3[0-9])+$")
-                ? string.Concat(Enumerable.Range(0, serie.Length / 2).Select(i => (char)Convert.ToByte(serie.Substring(i * 2, 2), 16)))
-                : serie;
+            var campos = new List<(string, string)>
+            {
+                ("Versión", $"V{x509.Version}"),
+                ("Número de serie", x509.SerialNumber.ToLowerInvariant()),
+                ("Algoritmo de firma", firma),
+                ("Algoritmo hash de firma", System.Text.RegularExpressions.Regex.Replace(firma, "(RSA|ECDSA|DSA)$", "")),
+                ("Emisor", x509.IssuerName.Format(true).Trim()),
+                ("Válido desde", Fecha(x509.NotBefore)),
+                ("Válido hasta", Fecha(x509.NotAfter)),
+                ("Sujeto", x509.SubjectName.Format(true).Trim()),
+                ("Clave pública", $"{(clave.Oid.FriendlyName ?? clave.Oid.Value)} ({bits} Bits)")
+            };
+
+            foreach (var extension in x509.Extensions)
+                campos.Add((extension.Oid?.FriendlyName ?? extension.Oid?.Value ?? "", extension.Format(true).Trim()));
+
+            campos.Add(("Huella digital", x509.Thumbprint.ToLowerInvariant()));
 
             Certificado = new DatosCertificado(
                 x509.GetNameInfo(System.Security.Cryptography.X509Certificates.X509NameType.SimpleName, false),
-                Atributo("2.5.4.45"),
-                Atributo("2.5.4.5"),
-                numero,
+                rfc,
                 x509.GetNameInfo(System.Security.Cryptography.X509Certificates.X509NameType.SimpleName, true),
                 x509.NotBefore,
-                x509.NotAfter);
+                x509.NotAfter,
+                campos,
+                Convert.ToBase64String(cer));
+            CampoCert = 0;
         }
         catch (System.Security.Cryptography.CryptographicException)
         {
