@@ -977,7 +977,7 @@
             <div class="card-body">
                 <div class="vn-grupo"><i class="bi bi-cloud-download"></i>Visor de nómina del patrón (SAT) · @EmpresaContext.Rfc · @Anio</div>
                 <CaptchaSat PedirCaptcha="() => DescargaSat.ObtenerCaptchaDocumentoAsync(PortalSatDocumentos.VisorNomina)"
-                            Enviar="TraerIsrSat" TextoBoton="Traer del SAT" TextoEnviando="Leyendo el visor del SAT…" LogoSat="true" />
+                            Enviar="TraerIsrSat" TextoBoton="Traer del SAT" TextoEnviando="@(SatAvance ?? "Leyendo el visor del SAT…")" LogoSat="true" />
             </div>
         </div>
     };
@@ -1003,15 +1003,33 @@
     private bool SatAbierto;
     private string? SatMensaje;
 
+    /// <summary>Paso de Traer del SAT en curso (consulta global, detalles, trabajador i de n), en el botón.</summary>
+    private string? SatAvance;
+
     // ISR enterado de sueldos desde el visor de nómina del patrón del SAT: llena y guarda los meses que el SAT reporta;
     // queda exactamente lo que reporta el SAT (un mes en blanco, sin entero). No se captura a mano.
     private async Task TraerIsrSat(string captcha)
     {
         SatMensaje = null;
+        SatAvance = null;
         int anio = Anio;
         // El SAT no da la lista de trabajadores: se consultan los RFC de los recibos del ejercicio.
         List<string> rfcsTrabajadores = Ejercicio?.Recibos.Select(r => r.Rfc.Trim().ToUpperInvariant()).Where(r => r != "").Distinct().Order().ToList() ?? [];
-        VisorNominaSat sat = await DescargaSat.LeerVisorNominaAsync(EmpresaContext.EmpresaId, EmpresaContext.Rfc, captcha, anio, rfcsTrabajadores);
+        var progreso = new Progress<string>(texto => _ = InvokeAsync(() =>
+        {
+            SatAvance = texto;
+            StateHasChanged();
+        }));
+
+        VisorNominaSat sat;
+        try
+        {
+            sat = await DescargaSat.LeerVisorNominaAsync(EmpresaContext.EmpresaId, EmpresaContext.Rfc, captcha, anio, rfcsTrabajadores, progreso);
+        }
+        finally
+        {
+            SatAvance = null;
+        }
         if (anio != Anio)
             return;
 

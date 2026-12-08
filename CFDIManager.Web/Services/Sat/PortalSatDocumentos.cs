@@ -243,12 +243,13 @@ public sealed partial class PortalSatDocumentos : IDisposable
     /// Visor de nómina del patrón: entra con el captcha, manda la consulta global del ejercicio (formulario ajax de
     /// Home/Inicio; responde con la pantalla Home/Constancia) y lee las tablas mes por mes de sueldos y asimilados.
     /// </summary>
-    public async Task<VisorNominaSat> LeerVisorNominaAsync(string rfc, string ciec, string captcha, int ejercicio, IReadOnlyList<string>? rfcsTrabajadores = null, CancellationToken ct = default)
+    public async Task<VisorNominaSat> LeerVisorNominaAsync(string rfc, string ciec, string captcha, int ejercicio, IReadOnlyList<string>? rfcsTrabajadores = null, IProgress<string>? progreso = null, CancellationToken ct = default)
     {
         if (_documento != VisorNomina)
             throw new InvalidOperationException("Pide primero el captcha del visor de nómina.");
 
         Respuesta r = await IniciarSesionAsync(rfc, ciec, captcha, ct);
+        progreso?.Report($"Consulta global {ejercicio}…");
 
         using var solicitud = new HttpRequestMessage(HttpMethod.Post, new Uri(r.Url, "/Home/ConsultaInformacion"))
         {
@@ -263,17 +264,19 @@ public sealed partial class PortalSatDocumentos : IDisposable
 
         VisorNominaSat visor = VisorNominaSat.Leer(consulta.Html, ejercicio);
 
+        progreso?.Report("Detalle anual…");
         // Botón "Detalle anual" de la consulta y, dentro de él, el botón "Detalle mensual" y el PDF de cada pantalla.
         Respuesta? detalle = await FormularioVisorAsync(consulta, "DetalleAnualCFDIParametros", $"visor-5-detalle-{ejercicio}.html", ct);
         VisorNominaSat resultado = VisorNominaSat.Leer(consulta.Html, ejercicio, detalle?.Html ?? "", visor.Consultado);
         resultado.PdfAcumuladoAnual = await PdfAcumuladoAnualAsync(consulta, $"visor-6-acumulado-{ejercicio}.pdf", ct);
         if (detalle is null)
         {
-            resultado.Trabajadores = await LeerTrabajadoresSinFallarAsync(r, ejercicio, rfcsTrabajadores ?? [], ct);
+            resultado.Trabajadores = await LeerTrabajadoresSinFallarAsync(r, ejercicio, rfcsTrabajadores ?? [], progreso, ct);
             return resultado;
         }
 
         resultado.PdfDetalleAnual = await PdfVisorAsync(detalle, $"visor-6-detalle-{ejercicio}.pdf", ct);
+        progreso?.Report("Detalle mensual…");
         Respuesta? mensual = await FormularioVisorAsync(detalle, "DetalleMensualCFDIParametros", $"visor-7-mensual-{ejercicio}.html", ct);
         if (mensual is not null)
         {
@@ -281,16 +284,16 @@ public sealed partial class PortalSatDocumentos : IDisposable
             resultado.PdfDetalleMensual = await PdfDetalleMensualAsync(mensual, $"visor-8-mensual-{ejercicio}.pdf", ct);
         }
 
-        resultado.Trabajadores = await LeerTrabajadoresSinFallarAsync(r, ejercicio, rfcsTrabajadores ?? [], ct);
+        resultado.Trabajadores = await LeerTrabajadoresSinFallarAsync(r, ejercicio, rfcsTrabajadores ?? [], progreso, ct);
         return resultado;
     }
 
     // Si la consulta por trabajador falla, la consulta global sigue (y se guarda el error para revisarlo).
-    private async Task<List<TrabajadorVisorNominaSat>> LeerTrabajadoresSinFallarAsync(Respuesta inicio, int ejercicio, IReadOnlyList<string> rfcs, CancellationToken ct)
+    private async Task<List<TrabajadorVisorNominaSat>> LeerTrabajadoresSinFallarAsync(Respuesta inicio, int ejercicio, IReadOnlyList<string> rfcs, IProgress<string>? progreso, CancellationToken ct)
     {
         try
         {
-            return await LeerTrabajadoresAsync(inicio, ejercicio, rfcs, ct);
+            return await LeerTrabajadoresAsync(inicio, ejercicio, rfcs, progreso, ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {

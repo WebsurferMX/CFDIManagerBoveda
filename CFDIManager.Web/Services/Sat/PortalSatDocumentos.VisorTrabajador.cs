@@ -7,7 +7,7 @@ namespace CFDIManager.Web.Services.Sat;
 public sealed partial class PortalSatDocumentos
 {
     /// <summary>Acumulado y detalle mensual de cada RFC, en la misma sesión; un RFC que falla no detiene a los demás.</summary>
-    private async Task<List<TrabajadorVisorNominaSat>> LeerTrabajadoresAsync(Respuesta inicio, int ejercicio, IReadOnlyList<string> rfcs, CancellationToken ct)
+    private async Task<List<TrabajadorVisorNominaSat>> LeerTrabajadoresAsync(Respuesta inicio, int ejercicio, IReadOnlyList<string> rfcs, IProgress<string>? progreso, CancellationToken ct)
     {
         var trabajadores = new List<TrabajadorVisorNominaSat>();
         if (rfcs.Count == 0)
@@ -20,9 +20,10 @@ public sealed partial class PortalSatDocumentos
         var consulta = new Uri(opcion.Url, "/Home/ConsultaParametros");
         int seguidos = 0;
 
-        foreach (string rfc in rfcs)
+        foreach ((string rfc, int i) in rfcs.Select((r, i) => (r, i + 1)))
         {
             ct.ThrowIfCancellationRequested();
+            progreso?.Report($"Trabajador {i} de {rfcs.Count} · {rfc}…");
 
             try
             {
