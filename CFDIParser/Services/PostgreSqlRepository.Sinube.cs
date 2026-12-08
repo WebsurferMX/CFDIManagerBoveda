@@ -309,24 +309,26 @@ public partial class PostgreSqlRepository
         return cmd.ExecuteNonQuery();
     }
 
-    /// <summary>UUID (en mayúsculas) y tipo de los CFDI emitidos o recibidos del periodo, sin nómina: lo que se sube a SINUBE.</summary>
+    /// <summary>UUID (en mayúsculas) y tipo de los CFDI emitidos (sin nómina) o recibidos (con nómina) del periodo: lo que se sube a SINUBE.</summary>
     public List<(string Uuid, string Tipo)> ObtenerCfdiParaSinube(long empresaId, bool emitidos, DateTime desde, DateTime hasta)
     {
         using var cn = new NpgsqlConnection(_connectionString);
         cn.Open();
 
         // Los traslados propios (emisor = receptor) se suben como cliente y como proveedor, estén donde estén.
+        // La nómina no se sube en clientes; en proveedores sí.
         using var cmd = new NpgsqlCommand(@"
             SELECT UPPER(c.uuid), TRIM(c.tipo_cfdi) FROM cfdi c
             LEFT JOIN personas_fiscales em ON em.persona_id = c.emisor_id
             LEFT JOIN personas_fiscales re ON re.persona_id = c.receptor_id
-            WHERE c.empresa_id = @empresa_id AND c.tipo_cfdi <> 'N'
+            WHERE c.empresa_id = @empresa_id AND (c.tipo_cfdi <> 'N' OR NOT @emitidos)
               AND c.fecha_emision >= @desde AND c.fecha_emision < @hasta
               AND (c.clasificacion = @clasificacion
                    OR (c.tipo_cfdi = 'T' AND UPPER(em.rfc) = UPPER(re.rfc)));", cn);
 
         cmd.Parameters.AddWithValue("empresa_id", empresaId);
         cmd.Parameters.AddWithValue("clasificacion", emitidos ? "EMITIDO" : "RECIBIDO");
+        cmd.Parameters.AddWithValue("emitidos", emitidos);
         cmd.Parameters.AddWithValue("desde", desde);
         cmd.Parameters.AddWithValue("hasta", hasta);
 

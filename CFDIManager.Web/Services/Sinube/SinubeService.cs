@@ -417,7 +417,8 @@ public class SinubeService
                 if (string.IsNullOrEmpty(envio.Uuid))
                     envio.Uuid = Path.GetFileNameWithoutExtension(archivo).ToUpperInvariant();
 
-                if (envio.TipoComprobante == "N")
+                // Nómina: en clientes no se sube; en proveedores sí (como cualquier otro tipo marcado).
+                if (clientes && envio.TipoComprobante == "N")
                 {
                     envio.Estatus = "NOMINA";
                     envio.Mensaje = "Recibo de nómina: SINUBE no lo importa.";

@@ -165,6 +165,7 @@
                                 <label><input type="checkbox" @bind="IncluirEgreso" @bind:after="LimpiarRevision" disabled="@Enviando" /> Egreso</label>
                                 <label><input type="checkbox" @bind="IncluirPago" @bind:after="LimpiarRevision" disabled="@Enviando" /> Pago</label>
                                 <label><input type="checkbox" @bind="IncluirTraslado" @bind:after="LimpiarRevision" disabled="@Enviando" /> Traslado</label>
+                                <label><input type="checkbox" @bind="IncluirNomina" @bind:after="LimpiarRevision" disabled="@Enviando" /> Nómina</label>
                             </div>
                             <small class="hint">Los XML de más de 900,000 caracteres se envían sin conceptos (XML reducido).</small>
                         </div>
@@ -238,9 +239,9 @@
                             <KpiMini Titulo="Insertados" Valor="@Contar("OK").ToString("N0")" Icono="bi-check2-circle" Tono="verde" />
                             <KpiMini Titulo="Ya existían" Valor="@Contar("EXISTE").ToString("N0")" Icono="bi-cloud-check" Tono="cian" />
                             <KpiMini Titulo="Omitidos" Valor="@Contar("OMITIDO").ToString("N0")" Icono="bi-skip-forward" Tono="gris" />
-                            <KpiMini Titulo="Nómina (no se sube)" Valor="@Contar("NOMINA").ToString("N0")" Icono="bi-people" Tono="teal" />
                             @if (Clientes)
                             {
+                                <KpiMini Titulo="Nómina (no se sube)" Valor="@Contar("NOMINA").ToString("N0")" Icono="bi-people" Tono="teal" />
                                 <KpiMini Titulo="IEPS" Valor="@Contar("IEPS").ToString("N0")" Icono="bi-exclamation-triangle" Tono="ambar" />
                             }
                             <KpiMini Titulo="Errores / inválidos" Valor="@((Contar("ERROR") + Contar("INVALIDO") + Contar("FOLIO")).ToString("N0"))" Icono="bi-x-octagon" Tono="rojo" />
@@ -339,6 +340,7 @@
     private bool IncluirEgreso = true;
     private bool IncluirPago = true;
     private bool IncluirTraslado = true;
+    private bool IncluirNomina = true;
     private bool Reenviar;
     private bool EnviarConIeps;
     private bool SoloProblemas;
@@ -355,7 +357,7 @@
     [
         ("C", "Facturas de clientes", "bi-file-earmark-arrow-up-fill", "#2563eb"),
         ("P", "Facturas de proveedores", "bi-file-earmark-arrow-down-fill", "#0d9488"),
-        ("S", "Clientes sin folio", "bi-123", "#7c3aed")
+        ("S", "Clientes sin folio", "bi-file-earmark-plus-fill", "#7c3aed")
     ];
 
     private List<SinubeFoliadorDto> Foliadores = [];
@@ -372,7 +374,7 @@
 
     private bool PuedeEnviar =>
         !Enviando && FaltaConfiguracion is null && PeriodoTexto != ""
-        && (Clientes || IncluirIngreso || IncluirEgreso || IncluirPago || IncluirTraslado)
+        && (Clientes || IncluirIngreso || IncluirEgreso || IncluirPago || IncluirTraslado || IncluirNomina)
         && (!SinFolio || LlaveFoliador != "");
 
     private string CarpetaActual =>
@@ -425,7 +427,7 @@
         public int EnSinube { get; init; }
         public int EnviadosAntes { get; init; }
 
-        /// <summary>Recibos de nómina del periodo (clientes): SINUBE no los importa.</summary>
+        /// <summary>Recibos de nómina del periodo de clientes: no se suben (en proveedores sí).</summary>
         public int Nomina { get; init; }
 
         /// <summary>Pagos de clientes cuyo serie-folio ya ocupa otro pago en SINUBE: se suben con la serie alterna.</summary>
@@ -557,7 +559,7 @@
                         <tbody>
                             @foreach (var d in r.Desglose)
                             {
-                                bool nominaNoSeSube = d.Tipo == "N";
+                                bool nominaNoSeSube = Clientes && d.Tipo == "N";
                                 <tr>
                                     <td class="tipo"><span class="punto"></span>@d.Nombre</td>
                                     <td class="num @(d.Boveda != d.Xml ? "difiere" : "")" title="@(d.Boveda != d.Xml ? "La bóveda y los XML no coinciden" : null)">@d.Boveda.ToString("N0")</td>
@@ -576,7 +578,7 @@
                         </tbody>
                         @if (r.Desglose.Count > 1)
                         {
-                            var subir = r.Desglose.Where(d => d.Tipo != "N").ToList();
+                            var subir = r.Desglose.Where(d => !(Clientes && d.Tipo == "N")).ToList();
                             <tfoot>
                                 <tr>
                                     <td>Total</td>
@@ -659,8 +661,8 @@
         HashSet<string> yaExisten = Repo.ObtenerUuidsYaExistenSinube(empresa.EmpresaId, clientes ? "C" : "P");
         Dictionary<string, DatosXml> datos = await Task.Run(() => archivos.ToDictionary(a => a, DatosDeArchivo));
 
-        // SINUBE no importa nómina (de clientes ni recibida): se cuenta aparte y no queda por subir.
-        bool EsNomina(string a) => datos[a].Tipo == "N";
+        // Nómina: en clientes no se sube (se cuenta aparte); en proveedores se sube como cualquier otro tipo.
+        bool EsNomina(string a) => clientes && datos[a].Tipo == "N";
         List<string> facturas = archivos.Where(a => !EsNomina(a)).ToList();
 
         // Los pagos de clientes viven en DbRecepcionPagosXML y SINUBE valida su serie-folio, no el UUID.
@@ -822,7 +824,7 @@
         CargarPeriodos();
     }
 
-    /// <summary>Tipos de comprobante marcados en proveedores (Ingreso, Egreso, Pago, Traslado).</summary>
+    /// <summary>Tipos de comprobante marcados en proveedores (Ingreso, Egreso, Pago, Traslado, Nómina).</summary>
     private HashSet<string> TiposSeleccionados()
     {
         HashSet<string> tipos = [];
@@ -830,6 +832,7 @@
         if (IncluirEgreso) tipos.Add("E");
         if (IncluirPago) tipos.Add("P");
         if (IncluirTraslado) tipos.Add("T");
+        if (IncluirNomina) tipos.Add("N");
         return tipos;
     }
 

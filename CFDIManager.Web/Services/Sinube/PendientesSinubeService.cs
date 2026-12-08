@@ -10,7 +10,7 @@ public sealed class PendientesSinubeFila
 
     public bool Clientes { get; init; }
 
-    /// <summary>XML del periodo en la bóveda, sin nómina.</summary>
+    /// <summary>XML del periodo en la bóveda (en clientes sin nómina).</summary>
     public int Xml { get; init; }
 
     /// <summary>Los que SINUBE confirma y los que la app ya subió o el usuario confirmó.</summary>
@@ -31,7 +31,7 @@ public sealed class PendientesSinubeFila
 }
 
 /// <summary>
-/// Barrido de Empresas → Analizar: por empresa y lado, los XML del mes (sin nómina) contra lo que ya tiene SINUBE
+/// Barrido de Empresas → Analizar: por empresa y lado, los XML del mes (en clientes sin nómina) contra lo que ya tiene SINUBE
 /// (facturas de clientes, depósitos y XML de proveedores) y lo ya subido desde la app. Solo lectura.
 /// </summary>
 public class PendientesSinubeService(PostgreSqlRepository repo, SinubeService sinube, SinubeDatosService datos)

@@ -3,6 +3,18 @@
 Lo nuevo de CFDI Manager, de lo más reciente a lo más antiguo. La versión que tienes instalada aparece en el menú
 del usuario → **Acerca de**.
 
+## 8 de diciembre de 2026
+
+### Nómina en las facturas de proveedores de SINUBE
+
+- **Importación a SINUBE**, facturas de proveedores: los recibos de nómina ahora sí se suben. Hay una casilla nueva,
+  **Nómina**, en Tipos de comprobante (marcada de inicio). En clientes la nómina sigue sin subirse.
+
+### La e.firma como la ventana de certificado de Windows
+
+- En Empresas → General, la ficha de la e.firma se ve como la ventana **Certificado** de Windows, con sus pestañas
+  General, Detalles y Ruta de certificación. **Instalar certificado...** descarga el `.cer`.
+
 ## 7 de diciembre de 2026
 
 ### Descarga SAT de varias empresas a la vez
