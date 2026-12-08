@@ -294,7 +294,7 @@
                                             @if (ciec.Verificable)
                                             {
                                                 <button type="button" class="verificar"
-                                                        title="Verificar la CIEC con el SAT (un intento)"
+                                                        title="Verificar la CIEC con el SAT (un intento; si SAT Móvil no responde, con captcha)"
                                                         disabled="@(VerificandoCiecId is not null)"
                                                         @onclick="() => VerificarCiec(empresa)" @onclick:stopPropagation="true">
                                                     @if (VerificandoCiecId == empresa.EmpresaId)
@@ -543,6 +543,17 @@
             }
         </div>
     </section>
+
+    @* SAT Móvil caído: la CIEC se valida aquí mismo entrando al portal del SAT con captcha. *@
+    <Modal Visible="CiecConCaptcha is not null"
+           Titulo="@($"Validar CIEC de {CiecConCaptcha?.NombreParaMostrar}")"
+           Icono="bi-key"
+           OnCerrar="CerrarCiecConCaptcha">
+        @if (CiecConCaptcha is not null)
+        {
+            <CaptchaSat Empresa="CiecConCaptcha" TextoBoton="Validar" OnSesionIniciada="CiecValidadaConCaptcha" />
+        }
+    </Modal>
 
     @if (MostrarModalSat && EmpresaSatSeleccionada != null)
     {
@@ -979,7 +990,8 @@
         }
         catch (InvalidOperationException ex) when (ex.Message == SatMovilCliente.NoDisponible)
         {
-            MensajeError = $"{empresa.NombreParaMostrar}: {ex.Message} Mientras tanto puedes validarla con captcha en Accesos SAT → Validar contraseña.";
+            // Sin respuesta de SAT Móvil (no probó la CIEC): se valida con captcha en el portal del SAT.
+            CiecConCaptcha = empresa;
         }
         catch (Exception ex)
         {
@@ -990,6 +1002,29 @@
         {
             VerificandoCiecId = null;
         }
+    }
+
+    /// <summary>Empresa cuya CIEC se valida con captcha porque SAT Móvil no respondió.</summary>
+    private EmpresaDto? CiecConCaptcha;
+
+    /// <summary>DescargaCiecService ya registró la prueba como correcta: solo se refresca la columna.</summary>
+    private void CiecValidadaConCaptcha()
+    {
+        if (CiecConCaptcha is not EmpresaDto empresa)
+            return;
+
+        CiecConCaptcha = null;
+        Ciecs[empresa.EmpresaId] = CalcularCiec(Repo.ObtenerEmpresaSat(empresa.EmpresaId));
+        MensajeExito = $"La CIEC de {empresa.NombreParaMostrar} es correcta.";
+    }
+
+    /// <summary>Al cerrar sin validar, la columna muestra lo que el portal haya registrado (p. ej. contraseña incorrecta).</summary>
+    private void CerrarCiecConCaptcha()
+    {
+        if (CiecConCaptcha is EmpresaDto empresa)
+            Ciecs[empresa.EmpresaId] = CalcularCiec(Repo.ObtenerEmpresaSat(empresa.EmpresaId));
+
+        CiecConCaptcha = null;
     }
 
     private void NuevaEmpresa()
