@@ -510,3 +510,25 @@ html[data-theme="dark"] .as-vista-vacia { color: #6b7a90; }
     gap: 0.25rem;
     font-size: 0.75rem;
 }
+
+/* Descargar e.firma (encabezado de Certificados digitales): degradado verde azulado, como la ficha. */
+.archivos-sat .boton.as-boton-fiel,
+html[data-theme="dark"] .archivos-sat .boton.as-boton-fiel {
+    border: 0;
+    background: linear-gradient(135deg, #14b8a6 0%, #0d9488 45%, #1e40af 100%);
+    color: #fff;
+    font-weight: 600;
+    box-shadow: 0 2px 6px rgba(13, 148, 136, 0.35);
+    transition: filter 0.15s, box-shadow 0.15s;
+}
+
+.archivos-sat .boton.as-boton-fiel:hover:not(:disabled),
+html[data-theme="dark"] .archivos-sat .boton.as-boton-fiel:hover:not(:disabled) {
+    filter: brightness(1.1);
+    box-shadow: 0 3px 10px rgba(13, 148, 136, 0.5);
+    color: #fff;
+}
+
+.archivos-sat .boton.as-boton-fiel:disabled {
+    opacity: 0.6;
+}

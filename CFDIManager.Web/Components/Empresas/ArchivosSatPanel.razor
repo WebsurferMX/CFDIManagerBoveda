@@ -11,6 +11,9 @@
 @inject CFDIManager.Web.Services.Sat.DescargaArchivosSatService Descarga
 @inject CertificadosEmpresa CertificadosFiel
 @inject PostgreSqlRepository Repo
+@inject IJSRuntime JS
+@inject CFDIManager.Web.Services.Seguridad.AccesoEmpresasService Acceso
+@inject CFDIManager.Web.Services.AdministracionXml.DescargasTemporales Descargas
 
 @* Pestaña General de Empresas: certificados digitales y archivos SAT (constancia y opiniones del SAT y del IMSS). *@
 <div class="archivos-sat">
@@ -25,6 +28,14 @@
 
     <div class="fichas-2 as-fichas">
         <Ficha Titulo="Certificados digitales" Icono="bi-shield-fill-check" Color="#115e59" Clase="ficha-degradado" SinPadding="true">
+            <Extra>
+                @if (TieneFiel)
+                {
+                    <button type="button" class="boton as-boton-fiel" disabled="@(Cargando == "fiel-zip")" @onclick="DescargarFiel"
+                            title="Descargar la e.firma (.cer y .key) en un ZIP"><i class="bi bi-file-earmark-zip-fill"></i> Descargar e.firma</button>
+                }
+            </Extra>
+            <ChildContent>
             <div class="renglones">
                 <div class="renglon">
                     <i class="bi bi-pen-fill as-icono"></i>
@@ -120,6 +131,7 @@
                     </div>
                 }
             </div>
+            </ChildContent>
         </Ficha>
 
         <Ficha Titulo="Constancia de situación fiscal" Icono="bi-file-earmark-text-fill" Color="#0f766e" Clase="ficha-degradado">
@@ -447,6 +459,53 @@
         <line x1="4" y1="7.5" x2="10" y2="7.5" stroke="#4a7cc0" />
         <line x1="4" y1="10" x2="8" y2="10" stroke="#4a7cc0" />
     </svg>;
+
+    /// <summary>
+    /// ZIP con el .cer y el .key de la e.firma ({RFC}.cer y {RFC}.key), sin la contraseña. Se baja por
+    /// /api/descargas con un token de un solo uso del mismo usuario y el temporal se borra al bajarlo.
+    /// </summary>
+    private async Task DescargarFiel()
+    {
+        Error = "";
+        Cargando = "fiel-zip";
+
+        try
+        {
+            string rfc = Rfc.Trim().ToUpperInvariant();
+
+            if (CertificadosFiel.Leer(CertificadosEmpresa.RutaCer(rfc)) is not byte[] cer ||
+                CertificadosFiel.Leer(CertificadosEmpresa.RutaKey(rfc)) is not byte[] key)
+            {
+                Error = "No se encontraron los archivos de la e.firma; vuelve a cargarlos en Accesos SAT.";
+                return;
+            }
+
+            string carpeta = CFDIManager.Web.Services.AdministracionXml.DescargasTemporales.CarpetaTemporal;
+            Directory.CreateDirectory(carpeta);
+            string ruta = Path.Combine(carpeta, $"{Guid.NewGuid():N}.zip");
+
+            using (var zip = System.IO.Compression.ZipFile.Open(ruta, System.IO.Compression.ZipArchiveMode.Create))
+            {
+                foreach ((string nombre, byte[] datos) in new[] { ($"{rfc}.cer", cer), ($"{rfc}.key", key) })
+                {
+                    using Stream s = zip.CreateEntry(nombre).Open();
+                    await s.WriteAsync(datos);
+                }
+            }
+
+            string usuario = (await Acceso.ObtenerUsuarioActualAsync()).Identity?.Name ?? "";
+            string token = Descargas.Registrar(ruta, $"{rfc} e.firma.zip", borrar: true, usuario);
+            await JS.InvokeVoidAsync("descargarUrl", $"/api/descargas/{token}");
+        }
+        catch (Exception ex)
+        {
+            Error = $"No se pudo armar el ZIP de la e.firma: {ex.Message}";
+        }
+        finally
+        {
+            Cargando = "";
+        }
+    }
 
     /// <summary>Datos del .cer de la e.firma (Storage\Certificados\{RFC}\{RFC}.cer), como la ventana de certificado de Windows.</summary>
     private void LeerCertificado()

@@ -23,6 +23,7 @@ del usuario → **Acerca de**.
 
 - En Empresas → General, la ficha de la e.firma se ve como la ventana **Certificado** de Windows, con sus pestañas
   General, Detalles y Ruta de certificación. **Instalar certificado...** descarga el `.cer`.
+- El botón **Descargar e.firma** de la ficha Certificados digitales descarga el `.cer` y el `.key` juntos en un ZIP (sin la contraseña).
 
 ## 7 de diciembre de 2026
 
