@@ -233,6 +233,22 @@ botón SAT: e.firma o SAT Móvil, sin captcha), con `CancellationToken` para **D
 marcar. El panel se monta al abrir la pestaña y queda oculto (`hidden`) al cambiar a otra, para que la descarga siga;
 al terminar avisa a `Empresas.razor` (`Descargado` → `CargarArchivosSat`) para refrescar opiniones, regímenes y KPI.
 
+**Opinión IMSS** (botón **IMSS** de la ficha, `DescargaArchivosSatService.DescargarOpinionImssAsync` →
+`Services\Imss\BuzonImss.cs`): el Buzón IMSS (`buzon.imss.gob.mx/buzonimss`) está detrás de Imperva, que responde 403 a
+un cliente HTTP, así que se maneja Chrome sin ventana (o Edge si no hay Chrome) con Microsoft.Playwright. Login: `/login`
+carga en el iframe `#formFirmaDigital` el widget de firma del IMSS
+(`firmadigitalssl.imss.gob.mx/firmaElectronicaWeb/widget/chfecyn`); se llenan `#inputRFC`, `#inputCertificado`,
+`#inputKey` y `#inputPassword` y se pulsa `#botonValidarCert`. El widget valida la llave en el navegador, la página hace
+`POST msbuzonimss-seguridad/v1/login` y lleva a `/imss` (sesión en la cookie `JSESSIONID`). Opinión:
+`/opinionCumplimiento/consultaMiOpinion`; el botón Descargar envía el formulario vacío `#form_DescargaCartaOp` por un
+manejador de jQuery que se enlaza tarde (como servicio el clic no disparaba nada), así que se hace el mismo POST con
+`fetch` desde la página: `POST /descargarCartaOpinionCumplimientoTitular` (multipart vacío) responde JSON (`codigo`, `mensaje`, `documento` = PDF en base64,
+`nombreDocumento`, `desSentidoOpinion`, `numTrabajadores`, `fecVigencia`). El PDF se guarda con
+`ArchivosSatService.CargarOpinion(..., "IMSS", ...)`. Cada descarga es una consulta nueva en el historial del buzón. Con
+Edge sin ventana el login se quedó cargando; por eso va Chrome primero. El buzón es lento e inestable (502 de su nginx,
+hasta 67 s del login a `/imss`): la espera del login es de 3 min y un 5xx se informa como "no está respondiendo". Diagnóstico (captura al fallar):
+`Storage\Diagnostico\BuzonImss`.
+
 El componente `Components\Sat\CaptchaSat.razor` sirve a los dos portales: sin parámetros usa el de facturas
 (`DescargaCiecService`); con `PedirCaptcha` y `Enviar`, cualquier otro. El texto del captcha se pasa a mayúsculas al
 teclear (también en Declaraciones).

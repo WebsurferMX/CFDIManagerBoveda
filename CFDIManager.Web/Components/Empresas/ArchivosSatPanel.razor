@@ -234,6 +234,13 @@
                     {
                         <a class="boton" href="@Url("opinion-imss")" target="_blank" title="Ver PDF"><i class="bi bi-box-arrow-up-right"></i> Ver</a>
                     }
+                    @if (TieneFiel)
+                    {
+                        <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="DescargarOpinionImss"
+                                title="Pide una opinión nueva al Buzón IMSS con la e.firma de Accesos SAT">
+                            <img src="img/logo-imss.png" alt="IMSS" class="logo-imss-boton" />@(Cargando == "IMSS-DESCARGA" ? " Descargando…" : "")
+                        </button>
+                    }
                     @CargarPdf("IMSS")
                     @if (OpinionImss is not null)
                     {
@@ -660,6 +667,26 @@
         {
             Error = $"No se pudo descargar la opinión: {ex.Message} Puedes bajarla con captcha.";
             CaptchaDocumento = PortalSatDocumentos.Opinion;
+        }
+        finally
+        {
+            Cargando = "";
+        }
+    }
+
+    private async Task DescargarOpinionImss()
+    {
+        Cargando = "IMSS-DESCARGA";
+        Error = "";
+
+        try
+        {
+            OpinionImss = await Descarga.DescargarOpinionImssAsync(EmpresaId, Rfc);
+            await OpinionCambio.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Error = $"No se pudo descargar la opinión del IMSS: {ex.Message}";
         }
         finally
         {

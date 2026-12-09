@@ -34,6 +34,7 @@ public sealed class DescargaArchivosSatService : IDisposable
     private readonly PortalSatDeclaraciones _portal;
     private readonly PortalSatDocumentos _documentos;
     private readonly FielPasswordProtector _passwordFiel;
+    private readonly CFDIManager.Web.Services.Imss.BuzonImss _buzonImss;
 
     public DescargaArchivosSatService(
         PostgreSqlRepository repo,
@@ -52,6 +53,7 @@ public sealed class DescargaArchivosSatService : IDisposable
         _constancias = constancias;
         _portal = new PortalSatDeclaraciones(CarpetaStorage.Ruta("Diagnostico", "SatDeclaraciones"));
         _documentos = new PortalSatDocumentos(CarpetaStorage.Ruta("Diagnostico", "SatDocumentos"));
+        _buzonImss = new CFDIManager.Web.Services.Imss.BuzonImss(CarpetaStorage.Ruta("Diagnostico", "BuzonImss"));
     }
 
     private long? _empresaSesion;
@@ -67,6 +69,19 @@ public sealed class DescargaArchivosSatService : IDisposable
     {
         byte[] pdf = await SinCaptchaAsync(empresaId, rfc, PortalSatDocumentos.Opinion, SatMovilCliente.Opinion, ct);
         return _archivos.CargarOpinion(empresaId, rfc, "SAT", pdf, $"{rfc}-opinion-cumplimiento-{DateTime.Today:yyyyMMdd}.pdf");
+    }
+
+    /// <summary>Opinión de cumplimiento IMSS (32-D) del Buzón IMSS, que solo acepta e.firma.</summary>
+    public async Task<OpinionCumplimientoDto> DescargarOpinionImssAsync(long empresaId, string rfc, CancellationToken ct = default)
+    {
+        using FielSat fiel = AbrirFiel(empresaId, rfc)
+            ?? throw new InvalidOperationException("Para entrar al Buzón IMSS se necesita la e.firma de la empresa (pestaña Accesos SAT).");
+
+        EmpresaSatDto sat = _repo.ObtenerAccesoSat(empresaId)!;
+        CFDIManager.Web.Services.Imss.OpinionBuzonImss opinion = await _buzonImss.DescargarOpinionAsync(
+            fiel.Rfc, CarpetaStorage.Resolver(sat.RutaCer), CarpetaStorage.Resolver(sat.RutaKey), _passwordFiel.Descifrar(sat.PasswordKey) ?? "", ct);
+
+        return _archivos.CargarOpinion(empresaId, rfc, "IMSS", opinion.Pdf, opinion.NombreDocumento);
     }
 
     public async Task<ConstanciaFiscalDto> DescargarConstanciaAsync(long empresaId, string rfc, CancellationToken ct = default)

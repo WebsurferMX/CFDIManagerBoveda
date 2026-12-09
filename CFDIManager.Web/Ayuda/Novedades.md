@@ -5,6 +5,11 @@ del usuario → **Acerca de**.
 
 ## 8 de diciembre de 2026
 
+### Opinión de cumplimiento IMSS desde el Buzón IMSS
+
+- En Empresas → General, la ficha **Opinión de cumplimiento IMSS** tiene el botón **IMSS**: baja una opinión nueva
+  del Buzón IMSS con la e.firma de Accesos SAT, sin cargar el PDF a mano.
+
 ### Nómina en las facturas de proveedores de SINUBE
 
 - **Importación a SINUBE**, facturas de proveedores: los recibos de nómina ahora sí se suben. Hay una casilla nueva,

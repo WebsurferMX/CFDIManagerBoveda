@@ -155,6 +155,10 @@ Con la CIEC guardada, en **General** bajas del SAT la constancia y la opinión d
 cada ficha, sin captcha: entra con la e.firma de Accesos SAT (sin e.firma, por el SAT Móvil). Si no se puede, usa
 **Captcha** (se abre solo cuando falla): escribe el texto de la imagen y da clic en **Descargar**.
 
+Con la e.firma en Accesos SAT, la ficha **Opinión de cumplimiento IMSS** tiene el botón **IMSS**: entra al Buzón IMSS
+con la e.firma y baja una opinión nueva (de 20 segundos a un par de minutos, según qué tan lento esté el IMSS). Cada descarga queda registrada en el historial de
+consultas del Buzón IMSS. Se necesita Google Chrome o Microsoft Edge instalado en el equipo donde corre CFDI Manager.
+
 **Varias empresas a la vez**: en la pestaña **Descarga SAT** de Empresas marca las empresas (la casilla del
 encabezado marca las que se ven con la búsqueda), elige **Opinión de cumplimiento**, **Constancia de situación
 fiscal** o las dos, y da clic en **Descargar en N empresas**. Se bajan una por una con la e.firma (o la CIEC por SAT
