@@ -17,6 +17,10 @@ del usuario → **Acerca de**.
   (palomita si es positiva, alto si es negativa) y botones **PDF** y **Excel** para bajarla como se ve.
 - La columna **Constancia** muestra primero el estatus en el padrón que trae la constancia (ACTIVO,
   SUSPENDIDO…) y luego la fecha, como las opiniones. También sale en el PDF y el Excel.
+- La lista de **Empresas** también tiene botones **PDF** y **Excel** junto al buscador.
+- Las listas de **Empresas** y **Descarga SAT** son más compactas: caben más empresas sin desplazar. Muestran solo la
+  razón social, en una línea, y se ordenan por ella. En **Descarga SAT** un clic en **RFC** o **Empresa** ordena la
+  lista (otro clic, al revés), como en Empresas.
 - Los botones principales de toda la app (Guardar, Aplicar, Descargar en N empresas, Nueva empresa…) y los verdes
   de descarga llevan ahora un degradado de color.
 

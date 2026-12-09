@@ -242,12 +242,17 @@ en el PDF, renglones como texto tal como se ven, logos opcionales) y `Exportador
 contenido y nombre con fecha; se baja con `descargarArchivoBase64`. Excel: encabezado azul, filtros, primera fila fija,
 fechas dd/MM/yyyy como fecha. PDF (QuestPDF): carta horizontal, renglones alternados, "Página N de M". QuestPDF 2026.9
 no usa fuentes del sistema: solo Lato (la que trae); pedir otra (Courier, Arial) detiene el PDF. Primero en usarla:
-Descarga SAT (`DescargaSatPanel.Exportar`).
+Descarga SAT (`DescargaSatPanel.Exportar`) y la lista de Empresas (`Empresas.razor`, `ExportarLista`; la columna
+Usuarios solo para el Administrador).
 
 **Botones con degradado** (`wwwrootcss	arjetas.css`, sección "Botón con degradado"): `.boton.principal` (azul),
 `.boton.exito` (verde) y `.boton.degradado` con `--b1`/`--b2` propios o tonos hechos (`.teal`, `.violeta`,
 `.naranja`, `.rojo`). Las reglas llevan `:is(html, html[data-theme="dark"])` para ganarle a los `.boton` del tema
 oscuro. `.boton-cabecera.principal` (Nueva empresa, `Empresas.razor.css`) repite el mismo degradado.
+
+**Listas compactas**: `.lista-empresas.lista-compacta` (`tarjetas.css`, reutilizable; la usa Descarga SAT) baja el
+relleno de las celdas y el interlineado. La lista de Empresas (`.companies-table`, `Empresas.razor.css`) lo hace en su
+propia hoja: celdas de .2rem, chips más bajos y botones de acción de 1.6rem.
 
 **Opinión IMSS** (botón **IMSS** de la ficha, `DescargaArchivosSatService.DescargarOpinionImssAsync` →
 `Services\Imss\BuzonImss.cs`): el Buzón IMSS (`buzon.imss.gob.mx/buzonimss`) está detrás de Imperva, que responde 403 a

@@ -1059,6 +1059,34 @@ html[data-theme="dark"] :is(.kpis-medianos .kpi-mini, .kpi-mini.kpi-mediano) {
 .lista-empresas .col-empresa small { display: block; color: #64748b; font-size: .68rem; }
 .lista-empresas .col-fecha { color: #64748b; font-size: .72rem; font-variant-numeric: tabular-nums; }
 
+/* Lista compacta (clase reutilizable, 8 dic 2026): <table class="lista-empresas lista-compacta">.
+   Renglones bajos para ver más empresas sin desplazar; la razón social queda pegada al nombre. */
+.lista-empresas.lista-compacta { line-height: 1.2; }
+.lista-empresas.lista-compacta td { padding: .22rem .5rem; }
+.lista-empresas.lista-compacta thead th { padding-top: .35rem; padding-bottom: .35rem; }
+.lista-empresas.lista-compacta .col-empresa small { font-size: .64rem; line-height: 1.1; }
+
+/* Encabezado que ordena: <th><button class="orden activo">RFC <i class="ti ti-sort-ascending-letters"></i></button></th> */
+.lista-empresas th .orden {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+}
+.lista-empresas th .orden .ti { font-size: .9rem; opacity: .45; }
+.lista-empresas th .orden:hover,
+.lista-empresas th .orden.activo { color: #2563eb; }
+.lista-empresas th .orden.activo .ti { opacity: 1; }
+html[data-theme="dark"] .lista-empresas th .orden:hover,
+html[data-theme="dark"] .lista-empresas th .orden.activo { color: #7aa7ff; }
+
 html[data-theme="dark"] .lista-empresas-marco { border-color: #2a3b52; background: transparent; }
 html[data-theme="dark"] .lista-empresas { color: #e8ecf7; }
 html[data-theme="dark"] .lista-empresas th,

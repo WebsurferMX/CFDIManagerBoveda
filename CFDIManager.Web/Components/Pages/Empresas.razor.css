@@ -145,6 +145,8 @@ html[data-theme="dark"] .periodo-trabajo select {
     font-size: .68rem;
 }
 
+.companies-table small { font-size: .64rem; line-height: 1.1; }
+
 .active-field {
     justify-content: flex-end;
 }
@@ -952,6 +954,9 @@ html[data-theme="dark"] .rfc-cell .abrir-empresa:hover {
 .companies-table th,
 .companies-table td { padding: .45rem .6rem; }
 
+/* Lista compacta (8 dic 2026): renglones bajos para ver más empresas sin desplazar. */
+.companies-table td { padding: .2rem .55rem; line-height: 1.2; }
+
 .companies-table th {
     padding-top: .5rem;
     padding-bottom: .5rem;
@@ -986,13 +991,13 @@ html[data-theme="dark"] .rfc-cell .abrir-empresa:hover {
     font-variant-numeric: tabular-nums;
 }
 
-.companies-table .opinion-chip { padding: .12rem .5rem; font-size: .66rem; }
+.companies-table .opinion-chip { padding: .06rem .45rem; font-size: .66rem; }
 
 .chip {
     display: inline-flex;
     align-items: center;
     gap: .25rem;
-    padding: .12rem .5rem;
+    padding: .06rem .45rem;
     border: 1px solid transparent;
     border-radius: 999px;
     font-size: .7rem;
@@ -1080,8 +1085,8 @@ html[data-theme="dark"] .rfc-cell .abrir-empresa:hover {
 .acciones-empresa { gap: .3rem; }
 
 .acciones-empresa .accion {
-    width: 1.85rem;
-    height: 1.85rem;
+    width: 1.6rem;
+    height: 1.6rem;
     border: 1px solid color-mix(in srgb, var(--a2) 75%, #000);
     border-radius: .45rem;
     background: linear-gradient(160deg, var(--a1) 0%, var(--a2) 100%);

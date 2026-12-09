@@ -160,7 +160,7 @@ con la e.firma y baja una opinión nueva (de 20 segundos a un par de minutos, se
 consultas del Buzón IMSS. Se necesita Google Chrome o Microsoft Edge instalado en el equipo donde corre CFDI Manager.
 
 **Varias empresas a la vez**: en la pestaña **Descarga SAT** de Empresas marca las empresas (la casilla del
-encabezado marca las que se ven con la búsqueda), elige **Opinión de cumplimiento**, **Constancia de situación
+encabezado marca las que se ven con la búsqueda; un clic en **RFC** o **Empresa** ordena la lista), elige **Opinión de cumplimiento**, **Constancia de situación
 fiscal** y **Opinión IMSS** (las que quieras), y da clic en **Descargar en N empresas**. Se bajan una por una con la
 e.firma (o la CIEC por SAT Móvil); la columna **Resultado** dice qué bajó o por qué falló, y **Detener** corta al
 terminar la empresa en curso. Las empresas sin e.firma ni CIEC no se pueden marcar. Las que fallen se bajan con
@@ -220,6 +220,10 @@ uno.
 En la lista de **Empresas** cada renglón muestra si tiene e.firma (**FIEL OK**, **Sin FIEL** o **FIEL de otro RFC**),
 cuándo vence y si tiene CIEC. El botón de estado SAT avisa si la e.firma está **Vigente**, **Próxima a vencer** (menos
 de 60 días) o **Vencida**.
+
+Los botones **PDF** y **Excel**, junto al buscador, bajan la lista como se ve (con la búsqueda y el orden): RFC,
+empresa, regímenes, opinión SAT y su fecha, estado y vencimiento de la e.firma, CIEC, usuarios asignados (solo el
+Administrador) y si está activa.
 
 ## Descargar tus CFDI del SAT
 

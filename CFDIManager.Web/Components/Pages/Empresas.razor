@@ -11,6 +11,7 @@
 @using System.Security.Cryptography.X509Certificates
 
 @using CFDIManager.Web.Services.Cif
+@using CFDIManager.Web.Services.Exportacion
 
 @inject PostgreSqlRepository Repo
 @inject EmpresaContext EmpresaContext
@@ -25,6 +26,7 @@
 @inject PeriodoTrabajoService Periodo
 @inject DescargaArchivosSatService DescargaSat
 @inject IJSRuntime JS
+@inject IWebHostEnvironment Entorno
 @inject IAuthorizationService Autorizacion
 @implements IDisposable
 
@@ -113,6 +115,14 @@
                     {
                         <span class="resultados">@EmpresasFiltradas.Count de @ListaEmpresas.Count</span>
                     }
+                    <button type="button" class="boton" disabled="@(ExportandoLista || EmpresasFiltradas.Count == 0)" @onclick="() => ExportarLista(false)"
+                            title="Bajar en PDF la lista como se ve (búsqueda y orden)">
+                        <i class="bi bi-file-earmark-pdf icono-pdf"></i> PDF
+                    </button>
+                    <button type="button" class="boton" disabled="@(ExportandoLista || EmpresasFiltradas.Count == 0)" @onclick="() => ExportarLista(true)"
+                            title="Bajar en Excel la lista como se ve (búsqueda y orden)">
+                        <i class="bi bi-file-earmark-excel icono-excel"></i> Excel
+                    </button>
                 </div>
             }
             else if (Editando || TabActiva is not ("Analizar" or "Periodo" or "DescargaSat"))
@@ -188,7 +198,7 @@
                                     </button>
                                 </th>
                                 <th>Regímenes</th>
-                                <th>Opinión</th>
+                                <th><img src="img/logo-sat-chico.png" alt="" class="logo-boton me-1" />Opinión SAT</th>
                                 <th>e.firma</th>
                                 <th>CIEC</th>
                                 @if (EsAdministrador)
@@ -213,13 +223,10 @@
                                                 @onclick="() => EditarEmpresa(empresa)">@empresa.Rfc</button>
                                     </td>
                                     <td>
+                                        @* Solo la razón social, en una línea (la lista compacta). *@
                                         <button type="button" class="abrir-empresa" title="Modificar empresa"
                                                 @onclick="() => EditarEmpresa(empresa)">
-                                            <strong>@empresa.NombreParaMostrar</strong>
-                                            @if (!string.Equals(empresa.NombreParaMostrar, empresa.RazonSocial, StringComparison.OrdinalIgnoreCase))
-                                            {
-                                                <small>@empresa.RazonSocial</small>
-                                            }
+                                            <strong>@RazonSocial(empresa)</strong>
                                         </button>
                                     </td>
 
@@ -721,13 +728,16 @@
             IOrderedEnumerable<EmpresaDto> conUsuarios = empresas.OrderBy(e => Asignados(e).Count == 0);
 
             return (OrdenDescendente ? conUsuarios.ThenByDescending(usuarios, Alfabetico) : conUsuarios.ThenBy(usuarios, Alfabetico))
-                .ThenBy(e => e.NombreParaMostrar, Alfabetico)
+                .ThenBy(RazonSocial, Alfabetico)
                 .ToList();
         }
 
-        Func<EmpresaDto, string> clave = OrdenEmpresas == "rfc" ? e => e.Rfc : e => e.NombreParaMostrar;
+        Func<EmpresaDto, string> clave = OrdenEmpresas == "rfc" ? e => e.Rfc : RazonSocial;
         return (OrdenDescendente ? empresas.OrderByDescending(clave, Alfabetico) : empresas.OrderBy(clave, Alfabetico)).ToList();
     }
+
+    /// <summary>La lista muestra y ordena por razón social; si falta, el nombre corto.</summary>
+    private static string RazonSocial(EmpresaDto e) => string.IsNullOrWhiteSpace(e.RazonSocial) ? e.NombreParaMostrar : e.RazonSocial;
 
     private void Ordenar(string columna)
     {
@@ -902,6 +912,91 @@
     private Dictionary<long, List<AsignacionEmpresaDto>> UsuariosAsignados { get; set; } = new();
 
     private bool GenerandoReporte;
+
+    private bool ExportandoLista;
+
+    /// <summary>La lista de empresas como se ve (búsqueda y orden) en Excel o PDF.</summary>
+    private async Task ExportarLista(bool excel)
+    {
+        ExportandoLista = true;
+
+        try
+        {
+            List<IReadOnlyList<string>> renglones = EmpresasFiltradas.Select((e, i) =>
+            {
+                DateTime? vence = e.FechaVencimientoFiel;
+                int? dias = vence is DateTime v ? (int)(v.Date - DateTime.Today).TotalDays : null;
+                string fiel =
+                    e.TieneFiel && RfcFiel.TryGetValue(e.EmpresaId, out string? rfcFiel) && rfcFiel != e.Rfc ? $"De otro RFC ({rfcFiel})"
+                    : !e.TieneFiel ? "Sin e.firma"
+                    : dias < 0 ? "Vencida"
+                    : dias <= 60 ? "Por vencer"
+                    : "Vigente";
+                Opiniones.TryGetValue(e.EmpresaId, out OpinionCumplimientoDto? opinion);
+
+                List<string> renglon =
+                [
+                    (i + 1).ToString(),
+                    e.Rfc,
+                    RazonSocial(e),
+                    Regimenes.TryGetValue(e.EmpresaId, out List<RegimenCif>? regimenes)
+                        ? string.Join(", ", regimenes.Select(r => r.Clave != "" ? r.Clave : "?")) : "",
+                    opinion?.Sentido ?? "",
+                    opinion is null ? "" : (opinion.FechaEmision ?? opinion.Cargada).ToString("dd/MM/yyyy"),
+                    fiel,
+                    e.TieneFiel && vence is DateTime f ? f.ToString("dd/MM/yyyy") : "",
+                    Ciecs.TryGetValue(e.EmpresaId, out EstadoCiec? ciec) ? ciec.Texto : ""
+                ];
+
+                if (EsAdministrador)
+                    renglon.Add(UsuariosAsignados.TryGetValue(e.EmpresaId, out List<AsignacionEmpresaDto>? usuarios)
+                        ? string.Join(", ", usuarios.Select(u => u.Usuario)) : "");
+
+                renglon.Add(e.Activa ? "Activa" : "Inactiva");
+                return (IReadOnlyList<string>)renglon;
+            }).ToList();
+
+            List<ColumnaExportable> columnas =
+            [
+                new("#", TipoColumna.Numero, 20),
+                new("RFC", TipoColumna.Clave, 72),
+                new("Empresa"),
+                new("Regímenes", AnchoPdf: 60),
+                new("Opinión SAT", TipoColumna.Sentido, 62),
+                new("Fecha opinión", TipoColumna.Fecha, 50),
+                new("e.firma", AnchoPdf: 52),
+                new("Vence e.firma", TipoColumna.Fecha, 50),
+                new("CIEC", AnchoPdf: 60)
+            ];
+
+            if (EsAdministrador)
+                columnas.Add(new("Usuarios"));
+
+            columnas.Add(new("Estado", AnchoPdf: 40));
+
+            var tabla = new TablaExportable
+            {
+                Titulo = "Empresas",
+                NombreArchivo = "Empresas",
+                Columnas = columnas,
+                Renglones = renglones,
+                Subtitulo = Busqueda?.Trim() is { Length: > 0 } b ? $"Búsqueda: {b}" : null,
+                Logos = [(Path.Combine(Entorno.WebRootPath, "img", "logo-sat-chico.png"), null)]
+            };
+
+            (byte[] contenido, string nombre) = await Task.Run(() => excel ? ExportadorTabla.Excel(tabla) : ExportadorTabla.Pdf(tabla));
+            await JS.InvokeVoidAsync("descargarArchivoBase64", nombre, excel ? ExportadorTabla.TipoExcel : ExportadorTabla.TipoPdf,
+                Convert.ToBase64String(contenido));
+        }
+        catch (Exception ex)
+        {
+            MensajeError = $"No se pudo generar el {(excel ? "Excel" : "PDF")}: {ex.Message}";
+        }
+        finally
+        {
+            ExportandoLista = false;
+        }
+    }
 
     private async Task DescargarAsignaciones()
     {
