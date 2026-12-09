@@ -879,8 +879,14 @@ html[data-theme="dark"] .rfc-cell .abrir-empresa:hover {
 
 .boton-cabecera:hover:not(:disabled) { background: #f1f5f9; }
 
-.boton-cabecera.principal { border-color: #113859; background: #113859; color: #fff; }
-.boton-cabecera.principal:hover:not(:disabled) { background: #1b4a72; }
+/* Mismo degradado que .boton.principal (tarjetas.css). */
+.boton-cabecera.principal {
+    border-color: #0c2a45;
+    background: linear-gradient(135deg, #2f6fdb 0%, #113859 100%);
+    color: #fff;
+    box-shadow: 0 2px 6px rgb(47 111 219 / 35%), inset 0 1px 0 rgb(255 255 255 / 22%);
+}
+.boton-cabecera.principal:hover:not(:disabled) { background: linear-gradient(135deg, #2f6fdb 0%, #113859 100%); filter: brightness(1.1); }
 
 /* ---------- Marco: barra con pestañas + búsqueda ---------- */
 
@@ -1107,7 +1113,7 @@ html[data-theme="dark"] .rfc-cell .abrir-empresa:hover {
 html[data-theme="dark"] .page-heading .conteo { background: #17253a; color: #acddf8; }
 html[data-theme="dark"] .boton-cabecera { border-color: #34465b; background: #121c2b; color: #e8ecf7; }
 html[data-theme="dark"] .boton-cabecera:hover:not(:disabled) { background: #17253a; }
-html[data-theme="dark"] .boton-cabecera.principal { border-color: #3b6fd8; background: #2c5cc5; color: #fff; }
+html[data-theme="dark"] .boton-cabecera.principal { border-color: #1e3a8a; background: linear-gradient(135deg, #4f8ef7 0%, #1e3a8a 100%); color: #fff; }
 html[data-theme="dark"] .pf-barra { border-bottom-color: #2a3b52; background: #0a1a3d; }
 html[data-theme="dark"] .buscador input { border-color: #34465b; background: #121c2b; color: #e8ecf7; }
 html[data-theme="dark"] .buscador > i,

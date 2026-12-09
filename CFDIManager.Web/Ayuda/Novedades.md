@@ -9,6 +9,16 @@ del usuario → **Acerca de**.
 
 - En Empresas → General, la ficha **Opinión de cumplimiento IMSS** tiene el botón **IMSS**: baja una opinión nueva
   del Buzón IMSS con la e.firma de Accesos SAT, sin cargar el PDF a mano.
+- En Empresas → **Descarga SAT** hay una casilla nueva, **Opinión IMSS**, y su columna: baja la opinión del IMSS
+  de varias empresas a la vez junto con la del SAT y la constancia. Viene desmarcada porque es lenta y cada descarga
+  queda en el historial del Buzón IMSS.
+- En esa pestaña ya no aparecen los botones **Guardar cambios** y **Cancelar**, que ahí no hacían nada.
+- La lista de **Descarga SAT** lleva los logos del SAT y del IMSS en sus columnas, un icono en cada opinión
+  (palomita si es positiva, alto si es negativa) y botones **PDF** y **Excel** para bajarla como se ve.
+- La columna **Constancia** muestra primero el estatus en el padrón que trae la constancia (ACTIVO,
+  SUSPENDIDO…) y luego la fecha, como las opiniones. También sale en el PDF y el Excel.
+- Los botones principales de toda la app (Guardar, Aplicar, Descargar en N empresas, Nueva empresa…) y los verdes
+  de descarga llevan ahora un degradado de color.
 
 ### Nómina en las facturas de proveedores de SINUBE
 

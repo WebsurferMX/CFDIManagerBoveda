@@ -312,12 +312,40 @@ html[data-theme="dark"] .tarjeta-3d.tono-vino { --tono: #a8325e; }
 }
 
 :is(.empresas-page, .pagina-fichas) .boton:hover:not(:disabled):not(.disabled) { border-color: #93b4e8; background: #f1f6fd; color: #1d4ed8; }
-:is(.empresas-page, .pagina-fichas) .boton.principal { border-color: #113859; background: #113859; color: #fff; }
-:is(.empresas-page, .pagina-fichas) .boton.principal:hover:not(:disabled):not(.disabled) { background: #1b4a72; color: #fff; }
 :is(.empresas-page, .pagina-fichas) .boton.peligro { color: #b91c1c; }
 :is(.empresas-page, .pagina-fichas) .boton.peligro:hover:not(:disabled):not(.disabled) { border-color: #f5c2c2; background: #fdf1f1; color: #b91c1c; }
 :is(.empresas-page, .pagina-fichas) .boton:disabled,
 :is(.empresas-page, .pagina-fichas) .boton.disabled { opacity: .5; pointer-events: none; }
+
+/* Botón con degradado (clase reutilizable, 8 dic 2026). Los botones de acción principal ya lo llevan:
+     <button class="boton principal">  azul   (guardar, aplicar, "Descargar en N empresas")
+     <button class="boton exito">      verde  (descargar, exportar a Excel)
+   Para otro color: <button class="boton degradado" style="--b1:#14b8a6; --b2:#1e40af">, o un tono hecho:
+   .degradado.teal, .degradado.violeta, .degradado.naranja, .degradado.rojo.
+   El :is(html, html[data-theme="dark"]) sube la especificidad para ganarle a los .boton del tema oscuro. */
+:is(html, html[data-theme="dark"]) :is(.empresas-page, .pagina-fichas) .boton:is(.principal, .exito, .degradado) {
+    --b1: #2f6fdb;
+    --b2: #113859;
+    border: 1px solid color-mix(in srgb, var(--b2) 75%, #000);
+    background: linear-gradient(135deg, var(--b1) 0%, var(--b2) 100%);
+    color: #fff;
+    box-shadow: 0 2px 6px color-mix(in srgb, var(--b1) 35%, transparent), inset 0 1px 0 rgb(255 255 255 / 22%);
+    transition: filter .15s, box-shadow .15s, transform .12s;
+}
+:is(html, html[data-theme="dark"]) :is(.empresas-page, .pagina-fichas) .boton:is(.principal, .exito, .degradado):hover:not(:disabled):not(.disabled) {
+    border-color: color-mix(in srgb, var(--b2) 75%, #000);
+    background: linear-gradient(135deg, var(--b1) 0%, var(--b2) 100%);
+    color: #fff;
+    filter: brightness(1.1);
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--b1) 50%, transparent), inset 0 1px 0 rgb(255 255 255 / 22%);
+}
+:is(html, html[data-theme="dark"]) :is(.empresas-page, .pagina-fichas) .boton:is(.principal, .exito, .degradado):active:not(:disabled) { transform: translateY(1px); }
+:is(.empresas-page, .pagina-fichas) .boton.exito { --b1: #22c55e; --b2: #15803d; }
+:is(.empresas-page, .pagina-fichas) .boton.degradado.teal { --b1: #14b8a6; --b2: #1e40af; }
+:is(.empresas-page, .pagina-fichas) .boton.degradado.violeta { --b1: #8b5cf6; --b2: #5b21b6; }
+:is(.empresas-page, .pagina-fichas) .boton.degradado.naranja { --b1: #fb923c; --b2: #c2410c; }
+:is(.empresas-page, .pagina-fichas) .boton.degradado.rojo { --b1: #f87171; --b2: #b91c1c; }
+html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .boton.principal { --b1: #4f8ef7; --b2: #1e3a8a; }
 :is(.empresas-page, .pagina-fichas) .botones { display: flex; flex-wrap: wrap; gap: .35rem; }
 
 :is(.empresas-page, .pagina-fichas) .ayuda {
@@ -371,7 +399,6 @@ html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .renglon { border-bo
 html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .renglon:hover { background: #16243a; }
 html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .boton { border-color: #34465b; background: #121c2b; color: #c9d8ee; }
 html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .boton:hover:not(:disabled):not(.disabled) { border-color: #4d6f9c; background: #17253a; color: #e8ecf7; }
-html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .boton.principal { border-color: #3b6fd8; background: #2c5cc5; color: #fff; }
 html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .boton.peligro { color: #f3a3a3; }
 html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .detalle-empresa .form-actions { border-top-color: #2a3b52; }
 html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .detalle-empresa .form-actions .primary-button { border-color: #3b6fd8; background: #2c5cc5; }
@@ -575,8 +602,6 @@ html[data-theme="dark"] .logo-sinube { border-color: transparent; box-shadow: 0 
 .pagina-fichas .chips { display: flex; flex-wrap: wrap; gap: .3rem; }
 
 /* Botones: verde para descargar */
-.pagina-fichas .boton.exito { border-color: #15803d; background: #15803d; color: #fff; }
-.pagina-fichas .boton.exito:hover:not(:disabled):not(.disabled) { border-color: #166534; background: #166534; color: #fff; }
 .pagina-fichas .boton.chico { height: 26px; padding: 0 .55rem; font-size: .74rem; }
 .pagina-fichas .ficha-cuerpo > .botones-pie { display: flex; justify-content: flex-end; margin-top: .6rem; }
 .pagina-fichas .campo.c2 { grid-column: span 2; }
@@ -634,7 +659,6 @@ html[data-theme="dark"] .pagina-fichas .chip-warning   { border-color: #5e4a1c; 
 html[data-theme="dark"] .pagina-fichas .chip-danger    { border-color: #6b2a2a; background: #351616; color: #f3a3a3; }
 html[data-theme="dark"] .pagina-fichas .chip-info      { border-color: #2c4a7a; background: #13233d; color: #a9c6f5; }
 html[data-theme="dark"] .pagina-fichas .chip-secondary { border-color: #34465b; background: #17202d; color: #9aa6b8; }
-html[data-theme="dark"] .pagina-fichas .boton.exito { border-color: #22a355; background: #15803d; color: #fff; }
 html[data-theme="dark"] .pagina-fichas .tabla-ficha thead th { border-bottom-color: #2a3b52; background: #14212e; color: #b3bbc8; }
 html[data-theme="dark"] .pagina-fichas .tabla-ficha td { border-bottom-color: #22324a; }
 html[data-theme="dark"] .pagina-fichas .tabla-ficha tbody tr:hover { background: #16243a; }
@@ -931,9 +955,11 @@ html[data-theme="dark"] :is(.empresas-page, .pagina-fichas) .ficha.ficha-degrada
 /* Logo compacto (emblema + SAT) dentro de un botón, a la altura del texto; en oscuro sobre placa blanca. */
 .logo-boton { height: .95rem; vertical-align: -.15rem; }
 .icono-pdf { color: #dc2626; }
+.icono-excel { color: #15803d; }
 .icono-correo { color: #0891b2; }
 html[data-theme="dark"] .logo-boton { padding: .05rem .2rem; border-radius: .25rem; background: #fff; }
 html[data-theme="dark"] .icono-pdf { color: #f87171; }
+html[data-theme="dark"] .icono-excel { color: #4ade80; }
 html[data-theme="dark"] .icono-correo { color: #22d3ee; }
 
 /* ==========================================================================

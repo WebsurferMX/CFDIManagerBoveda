@@ -161,9 +161,19 @@ consultas del Buzón IMSS. Se necesita Google Chrome o Microsoft Edge instalado 
 
 **Varias empresas a la vez**: en la pestaña **Descarga SAT** de Empresas marca las empresas (la casilla del
 encabezado marca las que se ven con la búsqueda), elige **Opinión de cumplimiento**, **Constancia de situación
-fiscal** o las dos, y da clic en **Descargar en N empresas**. Se bajan una por una con la e.firma (o la CIEC por SAT
-Móvil); la columna **Resultado** dice qué bajó o por qué falló, y **Detener** corta al terminar la empresa en curso.
-Las empresas sin e.firma ni CIEC no se pueden marcar. Las que fallen se bajan con **Captcha** en su pestaña General.
+fiscal** y **Opinión IMSS** (las que quieras), y da clic en **Descargar en N empresas**. Se bajan una por una con la
+e.firma (o la CIEC por SAT Móvil); la columna **Resultado** dice qué bajó o por qué falló, y **Detener** corta al
+terminar la empresa en curso. Las empresas sin e.firma ni CIEC no se pueden marcar. Las que fallen se bajan con
+**Captcha** (o el botón del IMSS) en su pestaña General.
+
+**Opinión IMSS** viene desmarcada: tarda de 20 segundos a un par de minutos por empresa, cada descarga queda en el
+historial de consultas del Buzón IMSS y solo se puede con e.firma (a las empresas con solo CIEC les sale "IMSS: sin
+e.firma" y se les baja lo demás). Se pide al final de cada empresa, después de lo del SAT.
+
+Los botones **PDF** y **Excel**, a la derecha de la búsqueda, bajan la lista tal como se ve (con la búsqueda
+aplicada): RFC, empresa, acceso, opinión SAT, constancia, estatus en el padrón, opinión IMSS con sus fechas y el
+resultado de la última descarga. En la columna **Constancia**, como en las opiniones, va primero el estatus en el
+padrón que trae la constancia (ACTIVO en verde) y luego su fecha.
 La descarga sigue aunque cambies de pestaña dentro de Empresas.
 
 **Correo** (en cada ficha con documento) envía solo el documento de esa ficha. Los destinatarios se recuerdan por

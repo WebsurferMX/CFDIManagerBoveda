@@ -1,5 +1,6 @@
 @using System.Text.RegularExpressions
 @using CFDIManager.Web.Services.Cif
+@using CFDIManager.Web.Services.Exportacion
 @using CFDIManager.Web.Services.Sat
 @using CFDIParser.Models
 @using CFDIParser.Services
@@ -9,11 +10,13 @@
 @inject ConstanciaFiscalService Constancias
 @inject DescargaMasivaSatService Masiva
 @inject Dialogos Dialogos
+@inject IJSRuntime JS
+@inject IWebHostEnvironment Entorno
 @implements IDisposable
 
-@* Descarga masiva del SAT: opinión de cumplimiento y constancia de situación fiscal de las empresas marcadas. *@
+@* Descarga masiva: opinión de cumplimiento SAT, constancia de situación fiscal y opinión IMSS de las empresas marcadas. *@
 <div class="descarga-sat">
-    <div class="cabecera-tab seccion-tab"><i class="bi bi-cloud-arrow-down"></i> Opinión de cumplimiento y constancia de situación fiscal</div>
+    <div class="cabecera-tab seccion-tab"><i class="bi bi-cloud-arrow-down"></i> Opiniones de cumplimiento y constancia de situación fiscal</div>
 
     @if (!string.IsNullOrEmpty(Error))
     {
@@ -34,6 +37,10 @@
             <input class="form-check-input" type="checkbox" id="ds-constancia" @bind="ConConstancia" disabled="@Trabajando" />
             <label class="form-check-label" for="ds-constancia">Constancia de situación fiscal</label>
         </div>
+        <div class="form-check mb-0" title="Buzón IMSS con la e.firma; tarda de 20 s a 2 min por empresa y cada descarga queda en su historial del IMSS">
+            <input class="form-check-input" type="checkbox" id="ds-imss" @bind="ConImss" disabled="@Trabajando" />
+            <label class="form-check-label" for="ds-imss">Opinión IMSS</label>
+        </div>
 
         @if (Trabajando)
         {
@@ -46,7 +53,7 @@
         }
         else
         {
-            <button type="button" class="boton principal" disabled="@(ElegidasValidas.Count == 0 || !(ConOpinion || ConConstancia))" @onclick="Descargar">
+            <button type="button" class="boton principal" disabled="@(ElegidasValidas.Count == 0 || !(ConOpinion || ConConstancia || ConImss))" @onclick="Descargar">
                 <i class="bi bi-cloud-arrow-down"></i> Descargar en @ElegidasValidas.Count @(ElegidasValidas.Count == 1 ? "empresa" : "empresas")
             </button>
         }
@@ -59,6 +66,16 @@
                    @bind="Busqueda" @bind:event="oninput" />
         </div>
         <span class="small text-body-secondary">@Visibles.Count() de @Empresas.Count empresas</span>
+        <div class="ms-auto d-flex gap-2">
+            <button type="button" class="boton" disabled="@(Exportando || !Visibles.Any())" @onclick="() => Exportar(false)"
+                    title="Bajar en PDF la lista como se ve (con la búsqueda)">
+                <i class="bi bi-file-earmark-pdf icono-pdf"></i> PDF
+            </button>
+            <button type="button" class="boton" disabled="@(Exportando || !Visibles.Any())" @onclick="() => Exportar(true)"
+                    title="Bajar en Excel la lista como se ve (con la búsqueda)">
+                <i class="bi bi-file-earmark-excel icono-excel"></i> Excel
+            </button>
+        </div>
     </div>
 
     <div class="lista-empresas-marco">
@@ -75,8 +92,9 @@
                     <th>RFC</th>
                     <th>Empresa</th>
                     <th>Acceso</th>
-                    <th>Opinión SAT</th>
-                    <th>Constancia</th>
+                    <th><img src="img/logo-sat-chico.png" alt="" class="logo-boton me-1" />Opinión SAT</th>
+                    <th><i class="bi bi-file-earmark-person me-1"></i>Constancia</th>
+                    <th><img src="img/logo-imss.png" alt="" class="logo-imss-boton me-1" />Opinión IMSS</th>
                     <th>Resultado</th>
                 </tr>
             </thead>
@@ -122,7 +140,7 @@
                             {
                                 <a class="ds-chip @ArchivosSatPanel.ClaseSentido(o.Sentido)" href="@($"api/empresa/{e.EmpresaId}/archivos-sat/opinion-sat?v={o.Cargada.Ticks}")" target="_blank"
                                    title="Ver opinión SAT">
-                                    @o.Sentido <i class="bi bi-box-arrow-up-right"></i>
+                                    <i class="bi @IconoSentido(o.Sentido)"></i>@o.Sentido <i class="bi bi-box-arrow-up-right"></i>
                                 </a>
                                 <span class="ds-fecha ms-1">@((o.FechaEmision ?? o.Cargada).ToString("dd/MM/yyyy"))</span>
                             }
@@ -134,9 +152,29 @@
                         <td class="text-nowrap">
                             @if (f.Constancia is DateTime cargada)
                             {
+                                @* Como las opiniones: primero el estatus en el padrón y luego la fecha. *@
+                                @if (f.EstatusPadron is { Length: > 0 } estatus)
+                                {
+                                    <span class="ds-chip @(estatus.Equals("ACTIVO", StringComparison.OrdinalIgnoreCase) ? "ok" : "aviso") me-1"
+                                          title="Estatus en el padrón">@estatus</span>
+                                }
                                 <a class="ds-chip neutro" href="@($"api/empresa/{e.EmpresaId}/archivos-sat/cif?v={cargada.Ticks}")" target="_blank" title="Ver constancia">
-                                    @(f.EmisionConstancia ?? cargada.ToString("dd/MM/yyyy")) <i class="bi bi-box-arrow-up-right"></i>
+                                    <i class="bi bi-file-earmark-text"></i>@(f.EmisionConstancia ?? cargada.ToString("dd/MM/yyyy")) <i class="bi bi-box-arrow-up-right"></i>
                                 </a>
+                            }
+                            else
+                            {
+                                <span class="text-body-secondary">—</span>
+                            }
+                        </td>
+                        <td class="text-nowrap">
+                            @if (f.OpinionImss is OpinionCumplimientoDto oi)
+                            {
+                                <a class="ds-chip @ArchivosSatPanel.ClaseSentido(oi.Sentido)" href="@($"api/empresa/{e.EmpresaId}/archivos-sat/opinion-imss?v={oi.Cargada.Ticks}")" target="_blank"
+                                   title="Ver opinión IMSS">
+                                    <i class="bi @IconoSentido(oi.Sentido)"></i>@oi.Sentido <i class="bi bi-box-arrow-up-right"></i>
+                                </a>
+                                <span class="ds-fecha ms-1">@((oi.FechaEmision ?? oi.Cargada).ToString("dd/MM/yyyy"))</span>
                             }
                             else
                             {
@@ -181,8 +219,12 @@
         /// <summary>FIEL, CIEC o "" (sin acceso).</summary>
         public string Acceso = "";
         public OpinionCumplimientoDto? Opinion;
+        public OpinionCumplimientoDto? OpinionImss;
         public DateTime? Constancia;
         public string? EmisionConstancia;
+
+        /// <summary>"Estatus en el padrón" de la constancia (ACTIVO, SUSPENDIDO…).</summary>
+        public string? EstatusPadron;
     }
 
     private Dictionary<long, Fila> Filas = [];
@@ -190,6 +232,9 @@
     private string Busqueda = "";
     private bool ConOpinion = true;
     private bool ConConstancia = true;
+
+    /// <summary>Desmarcada: el Buzón IMSS es lento y cada descarga queda en el historial de la empresa en el IMSS.</summary>
+    private bool ConImss;
 
     // La descarga vive en DescargaMasivaSatService: sigue aunque se salga de la pantalla.
     private bool Trabajando => Masiva.Trabajando;
@@ -202,6 +247,15 @@
     private string? Exito;
     private string? Error;
     private List<EmpresaDto>? EmpresasLeidas;
+    private bool Exportando;
+
+    private static string IconoSentido(string sentido) => sentido switch
+    {
+        "POSITIVO" => "bi-patch-check-fill",
+        "NEGATIVO" => "bi-x-octagon-fill",
+        "SIN OBLIGACIONES" or "NO INSCRITO" => "bi-dash-circle-fill",
+        _ => "bi-question-circle-fill"
+    };
 
     private IEnumerable<EmpresaDto> Visibles =>
         Empresas.Where(e => Busqueda.Trim() is var b && (b == "" ||
@@ -260,14 +314,25 @@
 
         try
         {
+            fila.OpinionImss = Archivos.ObtenerOpinion(empresaId, "IMSS");
+        }
+        catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException)
+        {
+            fila.OpinionImss = null;
+        }
+
+        try
+        {
             ConstanciaFiscalDto? cif = Constancias.RutaPdf(empresaId) is not null ? Constancias.Obtener(empresaId) : null;
             fila.Constancia = cif?.Cargada;
             fila.EmisionConstancia = cif is null ? null : FechaEmision(cif.LugarFechaEmision);
+            fila.EstatusPadron = cif?.EstatusPadron.Trim();
         }
         catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException)
         {
             fila.Constancia = null;
             fila.EmisionConstancia = null;
+            fila.EstatusPadron = null;
         }
     }
 
@@ -335,21 +400,96 @@
         Exito = Masiva.ResumenConError || Masiva.Resumen == "" ? null : Masiva.Resumen;
     }
 
+    /// <summary>La lista como se ve (con la búsqueda) en Excel o PDF.</summary>
+    private async Task Exportar(bool excel)
+    {
+        Exportando = true;
+        Error = null;
+
+        try
+        {
+            static string Fecha(OpinionCumplimientoDto? o) => o is null ? "" : (o.FechaEmision ?? o.Cargada).ToString("dd/MM/yyyy");
+
+            List<IReadOnlyList<string>> renglones = Visibles.Select((e, i) =>
+            {
+                Fila f = Filas[e.EmpresaId];
+                EstadoDescargaMasiva r = Masiva.Estado(e.EmpresaId);
+
+                return (IReadOnlyList<string>)
+                [
+                    (i + 1).ToString(),
+                    e.Rfc,
+                    e.NombreParaMostrar,
+                    string.Equals(e.NombreParaMostrar, e.RazonSocial, StringComparison.OrdinalIgnoreCase) ? "" : e.RazonSocial,
+                    f.Acceso switch { "FIEL" => "e.firma", "CIEC" => "CIEC", _ => "Sin acceso" },
+                    f.Opinion?.Sentido ?? "",
+                    Fecha(f.Opinion),
+                    f.EstatusPadron ?? "",
+                    f.Constancia is null ? "" : f.EmisionConstancia ?? f.Constancia.Value.ToString("dd/MM/yyyy"),
+                    f.OpinionImss?.Sentido ?? "",
+                    Fecha(f.OpinionImss),
+                    r.Estado == "pendiente" ? "En espera" : r.Mensaje
+                ];
+            }).ToList();
+
+            string img = Path.Combine(Entorno.WebRootPath, "img");
+
+            var tabla = new TablaExportable
+            {
+                Titulo = "Opiniones de cumplimiento y constancia de situación fiscal",
+                NombreArchivo = "Descarga_SAT",
+                Columnas =
+                [
+                    new("#", TipoColumna.Numero, 20),
+                    new("RFC", TipoColumna.Clave, 72),
+                    new("Empresa"),
+                    new("Razón social"),
+                    new("Acceso", AnchoPdf: 40),
+                    new("Opinión SAT", TipoColumna.Sentido, 62),
+                    new("Fecha opinión SAT", TipoColumna.Fecha, 50),
+                    new("Estatus en el padrón", TipoColumna.Sentido, 52),
+                    new("Fecha constancia", TipoColumna.Fecha, 50),
+                    new("Opinión IMSS", TipoColumna.Sentido, 62),
+                    new("Fecha opinión IMSS", TipoColumna.Fecha, 50),
+                    new("Resultado")
+                ],
+                Renglones = renglones,
+                Subtitulo = Busqueda.Trim() is { Length: > 0 } b ? $"Búsqueda: {b}" : null,
+                Logos = [(Path.Combine(img, "logo-sat-chico.png"), null), (Path.Combine(img, "logo-imss.png"), "#2aa89a")]
+            };
+
+            (byte[] contenido, string nombre) = await Task.Run(() => excel ? ExportadorTabla.Excel(tabla) : ExportadorTabla.Pdf(tabla));
+            await JS.InvokeVoidAsync("descargarArchivoBase64", nombre, excel ? ExportadorTabla.TipoExcel : ExportadorTabla.TipoPdf,
+                Convert.ToBase64String(contenido));
+        }
+        catch (Exception ex)
+        {
+            Error = $"No se pudo generar el {(excel ? "Excel" : "PDF")}: {ex.Message}";
+        }
+        finally
+        {
+            Exportando = false;
+        }
+    }
+
     private async Task Descargar()
     {
         Error = null;
         Exito = null;
 
         List<EmpresaDto> lista = Empresas.Where(e => ElegidasValidas.Contains(e.EmpresaId)).ToList();
-        string documentos = ConOpinion && ConConstancia ? "la opinión y la constancia"
-            : ConOpinion ? "la opinión de cumplimiento" : "la constancia de situación fiscal";
+        List<string> partes = [];
+        if (ConOpinion) partes.Add("la opinión de cumplimiento SAT");
+        if (ConConstancia) partes.Add("la constancia de situación fiscal");
+        if (ConImss) partes.Add("la opinión IMSS");
+        string documentos = partes.Count == 1 ? partes[0] : $"{string.Join(", ", partes[..^1])} y {partes[^1]}";
 
-        if (!await Dialogos.ConfirmarAsync("Descargar del SAT", $"¿Descargar del SAT {documentos} de {lista.Count} empresa(s)?", TipoDialogo.Pregunta, "Descargar"))
+        if (!await Dialogos.ConfirmarAsync("Descargar", $"¿Descargar {documentos} de {lista.Count} empresa(s)?", TipoDialogo.Pregunta, "Descargar"))
             return;
 
         EstadosVistos.Clear();
 
-        if (!Masiva.Iniciar(lista.Select(e => (e.EmpresaId, e.Rfc)).ToList(), ConOpinion, ConConstancia))
+        if (!Masiva.Iniciar(lista.Select(e => (e.EmpresaId, e.Rfc, Filas[e.EmpresaId].Acceso == "FIEL")).ToList(), ConOpinion, ConConstancia, ConImss))
             Error = "Ya hay una descarga en curso; espera a que termine.";
     }
 }

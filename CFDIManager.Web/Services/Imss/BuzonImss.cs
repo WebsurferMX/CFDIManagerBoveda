@@ -69,19 +69,29 @@ public sealed class BuzonImss(string? carpetaDiagnostico = null)
 
     private static async Task EntrarAsync(IPage pagina, string rfc, string rutaCer, string rutaKey, string passwordKey, CancellationToken ct)
     {
-        await IrAsync(pagina, $"{Base}/login");
-        ct.ThrowIfCancellationRequested();
-
         IFrameLocator widget = pagina.FrameLocator("#formFirmaDigital");
 
-        try
+        // Cargar el login no envía nada al IMSS, así que se reintenta: a veces la página se queda en "Buzón IMSS…"
+        // (con BTM141125TA7 pasaron 90 s sin terminar de cargar y otras empresas de la misma corrida sí entraron).
+        for (int intento = 1; ; intento++)
         {
-            await widget.Locator("#inputRFC").WaitForAsync();
+            try
+            {
+                await IrAsync(pagina, $"{Base}/login", 60_000);
+                await widget.Locator("#inputRFC").WaitForAsync(new() { Timeout = 60_000 });
+                break;
+            }
+            catch (TimeoutException) when (intento < 3)
+            {
+                ct.ThrowIfCancellationRequested();
+            }
+            catch (TimeoutException)
+            {
+                throw new InvalidOperationException("El Buzón IMSS no terminó de cargar la página de entrada (3 intentos); intenta más tarde.");
+            }
         }
-        catch (TimeoutException)
-        {
-            throw new InvalidOperationException("El Buzón IMSS no cargó el widget de firma electrónica; intenta más tarde.");
-        }
+
+        ct.ThrowIfCancellationRequested();
 
         await widget.Locator("#inputRFC").FillAsync(rfc.Trim().ToUpperInvariant());
         await widget.Locator("#inputCertificado").SetInputFilesAsync(rutaCer);
@@ -160,9 +170,9 @@ public sealed class BuzonImss(string? carpetaDiagnostico = null)
     }
 
     /// <summary>Abre la página; si el servidor del IMSS responde con error (502 y similares, frecuentes), lo dice.</summary>
-    private static async Task IrAsync(IPage pagina, string url)
+    private static async Task IrAsync(IPage pagina, string url, float? espera = null)
     {
-        IResponse? respuesta = await pagina.GotoAsync(url, new() { WaitUntil = WaitUntilState.DOMContentLoaded });
+        IResponse? respuesta = await pagina.GotoAsync(url, new() { WaitUntil = WaitUntilState.DOMContentLoaded, Timeout = espera });
 
         if (respuesta is { Status: >= 500 })
             throw new InvalidOperationException($"El Buzón IMSS no está respondiendo (error {respuesta.Status} de su servidor); intenta más tarde.");

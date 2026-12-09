@@ -7,7 +7,7 @@ namespace CFDIManager.Web.Services.Sat;
 public sealed record EstadoDescargaMasiva(string Estado, string Mensaje);
 
 /// <summary>
-/// Descarga masiva de opinión de cumplimiento y constancia (Empresas → Descarga SAT) fuera de la página:
+/// Descarga masiva de opinión de cumplimiento SAT, constancia y opinión IMSS (Empresas → Descarga SAT) fuera de la página:
 /// sigue aunque se salga de la pantalla y, al volver, se ve el avance. Va una empresa a la vez
 /// (el SAT corta sesiones si se le piden varias juntas) y solo hay una descarga masiva en curso.
 /// </summary>
@@ -41,7 +41,8 @@ public sealed class DescargaMasivaSatService(IServiceScopeFactory scopes, ILogge
         _estados.TryGetValue(empresaId, out EstadoDescargaMasiva? e) ? e : new EstadoDescargaMasiva("", "");
 
     /// <summary>Inicia la descarga; false si ya hay otra en curso.</summary>
-    public bool Iniciar(IReadOnlyList<(long EmpresaId, string Rfc)> empresas, bool conOpinion, bool conConstancia)
+    /// <remarks>La opinión IMSS va al final de cada empresa (el Buzón IMSS tarda) y solo con e.firma (<c>ConFiel</c>).</remarks>
+    public bool Iniciar(IReadOnlyList<(long EmpresaId, string Rfc, bool ConFiel)> empresas, bool conOpinion, bool conConstancia, bool conImss)
     {
         lock (_candado)
         {
@@ -49,7 +50,7 @@ public sealed class DescargaMasivaSatService(IServiceScopeFactory scopes, ILogge
                 return false;
 
             _estados.Clear();
-            foreach ((long id, _) in empresas)
+            foreach ((long id, _, _) in empresas)
                 _estados[id] = new EstadoDescargaMasiva("pendiente", "");
 
             _cancelacion = new CancellationTokenSource();
@@ -67,7 +68,7 @@ public sealed class DescargaMasivaSatService(IServiceScopeFactory scopes, ILogge
             ct = _cancelacion!.Token;
 
         Avisar();
-        _ = Task.Run(() => DescargarAsync(empresas, conOpinion, conConstancia, ct));
+        _ = Task.Run(() => DescargarAsync(empresas, conOpinion, conConstancia, conImss, ct));
         return true;
     }
 
@@ -79,14 +80,14 @@ public sealed class DescargaMasivaSatService(IServiceScopeFactory scopes, ILogge
         Avisar();
     }
 
-    private async Task DescargarAsync(IReadOnlyList<(long EmpresaId, string Rfc)> empresas, bool conOpinion, bool conConstancia, CancellationToken ct)
+    private async Task DescargarAsync(IReadOnlyList<(long EmpresaId, string Rfc, bool ConFiel)> empresas, bool conOpinion, bool conConstancia, bool conImss, CancellationToken ct)
     {
         int conError = 0;
         var cambiadas = new List<long>();
 
         try
         {
-            foreach ((long empresaId, string rfc) in empresas)
+            foreach ((long empresaId, string rfc, bool conFiel) in empresas)
             {
                 if (ct.IsCancellationRequested)
                     break;
@@ -135,8 +136,35 @@ public sealed class DescargaMasivaSatService(IServiceScopeFactory scopes, ILogge
                     }
                 }
 
+                // Sin e.firma no se entra al Buzón IMSS: se avisa, pero no cuenta como falla si lo del SAT bajó.
+                string? avisoImss = null;
+
+                if (conImss && !conFiel)
+                    avisoImss = "IMSS: sin e.firma";
+                else if (conImss && !ct.IsCancellationRequested)
+                {
+                    Poner(empresaId, "trabajando", "Opinión IMSS…");
+
+                    try
+                    {
+                        OpinionCumplimientoDto o = await descarga.DescargarOpinionImssAsync(empresaId, rfc, ct);
+                        bajados.Add($"opinión IMSS {o.Sentido.ToLower(Mx)}");
+                    }
+                    catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                    {
+                    }
+                    catch (Exception ex)
+                    {
+                        registro.LogWarning(ex, "Descarga masiva: opinión IMSS de {Rfc}", rfc);
+                        errores.Add($"IMSS: {ex.Message}");
+                    }
+                }
+
                 if (bajados.Count > 0)
                     cambiadas.Add(empresaId);
+
+                if (avisoImss is not null && bajados.Count == 0 && errores.Count == 0)
+                    errores.Add(avisoImss);
 
                 if (errores.Count > 0)
                 {
@@ -147,7 +175,7 @@ public sealed class DescargaMasivaSatService(IServiceScopeFactory scopes, ILogge
                     Poner(empresaId, "error", string.Join(" · ", errores));
                 }
                 else if (bajados.Count > 0)
-                    Poner(empresaId, "ok", $"Bajó {string.Join(" y ", bajados)}");
+                    Poner(empresaId, "ok", $"Bajó {string.Join(" y ", bajados)}" + (avisoImss is null ? "" : $" · {avisoImss}"));
                 else
                     Poner(empresaId, "", "");
 
@@ -157,7 +185,7 @@ public sealed class DescargaMasivaSatService(IServiceScopeFactory scopes, ILogge
         }
         catch (Exception ex)
         {
-            registro.LogError(ex, "Descarga masiva de opinión y constancia");
+            registro.LogError(ex, "Descarga masiva de opiniones y constancia");
         }
         finally
         {
@@ -172,7 +200,7 @@ public sealed class DescargaMasivaSatService(IServiceScopeFactory scopes, ILogge
             lock (_candado)
             {
                 Resumen = detenida ? $"Descarga detenida: {resumen}"
-                    : conError > 0 ? $"Terminó: {resumen} Las que fallaron se pueden bajar con captcha en General."
+                    : conError > 0 ? $"Terminó: {resumen} Las que fallaron se pueden bajar desde su pestaña General."
                     : $"Terminó: {resumen}";
                 ResumenConError = detenida || conError > 0;
                 Cambiadas = cambiadas;

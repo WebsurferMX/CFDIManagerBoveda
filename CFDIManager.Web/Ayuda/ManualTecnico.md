@@ -232,6 +232,22 @@ botón SAT: e.firma o SAT Móvil, sin captcha), con `CancellationToken` para **D
 `empresas_sat` tiene `ruta_cer`, `ruta_key` y `password_key`; `CIEC` si solo `sat_password`; sin ninguno no se puede
 marcar. El panel se monta al abrir la pestaña y queda oculto (`hidden`) al cambiar a otra, para que la descarga siga;
 al terminar avisa a `Empresas.razor` (`Descargado` → `CargarArchivosSat`) para refrescar opiniones, regímenes y KPI.
+La casilla **Opinión IMSS** (desmarcada de inicio) agrega `DescargarOpinionImssAsync` al final de cada empresa; el
+panel pasa `ConFiel` por empresa y a las de solo CIEC no se les intenta (`IMSS: sin e.firma`, que solo cuenta como
+error si no bajó nada más).
+
+**Exportar listas a PDF y Excel** (`ServicesExportacionExportadorTabla.cs`): la pantalla arma una `TablaExportable`
+(título, nombre de archivo, `ColumnaExportable` con `TipoColumna` Texto/Numero/Fecha/Sentido/Clave y ancho opcional
+en el PDF, renglones como texto tal como se ven, logos opcionales) y `ExportadorTabla.Excel` o `.Pdf` devuelven
+contenido y nombre con fecha; se baja con `descargarArchivoBase64`. Excel: encabezado azul, filtros, primera fila fija,
+fechas dd/MM/yyyy como fecha. PDF (QuestPDF): carta horizontal, renglones alternados, "Página N de M". QuestPDF 2026.9
+no usa fuentes del sistema: solo Lato (la que trae); pedir otra (Courier, Arial) detiene el PDF. Primero en usarla:
+Descarga SAT (`DescargaSatPanel.Exportar`).
+
+**Botones con degradado** (`wwwrootcss	arjetas.css`, sección "Botón con degradado"): `.boton.principal` (azul),
+`.boton.exito` (verde) y `.boton.degradado` con `--b1`/`--b2` propios o tonos hechos (`.teal`, `.violeta`,
+`.naranja`, `.rojo`). Las reglas llevan `:is(html, html[data-theme="dark"])` para ganarle a los `.boton` del tema
+oscuro. `.boton-cabecera.principal` (Nueva empresa, `Empresas.razor.css`) repite el mismo degradado.
 
 **Opinión IMSS** (botón **IMSS** de la ficha, `DescargaArchivosSatService.DescargarOpinionImssAsync` →
 `Services\Imss\BuzonImss.cs`): el Buzón IMSS (`buzon.imss.gob.mx/buzonimss`) está detrás de Imperva, que responde 403 a
@@ -246,7 +262,7 @@ manejador de jQuery que se enlaza tarde (como servicio el clic no disparaba nada
 `nombreDocumento`, `desSentidoOpinion`, `numTrabajadores`, `fecVigencia`). El PDF se guarda con
 `ArchivosSatService.CargarOpinion(..., "IMSS", ...)`. Cada descarga es una consulta nueva en el historial del buzón. Con
 Edge sin ventana el login se quedó cargando; por eso va Chrome primero. El buzón es lento e inestable (502 de su nginx,
-hasta 67 s del login a `/imss`): la espera del login es de 3 min y un 5xx se informa como "no está respondiendo". Diagnóstico (captura al fallar):
+hasta 67 s del login a `/imss`): la página de entrada se reintenta hasta 3 veces (60 s cada una; a veces se queda en "Buzón IMSS…"), la espera del login es de 3 min y un 5xx se informa como "no está respondiendo". Diagnóstico (captura al fallar):
 `Storage\Diagnostico\BuzonImss`.
 
 El componente `Components\Sat\CaptchaSat.razor` sirve a los dos portales: sin parámetros usa el de facturas
