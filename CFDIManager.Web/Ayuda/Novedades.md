@@ -21,6 +21,8 @@ del usuario → **Acerca de**.
 - Las listas de **Empresas** y **Descarga SAT** son más compactas: caben más empresas sin desplazar. Muestran solo la
   razón social, en una línea, y se ordenan por ella. En **Descarga SAT** un clic en **RFC** o **Empresa** ordena la
   lista (otro clic, al revés), como en Empresas.
+- En **Empresas** y **Descarga SAT** los indicadores, las pestañas y la búsqueda quedan fijos: solo se desplaza la
+  lista, que ocupa el alto que queda de la ventana.
 - Los botones principales de toda la app (Guardar, Aplicar, Descargar en N empresas, Nueva empresa…) y los verdes
   de descarga llevan ahora un degradado de color.
 

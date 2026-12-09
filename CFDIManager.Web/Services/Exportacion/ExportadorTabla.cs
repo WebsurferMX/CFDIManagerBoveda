@@ -85,7 +85,7 @@ public static class ExportadorTabla
 
         string detalle = $"{tabla.Renglones.Count} renglón(es) · {DateTime.Now:dd/MM/yyyy HH:mm}";
 
-        byte[] pdf = Document.Create(doc => doc.Page(pagina =>
+        byte[] pdf = FuentesPdf.Generar(() => Document.Create(doc => doc.Page(pagina =>
         {
             pagina.Size(PageSizes.Letter.Landscape());
             pagina.Margin(24);
@@ -161,7 +161,7 @@ public static class ExportadorTabla
                 t.Span(" de ");
                 t.TotalPages();
             });
-        })).GeneratePdf();
+        })).GeneratePdf());
 
         return (pdf, $"{tabla.NombreArchivo}_{DateTime.Now:yyyyMMdd_HHmm}.pdf");
     }

@@ -241,7 +241,12 @@ error si no bajó nada más).
 en el PDF, renglones como texto tal como se ven, logos opcionales) y `ExportadorTabla.Excel` o `.Pdf` devuelven
 contenido y nombre con fecha; se baja con `descargarArchivoBase64`. Excel: encabezado azul, filtros, primera fila fija,
 fechas dd/MM/yyyy como fecha. PDF (QuestPDF): carta horizontal, renglones alternados, "Página N de M". QuestPDF 2026.9
-no usa fuentes del sistema: solo Lato (la que trae); pedir otra (Courier, Arial) detiene el PDF. Primero en usarla:
+no usa fuentes del sistema: solo Lato (la que trae); pedir otra (Courier, Arial) detiene el PDF. Por eso toda
+generación va dentro de `FuentesPdf.Generar(() => Document.Create(...).GeneratePdf())` (`ServicesFuentesPdf.cs`): si
+QuestPDF avisa de fuentes faltantes, las anota y vuelve a armar el documento; una fuente distinta de Lato se pide con
+`.FontFamily(FuentesPdf.Fuente("Arial"))`, que da Lato si ya se sabe que falta. Lo usan `ExportadorTabla`,
+`CfdiPdfService`, `RepresentacionImpresaService` (PDF, vista previa y nómina) y `ResumenImagen`. Mismo arreglo que
+ACCloud DocumentStudio (`QuestPdfRenderer.WithFontFallback`), que también genera con QuestPDF. Primero en usarla:
 Descarga SAT (`DescargaSatPanel.Exportar`) y la lista de Empresas (`Empresas.razor`, `ExportarLista`; la columna
 Usuarios solo para el Administrador).
 
@@ -253,6 +258,12 @@ oscuro. `.boton-cabecera.principal` (Nueva empresa, `Empresas.razor.css`) repite
 **Listas compactas**: `.lista-empresas.lista-compacta` (`tarjetas.css`, reutilizable; la usa Descarga SAT) baja el
 relleno de las celdas y el interlineado. La lista de Empresas (`.companies-table`, `Empresas.razor.css`) lo hace en su
 propia hoja: celdas de .2rem, chips más bajos y botones de acción de 1.6rem.
+
+**Listas que llenan la ventana**: un contenedor con `class="alto-ventana"` (y `overflow: auto`) toma como `max-height`
+lo que queda desde su posición hasta el fondo de la ventana, menos `data-alto-margen` (24 px por omisión; mínimo
+200 px). Lo hace `wwwrootjslistas.js` al cargar, al cambiar el tamaño de la ventana y con un `MutationObserver`
+(cambios de Blazor: pestañas, avisos), sin observar `style` para no ciclarse. Lo usan la lista de Empresas
+(`.table-container`) y la de Descarga SAT (`.lista-empresas-marco`); el encabezado de la tabla es `sticky`.
 
 **Opinión IMSS** (botón **IMSS** de la ficha, `DescargaArchivosSatService.DescargarOpinionImssAsync` →
 `Services\Imss\BuzonImss.cs`): el Buzón IMSS (`buzon.imss.gob.mx/buzonimss`) está detrás de Imperva, que responde 403 a

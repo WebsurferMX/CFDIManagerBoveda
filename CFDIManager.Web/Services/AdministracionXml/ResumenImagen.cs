@@ -48,7 +48,7 @@ public static class ResumenImagen
     {
         Paleta p = claro ? Clara : Oscura;
 
-        byte[] png = Document.Create(doc => doc.Page(page =>
+        byte[] png = FuentesPdf.Generar(() => Document.Create(doc => doc.Page(page =>
         {
             page.ContinuousSize(690);
             page.Margin(0);
@@ -72,7 +72,7 @@ public static class ResumenImagen
                 foreach (var s in secciones)
                     col.Item().Element(e => PintarSeccion(e, s, p, claro));
             });
-        })).GenerateImages(new ImageGenerationSettings { ImageFormat = ImageFormat.Png, RasterDpi = 100 * Escala }).First();
+        })).GenerateImages(new ImageGenerationSettings { ImageFormat = ImageFormat.Png, RasterDpi = 100 * Escala }).First());
 
         return ConDpi(png, 96 * Escala);
     }

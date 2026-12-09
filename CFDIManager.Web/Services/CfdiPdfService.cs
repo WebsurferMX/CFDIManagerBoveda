@@ -19,7 +19,7 @@ public class CfdiPdfService
             CultureInfo.GetCultureInfo(
                 "es-MX");
 
-        return Document
+        return FuentesPdf.Generar(() => Document
             .Create(document =>
             {
                 document.Page(page =>
@@ -33,7 +33,7 @@ public class CfdiPdfService
                         style =>
                             style
                                 .FontSize(9)
-                                .FontFamily("Lato"));
+                                .FontFamily(FuentesPdf.Predeterminada));
 
                     page.Header()
                         .Element(
@@ -93,7 +93,7 @@ public class CfdiPdfService
                         });
                 });
             })
-            .GeneratePdf();
+            .GeneratePdf());
     }
 
     private static void CrearEncabezado(

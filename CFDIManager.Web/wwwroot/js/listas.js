@@ -14,3 +14,37 @@ window.mostrarOpcionLista = (lista, centrar) => {
     else if (abajo > lista.scrollTop + lista.clientHeight)
         lista.scrollTop = abajo - lista.clientHeight;
 };
+
+// Listas que llenan la ventana (8 dic 2026): un contenedor con class="alto-ventana" (y su propio overflow: auto)
+// toma el alto que queda desde donde empieza hasta el fondo de la ventana. Así lo de arriba (indicadores,
+// pestañas, búsqueda) queda fijo y solo se desplaza la lista. data-alto-margen="24" deja ese espacio abajo (px).
+// Se recalcula al cambiar el tamaño de la ventana y cuando Blazor cambia la página (pestañas, avisos que aparecen).
+(() => {
+    let pendiente = false;
+
+    const ajustar = () => {
+        pendiente = false;
+
+        for (const lista of document.querySelectorAll(".alto-ventana")) {
+            if (!lista.offsetParent) continue; // oculta (otra pestaña)
+
+            const margen = parseFloat(lista.dataset.altoMargen ?? "24");
+            const arriba = lista.getBoundingClientRect().top + window.scrollY;
+            const alto = `${Math.max(200, Math.floor(window.innerHeight - arriba - margen))}px`;
+
+            if (lista.style.maxHeight !== alto) lista.style.maxHeight = alto;
+        }
+    };
+
+    const programar = () => {
+        if (pendiente) return;
+        pendiente = true;
+        requestAnimationFrame(ajustar);
+    };
+
+    window.addEventListener("resize", programar);
+    // Sin "style" en el filtro: el propio ajuste no vuelve a disparar el observador.
+    new MutationObserver(programar).observe(document.documentElement,
+        { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class"] });
+    programar();
+})();

@@ -53,18 +53,19 @@ public class RepresentacionImpresaService
     }
 
     /// <param name="rutaXml">Con el XML, los CFDI de nómina salen con su propio formato de recibo (percepciones y deducciones).</param>
-    public byte[] Generar(CfdiDto c, DatosClientePdf? cliente = null, string? rutaXml = null) => Crear(c, cliente, rutaXml).GeneratePdf();
+    public byte[] Generar(CfdiDto c, DatosClientePdf? cliente = null, string? rutaXml = null) =>
+        FuentesPdf.Generar(() => Crear(c, cliente, rutaXml).GeneratePdf());
 
     /// <summary>
     /// Primera página como PNG para la vista previa: se ve aunque el navegador esté
     /// configurado para descargar los PDF en lugar de mostrarlos.
     /// </summary>
     public byte[] GenerarImagen(CfdiDto c, string? rutaXml = null) =>
-        Crear(c, null, rutaXml).GenerateImages(new ImageGenerationSettings
+        FuentesPdf.Generar(() => Crear(c, null, rutaXml).GenerateImages(new ImageGenerationSettings
         {
             ImageFormat = ImageFormat.Png,
             RasterDpi = 160
-        }).First();
+        }).First());
 
     private IDocument Crear(CfdiDto c, DatosClientePdf? cliente, string? rutaXml)
     {
