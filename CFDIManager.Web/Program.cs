@@ -176,6 +176,9 @@ builder.Services.AddSingleton<CFDIManager.Web.Services.Sat.SatMovilCliente>();
 builder.Services.AddSingleton<CFDIManager.Web.Services.Respaldo.RespaldoService>();
 builder.Services.AddHostedService<CFDIManager.Web.Services.Respaldo.RespaldoHostedService>();
 builder.Services.AddSingleton<CFDIManager.Web.Services.Respaldo.RestauracionService>();
+// Paquete de migración: pasar empresas y usuarios de la app de escritorio al servidor (Herramientas → Migración).
+builder.Services.AddSingleton<CFDIManager.Web.Services.Migracion.ExportacionMigracionService>();
+builder.Services.AddSingleton<CFDIManager.Web.Services.Migracion.ImportacionMigracionService>();
 
 // Reporte "Empresas asignadas por usuario" (Empresas y Usuarios).
 builder.Services.AddScoped<CFDIManager.Web.Services.Seguridad.ReporteAsignacionesService>();

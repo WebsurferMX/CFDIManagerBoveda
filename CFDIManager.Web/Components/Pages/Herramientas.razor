@@ -19,6 +19,9 @@
 @inject IConfiguration Configuracion
 @inject RespaldoService Respaldos
 @inject RestauracionService Restauraciones
+@inject CFDIManager.Web.Services.Migracion.ExportacionMigracionService Exportacion
+@inject CFDIManager.Web.Services.Migracion.ImportacionMigracionService Importacion
+@using CFDIManager.Web.Services.Migracion
 @inject Dialogos Dialogos
 
 <PageTitle>Herramientas</PageTitle>
@@ -433,6 +436,287 @@
             </div>
         }
 
+        @if (Tab == "migracion")
+        {
+            <div>
+                <div class="cabecera-tab seccion-tab"><i class="bi bi-box-arrow-right"></i> Migración de una instalación propia al servidor</div>
+
+                <AuthorizeView Roles="@CFDIManager.Web.Services.Seguridad.Roles.Administrador">
+                    <Authorized>
+                        <p class="text-body-secondary small mb-3">
+                            Pasa empresas, CFDI, XML, metadatos, SINUBE, contraseñas guardadas y usuarios de un equipo (normalmente la app de
+                            escritorio con instalación propia) a otro CFDI Manager (el servidor). No reemplaza nada: una empresa cuyo RFC ya
+                            existe en el servidor solo recibe los CFDI y archivos que le faltan.
+                        </p>
+
+                        <div class="separador-tab mb-2"><span><i class="bi bi-box-arrow-up"></i> 1. Generar el paquete en el equipo de origen</span></div>
+
+                        @if (EmpresasMigrables is { Count: 0 })
+                        {
+                            <div class="text-body-secondary small mb-3">Este equipo no tiene empresas.</div>
+                        }
+                        else if (EmpresasMigrables is not null)
+                        {
+                            <div class="table-responsive mb-2" style="max-height: 16rem">
+                                <table class="table table-sm table-hover align-middle mb-0 small">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th style="width: 2rem">
+                                                <input type="checkbox" class="form-check-input" title="Todas"
+                                                       checked="@(EmpresasMigrar.Count == EmpresasMigrables.Count)"
+                                                       @onchange="e => MarcarTodasMigrar(e.Value is true)" />
+                                            </th>
+                                            <th>RFC</th><th>Empresa</th><th class="text-end">CFDI</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var empresa in EmpresasMigrables)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <input type="checkbox" class="form-check-input" checked="@EmpresasMigrar.Contains(empresa.Id)"
+                                                           @onchange="e => { if (e.Value is true) EmpresasMigrar.Add(empresa.Id); else EmpresasMigrar.Remove(empresa.Id); }" />
+                                                </td>
+                                                <td class="font-monospace">@empresa.Rfc</td>
+                                                <td>@empresa.Nombre</td>
+                                                <td class="text-end">@empresa.Cfdi.ToString("N0", Mx)</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="input-group mb-2">
+                                <span class="input-group-text"><i class="bi bi-folder2"></i></span>
+                                <input class="form-control font-monospace" @bind="MigrarCarpeta" @bind:event="oninput"
+                                       placeholder="Carpeta donde se guarda el paquete (USB, OneDrive…)" />
+                                <button class="btn btn-outline-secondary" @onclick='() => Explorando = "migrar"'>
+                                    <i class="bi bi-folder2-open me-1"></i>Examinar…
+                                </button>
+                            </div>
+
+                            @if (Explorando == "migrar")
+                            {
+                                <ExploradorCarpetas Inicial="@(MigrarCarpeta != "" ? MigrarCarpeta : CarpetaOneDrive)"
+                                                    OnElegir="c => { MigrarCarpeta = c; Explorando = null; }"
+                                                    OnCerrar="() => Explorando = null" />
+                            }
+
+                            <div class="d-flex flex-wrap gap-3 align-items-end mb-3">
+                                <div>
+                                    <label class="form-label" for="contrasenaMigrar">Contraseña del paquete</label>
+                                    <input id="contrasenaMigrar" type="password" class="form-control" style="width: 14rem" autocomplete="new-password"
+                                           @bind="MigrarContrasena" @bind:event="oninput" />
+                                </div>
+                                <div>
+                                    <label class="form-label" for="confirmarMigrar">Confírmala</label>
+                                    <input id="confirmarMigrar" type="password" class="form-control" style="width: 14rem" autocomplete="new-password"
+                                           @bind="MigrarConfirmacion" @bind:event="oninput" />
+                                </div>
+                                <button class="boton principal" disabled="@(Exportacion.EnCurso || EmpresasMigrar.Count == 0)" @onclick="GenerarPaquete">
+                                    @if (Exportacion.EnCurso)
+                                    {
+                                        <span class="spinner-border spinner-border-sm me-1"></span>@Exportacion.Paso
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-box-arrow-up me-1"></i><span>Generar paquete (@EmpresasMigrar.Count)</span>
+                                    }
+                                </button>
+                            </div>
+                        }
+
+                        <div class="separador-tab mt-3 mb-2"><span><i class="bi bi-box-arrow-in-down"></i> 2. Importar el paquete en el servidor</span></div>
+
+                        <div class="input-group mb-2">
+                            <span class="input-group-text"><i class="bi bi-folder2"></i></span>
+                            <input class="form-control font-monospace" @bind="ImportarCarpeta" @bind:event="oninput"
+                                   placeholder="Carpeta de este equipo con el paquete (CFDIManager_Migracion_….zip)" />
+                            <button class="btn btn-outline-secondary" @onclick='() => Explorando = "importar"'>
+                                <i class="bi bi-folder2-open me-1"></i>Examinar…
+                            </button>
+                            <button class="btn btn-outline-primary" @onclick="BuscarPaquetes">
+                                <i class="bi bi-search me-1"></i>Buscar paquetes
+                            </button>
+                        </div>
+
+                        @if (Explorando == "importar")
+                        {
+                            <ExploradorCarpetas Inicial="@(ImportarCarpeta != "" ? ImportarCarpeta : CarpetaOneDrive)"
+                                                OnElegir="c => { ImportarCarpeta = c; Explorando = null; BuscarPaquetes(); }"
+                                                OnCerrar="() => Explorando = null" />
+                        }
+
+                        @if (PaquetesEncontrados is { Count: 0 })
+                        {
+                            <div class="text-body-secondary small">No hay paquetes de migración en esa carpeta.</div>
+                        }
+                        else if (PaquetesEncontrados is not null)
+                        {
+                            <div class="table-responsive mb-3">
+                                <table class="table table-sm table-hover align-middle mb-0 small">
+                                    <thead class="table-light">
+                                        <tr><th></th><th>Fecha</th><th>Equipo</th><th>Versión</th><th>Empresas</th><th class="text-end">Tamaño</th><th>Archivo</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (InfoPaquete p in PaquetesEncontrados)
+                                        {
+                                            <tr class="cursor-pointer" @onclick="() => ElegirPaquete(p)">
+                                                <td><input type="radio" class="form-check-input" checked="@(PaqueteElegido == p)" /></td>
+                                                <td class="text-nowrap">@p.Manifiesto.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                                                <td>@p.Manifiesto.Equipo</td>
+                                                <td>@p.Manifiesto.Version</td>
+                                                <td>@string.Join(", ", p.Manifiesto.Empresas.Select(e => e.Rfc))</td>
+                                                <td class="text-end text-nowrap">@($"{p.Tamano / 1_048_576.0:N0} MB")</td>
+                                                <td class="font-monospace text-break">@Path.GetFileName(p.Archivo)</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+
+                        @if (PaqueteElegido is not null && Revision is null)
+                        {
+                            <div class="d-flex flex-wrap gap-3 align-items-end">
+                                <div>
+                                    <label class="form-label" for="contrasenaImportar">Contraseña del paquete</label>
+                                    <input id="contrasenaImportar" type="password" class="form-control" style="width: 14rem" autocomplete="off"
+                                           @bind="ImportarContrasena" @bind:event="oninput" />
+                                </div>
+                                <button class="boton principal" disabled="@(ImportarContrasena == "" || Revisando)" @onclick="RevisarPaquete">
+                                    @if (Revisando)
+                                    {
+                                        <span class="spinner-border spinner-border-sm me-1"></span><span>Revisando…</span>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-clipboard-check me-1"></i><span>Revisar</span>
+                                    }
+                                </button>
+                            </div>
+                        }
+
+                        @if (Revision is RevisionMigracion r)
+                        {
+                            @if (r.YaImportado)
+                            {
+                                <Aviso Tipo="TipoDialogo.Advertencia" Texto="Este paquete ya se importó en este equipo." Clase="mb-2" />
+                            }
+
+                            @foreach (string aviso in r.Paquete.Manifiesto.Avisos)
+                            {
+                                <Aviso Tipo="TipoDialogo.Advertencia" Texto="@aviso" Clase="mb-2" />
+                            }
+
+                            <div class="fw-semibold small mb-1">Empresas</div>
+                            <div class="table-responsive mb-3">
+                                <table class="table table-sm align-middle mb-0 small">
+                                    <thead class="table-light">
+                                        <tr><th>RFC</th><th>Empresa</th><th>Qué pasa</th><th class="text-end">CFDI en el paquete</th><th class="text-end">CFDI que se agregan</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (RevisionEmpresa e in r.Empresas)
+                                        {
+                                            <tr>
+                                                <td class="font-monospace">@e.Empresa.Rfc</td>
+                                                <td>@e.Empresa.RazonSocial</td>
+                                                <td>
+                                                    @if (e.ExistenteId is null)
+                                                    {
+                                                        <span class="chip chip-success">Nueva</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="chip chip-warning" title="Se conserva su configuración (e.firma, CIEC, SINUBE); solo se agrega lo que le falta">Se combina con @e.ExistenteNombre</span>
+                                                    }
+                                                </td>
+                                                <td class="text-end">@e.Empresa.Cfdi.ToString("N0", Mx)</td>
+                                                <td class="text-end">@e.CfdiNuevos.ToString("N0", Mx)</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            @if (r.Usuarios.Count > 0)
+                            {
+                                <div class="fw-semibold small mb-1">Usuarios <span class="fw-normal text-body-secondary">(deja el nombre vacío para no importarlo)</span></div>
+                                <div class="table-responsive mb-3">
+                                    <table class="table table-sm align-middle mb-0 small">
+                                        <thead class="table-light">
+                                            <tr><th>Usuario en el paquete</th><th>Nombre</th><th>Rol</th><th>Empresas</th><th>Entra como</th></tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (RevisionUsuario u in r.Usuarios)
+                                            {
+                                                <tr>
+                                                    <td class="font-monospace">
+                                                        @u.Usuario.Nombre
+                                                        @if (u.Choca)
+                                                        {
+                                                            <span class="chip chip-danger ms-1" title="Ya hay un usuario con ese nombre en este equipo">ya existe</span>
+                                                        }
+                                                    </td>
+                                                    <td>@u.Usuario.NombreCompleto</td>
+                                                    <td>
+                                                        @u.RolOrigen
+                                                        @if (u.RolOrigen != u.RolDestino)
+                                                        {
+                                                            <span class="text-body-secondary" title="En el servidor el Administrador ve todas las empresas; entra como Supervisor de las del paquete"> → @u.RolDestino</span>
+                                                        }
+                                                    </td>
+                                                    <td>@u.Empresas</td>
+                                                    <td>
+                                                        <input class="form-control form-control-sm font-monospace" style="width: 12rem"
+                                                               value="@NombresImportar.GetValueOrDefault(u.Usuario.Id)"
+                                                               @onchange="e => NombresImportar[u.Usuario.Id] = e.Value?.ToString()" />
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+
+                            <div class="small text-body-secondary mb-2">
+                                @r.Paquete.Manifiesto.Archivos.ToString("N0", Mx) archivos (@($"{r.Paquete.Manifiesto.Bytes / 1_048_576.0:N0} MB")) ·
+                                @(r.Paquete.Manifiesto.Secretos ? "con contraseñas guardadas (CIEC, e.firma, SINUBE)" : "sin contraseñas guardadas")
+                            </div>
+
+                            <div class="d-flex flex-wrap gap-3 align-items-end">
+                                <div class="form-check mb-2">
+                                    <input id="respaldarAntes" type="checkbox" class="form-check-input" @bind="RespaldarAntes" disabled="@(RespaldoGuardado == "")" />
+                                    <label class="form-check-label" for="respaldarAntes"
+                                           title="@(RespaldoGuardado == "" ? "Define la carpeta de respaldos en la pestaña Respaldo" : "")">
+                                        Respaldar este equipo antes de importar
+                                    </label>
+                                </div>
+                                <div class="form-check mb-2">
+                                    <input id="confirmarImportar" type="checkbox" class="form-check-input" @bind="ImportarConfirmado" />
+                                    <label class="form-check-label" for="confirmarImportar">Revisé lo que se va a importar</label>
+                                </div>
+                                <button class="btn btn-outline-secondary" disabled="@Importacion.EnCurso" @onclick="() => Revision = null">Cancelar</button>
+                                <button class="boton exito" disabled="@(!ImportarConfirmado || r.YaImportado || Importacion.EnCurso)" @onclick="ImportarPaquete">
+                                    @if (Importacion.EnCurso)
+                                    {
+                                        <span class="spinner-border spinner-border-sm me-1"></span>@Importacion.Paso
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-box-arrow-in-down me-1"></i><span>Importar</span>
+                                    }
+                                </button>
+                            </div>
+                        }
+                    </Authorized>
+                    <NotAuthorized>
+                        <div class="text-body-secondary small">Solo el Administrador puede generar o importar paquetes de migración.</div>
+                    </NotAuthorized>
+                </AuthorizeView>
+            </div>
+        }
+
         @if (Tab == "resincronizar")
         {
             <div>
@@ -562,6 +846,7 @@
         ("cancelados", "Recuperar cancelados", "bi-file-earmark-x", "#dc2626"),
         ("storage", "Storage", "bi-hdd", "#0d9488"),
         ("respaldo", "Respaldo", "bi-shield-check", "#16a34a"),
+        ("migracion", "Migración", "bi-box-arrow-right", "#0891b2"),
         ("resincronizar", "Re-sincronizar", "bi-arrow-repeat", "#7c3aed")
     ];
 
@@ -575,7 +860,12 @@
     private string Tab
     {
         get => _tab != "" ? _tab : Pestanas.Any(p => p.Clave == TabInicial) ? TabInicial! : "periodo";
-        set => _tab = value;
+        set
+        {
+            _tab = value;
+            if (value == "migracion")
+                CargarMigracion();
+        }
     }
 
     private string? Exito;
@@ -600,6 +890,11 @@
         CargarRespaldo();
         Respaldos.Cambio += RefrescarRespaldo;
         Restauraciones.Cambio += RefrescarRestauracion;
+        Exportacion.Cambio += Refrescar;
+        Importacion.Cambio += Refrescar;
+
+        if (Tab == "migracion")
+            CargarMigracion();
     }
 
     private async Task IniciarResincronizacion()
@@ -885,6 +1180,167 @@
 
     private void RefrescarRestauracion() => InvokeAsync(StateHasChanged);
 
+    // ---------- migración (paquete de una instalación propia al servidor) ----------
+
+    private List<ExportacionMigracionService.EmpresaElegible>? EmpresasMigrables;
+    private HashSet<long> EmpresasMigrar = [];
+    private string MigrarCarpeta = "";
+    private string MigrarContrasena = "";
+    private string MigrarConfirmacion = "";
+
+    private string ImportarCarpeta = "";
+    private List<InfoPaquete>? PaquetesEncontrados;
+    private InfoPaquete? PaqueteElegido;
+    private string ImportarContrasena = "";
+    private RevisionMigracion? Revision;
+    private Dictionary<long, string?> NombresImportar = [];
+    private bool Revisando;
+    private bool RespaldarAntes = true;
+    private bool ImportarConfirmado;
+
+    private void CargarMigracion()
+    {
+        try
+        {
+            EmpresasMigrables = Exportacion.Empresas();
+            EmpresasMigrar = EmpresasMigrables.Select(e => e.Id).ToHashSet();
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+
+        if (MigrarCarpeta == "")
+            MigrarCarpeta = RespaldoGuardado;
+        if (ImportarCarpeta == "")
+            ImportarCarpeta = RespaldoGuardado;
+    }
+
+    private void MarcarTodasMigrar(bool todas) =>
+        EmpresasMigrar = todas && EmpresasMigrables is not null ? EmpresasMigrables.Select(e => e.Id).ToHashSet() : [];
+
+    private async Task GenerarPaquete()
+    {
+        Error = null;
+        Exito = null;
+
+        string carpeta = MigrarCarpeta.Trim();
+        if (!Path.IsPathRooted(carpeta))
+        {
+            Error = "Escribe la carpeta completa donde se guarda el paquete o usa Examinar…";
+            return;
+        }
+        if (MigrarContrasena.Length < 8)
+        {
+            Error = "La contraseña del paquete debe tener al menos 8 caracteres.";
+            return;
+        }
+        if (MigrarContrasena != MigrarConfirmacion)
+        {
+            Error = "La contraseña y su confirmación no coinciden.";
+            return;
+        }
+
+        try
+        {
+            string zip = await Task.Run(() => Exportacion.ExportarAsync(EmpresasMigrar, carpeta, MigrarContrasena, CancellationToken.None));
+            MigrarContrasena = MigrarConfirmacion = "";
+            Exito = $"Paquete generado: {zip}. Cópialo a una carpeta del servidor e impórtalo ahí en Herramientas → Migración con la misma contraseña. " +
+                    "Lleva las contraseñas guardadas: no lo compartas por correo ni lo dejes en una carpeta pública.";
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+    }
+
+    private void BuscarPaquetes()
+    {
+        Error = null;
+        PaqueteElegido = null;
+        Revision = null;
+        string carpeta = ImportarCarpeta.Trim();
+
+        if (!Directory.Exists(carpeta))
+        {
+            PaquetesEncontrados = null;
+            Error = "No existe esa carpeta en este equipo.";
+            return;
+        }
+
+        PaquetesEncontrados = ImportacionMigracionService.Buscar(carpeta);
+    }
+
+    private void ElegirPaquete(InfoPaquete p)
+    {
+        PaqueteElegido = p;
+        Revision = null;
+        ImportarContrasena = "";
+        ImportarConfirmado = false;
+    }
+
+    private async Task RevisarPaquete()
+    {
+        Error = null;
+        Exito = null;
+
+        if (PaqueteElegido is not InfoPaquete p)
+            return;
+
+        Revisando = true;
+        try
+        {
+            Revision = await Task.Run(() => Importacion.RevisarAsync(p.Archivo, ImportarContrasena, CancellationToken.None));
+            // Propone el mismo nombre; si ya existe aquí, el nombre con el RFC de su primera empresa.
+            NombresImportar = Revision.Usuarios.ToDictionary(u => u.Usuario.Id, u => (string?)(u.Choca
+                ? $"{u.Usuario.Nombre}.{(Revision.Paquete.Manifiesto.Empresas.FirstOrDefault()?.Rfc ?? "migrado").ToLowerInvariant()}"
+                : u.Usuario.Nombre));
+            ImportarConfirmado = false;
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+        finally
+        {
+            Revisando = false;
+        }
+    }
+
+    private async Task ImportarPaquete()
+    {
+        Error = null;
+        Exito = null;
+
+        if (PaqueteElegido is not InfoPaquete p || Revision is not RevisionMigracion r)
+            return;
+
+        int nuevas = r.Empresas.Count(e => e.ExistenteId is null);
+        int usuarios = NombresImportar.Values.Count(n => !string.IsNullOrWhiteSpace(n));
+        if (!await Dialogos.ConfirmarAsync("Importar paquete de migración",
+                $"¿Importar {r.Empresas.Count} empresa(s) del equipo {p.Manifiesto.Equipo} ({nuevas} nueva(s)) y {usuarios} usuario(s)?",
+                TipoDialogo.Pregunta, "Importar",
+                detalle: "Se agrega todo en un solo paso: si algo falla, no queda nada a medias. Lo que ya existe en este equipo no se reemplaza."))
+            return;
+
+        try
+        {
+            string detalle = await Task.Run(() => Importacion.ImportarAsync(p.Archivo, ImportarContrasena, NombresImportar,
+                RespaldarAntes && RespaldoGuardado != "", CancellationToken.None));
+            Exito = $"Migración terminada: {detalle} Los usuarios entran con la misma contraseña que tenían.";
+            Revision = null;
+            PaqueteElegido = null;
+            ImportarContrasena = "";
+            ImportarConfirmado = false;
+            Empresas = Repo.ObtenerEmpresasActivas().OrderBy(e => e.NombreParaMostrar).ToList();
+            CargarMigracion();
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+    }
+
     // ---------- descarga automática ----------
 
     private bool DescargaPausada;
@@ -987,5 +1443,7 @@
         DescargaSat.Cambio -= Refrescar;
         Respaldos.Cambio -= RefrescarRespaldo;
         Restauraciones.Cambio -= RefrescarRestauracion;
+        Exportacion.Cambio -= Refrescar;
+        Importacion.Cambio -= Refrescar;
     }
 }

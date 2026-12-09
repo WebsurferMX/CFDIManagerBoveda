@@ -462,6 +462,49 @@ del SAT (`PanelSatHtml`) va en la sección de su portal y usa `EjercicioSat` (el
 - `Services\Cif\DiotBovedaService.cs` es otro cálculo (solo IVA 16 % con `ImpuestosP`) que usa Empresas →
   Declaraciones para comparar contra el acuse; no se usa para el TXT.
 
+## Migración de una instalación propia al servidor
+
+Herramientas → **Migración** (Administrador). Código en `Services\Migracion`. A diferencia de Restaurar (que
+reemplaza la base completa con `pg_restore`), el paquete **agrega** empresas a otra base sin reemplazar nada.
+
+**Paquete** `CFDIManager_Migracion_<equipo>_<fecha>.zip` (`ExportacionMigracionService`):
+
+| Entrada | Contenido |
+|---|---|
+| `migracion.json` | `ManifiestoMigracion`: id del paquete, versión, equipo, Storage de origen, empresas (id, RFC, carpeta de XML, CFDI), usuarios (roles, empresas), filas por tabla, archivos y avisos |
+| `tablas/<tabla>.tsv` | Primer renglón con las columnas; después el texto de `COPY … TO STDOUT` (sesión con `DateStyle ISO`, `bytea_output hex`, `extra_float_digits 3`) para que cada tipo viaje con la representación de PostgreSQL |
+| `secretos.cifrados` | CIEC (`CFDIManager.Ciec`), contraseña de la e.firma (`CFDIManager.FielPassword`) y de SINUBE (`CFDIManager.Sinube`) descifradas y cifradas con la contraseña del paquete (AES-GCM + PBKDF2, el mismo esquema que `LlavesRespaldo`). En las tablas esas columnas van vacías |
+| `archivos/<ruta lógica>` | `E{id}/XML/…` (carpeta de XML de la empresa), `E{id}/{Certificados\|Cif\|ArchivosSat\|BuzonTributario\|SatDescargas}/…` (carpetas por id en Storage), `S/…` (resto de Storage: `Logos\RFC.*`, `Azulejeras\RFC`, archivos que mencione la base). `RutasMigracion` convierte en los dos sentidos |
+
+Tablas, en orden de importación: `empresas`, `empresas_sat`, `empresas_sinube`, `personas_fiscales`, `cfdi` y sus
+hijas (`cfdi_conceptos`, `cfdi_impuestos`, `cfdi_impuestos_globales`, `cfdi_relacionados`, `cfdi_pagos_doctos`,
+`cfdi_verificados`, `archivos_cfdi`), `sat_metadatos`, `sat_metadatos_periodos`, `sat_cierres`, `sat_descargas`,
+`sinube_envios`, `diot_proveedores`, `iva_saldo_inicial`, `storage_archivos`, `correos_enviados`, `configuracion_app`
+(solo claves por empresa: `ConfiguracionPorEmpresa.Prefijos`), `usuarios`, `usuario_tareas_denegadas`,
+`usuario_empresas` y `usuario_roles` (por nombre de rol). No van: `empresa_certificados`, `sat_solicitudes`,
+`sat_paquetes`, `terceros` (sin uso en el código), EFOS, correo SMTP, respaldos ni llaves. Usuarios: los asignados a
+alguna empresa del paquete y los administradores. Al **agregar una tabla nueva por empresa** hay que sumarla a
+`ExportacionMigracionService.Tablas` y a `ImportacionMigracionService.Corrida`; una clave nueva de `configuracion_app`
+con el id de la empresa va en `ConfiguracionPorEmpresa.Prefijos`; una contraseña cifrada nueva, en
+`SecretosMigracion.Columnas`.
+
+**Importación** (`ImportacionMigracionService`), en una transacción:
+
+1. **Revisar** (sin cambios): valida la contraseña, compara RFC con `empresas` y UUID con `cfdi`, y nombres de usuario.
+2. Empresa con el mismo RFC: **se combina** (no se tocan `empresas`, `empresas_sat`, `empresas_sinube` ni su carpeta
+   Certificados). Las demás reciben id nuevo.
+3. Ids nuevos reservados con `nextval(pg_get_serial_sequence(…))` antes de cada `COPY`; mapas origen → destino de
+   empresa, persona (por RFC; se reutiliza la existente), CFDI, concepto y usuario.
+4. Cada tabla: `COPY` a una tabla temporal con solo las columnas comunes a las dos bases y `INSERT … SELECT`
+   (`ON CONFLICT DO NOTHING` salvo en empresas, personas, CFDI, conceptos y usuarios). Columnas de ruta (`*ruta*`,
+   `xml_path`) a la carpeta de este equipo con el id nuevo; contraseñas cifradas con las llaves de este equipo.
+5. Roles: Administrador → **Supervisor** con todas las empresas del paquete (el Administrador ve todas las del
+   servidor). Contraseña (`password_hash`) y `security_stamp` se conservan.
+6. Archivos extraídos sin reemplazar ninguno; si algo falla se borran los creados y se revierte la transacción.
+7. `configuracion_app` `migracion_importada:{id}`: el mismo paquete no se importa dos veces.
+
+Opcional: respaldo de Herramientas antes de importar (tipo "Antes de migración").
+
 ## Manuales y documentación
 
 | Documento | Archivo | Se ve en |

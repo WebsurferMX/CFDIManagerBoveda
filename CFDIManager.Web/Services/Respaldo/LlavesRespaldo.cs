@@ -88,7 +88,8 @@ public static class LlavesRespaldo
         return guardadas;
     }
 
-    private static byte[] Cifrar(byte[] texto, string contrasena)
+    /// <summary>AES-GCM con llave derivada de la contraseña (PBKDF2). También lo usa el paquete de migración.</summary>
+    internal static byte[] Cifrar(byte[] texto, string contrasena)
     {
         byte[] sal = RandomNumberGenerator.GetBytes(TamanoSal);
         byte[] nonce = RandomNumberGenerator.GetBytes(TamanoNonce);
@@ -101,7 +102,7 @@ public static class LlavesRespaldo
         return [.. Firma, .. sal, .. nonce, .. tag, .. cifrado];
     }
 
-    private static byte[] Descifrar(byte[] datos, string contrasena)
+    internal static byte[] Descifrar(byte[] datos, string contrasena)
     {
         int inicio = Firma.Length;
         if (datos.Length < inicio + TamanoSal + TamanoNonce + TamanoTag || !datos.AsSpan(0, inicio).SequenceEqual(Firma))

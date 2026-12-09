@@ -3,6 +3,18 @@
 Lo nuevo de CFDI Manager, de lo más reciente a lo más antiguo. La versión que tienes instalada aparece en el menú
 del usuario → **Acerca de**.
 
+## 9 de diciembre de 2026
+
+### Migración de una instalación propia al servidor
+
+- **Herramientas → Migración** (solo Administrador): **Generar paquete** junta las empresas que elijas de una
+  instalación propia, con sus CFDI, XML, metadatos, SINUBE, e.firma, contraseñas guardadas y los usuarios que las
+  usan, en un ZIP protegido con contraseña.
+- En el servidor, **Importar el paquete** primero lo **revisa** sin cambiar nada: qué empresas son nuevas y cuáles se
+  combinan con una que ya existe (mismo RFC), cuántos CFDI se agregan y con qué nombre y rol entra cada usuario.
+- No reemplaza nada: a una empresa que ya existe solo le agrega lo que le falta. Todo entra en un solo paso; si algo
+  falla, no queda nada a medias. El Administrador del cliente entra como Supervisor de sus empresas.
+
 ## 8 de diciembre de 2026
 
 ### Opinión de cumplimiento IMSS desde el Buzón IMSS

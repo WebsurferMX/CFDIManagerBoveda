@@ -366,6 +366,40 @@ Se reemplazan la base de datos y los archivos de esta PC. Lo que había se apart
 algo falla antes de terminar, la PC queda como estaba. Las rutas de los XML se ajustan solas a la carpeta de datos de
 esta PC.
 
+## Pasar tu información al servidor (migración)
+
+Si trabajabas en **instalación propia** y te vas a conectar al servidor de la oficina, el paquete de migración lleva
+tus empresas al servidor **sin reemplazar lo que ya tiene**. A diferencia de Restaurar, no borra nada: agrega.
+
+**En tu PC (instalación propia)**, entra a **Herramientas** → **Migración** (solo Administrador):
+
+1. Marca las empresas que quieres llevar (vienen todas marcadas).
+2. Elige la carpeta donde se guarda el paquete (una USB, OneDrive…) con **Examinar…**.
+3. Escribe una **contraseña del paquete** (mínimo 8 caracteres) y confírmala. Protege las contraseñas guardadas
+   (CIEC, e.firma, SINUBE) que van dentro.
+4. Da clic en **Generar paquete**. Se crea `CFDIManager_Migracion_<equipo>_<fecha>.zip`. Tu PC no cambia.
+
+**En el servidor**, el Administrador:
+
+1. Copia el ZIP a una carpeta del servidor.
+2. Entra a **Herramientas** → **Migración** → **Importar el paquete en el servidor**, elige esa carpeta y da clic en
+   **Buscar paquetes**.
+3. Da clic en el paquete, escribe su contraseña y da clic en **Revisar**. Sin cambiar nada, muestra:
+   - **Empresas**: **Nueva** (entra completa) o **Se combina con…** cuando el servidor ya tiene ese RFC. En ese caso
+     solo se agregan los CFDI, metadatos y archivos que le faltan; su e.firma, CIEC y SINUBE se quedan como están.
+   - **Usuarios**: los que usan esas empresas, con el nombre con que entran. Si el nombre ya existe en el servidor
+     aparece **ya existe** y se propone otro (por ejemplo `admin.rfc`); cámbialo si quieres, o déjalo vacío para no
+     importar ese usuario. Un **Administrador** de tu PC entra como **Supervisor** de sus empresas, porque en el
+     servidor el Administrador ve las de todos.
+4. Deja marcada **Respaldar este equipo antes de importar** (requiere la carpeta de la pestaña Respaldo), marca
+   **Revisé lo que se va a importar** y da clic en **Importar**.
+
+Se importa todo en un solo paso: si algo falla, el servidor queda como estaba. Los usuarios entran con la misma
+contraseña que tenían. Un paquete solo se puede importar una vez. Después, en tu PC elige el modo **Servidor** en la
+configuración de la app para trabajar ya conectado.
+
+El paquete lleva tus contraseñas guardadas: no lo mandes por correo y bórralo de la USB cuando termines.
+
 ## El ícono junto al reloj
 
 Clic derecho en el ícono de CFDI Manager (la carpeta con el sello verde) junto al reloj de Windows:

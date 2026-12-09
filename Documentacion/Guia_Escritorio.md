@@ -76,6 +76,7 @@ Qué hace el script:
 | 0.1.15 | **Respaldo** con contraseña (lleva las llaves de cifrado) y **Restaurar** en Herramientas → Respaldo, para pasar la información a otra PC; el respaldo diario corre en la app |
 | 0.1.17 | Publicación sin advertencias de compilación; incluye lo de la web del 04 al 07/12 (ver Registro de cambios) |
 | 0.1.18 | Empresas → General: e.firma como la ventana Certificado de Windows y **Descargar e.firma** (ZIP con `.cer` y `.key`); el certificado ya no se pierde al guardar. Visor de nóminas: **nómina recibida** con su Excel. SINUBE: la nómina se sube en proveedores. Empresa activa: la lista abre en la empresa seleccionada, marcada en amarillo |
+| 0.1.19 | **Herramientas → Migración**: paquete con las empresas, CFDI, XML, e.firma, contraseñas guardadas y usuarios de la instalación propia para importarlo en el servidor sin reemplazar nada (combina por RFC). Incluye lo de la web del 08/12 (opinión IMSS, listas compactas, PDF con reintento en Lato) |
 
 ## Instalar
 
@@ -109,6 +110,7 @@ Qué hace el script:
 | Desinstalar | Detiene PostgreSQL y borra el programa; **la carpeta de datos se conserva** |
 | Respaldo | El de Herramientas usa el `pg_dump` del paquete; el diario corre mientras la app está abierta o en la bandeja |
 | Restaurar | Herramientas → Respaldo → Restaurar (Administrador): `pg_restore` del paquete a `cfdi_manager_restaurando`, rutas `ruta…`/`xml_path` cambiadas a la carpeta de datos de esta PC, Storage actual apartado en `Storage_antes_de_restaurar_…`, cambio de base y llaves de `llaves.cifradas` protegidas con DPAPI de la PC. Al final la web pide `reiniciar` al puente y la app la vuelve a arrancar |
+| Pasar al servidor | Herramientas → Migración (Administrador): **Generar paquete** en la PC (empresas elegidas, CFDI, XML, e.firma, contraseñas guardadas y usuarios en `CFDIManager_Migracion_….zip` con contraseña) e **Importar** en el servidor: agrega sin reemplazar, combina por RFC y el Administrador del cliente entra como Supervisor. Después la app se cambia a modo Servidor. Detalle en el Manual técnico, "Migración de una instalación propia al servidor" |
 
 ## Configuración por usuario
 

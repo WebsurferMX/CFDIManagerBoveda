@@ -18,7 +18,7 @@
   -->
   <PropertyGroup>
     <VersionPrefix>0.1.19</VersionPrefix>
-    <VersionSuffix>alpha.1</VersionSuffix>
+    <VersionSuffix></VersionSuffix>
 
     <!--
       NO CAMBIAR. La versión del ensamblado se queda fija en 1.0.0.0: las llaves de cifrado guardadas en
