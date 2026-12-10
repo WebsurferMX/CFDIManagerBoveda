@@ -66,7 +66,10 @@ public class NominaXService
             _repo.GuardarNombreEmpresaNominaX(rfcPatron, nombreEmpresa);
     }
 
-    /// <summary>Entra a NominaX, descarga el catálogo de la empresa y lo importa.</summary>
+    /// <summary>
+    /// Entra a NominaX, descarga el catálogo de la empresa y lo importa. Si la empresa también existe con sufijo
+    /// (p. ej. "[ASIMILADOS]"), descarga e importa las dos al mismo RFC patrón, cada una con su propia sesión.
+    /// </summary>
     public async Task<ImportacionEmpleadosNomina> DescargarEImportar(
         long empresaId, string rfcPatron, string nombrePredeterminado, CancellationToken ct = default)
     {
@@ -77,13 +80,42 @@ public class NominaXService
         string nombreEmpresa = _repo.ObtenerNombreEmpresaNominaX(rfcPatron) ?? nombrePredeterminado;
         string password = _protector.Descifrar(cuenta.Password) ?? "";
 
-        using var sesion = new Sesion(_logger);
-        await sesion.Entrar(cuenta.Usuario, password, ct);
-        string empresaNominaX = await sesion.ElegirEmpresa(nombreEmpresa, rfcPatron, ct);
-        byte[] csv = await sesion.DescargarReporte(ct);
+        var primera = new Sesion(_logger);
+        List<string> empresas;
+        try
+        {
+            await primera.Entrar(cuenta.Usuario, password, ct);
+            empresas = primera.Empresas(nombreEmpresa, rfcPatron);
+        }
+        catch
+        {
+            primera.Dispose();
+            throw;
+        }
 
-        _logger.LogInformation("NominaX: {Bytes} bytes de {Reporte} para {Rfc}.", csv.Length, NombreReporte, rfcPatron);
-        return await Task.Run(() => _empleados.Importar(empresaId, rfcPatron, csv, empresaNominaX), ct);
+        // Primero descarga todas; si una falla, no se importa ninguna.
+        var archivos = new List<(string Empresa, byte[] Csv)>();
+        for (int i = 0; i < empresas.Count; i++)
+        {
+            using Sesion sesion = i == 0 ? primera : new Sesion(_logger);
+            if (i > 0)
+                await sesion.Entrar(cuenta.Usuario, password, ct);
+
+            string empresaNominaX = await sesion.AbrirEmpresa(empresas[i], ct);
+            byte[] csv = await sesion.DescargarReporte(ct);
+            _logger.LogInformation("NominaX: {Bytes} bytes de {Reporte} de {Empresa} para {Rfc}.", csv.Length, NombreReporte, empresaNominaX, rfcPatron);
+            archivos.Add((empresaNominaX, csv));
+        }
+
+        var resultados = new List<ImportacionEmpleadosNomina>();
+        foreach (var (empresa, csv) in archivos)
+            resultados.Add(await Task.Run(() => _empleados.Importar(empresaId, rfcPatron, csv, empresa), ct));
+
+        return new ImportacionEmpleadosNomina(
+            resultados.Sum(r => r.Empleados),
+            resultados.Sum(r => r.ConSalarioDiario),
+            resultados.Sum(r => r.ConRecibos),
+            string.Join(" + ", archivos.Select(a => a.Empresa)));
     }
 
     // ───────────── Sesión con NominaX ─────────────
@@ -137,43 +169,64 @@ public class NominaXService
             }
         }
 
-        /// <summary>Busca el renglón de la empresa en el panel del despacho y entra a ella. Devuelve el nombre que muestra NominaX.</summary>
-        public async Task<string> ElegirEmpresa(string nombre, string rfc, CancellationToken ct)
+        /// <summary>
+        /// Empresas del panel del despacho que corresponden a <paramref name="nombre"/> (o al RFC). Varias solo si son
+        /// la misma empresa con un sufijo entre corchetes, p. ej. "EMPRESA" y "EMPRESA [ASIMILADOS]".
+        /// </summary>
+        public List<string> Empresas(string nombre, string rfc)
         {
-            var renglones = RenglonesEmpresas(_html);
-            if (renglones.Count == 0)
-            {
-                string? archivo = GuardarDiagnostico("despachos", _html);
-                throw new InvalidOperationException("No se encontró la lista de empresas en el panel del despacho de NominaX."
-                    + (archivo is not null ? $" Página guardada en {archivo}." : ""));
-            }
-
+            var renglones = Renglones();
             var coincidencias = renglones
                 .Where(r => EmpleadosNominaService.MismaEmpresa(r.Texto, nombre)
                     || EmpleadosNominaService.SoloLetras(r.Texto).Contains(EmpleadosNominaService.SoloLetras(rfc)))
+                .Select(r => r.Texto)
+                .Distinct()
                 .ToList();
 
-            if (coincidencias.Count != 1)
-            {
-                string lista = string.Join("; ", renglones.Select(r => r.Texto).Take(40));
-                throw new InvalidOperationException(coincidencias.Count == 0
-                    ? $"No encontré «{nombre}» en las empresas de NominaX. Empresas en el panel: {lista}"
-                    : $"«{nombre}» coincide con {coincidencias.Count} empresas de NominaX; escribe el nombre completo. Empresas: {string.Join("; ", coincidencias.Select(c => c.Texto))}");
-            }
+            if (coincidencias.Count == 0)
+                throw new InvalidOperationException(
+                    $"No encontré «{nombre}» en las empresas de NominaX. Empresas en el panel: {string.Join("; ", renglones.Select(r => r.Texto).Take(40))}");
 
-            var (indiceRenglon, destino, _) = coincidencias[0];
+            if (coincidencias.Select(t => EmpleadosNominaService.SoloLetras(SinSufijo(t))).Distinct().Count() > 1)
+                throw new InvalidOperationException(
+                    $"«{nombre}» coincide con {coincidencias.Count} empresas distintas de NominaX; escribe el nombre completo. Empresas: {string.Join("; ", coincidencias)}");
+
+            return coincidencias;
+        }
+
+        /// <summary>Entra a la empresa del panel con ese texto exacto. Devuelve el nombre que muestra NominaX.</summary>
+        public async Task<string> AbrirEmpresa(string texto, CancellationToken ct)
+        {
+            var renglon = Renglones().Where(r => r.Texto == texto).ToList();
+            if (renglon.Count != 1)
+                throw new InvalidOperationException($"No encontré «{texto}» en las empresas de NominaX.");
+
+            var (indiceRenglon, destino, _) = renglon[0];
             _campos["pnlCon__grid_ClientState"] = ClientStateGrid(indiceRenglon);
             Delta delta = await EnviarAsincrono("conPanel", destino, "", ct);
 
             await Cargar(delta.Redireccion is { } url ? new Uri(_pagina, url) : new Uri(Base + "Shell.aspx"), ct);
             string empresa = _campos.GetValueOrDefault("hddEmpresa") ?? "";
             if (empresa == "" || !_pagina.AbsolutePath.EndsWith("Shell.aspx", StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("NominaX no abrió la empresa elegida.");
-            if (!EmpleadosNominaService.MismaEmpresa(empresa, coincidencias[0].Texto))
-                throw new InvalidOperationException($"NominaX abrió «{empresa}» en lugar de «{coincidencias[0].Texto}».");
+                throw new InvalidOperationException($"NominaX no abrió «{texto}».");
+            if (EmpleadosNominaService.SoloLetras(empresa) != EmpleadosNominaService.SoloLetras(texto))
+                throw new InvalidOperationException($"NominaX abrió «{empresa}» en lugar de «{texto}».");
 
             return empresa;
         }
+
+        private List<(int Indice, string Destino, string Texto)> Renglones()
+        {
+            var renglones = RenglonesEmpresas(_html);
+            if (renglones.Count > 0)
+                return renglones;
+
+            string? archivo = GuardarDiagnostico("despachos", _html);
+            throw new InvalidOperationException("No se encontró la lista de empresas en el panel del despacho de NominaX."
+                + (archivo is not null ? $" Página guardada en {archivo}." : ""));
+        }
+
+        private static string SinSufijo(string texto) => Regex.Replace(texto, @"\s*\[[^\]]*\]\s*$", "");
 
         /// <summary>Menú Reportes → "Datos Generales del Empleado" → descarga del CSV.</summary>
         public async Task<byte[]> DescargarReporte(CancellationToken ct)
