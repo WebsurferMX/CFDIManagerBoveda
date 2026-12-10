@@ -668,6 +668,7 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | Menú | Tercer nivel en `OpcionMenu.Opciones` y `NavMenu`: Administración de XML → Nómina (Trabajadores, Visor de nómina, Cierre de mes), como lo pidió el usuario | 41b81dd |
 | Manual técnico | Sección nueva **Trabajadores de nómina** (CSV, tabla, cálculo de respaldo, uso en PDF y reporte, pendiente de la descarga automática) y tercer nivel del menú en Tareas | f51c07a |
 | Recibo de nómina en PDF | A pedido del usuario (con imagen de referencia): los datos del periodo van en dos columnas, etiqueta a la derecha y valor alineado, y se quitó Salario Base Cotización; quedan Salario Diario y Salario Diario Integrado. Revisado con el recibo de Rosa Galván generado en PNG. Servicio publicado | 633f54a |
+| Recibo de nómina: colores y logo | A pedido del usuario: encabezados con los colores de la marca (azul marino `#113859` con línea verde `#7cb342`; títulos de los sellos en verde claro `#EEF5E6`), sin las barras de "Clave |" y "| Monto", y arriba de la razón social el logo de la app con "Generado por: CFDI Manager" (`logo-marca.png` como recurso incrustado `CFDIManager.Web.Pdf.logo-marca.png`). Revisado con el recibo de Rosa Galván en PNG. Servicio publicado | 7ddfb87 |
 | Publicación | Servicio publicado con `Actualizar-Servicio.ps1`: Running y responde en el puerto 5000; `/administracion-xml/trabajadores` redirige al inicio de sesión como las demás páginas | 41b81dd |
 
 ## Dónde está cada cosa
