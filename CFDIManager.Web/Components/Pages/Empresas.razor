@@ -520,7 +520,7 @@
                     }
 
                 @* Declaraciones guarda cada acuse al cargarlo; no hay nada que guardar con el formulario. *@
-                <div class="form-actions" hidden="@(TabActiva is "Declaraciones" or "Sinube")">
+                <div class="form-actions" hidden="@(TabActiva is "Declaraciones" or "Sinube" or "Nominax")">
                     <button type="submit"
                             class="primary-button"
                             disabled="@(Guardando || AvisoRfc is not null)">
@@ -546,6 +546,19 @@
                 else
                 {
                     <div class="alert alert-info py-2 small mb-0">Guarda la empresa primero para configurar SINUBE.</div>
+                }
+            }
+
+            @* Acceso NOMINAX guarda con su propio botón, fuera del formulario de la empresa. *@
+            @if (TabActiva == "Nominax")
+            {
+                @if (Editando)
+                {
+                    <AccesoNominaxTab Empresa="Modelo" />
+                }
+                else
+                {
+                    <div class="alert alert-info py-2 small mb-0">Guarda la empresa primero para configurar NominaX.</div>
                 }
             }
         </div>
@@ -1384,6 +1397,7 @@
         ("Sat", "Accesos SAT", "bi-shield-lock", "#16a34a"),
         ("Declaraciones", "Declaraciones", "bi-calendar3", "#ea580c"),
         ("Sinube", "Herramientas SINUBE", "bi-tools", "#0e7490"),
+        ("Nominax", "Acceso NOMINAX", "bi-person-badge", "#c2410c"),
         ("Periodo", "Periodo de trabajo", "bi-calendar-check", "#db2777"),
         ("DescargaSat", "Descarga SAT", "bi-cloud-arrow-down", "#4f46e5"),
         ("Analizar", "Analizar", "bi-clipboard-data", "#0891b2")

@@ -1,0 +1,114 @@
+@using CFDIParser.Models
+@using CFDIManager.Web.Services.AdministracionXml
+
+@inject NominaXService NominaX
+
+@* Pestaña "Acceso NOMINAX" de Empresas: cuenta del despacho en NominaX (una para todas las empresas) y nombre de
+   la empresa abierta en el panel del despacho. La usa Trabajadores → Descargar de NominaX. *@
+<div class="fichas">
+    @if (Mensaje is not null)
+    {
+        <div class="alert @(MensajeOk ? "alert-success" : "alert-danger") py-2 small mb-0">@Mensaje</div>
+    }
+
+    <div class="fichas-2">
+        <Ficha Titulo="Acceso a NominaX" Icono="bi-person-badge-fill" Color="#c2410c">
+            <div class="campos">
+                <div class="campo">
+                    <label>Usuario</label>
+                    <input @bind="Usuario" placeholder="correo@dominio.com" autocomplete="off" />
+                </div>
+                <div class="campo">
+                    <label>Contraseña</label>
+                    <input type="password" @bind="NuevaPassword" autocomplete="new-password"
+                           placeholder="@(TienePassword ? "•••••••• (guardada; escribe para cambiarla)" : "Sin capturar")" />
+                </div>
+                <div class="campo c12">
+                    <label>Nombre de la empresa en NominaX
+                        <i class="bi bi-info-circle ayuda ms-1" title="Como aparece en el panel del despacho de NominaX. Si también existe con [ASIMILADOS], se descargan las dos."></i>
+                    </label>
+                    <input @bind="NombreEmpresa" placeholder="@Empresa.RazonSocial" />
+                </div>
+            </div>
+        </Ficha>
+    </div>
+
+    <div class="botones">
+        <button type="button" class="boton principal" @onclick="Guardar">
+            <i class="bi bi-save-fill"></i> Guardar
+        </button>
+        <button type="button" class="boton" @onclick="ProbarAccesoAsync" disabled="@Probando">
+            <i class="bi @(Probando ? "bi-hourglass-split" : "bi-plug-fill")"></i> @(Probando ? "Probando…" : "Probar acceso")
+        </button>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public EmpresaDto Empresa { get; set; } = default!;
+
+    private string Usuario = "";
+    private string? NuevaPassword;
+    private bool TienePassword;
+    private string NombreEmpresa = "";
+    private bool Probando;
+    private string? Mensaje;
+    private bool MensajeOk;
+    private long _empresaCargada;
+
+    protected override void OnParametersSet()
+    {
+        if (Empresa.EmpresaId == _empresaCargada)
+            return;
+
+        _empresaCargada = Empresa.EmpresaId;
+        Mensaje = null;
+        NuevaPassword = null;
+        try
+        {
+            ConfiguracionNominaX c = NominaX.ObtenerConfiguracion(Empresa.Rfc, Empresa.RazonSocial);
+            Usuario = c.Usuario;
+            TienePassword = c.TienePassword;
+            NombreEmpresa = c.NombreEmpresa;
+        }
+        catch (Exception ex)
+        {
+            MensajeOk = false;
+            Mensaje = ex.Message;
+        }
+    }
+
+    private void Guardar()
+    {
+        try
+        {
+            NominaX.GuardarConfiguracion(Usuario, NuevaPassword, Empresa.Rfc, NombreEmpresa);
+            TienePassword = TienePassword || !string.IsNullOrEmpty(NuevaPassword);
+            NuevaPassword = null;
+            MensajeOk = true;
+            Mensaje = "Acceso a NominaX guardado.";
+        }
+        catch (Exception ex)
+        {
+            MensajeOk = false;
+            Mensaje = ex.Message;
+        }
+    }
+
+    private async Task ProbarAccesoAsync()
+    {
+        Guardar();
+        if (!MensajeOk)
+            return;
+
+        Probando = true;
+        Mensaje = null;
+        try
+        {
+            (MensajeOk, Mensaje) = await NominaX.ProbarAcceso(Empresa.Rfc, Empresa.RazonSocial);
+        }
+        finally
+        {
+            Probando = false;
+        }
+    }
+}

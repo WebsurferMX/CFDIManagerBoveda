@@ -73,35 +73,23 @@ public class NominaXService
     public async Task<ImportacionEmpleadosNomina> DescargarEImportar(
         long empresaId, string rfcPatron, string nombrePredeterminado, CancellationToken ct = default)
     {
-        NominaXCuentaDto? cuenta = _repo.ObtenerCuentaNominaX();
-        if (cuenta is null || cuenta.Usuario == "" || cuenta.Password == "")
-            throw new InvalidOperationException("Falta capturar el usuario y la contraseña de NominaX.");
-
+        var (usuario, password) = Cuenta();
         string nombreEmpresa = _repo.ObtenerNombreEmpresaNominaX(rfcPatron) ?? nombrePredeterminado;
-        string password = _protector.Descifrar(cuenta.Password) ?? "";
 
-        var primera = new Sesion(_logger);
-        List<string> empresas;
-        try
+        List<EmpresaPanel> empresas;
+        using (var lista = new Sesion(_logger))
         {
-            await primera.Entrar(cuenta.Usuario, password, ct);
-            empresas = primera.Empresas(nombreEmpresa, rfcPatron);
-        }
-        catch
-        {
-            primera.Dispose();
-            throw;
+            await lista.Entrar(usuario, password, ct);
+            empresas = Coincidencias(await lista.TodasLasEmpresas(ct), nombreEmpresa, rfcPatron, lista);
         }
 
-        // Primero descarga todas; si una falla, no se importa ninguna.
+        // Primero descarga todas, cada una en su propia sesión; si una falla, no se importa ninguna.
         var archivos = new List<(string Empresa, byte[] Csv)>();
-        for (int i = 0; i < empresas.Count; i++)
+        foreach (EmpresaPanel e in empresas)
         {
-            using Sesion sesion = i == 0 ? primera : new Sesion(_logger);
-            if (i > 0)
-                await sesion.Entrar(cuenta.Usuario, password, ct);
-
-            string empresaNominaX = await sesion.AbrirEmpresa(empresas[i], ct);
+            using var sesion = new Sesion(_logger);
+            await sesion.Entrar(usuario, password, ct);
+            string empresaNominaX = await sesion.AbrirEmpresa(e, ct);
             byte[] csv = await sesion.DescargarReporte(ct);
             _logger.LogInformation("NominaX: {Bytes} bytes de {Reporte} de {Empresa} para {Rfc}.", csv.Length, NombreReporte, empresaNominaX, rfcPatron);
             archivos.Add((empresaNominaX, csv));
@@ -117,6 +105,78 @@ public class NominaXService
             resultados.Sum(r => r.ConRecibos),
             string.Join(" + ", archivos.Select(a => a.Empresa)));
     }
+
+    /// <summary>Entra a NominaX y lee el panel del despacho: cuántas empresas y páginas, y dónde está la empresa configurada.</summary>
+    public async Task<(bool Ok, string Mensaje)> ProbarAcceso(string rfcPatron, string nombrePredeterminado, CancellationToken ct = default)
+    {
+        try
+        {
+            var (usuario, password) = Cuenta();
+            string nombreEmpresa = _repo.ObtenerNombreEmpresaNominaX(rfcPatron) ?? nombrePredeterminado;
+
+            using var sesion = new Sesion(_logger);
+            await sesion.Entrar(usuario, password, ct);
+            List<EmpresaPanel> todas = await sesion.TodasLasEmpresas(ct);
+            int paginas = todas.Max(e => e.Pagina) + 1;
+            string resumen = $"Acceso correcto: {todas.Count:N0} empresas en {paginas} página(s) del panel de NominaX.";
+
+            try
+            {
+                List<EmpresaPanel> propias = Coincidencias(todas, nombreEmpresa, rfcPatron, sesion);
+                return (true, resumen + " " + string.Join("; ", propias.Select(p => $"«{p.Texto}» en la página {p.Pagina + 1}")));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return (false, resumen + " " + ex.Message);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return (false, ex.Message);
+        }
+    }
+
+    private (string Usuario, string Password) Cuenta()
+    {
+        NominaXCuentaDto? cuenta = _repo.ObtenerCuentaNominaX();
+        if (cuenta is null || cuenta.Usuario == "" || cuenta.Password == "")
+            throw new InvalidOperationException("Falta capturar el usuario y la contraseña de NominaX (Empresas → Acceso NOMINAX).");
+        return (cuenta.Usuario, _protector.Descifrar(cuenta.Password) ?? "");
+    }
+
+    /// <summary>
+    /// Empresas del panel que corresponden a <paramref name="nombre"/> (o al RFC). Varias solo si son la misma empresa
+    /// con un sufijo entre corchetes, p. ej. "EMPRESA" y "EMPRESA [ASIMILADOS]".
+    /// </summary>
+    private static List<EmpresaPanel> Coincidencias(List<EmpresaPanel> todas, string nombre, string rfc, Sesion sesion)
+    {
+        var coincidencias = todas
+            .Where(r => EmpleadosNominaService.MismaEmpresa(r.Texto, nombre)
+                || EmpleadosNominaService.SoloLetras(r.Texto).Contains(EmpleadosNominaService.SoloLetras(rfc)))
+            .GroupBy(r => r.Texto)
+            .Select(g => g.First())
+            .ToList();
+
+        if (coincidencias.Count == 0)
+        {
+            string? archivo = sesion.GuardarDiagnosticoPanel();
+            int paginas = todas.Count == 0 ? 0 : todas.Max(e => e.Pagina) + 1;
+            throw new InvalidOperationException(
+                $"No encontré «{nombre}» en las {todas.Count} empresas ({paginas} página(s)) del panel de NominaX. Corrige el nombre en Empresas → Acceso NOMINAX."
+                + (paginas <= 1 && archivo is not null ? $" Página guardada en {archivo}." : ""));
+        }
+
+        if (coincidencias.Select(t => EmpleadosNominaService.SoloLetras(SinSufijo(t.Texto))).Distinct().Count() > 1)
+            throw new InvalidOperationException(
+                $"«{nombre}» coincide con {coincidencias.Count} empresas distintas de NominaX; escribe el nombre completo. Empresas: {string.Join("; ", coincidencias.Select(c => c.Texto))}");
+
+        return coincidencias;
+    }
+
+    private static string SinSufijo(string texto) => Regex.Replace(texto, @"\s*\[[^\]]*\]\s*$", "");
+
+    /// <summary>Renglón del panel del despacho: página (desde 0), índice en la página, postback que abre la empresa y su texto.</summary>
+    private sealed record EmpresaPanel(int Pagina, int Indice, string Destino, string Texto);
 
     // ───────────── Sesión con NominaX ─────────────
 
@@ -169,37 +229,52 @@ public class NominaXService
             }
         }
 
-        /// <summary>
-        /// Empresas del panel del despacho que corresponden a <paramref name="nombre"/> (o al RFC). Varias solo si son
-        /// la misma empresa con un sufijo entre corchetes, p. ej. "EMPRESA" y "EMPRESA [ASIMILADOS]".
-        /// </summary>
-        public List<string> Empresas(string nombre, string rfc)
+        /// <summary>HTML con la lista de empresas: la página completa o, después de paginar, los paneles que devolvió NominaX.</summary>
+        private string _panel = "";
+
+        /// <summary>Todas las empresas del panel del despacho, recorriendo sus páginas con el botón Siguiente.</summary>
+        public async Task<List<EmpresaPanel>> TodasLasEmpresas(CancellationToken ct)
         {
-            var renglones = Renglones();
-            var coincidencias = renglones
-                .Where(r => EmpleadosNominaService.MismaEmpresa(r.Texto, nombre)
-                    || EmpleadosNominaService.SoloLetras(r.Texto).Contains(EmpleadosNominaService.SoloLetras(rfc)))
-                .Select(r => r.Texto)
-                .Distinct()
-                .ToList();
+            _panel = _html;
+            var todas = new List<EmpresaPanel>();
+            var vistas = new HashSet<string>();
 
-            if (coincidencias.Count == 0)
-                throw new InvalidOperationException(
-                    $"No encontré «{nombre}» en las empresas de NominaX. Empresas en el panel: {string.Join("; ", renglones.Select(r => r.Texto).Take(40))}");
+            for (int pagina = 0; pagina < 100; pagina++)
+            {
+                var renglones = RenglonesEmpresas(_panel);
+                if (renglones.Count == 0)
+                {
+                    if (pagina > 0)
+                        break;
+                    string? archivo = GuardarDiagnosticoPanel();
+                    throw new InvalidOperationException("No se encontró la lista de empresas en el panel del despacho de NominaX."
+                        + (archivo is not null ? $" Página guardada en {archivo}." : ""));
+                }
 
-            if (coincidencias.Select(t => EmpleadosNominaService.SoloLetras(SinSufijo(t))).Distinct().Count() > 1)
-                throw new InvalidOperationException(
-                    $"«{nombre}» coincide con {coincidencias.Count} empresas distintas de NominaX; escribe el nombre completo. Empresas: {string.Join("; ", coincidencias)}");
+                // Si "Siguiente" ya no avanza (última página), NominaX devuelve la misma.
+                if (!vistas.Add(string.Join("|", renglones.Select(r => r.Texto))))
+                    break;
 
-            return coincidencias;
+                todas.AddRange(renglones.Select(r => new EmpresaPanel(pagina, r.Indice, r.Destino, r.Texto)));
+                if (!await SiguientePagina(ct))
+                    break;
+            }
+
+            _logger.LogInformation("NominaX: {Empresas} empresas en el panel del despacho.", todas.Count);
+            return todas;
         }
 
-        /// <summary>Entra a la empresa del panel con ese texto exacto. Devuelve el nombre que muestra NominaX.</summary>
-        public async Task<string> AbrirEmpresa(string texto, CancellationToken ct)
+        /// <summary>Entra a la empresa del panel (va a su página y la busca por su texto exacto). Devuelve el nombre que muestra NominaX.</summary>
+        public async Task<string> AbrirEmpresa(EmpresaPanel e, CancellationToken ct)
         {
-            var renglon = Renglones().Where(r => r.Texto == texto).ToList();
+            _panel = _html;
+            for (int i = 0; i < e.Pagina; i++)
+                if (!await SiguientePagina(ct))
+                    throw new InvalidOperationException($"NominaX no avanzó a la página {e.Pagina + 1} del panel del despacho.");
+
+            var renglon = RenglonesEmpresas(_panel).Where(r => r.Texto == e.Texto).ToList();
             if (renglon.Count != 1)
-                throw new InvalidOperationException($"No encontré «{texto}» en las empresas de NominaX.");
+                throw new InvalidOperationException($"No encontré «{e.Texto}» en la página {e.Pagina + 1} del panel de NominaX.");
 
             var (indiceRenglon, destino, _) = renglon[0];
             _campos["pnlCon__grid_ClientState"] = ClientStateGrid(indiceRenglon);
@@ -208,25 +283,38 @@ public class NominaXService
             await Cargar(delta.Redireccion is { } url ? new Uri(_pagina, url) : new Uri(Base + "Shell.aspx"), ct);
             string empresa = _campos.GetValueOrDefault("hddEmpresa") ?? "";
             if (empresa == "" || !_pagina.AbsolutePath.EndsWith("Shell.aspx", StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException($"NominaX no abrió «{texto}».");
-            if (EmpleadosNominaService.SoloLetras(empresa) != EmpleadosNominaService.SoloLetras(texto))
-                throw new InvalidOperationException($"NominaX abrió «{empresa}» en lugar de «{texto}».");
+                throw new InvalidOperationException($"NominaX no abrió «{e.Texto}».");
+            if (EmpleadosNominaService.SoloLetras(empresa) != EmpleadosNominaService.SoloLetras(e.Texto))
+                throw new InvalidOperationException($"NominaX abrió «{empresa}» en lugar de «{e.Texto}».");
 
             return empresa;
         }
 
-        private List<(int Indice, string Destino, string Texto)> Renglones()
+        /// <summary>Botón Siguiente del paginador de Telerik (rgPageNext); false si no hay o está deshabilitado.</summary>
+        private async Task<bool> SiguientePagina(CancellationToken ct)
         {
-            var renglones = RenglonesEmpresas(_html);
-            if (renglones.Count > 0)
-                return renglones;
+            HtmlNode? siguiente = Documento(_panel).DocumentNode.SelectSingleNode("//*[contains(@class,'rgPageNext')]");
+            if (siguiente is null || siguiente.Attributes["disabled"] is not null
+                || siguiente.GetAttributeValue("onclick", "").Contains("return false", StringComparison.OrdinalIgnoreCase))
+                return false;
 
-            string? archivo = GuardarDiagnostico("despachos", _html);
-            throw new InvalidOperationException("No se encontró la lista de empresas en el panel del despacho de NominaX."
-                + (archivo is not null ? $" Página guardada en {archivo}." : ""));
+            Delta delta;
+            string fuente = WebUtility.HtmlDecode(siguiente.OuterHtml);
+            Match postback = Regex.Match(fuente, @"__doPostBack\('([^']+)','([^']*)'\)");
+            if (siguiente.Name is "input" or "button" && siguiente.GetAttributeValue("name", "") is { Length: > 0 } nombre && !postback.Success)
+                delta = await EnviarAsincrono("conPanel", nombre, "", ct, boton: (nombre, WebUtility.HtmlDecode(siguiente.GetAttributeValue("value", " "))));
+            else if (postback.Success)
+                delta = await EnviarAsincrono("conPanel", postback.Groups[1].Value, postback.Groups[2].Value, ct);
+            else
+                return false;
+
+            if (delta.Paneles.Count == 0)
+                return false;
+            _panel = string.Join("\n", delta.Paneles);
+            return true;
         }
 
-        private static string SinSufijo(string texto) => Regex.Replace(texto, @"\s*\[[^\]]*\]\s*$", "");
+        public string? GuardarDiagnosticoPanel() => GuardarDiagnostico("despachos", _html);
 
         /// <summary>Menú Reportes → "Datos Generales del Empleado" → descarga del CSV.</summary>
         public async Task<byte[]> DescargarReporte(CancellationToken ct)
@@ -315,16 +403,20 @@ public class NominaXService
         }
 
         /// <summary>Postback asíncrono de ASP.NET AJAX / RadAjaxManager (respuesta en formato delta).</summary>
-        private async Task<Delta> EnviarAsincrono(string panel, string destino, string argumento, CancellationToken ct)
+        /// <remarks>Con <paramref name="boton"/> el evento lo dispara un botón submit: va con su valor y __EVENTTARGET vacío.</remarks>
+        private async Task<Delta> EnviarAsincrono(string panel, string destino, string argumento, CancellationToken ct,
+            (string Nombre, string Valor)? boton = null)
         {
             var formulario = new Dictionary<string, string>(_campos)
             {
                 ["RadScriptManager1"] = $"{panel}|{destino}",
-                ["__EVENTTARGET"] = destino,
+                ["__EVENTTARGET"] = boton is null ? destino : "",
                 ["__EVENTARGUMENT"] = argumento,
                 ["__ASYNCPOST"] = "true",
                 ["RadAJAXControlID"] = "ajxMng"
             };
+            if (boton is { } b)
+                formulario[b.Nombre] = b.Valor;
 
             using var solicitud = new HttpRequestMessage(HttpMethod.Post, _pagina) { Content = new FormUrlEncodedContent(formulario) };
             solicitud.Headers.Add("X-MicrosoftAjax", "Delta=true");

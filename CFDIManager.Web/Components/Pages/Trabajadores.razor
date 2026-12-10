@@ -62,38 +62,13 @@
                         <i class="bi bi-upload"></i>@(Importando ? "Importando…" : "Importar CSV")
                         <InputFile class="d-none" accept=".csv,text/csv" OnChange="Importar" disabled="@(Importando || Descargando)" />
                     </label>
-                    <button class="boton" @onclick="AlternarConfiguracion" title="Cuenta de NominaX">
+                    <a class="boton" href="configuracion/empresas?tab=Nominax" title="Empresas → Acceso NOMINAX">
                         <i class="bi bi-gear"></i>NominaX
-                    </button>
+                    </a>
                 </div>
             </div>
         </div>
 
-        @if (MostrarConfiguracion)
-        {
-            <div class="card">
-                <div class="card-body">
-                    <div class="row g-2 align-items-end">
-                        <div class="col-md-3">
-                            <label class="form-label small mb-1">Usuario de NominaX</label>
-                            <input class="form-control form-control-sm" @bind="CfgUsuario" autocomplete="off" />
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label small mb-1">Contraseña</label>
-                            <input type="password" class="form-control form-control-sm" @bind="CfgPassword" autocomplete="new-password"
-                                   placeholder="@(CfgTienePassword ? "Guardada" : "")" />
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label small mb-1">Nombre de la empresa en NominaX</label>
-                            <input class="form-control form-control-sm" @bind="CfgEmpresa" />
-                        </div>
-                        <div class="col-md-2 d-flex gap-2">
-                            <button class="boton principal" @onclick="GuardarConfiguracion"><i class="bi bi-check-lg"></i>Guardar</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        }
 
         @if (Error is not null)
         {
@@ -157,11 +132,6 @@
     private bool Cargando;
     private bool Importando;
     private bool Descargando;
-    private bool MostrarConfiguracion;
-    private string CfgUsuario = "";
-    private string CfgPassword = "";
-    private bool CfgTienePassword;
-    private string CfgEmpresa = "";
     private string? Mensaje;
     private string? Error;
 
@@ -254,55 +224,12 @@
         }
     }
 
-    private async Task AlternarConfiguracion()
-    {
-        MostrarConfiguracion = !MostrarConfiguracion;
-        if (MostrarConfiguracion)
-            await LeerConfiguracion();
-    }
-
-    private async Task LeerConfiguracion()
-    {
-        try
-        {
-            string rfc = EmpresaContext.Rfc, nombre = EmpresaContext.NombreEmpresa;
-            ConfiguracionNominaX c = await Task.Run(() => NominaX.ObtenerConfiguracion(rfc, nombre));
-            CfgUsuario = c.Usuario;
-            CfgTienePassword = c.TienePassword;
-            CfgEmpresa = c.NombreEmpresa;
-            CfgPassword = "";
-        }
-        catch (Exception ex)
-        {
-            Error = ex.Message;
-        }
-    }
-
-    private async Task GuardarConfiguracion()
-    {
-        Mensaje = null;
-        Error = null;
-        try
-        {
-            string usuario = CfgUsuario, password = CfgPassword, rfc = EmpresaContext.Rfc, empresa = CfgEmpresa;
-            await Task.Run(() => NominaX.GuardarConfiguracion(usuario, password, rfc, empresa));
-            MostrarConfiguracion = false;
-            Mensaje = "Cuenta de NominaX guardada";
-        }
-        catch (Exception ex)
-        {
-            Error = ex.Message;
-        }
-    }
-
     private static string Dinero(decimal? v) => v is decimal d ? d.ToString("C2", Mx) : "";
 
     private void EmpresaCambio() => InvokeAsync(async () =>
     {
         Mensaje = null;
         Error = null;
-        if (MostrarConfiguracion)
-            await LeerConfiguracion();
         await Cargar();
         StateHasChanged();
     });
