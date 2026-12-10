@@ -570,8 +570,9 @@ con su **Salario Diario**, que el XML de nómina no trae (solo el SBC y el SDI).
 2. Da clic en **Descargar de NominaX**. CFDI Manager entra a NominaX, abre esa empresa, descarga el reporte
    **Datos Generales del Empleado** y lo importa. Los trabajadores que ya estaban se actualizan.
 
-Si NominaX no encuentra la empresa, el aviso muestra las empresas que sí vio para que corrijas el nombre. Si el
-reporte descargado es de otra empresa, no se importa nada.
+Si la empresa también existe en NominaX con **[ASIMILADOS]**, se descargan e importan las dos. Si NominaX no
+encuentra la empresa, el aviso muestra las empresas que sí vio para que corrijas el nombre. Si el reporte
+descargado es de otra empresa, no se importa nada.
 
 **Importar el CSV a mano**
 

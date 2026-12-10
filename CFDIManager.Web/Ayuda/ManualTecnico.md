@@ -352,6 +352,12 @@ del SAT (`PanelSatHtml`) va en la sección de su portal y usa `EjercicioSat` (el
   no se importa nada. Una sesión nueva por descarga. Cuenta en `nominax_cuenta` (una fila; contraseña cifrada con
   `NominaXPasswordProtector`, propósito `CFDIManager.NominaX`) y nombre de cada empresa en `nominax_empresas`
   (`rfc_patron`, `nombre_nominax`; si no hay, el nombre de la empresa activa), `AsegurarNominaX` al arrancar.
+  Las empresas del panel se ubican por cualquier elemento que dispare `…$ctlNN$btnLigaCliente` (índice del renglón
+  `(NN-4)/2`); los reportes por los `tr` `pnlCongridReportes_ctl00__N`. Si coinciden varias empresas que solo
+  difieren en un sufijo entre corchetes ("EMPRESA" y "EMPRESA [ASIMILADOS]"), se descargan todas (una sesión cada
+  una; `hddEmpresa` debe ser exactamente la elegida) y se importan al mismo RFC patrón; si una descarga falla no se
+  importa ninguna. Si no se lee la lista de empresas o de reportes, la página se guarda en
+  `Storage\Diagnostico\NominaX` (trae datos de la sesión: borrarla después de revisarla).
   Limitación: si el panel del despacho pagina las empresas, solo se ve la primera página (el error lista las que vio).
 
 ## Visor de nóminas

@@ -15,7 +15,7 @@ del usuario → **Acerca de**.
 - En el recibo, los datos del periodo quedan en dos columnas (etiqueta y valor) y ya no aparece el **Salario Base
   Cotización**: muestra **Salario Diario** y **Salario Diario Integrado**.
 - **Trabajadores** descarga el catálogo directo de NominaX con el botón **Descargar de NominaX**, con tu cuenta
-  guardada (contraseña cifrada) en **NominaX**.
+  guardada (contraseña cifrada) en **NominaX**. Si la empresa tiene su versión **[ASIMILADOS]**, baja las dos.
 - El recibo de nómina lleva los colores de CFDI Manager (encabezados en azul marino con línea verde) y, arriba
   de la razón social, el logo con la leyenda **Generado por: CFDI Manager**.
 
