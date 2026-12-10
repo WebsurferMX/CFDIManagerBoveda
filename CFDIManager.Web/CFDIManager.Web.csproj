@@ -29,6 +29,7 @@
     <EmbeddedResource Include="Services\Esquema\esquema_inicial.sql" />
     <!-- Logo del encabezado de los correos (imagen en línea, cid:logo-cfdi-manager). -->
     <EmbeddedResource Include="Services\Correo\logo-correo.png" LogicalName="CFDIManager.Web.Correo.logo-correo.png" />
+    <EmbeddedResource Include="wwwroot\img\logo-marca.png" LogicalName="CFDIManager.Web.Pdf.logo-marca.png" />
     <!-- Manual de usuario y Registro de cambios (menú del usuario → Ayuda, Registro de cambios). -->
     <EmbeddedResource Include="Ayuda\*.md" />
     <!-- Bitácora y guías técnicas del repositorio, para el Manual técnico (se editan solo en Documentacion). -->

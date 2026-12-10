@@ -15,8 +15,11 @@ namespace CFDIManager.Web.Services.AdministracionXml;
 /// </summary>
 internal static class RepresentacionNominaPdf
 {
-    private const string Banda = "#D6E4F5";
-    private const string Linea = "#1F1F1F";
+    // Colores de la marca CFDI Manager: azul marino del menú y verde del logo.
+    private const string Marino = "#113859";
+    private const string Verde = "#7cb342";
+    private const string BandaClara = "#EEF5E6";
+    private const string Linea = Marino;
     private const string Gris = "#555555";
     private const string Texto = "#111111";
 
@@ -24,6 +27,19 @@ internal static class RepresentacionNominaPdf
     private static readonly string[] Meses = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 
     private sealed record Renglon(string Clave, string Concepto, decimal Importe);
+
+    /// <summary>Logo de CFDI Manager para "Generado por" (recurso incrustado de wwwroot/img/logo-marca.png).</summary>
+    private static readonly byte[]? LogoApp = LeerLogoApp();
+
+    private static byte[]? LeerLogoApp()
+    {
+        using Stream? s = typeof(RepresentacionNominaPdf).Assembly.GetManifestResourceStream("CFDIManager.Web.Pdf.logo-marca.png");
+        if (s is null)
+            return null;
+        using var ms = new MemoryStream();
+        s.CopyTo(ms);
+        return ms.ToArray();
+    }
 
     public static bool Aplica(CfdiDto c, XDocument? xml) => c.TipoComprobante == "N" && Nodo(xml?.Root, "Nomina") is not null;
 
@@ -57,13 +73,13 @@ internal static class RepresentacionNominaPdf
             page.Content().Column(col =>
             {
                 col.Item().Element(e => Encabezado(e, c, logo, emisorNom));
-                col.Item().PaddingTop(6).Element(e => Titulo(e, "COMPROBANTE DE NOMINA", 10));
+                col.Item().PaddingTop(6).Element(e => Titulo(e, "COMPROBANTE DE NOMINA", 10, principal: true));
                 col.Item().PaddingTop(6).Element(e => Trabajador(e, c, nomina, receptorNom, receptor, salarioDiario));
                 col.Item().PaddingTop(6).Element(e => Detalle(e, percepciones, deducciones, totalPercepciones, totalDeducciones));
                 col.Item().PaddingTop(4).AlignRight().Width(250).Row(r =>
                 {
-                    r.RelativeItem().AlignRight().Text("Total Pagado:").Bold();
-                    r.ConstantItem(80).AlignRight().Text(Dinero(c.Total)).Bold();
+                    r.RelativeItem().AlignRight().Text("Total Pagado:").Bold().FontColor(Marino);
+                    r.ConstantItem(80).AlignRight().Text(Dinero(c.Total)).Bold().FontColor(Marino);
                 });
                 col.Item().PaddingTop(2).Text(t =>
                 {
@@ -101,7 +117,17 @@ internal static class RepresentacionNominaPdf
 
             row.RelativeItem().Column(izq =>
             {
-                izq.Item().Text(string.IsNullOrWhiteSpace(c.NombreEmisor) ? c.RFCEmisor : c.NombreEmisor).FontSize(14);
+                izq.Item().PaddingBottom(3).Row(g =>
+                {
+                    if (LogoApp is not null)
+                        g.ConstantItem(16).Height(16).Image(LogoApp).FitArea();
+                    g.AutoItem().AlignMiddle().PaddingLeft(4).Text(t =>
+                    {
+                        t.Span("Generado por: ").FontSize(7).FontColor(Gris);
+                        t.Span("CFDI Manager").FontSize(7).Bold().FontColor(Marino);
+                    });
+                });
+                izq.Item().Text(string.IsNullOrWhiteSpace(c.NombreEmisor) ? c.RFCEmisor : c.NombreEmisor).FontSize(14).FontColor(Marino);
                 izq.Item().Text($"Lugar de expedición: C.P. {c.LugarExpedicion}").FontSize(8);
                 if (!string.IsNullOrWhiteSpace(c.RegimenFiscalEmisor))
                     izq.Item().Text($"Régimen fiscal: {Con(Cat.Regimen, c.RegimenFiscalEmisor)}").FontSize(8);
@@ -234,11 +260,12 @@ internal static class RepresentacionNominaPdf
     {
         e.Column(col =>
         {
-            col.Item().Background(Banda).BorderBottom(1).BorderColor(Linea).PaddingHorizontal(3).PaddingVertical(1.5f).Row(r =>
+            col.Item().Background(Marino).BorderBottom(1.5f).BorderColor(Verde).PaddingHorizontal(3).PaddingVertical(1.5f)
+                .DefaultTextStyle(t => t.FontColor(Colors.White).SemiBold()).Row(r =>
             {
-                r.ConstantItem(34).Text("Clave |");
+                r.ConstantItem(34).Text("Clave");
                 r.RelativeItem().AlignCenter().Text(titulo);
-                r.ConstantItem(60).AlignRight().Text("|  Monto");
+                r.ConstantItem(60).AlignRight().Text("Monto");
             });
 
             col.Item().MinHeight(140).PaddingHorizontal(3).PaddingTop(2).Column(lista =>
@@ -262,8 +289,10 @@ internal static class RepresentacionNominaPdf
 
     // ---------- Sellos y timbre ----------
 
-    private static void Titulo(IContainer e, string texto, float tamano = 9) =>
-        e.Background(Banda).BorderBottom(1.5f).BorderColor(Linea).PaddingVertical(1.5f).AlignCenter().Text(texto).FontSize(tamano);
+    /// <summary>Banda de título: la principal en azul marino con letra blanca; las de los sellos en verde claro.</summary>
+    private static void Titulo(IContainer e, string texto, float tamano = 9, bool principal = false) =>
+        e.Background(principal ? Marino : BandaClara).BorderBottom(1.5f).BorderColor(Verde).PaddingVertical(principal ? 2.5f : 1.5f)
+            .AlignCenter().Text(texto).FontSize(tamano).FontColor(principal ? Colors.White : Marino).SemiBold();
 
     private static void Sellos(IContainer e, CfdiDto c)
     {
