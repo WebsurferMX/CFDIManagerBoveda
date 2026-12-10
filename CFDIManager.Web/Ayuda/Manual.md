@@ -211,6 +211,12 @@ los XML recibidos de la bóveda en ese mes, y el botón de Excel baja la compara
 XML recibidos del mes, dice **Sin XML en la bóveda** y el Excel queda apagado: primero baja esos XML (ver
 [Descargar tus CFDI del SAT](#descargar-tus-cfdi-del-sat)).
 
+### Acceso NOMINAX
+
+Usuario y contraseña de NominaX con los que [Trabajadores](#trabajadores) descarga el catálogo de trabajadores, y el
+nombre de la empresa en NominaX si es distinto de su nombre corto o razón social. **Probar acceso** entra a NominaX y
+dice cuántas empresas tiene el panel del despacho y en qué página está esta.
+
 ### Revisar la empresa
 
 Arriba de la lista, una franja de indicadores cuenta las empresas, las activas, las que tienen e.firma vigente, por
@@ -564,15 +570,19 @@ con su **Salario Diario**, que el XML de nómina no trae (solo el SBC y el SDI).
 
 **Descarga directa de NominaX**
 
-1. Da clic en **NominaX** (engrane). Escribe tu usuario y contraseña de NominaX y el **nombre de la empresa en
-   NominaX**, como aparece en el panel del despacho. Da clic en **Guardar**. La contraseña se guarda cifrada; para
-   conservarla, deja el campo vacío.
-2. Da clic en **Descargar de NominaX**. CFDI Manager entra a NominaX, abre esa empresa, descarga el reporte
-   **Datos Generales del Empleado** y lo importa. Los trabajadores que ya estaban se actualizan.
+1. En **Empresas** → **Acceso NOMINAX** (o con el botón **NominaX** de Trabajadores) escribe tu usuario y contraseña
+   de NominaX y da clic en **Guardar**. La cuenta es una sola para todas las empresas; la contraseña se guarda
+   cifrada y, para conservarla, deja el campo vacío. **Probar acceso** entra a NominaX y dice cuántas empresas tiene
+   el panel del despacho y en qué página está la empresa, sin descargar nada.
+2. En **Trabajadores**, da clic en **Descargar de NominaX**. CFDI Manager entra a NominaX, busca la empresa en todas
+   las páginas del panel, descarga el reporte **Datos Generales del Empleado** y lo importa. Los trabajadores que ya
+   estaban se actualizan.
 
-Si la empresa también existe en NominaX con **[ASIMILADOS]**, se descargan e importan las dos. Si NominaX no
-encuentra la empresa, el aviso muestra las empresas que sí vio para que corrijas el nombre. Si el reporte
-descargado es de otra empresa, no se importa nada.
+La empresa se busca con su **nombre corto** y, si no aparece, con su **razón social**, sin el régimen capital
+(S.A. de C.V., S. de R.L. de C.V., S.C., etc.). Si en NominaX se llama distinto, escribe ese nombre en **Nombre de
+la empresa en NominaX** de la pestaña **Acceso NOMINAX**; vacío, vuelve a usar el nombre corto. Si la empresa
+también existe en NominaX con **[ASIMILADOS]**, se descargan e importan las dos. Si el reporte descargado es de otra
+empresa, no se importa nada.
 
 **Importar el CSV a mano**
 

@@ -71,4 +71,14 @@ public partial class PostgreSqlRepository
         cmd.Parameters.AddWithValue("nombre", nombre.Trim());
         cmd.ExecuteNonQuery();
     }
+
+    public void BorrarNombreEmpresaNominaX(string rfcPatron)
+    {
+        AsegurarNominaX();
+        using var conn = new NpgsqlConnection(_connectionString);
+        conn.Open();
+        using var cmd = new NpgsqlCommand("DELETE FROM nominax_empresas WHERE rfc_patron = @rfc", conn);
+        cmd.Parameters.AddWithValue("rfc", rfcPatron.Trim().ToUpperInvariant());
+        cmd.ExecuteNonQuery();
+    }
 }

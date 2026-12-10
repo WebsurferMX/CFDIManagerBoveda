@@ -25,9 +25,9 @@
                 </div>
                 <div class="campo c12">
                     <label>Nombre de la empresa en NominaX
-                        <i class="bi bi-info-circle ayuda ms-1" title="Como aparece en el panel del despacho de NominaX. Si también existe con [ASIMILADOS], se descargan las dos."></i>
+                        <i class="bi bi-info-circle ayuda ms-1" title="Vacío: se busca con el nombre corto y, si no aparece, con la razón social (sin el régimen capital). Si también existe con [ASIMILADOS], se descargan las dos."></i>
                     </label>
-                    <input @bind="NombreEmpresa" placeholder="@Empresa.RazonSocial" />
+                    <input @bind="NombreEmpresa" placeholder="@Empresa.NombreParaMostrar" />
                 </div>
             </div>
         </Ficha>
@@ -65,7 +65,7 @@
         NuevaPassword = null;
         try
         {
-            ConfiguracionNominaX c = NominaX.ObtenerConfiguracion(Empresa.Rfc, Empresa.RazonSocial);
+            ConfiguracionNominaX c = NominaX.ObtenerConfiguracion(Empresa.Rfc);
             Usuario = c.Usuario;
             TienePassword = c.TienePassword;
             NombreEmpresa = c.NombreEmpresa;
@@ -104,7 +104,7 @@
         Mensaje = null;
         try
         {
-            (MensajeOk, Mensaje) = await NominaX.ProbarAcceso(Empresa.Rfc, Empresa.RazonSocial);
+            (MensajeOk, Mensaje) = await NominaX.ProbarAcceso(Empresa.Rfc, Empresa.NombreCorto, Empresa.RazonSocial);
         }
         finally
         {

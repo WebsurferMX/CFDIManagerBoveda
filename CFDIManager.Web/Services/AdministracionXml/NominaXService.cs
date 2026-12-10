@@ -46,14 +46,18 @@ public class NominaXService
         _logger = logger;
     }
 
-    public ConfiguracionNominaX ObtenerConfiguracion(string rfcPatron, string nombrePredeterminado)
+    /// <summary>Cuenta guardada y el nombre capturado para la empresa ("" si se busca con su nombre corto y razón social).</summary>
+    public ConfiguracionNominaX ObtenerConfiguracion(string rfcPatron)
     {
         NominaXCuentaDto? cuenta = _repo.ObtenerCuentaNominaX();
-        string nombre = _repo.ObtenerNombreEmpresaNominaX(rfcPatron) ?? nombrePredeterminado;
+        string nombre = _repo.ObtenerNombreEmpresaNominaX(rfcPatron) ?? "";
         return new ConfiguracionNominaX(cuenta?.Usuario ?? "", !string.IsNullOrEmpty(cuenta?.Password), nombre);
     }
 
-    /// <summary>Guarda la cuenta y el nombre de la empresa; con <paramref name="nuevaPassword"/> vacía se conserva la anterior.</summary>
+    /// <summary>
+    /// Guarda la cuenta y el nombre de la empresa; con <paramref name="nuevaPassword"/> vacía se conserva la anterior y
+    /// con <paramref name="nombreEmpresa"/> vacío se borra (se vuelve a buscar con el nombre corto y la razón social).
+    /// </summary>
     public void GuardarConfiguracion(string usuario, string? nuevaPassword, string rfcPatron, string nombreEmpresa)
     {
         NominaXCuentaDto cuenta = _repo.ObtenerCuentaNominaX() ?? new NominaXCuentaDto();
@@ -62,8 +66,32 @@ public class NominaXService
             cuenta.Password = _protector.Cifrar(nuevaPassword)!;
         _repo.GuardarCuentaNominaX(cuenta);
 
-        if (!string.IsNullOrWhiteSpace(nombreEmpresa))
+        if (string.IsNullOrWhiteSpace(nombreEmpresa))
+            _repo.BorrarNombreEmpresaNominaX(rfcPatron);
+        else
             _repo.GuardarNombreEmpresaNominaX(rfcPatron, nombreEmpresa);
+    }
+
+    /// <summary>Nombres con que se busca la empresa en NominaX: el capturado; si no hay, el nombre corto y la razón social.</summary>
+    private List<string> Nombres(string rfcPatron, string nombreCorto, string razonSocial)
+    {
+        if (_repo.ObtenerNombreEmpresaNominaX(rfcPatron) is { Length: > 0 } capturado)
+            return [capturado];
+        return new[] { nombreCorto, razonSocial }.Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().ToList();
+    }
+
+    /// <summary>Prueba los nombres en orden; el primero que aparece en el panel gana.</summary>
+    private static List<EmpresaPanel> Buscar(List<EmpresaPanel> todas, List<string> nombres, string rfc, Sesion sesion)
+    {
+        if (nombres.Count == 0)
+            throw new InvalidOperationException("La empresa no tiene nombre corto ni razón social para buscarla en NominaX.");
+
+        for (int i = 0; i < nombres.Count - 1; i++)
+        {
+            try { return Coincidencias(todas, nombres[i], rfc, sesion, guardarDiagnostico: false); }
+            catch (InvalidOperationException) { }
+        }
+        return Coincidencias(todas, nombres[^1], rfc, sesion);
     }
 
     /// <summary>
@@ -71,16 +99,16 @@ public class NominaXService
     /// (p. ej. "[ASIMILADOS]"), descarga e importa las dos al mismo RFC patrón, cada una con su propia sesión.
     /// </summary>
     public async Task<ImportacionEmpleadosNomina> DescargarEImportar(
-        long empresaId, string rfcPatron, string nombrePredeterminado, CancellationToken ct = default)
+        long empresaId, string rfcPatron, string nombreCorto, string razonSocial, CancellationToken ct = default)
     {
         var (usuario, password) = Cuenta();
-        string nombreEmpresa = _repo.ObtenerNombreEmpresaNominaX(rfcPatron) ?? nombrePredeterminado;
+        List<string> nombres = Nombres(rfcPatron, nombreCorto, razonSocial);
 
         List<EmpresaPanel> empresas;
         using (var lista = new Sesion(_logger))
         {
             await lista.Entrar(usuario, password, ct);
-            empresas = Coincidencias(await lista.TodasLasEmpresas(ct), nombreEmpresa, rfcPatron, lista);
+            empresas = Buscar(await lista.TodasLasEmpresas(ct), nombres, rfcPatron, lista);
         }
 
         // Primero descarga todas, cada una en su propia sesión; si una falla, no se importa ninguna.
@@ -107,12 +135,12 @@ public class NominaXService
     }
 
     /// <summary>Entra a NominaX y lee el panel del despacho: cuántas empresas y páginas, y dónde está la empresa configurada.</summary>
-    public async Task<(bool Ok, string Mensaje)> ProbarAcceso(string rfcPatron, string nombrePredeterminado, CancellationToken ct = default)
+    public async Task<(bool Ok, string Mensaje)> ProbarAcceso(string rfcPatron, string nombreCorto, string razonSocial, CancellationToken ct = default)
     {
         try
         {
             var (usuario, password) = Cuenta();
-            string nombreEmpresa = _repo.ObtenerNombreEmpresaNominaX(rfcPatron) ?? nombrePredeterminado;
+            List<string> nombres = Nombres(rfcPatron, nombreCorto, razonSocial);
 
             using var sesion = new Sesion(_logger);
             await sesion.Entrar(usuario, password, ct);
@@ -122,7 +150,7 @@ public class NominaXService
 
             try
             {
-                List<EmpresaPanel> propias = Coincidencias(todas, nombreEmpresa, rfcPatron, sesion);
+                List<EmpresaPanel> propias = Buscar(todas, nombres, rfcPatron, sesion);
                 return (true, resumen + " " + string.Join("; ", propias.Select(p => $"«{p.Texto}» en la página {p.Pagina + 1}")));
             }
             catch (InvalidOperationException ex)
@@ -148,7 +176,7 @@ public class NominaXService
     /// Empresas del panel que corresponden a <paramref name="nombre"/> (o al RFC). Varias solo si son la misma empresa
     /// con un sufijo entre corchetes, p. ej. "EMPRESA" y "EMPRESA [ASIMILADOS]".
     /// </summary>
-    private static List<EmpresaPanel> Coincidencias(List<EmpresaPanel> todas, string nombre, string rfc, Sesion sesion)
+    private static List<EmpresaPanel> Coincidencias(List<EmpresaPanel> todas, string nombre, string rfc, Sesion sesion, bool guardarDiagnostico = true)
     {
         // Primero las iguales sin régimen capital ("EMPRESA" y "EMPRESA [ASIMILADOS]"); si no hay, las que contienen el nombre.
         string buscado = EmpleadosNominaService.SinRegimen(nombre);
@@ -162,7 +190,7 @@ public class NominaXService
 
         if (coincidencias.Count == 0)
         {
-            string? archivo = sesion.GuardarDiagnosticoPanel();
+            string? archivo = guardarDiagnostico ? sesion.GuardarDiagnosticoPanel() : null;
             int paginas = todas.Count == 0 ? 0 : todas.Max(e => e.Pagina) + 1;
             throw new InvalidOperationException(
                 $"No encontré «{nombre}» en las {todas.Count} empresas ({paginas} página(s)) del panel de NominaX. Corrige el nombre en Empresas → Acceso NOMINAX."

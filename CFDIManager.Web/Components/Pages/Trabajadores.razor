@@ -209,7 +209,8 @@
         try
         {
             ImportacionEmpleadosNomina r = await NominaX.DescargarEImportar(
-                EmpresaContext.EmpresaId, EmpresaContext.Rfc, EmpresaContext.NombreEmpresa);
+                EmpresaContext.EmpresaId, EmpresaContext.Rfc,
+                EmpresaContext.EmpresaActiva?.NombreCorto ?? "", EmpresaContext.EmpresaActiva?.RazonSocial ?? "");
             Mensaje = $"NominaX: {r.Empleados:N0} importados · {r.ConRecibos:N0} con recibos en la bóveda"
                 + (r.NombreEmpresaArchivo != "" ? $" · {r.NombreEmpresaArchivo}" : "");
             await Cargar();

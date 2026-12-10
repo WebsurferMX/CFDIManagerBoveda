@@ -351,14 +351,25 @@ del SAT (`PanelSatHtml`) va en la sección de su portal y usa `EjercicioSat` (el
   `hddEmpresa` sea la elegida y que la columna Empresa del CSV coincida (`Importar(..., empresaEsperada)`); si no,
   no se importa nada. Una sesión nueva por descarga. Cuenta en `nominax_cuenta` (una fila; contraseña cifrada con
   `NominaXPasswordProtector`, propósito `CFDIManager.NominaX`) y nombre de cada empresa en `nominax_empresas`
-  (`rfc_patron`, `nombre_nominax`; si no hay, el nombre de la empresa activa), `AsegurarNominaX` al arrancar.
+  (`rfc_patron`, `nombre_nominax`), `AsegurarNominaX` al arrancar. Se capturan en **Empresas → Acceso NOMINAX**
+  (`Components\Empresas\AccesoNominaxTab.razor`, pestaña `Nominax`, con **Probar acceso** = `ProbarAcceso`: entra,
+  cuenta empresas y páginas y dice dónde está la empresa); el botón NominaX de Trabajadores lleva a
+  `configuracion/empresas?tab=Nominax`.
+  **Búsqueda de la empresa**: el panel solo muestra el nombre (no hay RFC). Nombres a probar (`Nombres`): el capturado
+  en `nominax_empresas`; si no hay, el nombre corto y después la razón social. Se comparan con
+  `EmpleadosNominaService.SinRegimen` (sin acentos ni signos, cortando desde la palabra S, SA, SAPI, SAB, SC, AC, SAS,
+  SPR o SOFOM: "SPACE BAR S DE RL D ECV" = "SPACE BAR"); primero las iguales y, si no hay, las que contienen el nombre.
+  **Paginación**: el panel muestra 10 empresas por página (100 en 10 páginas el 10/12) con el paginador numérico de
+  Telerik (`rgNumPart`: 1…8 y "…" para el siguiente grupo); `SiguientePagina` sigue el enlace después de
+  `rgCurrentPage` hasta que no hay más (respaldo: `rgPageNext`). `TodasLasEmpresas` las lee todas con su página y
+  `AbrirEmpresa` avanza hasta esa página en una sesión nueva.
   Las empresas del panel se ubican por cualquier elemento que dispare `…$ctlNN$btnLigaCliente` (índice del renglón
-  `(NN-4)/2`); los reportes por los `tr` `pnlCongridReportes_ctl00__N`. Si coinciden varias empresas que solo
+  `(NN-4)/2`; el renglón puede traer numeración, "1.- EMPRESA", y `hddEmpresa` debe ser su final); los reportes por
+  los `tr` `pnlCongridReportes_ctl00__N`. Si coinciden varias empresas que solo
   difieren en un sufijo entre corchetes ("EMPRESA" y "EMPRESA [ASIMILADOS]"), se descargan todas (una sesión cada
   una; `hddEmpresa` debe ser exactamente la elegida) y se importan al mismo RFC patrón; si una descarga falla no se
   importa ninguna. Si no se lee la lista de empresas o de reportes, la página se guarda en
   `Storage\Diagnostico\NominaX` (trae datos de la sesión: borrarla después de revisarla).
-  Limitación: si el panel del despacho pagina las empresas, solo se ve la primera página (el error lista las que vio).
 
 ## Visor de nóminas
 
