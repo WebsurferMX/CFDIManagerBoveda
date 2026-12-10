@@ -667,6 +667,7 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | PDF y reporte de nómina | El recibo PDF muestra "Salario Diario" (o "Salario Diario (calculado)": percepciones 001 entre días pagados cuando el trabajador no está en el catálogo); la hoja Nomina del reporte general agrega SalarioDiario y OrigenSalarioDiario | 41b81dd |
 | Menú | Tercer nivel en `OpcionMenu.Opciones` y `NavMenu`: Administración de XML → Nómina (Trabajadores, Visor de nómina, Cierre de mes), como lo pidió el usuario | 41b81dd |
 | Manual técnico | Sección nueva **Trabajadores de nómina** (CSV, tabla, cálculo de respaldo, uso en PDF y reporte, pendiente de la descarga automática) y tercer nivel del menú en Tareas | f51c07a |
+| Recibo de nómina en PDF | A pedido del usuario (con imagen de referencia): los datos del periodo van en dos columnas, etiqueta a la derecha y valor alineado, y se quitó Salario Base Cotización; quedan Salario Diario y Salario Diario Integrado. Revisado con el recibo de Rosa Galván generado en PNG. Servicio publicado | 633f54a |
 | Publicación | Servicio publicado con `Actualizar-Servicio.ps1`: Running y responde en el puerto 5000; `/administracion-xml/trabajadores` redirige al inicio de sesión como las demás páginas | 41b81dd |
 
 ## Dónde está cada cosa
