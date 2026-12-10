@@ -1,5 +1,7 @@
 using CFDIParser.Models;
+using System.Text.Json;
 using Npgsql;
+using NpgsqlTypes;
 
 namespace CFDIParser.Services;
 
@@ -30,7 +32,8 @@ public partial class PostgreSqlRepository
                 actualizado TIMESTAMP NOT NULL DEFAULT NOW(),
                 PRIMARY KEY (rfc_patron, rfc)
             );
-            CREATE INDEX IF NOT EXISTS ix_nomina_empleados_curp ON nomina_empleados (rfc_patron, curp);", conn);
+            CREATE INDEX IF NOT EXISTS ix_nomina_empleados_curp ON nomina_empleados (rfc_patron, curp);
+            ALTER TABLE nomina_empleados ADD COLUMN IF NOT EXISTS datos JSONB;", conn);
         cmd.ExecuteNonQuery();
     }
 
@@ -48,16 +51,17 @@ public partial class PostgreSqlRepository
         {
             using var cmd = new NpgsqlCommand(@"
                 INSERT INTO nomina_empleados (rfc_patron, rfc, curp, num_empleado, nombre, nss, registro_patronal,
-                    departamento, puesto, fecha_ingreso, activo, salario_diario, salario_mensual, salario_integrado, actualizado)
+                    departamento, puesto, fecha_ingreso, activo, salario_diario, salario_mensual, salario_integrado, datos, actualizado)
                 VALUES (@patron, @rfc, @curp, @num, @nombre, @nss, @registro, @depto, @puesto, @ingreso, @activo,
-                    @diario, @mensual, @integrado, NOW())
+                    @diario, @mensual, @integrado, @datos, NOW())
                 ON CONFLICT (rfc_patron, rfc) DO UPDATE SET
                     curp = EXCLUDED.curp, num_empleado = EXCLUDED.num_empleado, nombre = EXCLUDED.nombre,
                     nss = EXCLUDED.nss, registro_patronal = EXCLUDED.registro_patronal,
                     departamento = EXCLUDED.departamento, puesto = EXCLUDED.puesto,
                     fecha_ingreso = EXCLUDED.fecha_ingreso, activo = EXCLUDED.activo,
                     salario_diario = EXCLUDED.salario_diario, salario_mensual = EXCLUDED.salario_mensual,
-                    salario_integrado = EXCLUDED.salario_integrado, actualizado = NOW();", conn, tx);
+                    salario_integrado = EXCLUDED.salario_integrado,
+                    datos = COALESCE(EXCLUDED.datos, nomina_empleados.datos), actualizado = NOW();", conn, tx);
             cmd.Parameters.AddWithValue("patron", rfcPatron.Trim().ToUpperInvariant());
             cmd.Parameters.AddWithValue("rfc", e.Rfc.Trim().ToUpperInvariant());
             cmd.Parameters.AddWithValue("curp", e.Curp.Trim().ToUpperInvariant());
@@ -72,6 +76,8 @@ public partial class PostgreSqlRepository
             cmd.Parameters.AddWithValue("diario", (object?)e.SalarioDiario ?? DBNull.Value);
             cmd.Parameters.AddWithValue("mensual", (object?)e.SalarioMensual ?? DBNull.Value);
             cmd.Parameters.AddWithValue("integrado", (object?)e.SalarioIntegrado ?? DBNull.Value);
+            cmd.Parameters.Add(new NpgsqlParameter("datos", NpgsqlDbType.Jsonb)
+                { Value = e.Datos.Count > 0 ? JsonSerializer.Serialize(e.Datos) : DBNull.Value });
             guardados += cmd.ExecuteNonQuery();
         }
 
@@ -89,7 +95,7 @@ public partial class PostgreSqlRepository
 
         using var cmd = new NpgsqlCommand(@"
             SELECT rfc_patron, rfc, curp, num_empleado, nombre, nss, registro_patronal, departamento, puesto,
-                   fecha_ingreso, activo, salario_diario, salario_mensual, salario_integrado, actualizado
+                   fecha_ingreso, activo, salario_diario, salario_mensual, salario_integrado, actualizado, datos::text
             FROM nomina_empleados
             WHERE cardinality(@patrones) = 0 OR rfc_patron = ANY(@patrones)
             ORDER BY rfc_patron, nombre;", conn);
@@ -115,7 +121,8 @@ public partial class PostgreSqlRepository
                 SalarioDiario = dr.IsDBNull(11) ? null : dr.GetDecimal(11),
                 SalarioMensual = dr.IsDBNull(12) ? null : dr.GetDecimal(12),
                 SalarioIntegrado = dr.IsDBNull(13) ? null : dr.GetDecimal(13),
-                Actualizado = dr.GetDateTime(14)
+                Actualizado = dr.GetDateTime(14),
+                Datos = dr.IsDBNull(15) ? [] : JsonSerializer.Deserialize<Dictionary<string, string>>(dr.GetString(15)) ?? []
             });
         }
 

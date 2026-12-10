@@ -38,6 +38,9 @@ public sealed class EmpleadoNominaDto
     public decimal? SalarioMensual { get; set; }
     public decimal? SalarioIntegrado { get; set; }
     public DateTime Actualizado { get; set; }
+
+    /// <summary>Todas las columnas del reporte, por nombre de columna en mayúsculas y sin acentos (vacío si se importó antes).</summary>
+    public Dictionary<string, string> Datos { get; set; } = [];
 }
 
 /// <summary>Cuenta de NominaX con la que se descarga el catálogo de trabajadores. La contraseña va cifrada ("dp:").</summary>

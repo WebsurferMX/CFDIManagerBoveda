@@ -566,7 +566,8 @@ WhatsApp** o **Descargar imagen**. Pégala con <kbd>Ctrl</kbd> + <kbd>V</kbd> en
 ## Trabajadores
 
 En **Administración de XML** → **Nómina** → **Trabajadores** está el catálogo de trabajadores de la empresa activa,
-con su **Salario Diario**, que el XML de nómina no trae (solo el SBC y el SDI).
+con su **Salario Diario**, que el XML de nómina no trae (solo el SBC y el SDI). Tiene dos opciones: **Descarga**
+(traer el catálogo de NominaX y verlo en tabla) y **Consulta** (la ficha de cada trabajador).
 
 **Descarga directa de NominaX**
 
@@ -574,7 +575,7 @@ con su **Salario Diario**, que el XML de nómina no trae (solo el SBC y el SDI).
    de NominaX y da clic en **Guardar**. La cuenta es una sola para todas las empresas; la contraseña se guarda
    cifrada y, para conservarla, deja el campo vacío. **Probar acceso** entra a NominaX y dice cuántas empresas tiene
    el panel del despacho y en qué página está la empresa, sin descargar nada.
-2. En **Trabajadores**, da clic en **Descargar de NominaX**. CFDI Manager entra a NominaX, busca la empresa en todas
+2. En **Trabajadores** → **Descarga**, da clic en **Descargar de NominaX**. CFDI Manager entra a NominaX, busca la empresa en todas
    las páginas del panel, descarga el reporte **Datos Generales del Empleado** y lo importa. Los trabajadores que ya
    estaban se actualizan.
 
@@ -587,12 +588,26 @@ empresa, no se importa nada.
 **Importar el CSV a mano**
 
 1. En NominaX, ve a **Reportes** y ejecuta **Datos Generales del Empleado**; descarga el CSV.
-2. En **Trabajadores**, da clic en **Importar CSV** y elige el archivo.
+2. En **Trabajadores** → **Descarga**, da clic en **Importar CSV** y elige el archivo.
 
 El aviso **con recibos sin catálogo** cuenta a los trabajadores que tienen recibos en la bóveda pero no vienen en el
 archivo. El PDF del recibo y la hoja **Nomina** del reporte general muestran el Salario Diario del catálogo; si el
 trabajador no está, lo calculan con los sueldos (percepción 001) entre los días pagados y lo marcan como
 **calculado**.
+
+**Consulta**
+
+En **Trabajadores** → **Consulta** ves la ficha de un trabajador a la vez, solo para consulta, con todos los datos
+del reporte de NominaX: datos personales, RFC, CURP, número de IMSS, cuenta bancaria, domicilio, registro patronal,
+tipo de nómina, turno, contrato, departamento, ubicación, puesto, fechas de alta y de contrato, antigüedad y
+salarios.
+
+- Las flechas van al primero, al anterior, al siguiente y al último; en medio se ve la posición (por ejemplo
+  **4 de 13**). El orden es por número de trabajador.
+- En **Buscar** escribe número, nombre, RFC o CURP y da Enter (o el botón de flecha) para ir al siguiente que
+  coincide; también puedes elegirlo de la lista que aparece al escribir.
+- Los trabajadores importados antes del 10 de diciembre de 2026 solo tienen los datos básicos: vuelve a descargarlos
+  de NominaX para ver la ficha completa.
 
 ## Visor de nóminas
 

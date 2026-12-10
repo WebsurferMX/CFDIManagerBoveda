@@ -1,0 +1,316 @@
+@page "/administracion-xml/trabajadores/consulta"
+@attribute [Authorize(Policy = "Tarea:administracion-xml")]
+@implements IDisposable
+
+@using System.Globalization
+@using System.Text.RegularExpressions
+@using CFDIManager.Web.Services
+@using CFDIManager.Web.Services.AdministracionXml
+@using CFDIParser.Models
+
+@inject EmpresaContext EmpresaContext
+@inject EmpleadosNominaService Empleados
+
+@* Ficha de solo lectura del catálogo de trabajadores importado de NominaX (todas las columnas del reporte
+   "Datos Generales del Empleado"), con desplazamiento uno a uno y búsqueda. *@
+
+<PageTitle>Consulta de trabajadores</PageTitle>
+
+<div class="tc pagina-fichas d-flex flex-column gap-3 pb-4">
+    <header class="encabezado mb-0">
+        <div>
+            <span class="eyebrow">Administración de XML · Nómina · Trabajadores</span>
+            <h1>Consulta de trabajadores</h1>
+        </div>
+        @if (EmpresaContext.TieneEmpresaActiva)
+        {
+            <span class="empresa-chip" title="Empresa activa"><i class="bi bi-building"></i> @EmpresaContext.Rfc · @EmpresaContext.NombreEmpresa</span>
+        }
+    </header>
+
+    @if (!EmpresaContext.TieneEmpresaActiva)
+    {
+        <div class="alert alert-warning mb-0">Selecciona una empresa activa.</div>
+    }
+    else if (Cargando)
+    {
+        <div class="text-center text-body-secondary py-5"><span class="spinner-border spinner-border-sm me-2"></span>Cargando…</div>
+    }
+    else if (Error is not null)
+    {
+        <div class="alert alert-danger mb-0"><i class="bi bi-exclamation-octagon me-1"></i>@Error</div>
+    }
+    else if (Lista.Count == 0)
+    {
+        <div class="alert alert-info mb-0 d-flex align-items-center gap-2">
+            <i class="bi bi-people"></i>Sin trabajadores importados.
+            <a class="boton ms-auto" href="administracion-xml/trabajadores/descarga"><i class="bi bi-cloud-download"></i>Descarga</a>
+        </div>
+    }
+    else
+    {
+        <div class="card">
+            <div class="card-body d-flex flex-wrap align-items-center gap-2 py-2">
+                <div class="btn-group btn-group-sm tc-nav" role="group" aria-label="Desplazamiento">
+                    <button class="btn btn-outline-secondary" title="Primero" disabled="@(Indice == 0)" @onclick="() => Ir(0)"><i class="bi bi-chevron-bar-left"></i></button>
+                    <button class="btn btn-outline-secondary" title="Anterior" disabled="@(Indice == 0)" @onclick="() => Ir(Indice - 1)"><i class="bi bi-chevron-left"></i></button>
+                    <span class="btn btn-outline-secondary disabled tc-posicion">@(Indice + 1) de @Lista.Count</span>
+                    <button class="btn btn-outline-secondary" title="Siguiente" disabled="@(Indice >= Lista.Count - 1)" @onclick="() => Ir(Indice + 1)"><i class="bi bi-chevron-right"></i></button>
+                    <button class="btn btn-outline-secondary" title="Último" disabled="@(Indice >= Lista.Count - 1)" @onclick="() => Ir(Lista.Count - 1)"><i class="bi bi-chevron-bar-right"></i></button>
+                </div>
+
+                <div class="input-group input-group-sm tc-busqueda">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input class="form-control" list="tc-lista" placeholder="Número, nombre, RFC o CURP"
+                           value="@Busqueda" @oninput="Escribio" @onkeydown="Tecla" />
+                    <button class="btn btn-outline-secondary" title="Siguiente coincidencia" disabled="@(Busqueda.Trim() == "")" @onclick="() => Buscar(Indice + 1)">
+                        <i class="bi bi-arrow-down-short"></i>
+                    </button>
+                </div>
+                <datalist id="tc-lista">
+                    @foreach (EmpleadoNominaDto e in Lista)
+                    {
+                        <option value="@Opcion(e)"></option>
+                    }
+                </datalist>
+
+                @if (SinCoincidencia)
+                {
+                    <span class="chip chip-warning"><i class="bi bi-exclamation-triangle"></i>Sin coincidencias</span>
+                }
+                @if (Lista.Any(e => e.Datos.Count == 0))
+                {
+                    <a class="chip chip-warning ms-auto" href="administracion-xml/trabajadores/descarga" title="Importados antes de guardar todas las columnas">
+                        <i class="bi bi-cloud-download"></i>Descarga de nuevo para ver todos los datos
+                    </a>
+                }
+            </div>
+        </div>
+
+        EmpleadoNominaDto t = Lista[Indice];
+        <div class="card tc-ficha">
+            <div class="tc-pestanas"><span class="activa">Datos generales</span></div>
+            <div class="card-body">
+                <div class="tc-cuerpo">
+                    <aside class="tc-foto">
+                        <div class="tc-numero">
+                            <label>Número</label>
+                            <input class="form-control form-control-sm tc-resaltado text-end" readonly value="@t.NumEmpleado" />
+                        </div>
+                        <div class="tc-avatar"><span>@Iniciales(t)</span></div>
+                        <span class="badge rounded-pill @(t.Activo ? "text-bg-success" : "text-bg-secondary")">@(t.Activo ? "Activo" : "Baja")</span>
+                    </aside>
+
+                    <section>
+                        @Campo("Ap. Paterno", D(t, "Apellido Paterno"))
+                        @Campo("Ap. Materno", D(t, "Apellido Materno"))
+                        @Campo("Nombre(s)", D(t, "Nombre (s)"))
+                        @Campo("Nombre", D(t, "Nombre completo", t.Nombre), gris: true)
+                        @Par("Sexo", D(t, "Género"), "Status", t.Activo ? "A" : "B")
+                        @Campo("Nacimiento", Fecha(D(t, "Fecha de Nacimiento")))
+                        @Campo("Nacionalidad", D(t, "Nacionalidad"))
+                        @Campo("Edo. nacimiento", D(t, "Estado Nacimiento"))
+                        @Campo("Estado civil", D(t, "Estado Civil"))
+                        @Campo("Estudios", D(t, "Nivel Estudios"))
+                        @Campo("Teléfono", D(t, "Teléfono"))
+                        @Campo("Mail", D(t, "email"))
+                    </section>
+
+                    <section>
+                        @Campo("R.F.C.", t.Rfc, mono: true)
+                        @Campo("C.U.R.P.", D(t, "CURP", t.Curp), mono: true)
+                        @Campo("Af. IMSS", D(t, "NSS", t.Nss), mono: true)
+                        @Campo("INFONAVIT", D(t, "Crédito INFONAVIT"))
+                        @Campo("Cta. bancaria", D(t, "Cuenta Bancaria"), mono: true)
+                        <h6 class="tc-subtitulo">Domicilio</h6>
+                        @Campo("Calle", D(t, "Calle Domicilio"))
+                        @Par("Núm. ext.", D(t, "Número Ext. Domicilio"), "Int.", D(t, "Número Int. Domicilio"))
+                        @Campo("Colonia", D(t, "Colonia Domicilio"))
+                        @Campo("Estado", D(t, "Estado Domicilio"))
+                        @Campo("País", D(t, "País Domicilio"))
+                    </section>
+
+                    <section>
+                        @Codigo("Reg. Patronal", D(t, "Registro Patronal", t.RegistroPatronal), D(t, "Nombre Reg. Patrón"))
+                        @Campo("Empresa", D(t, "Razón Social", D(t, "Empresa")))
+                        @Codigo("Tipo de nómina", D(t, "Tipo Nómina"), D(t, "Nombre Tipo de Nómina"))
+                        @Codigo("Turno", D(t, "Turno"), D(t, "Nombre Turno"))
+                        @Codigo("Contrato", D(t, "Contrato"), D(t, "Nombre Contrato"))
+                        @Codigo("Departamento", D(t, "Departamento"), D(t, "Nombre Departamento", t.Departamento))
+                        @Codigo("Ubicación", D(t, "Ubicación"), D(t, "Nombre Ubicación"))
+                        @Codigo("Puesto", D(t, "Puesto"), D(t, "Nombre Puesto", t.Puesto))
+                        @Campo("Prestaciones", D(t, "Nombre Paquete Prestaciones"))
+                        @Campo("Prestación de ley", D(t, "Nombre Prestación de Ley"))
+                    </section>
+                </div>
+
+                <div class="tc-fechas">
+                    <section>
+                        @Campo("Alta", t.FechaIngreso?.ToString("dd/MM/yyyy") ?? Fecha(D(t, "Fecha de Ingreso")))
+                        @Campo("Antigüedad", D(t, "Antigüedad"))
+                    </section>
+                    <section>
+                        @Campo("Inicio contrato", Fecha(D(t, "Inicio Contrato")))
+                        @Campo("Term. contrato", Fecha(D(t, "Fin Contrato")))
+                    </section>
+                    <section>
+                        @Campo("Salario", Dinero(D(t, "Salario")), derecha: true)
+                        @Campo("Sdo. diario", Dinero(t.SalarioDiario), derecha: true)
+                    </section>
+                    <section>
+                        @Campo("Salario mensual", Dinero(t.SalarioMensual), derecha: true)
+                        @Campo("Salario int.", Dinero(t.SalarioIntegrado), derecha: true)
+                    </section>
+                </div>
+            </div>
+            <div class="card-footer small text-body-secondary">Actualizado el @t.Actualizado.ToString("dd/MM/yyyy HH:mm")</div>
+        </div>
+    }
+</div>
+
+@code {
+    private static readonly CultureInfo Mx = CultureInfo.GetCultureInfo("es-MX");
+
+    private List<EmpleadoNominaDto> Lista = [];
+    private int Indice;
+    private string Busqueda = "";
+    private bool SinCoincidencia;
+    private bool Cargando;
+    private string? Error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        EmpresaContext.OnChange += EmpresaCambio;
+        await Cargar();
+    }
+
+    private async Task Cargar()
+    {
+        Lista = [];
+        Indice = 0;
+        Error = null;
+        if (!EmpresaContext.TieneEmpresaActiva)
+            return;
+
+        Cargando = true;
+        try
+        {
+            long empresaId = EmpresaContext.EmpresaId;
+            string rfc = EmpresaContext.Rfc;
+            (List<EmpleadoNominaDto> empleados, _) = await Task.Run(() => Empleados.Listar(empresaId, rfc));
+            Lista = empleados.OrderBy(e => int.TryParse(e.NumEmpleado, out int n) ? n : int.MaxValue).ThenBy(e => e.Nombre).ToList();
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+        finally
+        {
+            Cargando = false;
+        }
+    }
+
+    private void Ir(int indice)
+    {
+        Indice = Math.Clamp(indice, 0, Math.Max(0, Lista.Count - 1));
+        SinCoincidencia = false;
+    }
+
+    private static string Opcion(EmpleadoNominaDto e) => $"{e.NumEmpleado} · {e.Nombre}";
+
+    /// <summary>Elegir una opción de la lista lleva directo al trabajador; lo demás espera Enter o el botón.</summary>
+    private void Escribio(ChangeEventArgs e)
+    {
+        Busqueda = e.Value?.ToString() ?? "";
+        SinCoincidencia = false;
+        int i = Lista.FindIndex(x => Opcion(x) == Busqueda);
+        if (i >= 0)
+            Indice = i;
+    }
+
+    private void Tecla(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            Buscar(Indice + 1);
+    }
+
+    /// <summary>Siguiente trabajador que coincide a partir de <paramref name="desde"/>, dando la vuelta a la lista.</summary>
+    private void Buscar(int desde)
+    {
+        string b = Busqueda.Trim();
+        if (b == "" || Lista.Count == 0)
+            return;
+
+        for (int k = 0; k < Lista.Count; k++)
+        {
+            int i = (desde + k) % Lista.Count;
+            EmpleadoNominaDto e = Lista[i];
+            if (Opcion(e) == b || $"{e.NumEmpleado} {e.Nombre} {e.Rfc} {e.Curp}".Contains(b, StringComparison.OrdinalIgnoreCase))
+            {
+                Indice = i;
+                SinCoincidencia = false;
+                return;
+            }
+        }
+
+        SinCoincidencia = true;
+    }
+
+    /// <summary>Columna del reporte de NominaX; si no se guardó (importado antes), el valor de respaldo.</summary>
+    private static string D(EmpleadoNominaDto e, string columna, string respaldo = "") =>
+        e.Datos.TryGetValue(EmpleadosNominaService.Normalizar(columna), out string? v) && v != "" ? v : respaldo;
+
+    private static string Fecha(string s) =>
+        Regex.Match(s, @"^(\d{4})-(\d{2})-(\d{2})") is { Success: true } m ? $"{m.Groups[3]}/{m.Groups[2]}/{m.Groups[1]}" : s;
+
+    private static string Dinero(decimal? v) => v is decimal d ? d.ToString("N2", Mx) : "";
+
+    private static string Dinero(string s) =>
+        decimal.TryParse(s.Replace("$", "").Replace(",", "").Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out decimal d) ? Dinero(d) : s;
+
+    private static string Iniciales(EmpleadoNominaDto e) =>
+        string.Concat(new[] { D(e, "Nombre (s)"), D(e, "Apellido Paterno") }.Where(x => x != "").Select(x => x[0]))
+            is { Length: > 0 } i ? i : string.Concat(e.Nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => x[0]));
+
+    private RenderFragment Campo(string etiqueta, string valor, bool mono = false, bool gris = false, bool derecha = false) => __builder =>
+    {
+        <div class="tc-campo">
+            <label>@etiqueta</label>
+            <input class="form-control form-control-sm @(mono ? "font-monospace" : "") @(gris ? "tc-gris" : "") @(derecha ? "text-end" : "")" readonly value="@valor" title="@valor" />
+        </div>
+    };
+
+    private RenderFragment Par(string etiqueta1, string valor1, string etiqueta2, string valor2) => __builder =>
+    {
+        <div class="tc-campo">
+            <label>@etiqueta1</label>
+            <div class="tc-par">
+                <input class="form-control form-control-sm" readonly value="@valor1" />
+                <label>@etiqueta2</label>
+                <input class="form-control form-control-sm" readonly value="@valor2" />
+            </div>
+        </div>
+    };
+
+    /// <summary>Clave en recuadro gris y su nombre, como los catálogos de la ficha de NominaX.</summary>
+    private RenderFragment Codigo(string etiqueta, string clave, string nombre) => __builder =>
+    {
+        <div class="tc-campo">
+            <label>@etiqueta</label>
+            <div class="tc-codigo">
+                <input class="form-control form-control-sm tc-gris text-center" readonly value="@clave" title="@clave" />
+                <input class="form-control form-control-sm" readonly value="@nombre" title="@nombre" />
+            </div>
+        </div>
+    };
+
+    private void EmpresaCambio() => InvokeAsync(async () =>
+    {
+        Busqueda = "";
+        SinCoincidencia = false;
+        await Cargar();
+        StateHasChanged();
+    });
+
+    public void Dispose() => EmpresaContext.OnChange -= EmpresaCambio;
+}

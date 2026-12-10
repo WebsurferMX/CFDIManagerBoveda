@@ -99,7 +99,8 @@ cambiados de la carpeta de la empresa; clasifica emitido o recibido por el RFC d
   es el del menú lateral; `DivisorAntes = true` dibuja una línea antes de la opción (solo si el usuario la ve) y
   `Opciones` la vuelve submenú con el mismo permiso (Administración de XML, DIOT). Una `OpcionMenu` con sus propias
   `Opciones` es un tercer nivel (`NavMenu.Opcion`, grupo abierto si la ruta es de alguno de sus hijos): Administración de
-  XML → Nómina → Trabajadores, Visor de nómina y Cierre de mes. La sangría del tercer nivel está en `layout.css`.
+  XML → Nómina → Trabajadores, Visor de nómina y Cierre de mes; `NavMenu.Opcion` es recursivo, así que Trabajadores es un
+  grupo más (Descarga y Consulta). La sangría del tercer nivel está en `layout.css`.
 - **Empresas por usuario**: `usuario_empresas` (el Administrador ve todas).
 - **Contraseñas guardadas** (CIEC, e.firma, SMTP, SINUBE): cifradas con Data Protection. Con la variable
   `CFDI_CLAVE_MAESTRA` las llaves van cifradas en `proteccion_llaves` (la misma clave en todos los equipos); sin ella,
@@ -320,7 +321,9 @@ del SAT (`PanelSatHtml`) va en la sección de su portal y usa `EjercicioSat` (el
 
 ## Trabajadores de nómina
 
-`Components\Pages\Trabajadores.razor` (ruta `administracion-xml/trabajadores`; tarea `administracion-xml`) y
+`Components\Pages\Trabajadores.razor` (Descarga: rutas `administracion-xml/trabajadores/descarga` y la anterior
+`administracion-xml/trabajadores`), `Components\Pages\TrabajadoresConsulta.razor` (Consulta:
+`administracion-xml/trabajadores/consulta`), ambas con la tarea `administracion-xml`, y
 `Services\AdministracionXml\EmpleadosNominaService.cs`. El CFDI de nómina 1.2 no trae el Salario Diario (solo
 `SalarioBaseCotApor` y `SalarioDiarioIntegrado`); sale del catálogo de trabajadores del sistema de nómina.
 
@@ -331,7 +334,15 @@ del SAT (`PanelSatHtml`) va en la sección de su portal y usa `EjercicioSat` (el
   horaria), Salario Mensual y Salario Integrado. El nombre se arma "Nombres Paterno Materno", como en el CFDI.
 - **Tabla** `nomina_empleados` (`PostgreSqlRepository.EmpleadosNomina.cs`, `AsegurarEmpleadosNomina` al arrancar):
   llave `(rfc_patron, rfc)`, índice `(rfc_patron, curp)`. El RFC del patrón es el de la empresa activa al importar;
-  reimportar actualiza y conserva a los que no vienen en el archivo.
+  reimportar actualiza y conserva a los que no vienen en el archivo. La columna `datos` (JSONB) guarda todas las
+  columnas del reporte (51) por encabezado en mayúsculas y sin acentos (`EmpleadosNominaService.Normalizar`); en el DTO
+  es `EmpleadoNominaDto.Datos`. Si viene vacía se conserva la anterior (`COALESCE`); los importados antes de existir
+  la columna la tienen nula.
+- **Consulta**: ficha de solo lectura de un trabajador (`Lista[Indice]`, orden por número). Primero, anterior,
+  siguiente y último; la búsqueda (número, nombre, RFC o CURP) va a la siguiente coincidencia dando la vuelta, y la
+  `datalist` con "número · nombre" salta directo. `D(e, columna, respaldo)` lee de `Datos` y, si falta, del campo
+  del DTO. Las fechas `yyyy-MM-ddT…` se muestran dd/MM/yyyy. Si algún trabajador no tiene `Datos`, la barra ofrece
+  ir a Descarga.
 - **Importar** regresa cuántos se importaron, cuántos tienen Salario Diario y cuántos tienen recibos de nómina emitidos
   por la empresa (`ObtenerRfcsTrabajadoresNomina`). La página avisa de los RFC con recibos que no están en el catálogo.
 - **Uso**: `EmpleadosNominaService.Resolver` busca por patrón + RFC (después + CURP) en un `CatalogoEmpleadosNomina`;

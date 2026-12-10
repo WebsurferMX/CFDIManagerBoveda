@@ -1,4 +1,5 @@
 @page "/administracion-xml/trabajadores"
+@page "/administracion-xml/trabajadores/descarga"
 @attribute [Authorize(Policy = "Tarea:administracion-xml")]
 @implements IDisposable
 
@@ -16,8 +17,8 @@
 <div class="trabajadores pagina-fichas d-flex flex-column gap-3 pb-4">
     <header class="encabezado mb-0">
         <div>
-            <span class="eyebrow">Administración de XML · Nómina</span>
-            <h1>Trabajadores</h1>
+            <span class="eyebrow">Administración de XML · Nómina · Trabajadores</span>
+            <h1>Descarga de trabajadores</h1>
         </div>
         @if (EmpresaContext.TieneEmpresaActiva)
         {

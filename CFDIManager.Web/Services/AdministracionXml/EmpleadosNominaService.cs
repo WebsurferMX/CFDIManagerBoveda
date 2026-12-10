@@ -85,7 +85,9 @@ public class EmpleadosNominaService
                 Activo = !Celda(f, cActivo).Equals("NO", StringComparison.OrdinalIgnoreCase),
                 SalarioDiario = Numero(Celda(f, cDiario)),
                 SalarioMensual = Numero(Celda(f, cMensual)),
-                SalarioIntegrado = Numero(Celda(f, cIntegrado))
+                SalarioIntegrado = Numero(Celda(f, cIntegrado)),
+                Datos = encabezado.Select((c, i) => (c, v: Celda(f, i))).Where(x => x.c != "" && x.v != "")
+                    .GroupBy(x => x.c).ToDictionary(g => g.Key, g => g.First().v)
             };
         }
 
@@ -198,7 +200,8 @@ public class EmpleadosNominaService
         return filas;
     }
 
-    private static string Normalizar(string s)
+    /// <summary>Llave de <see cref="EmpleadoNominaDto.Datos"/>: el nombre de la columna en mayúsculas y sin acentos.</summary>
+    public static string Normalizar(string s)
     {
         string d = s.Trim().Trim('﻿').Normalize(NormalizationForm.FormD);
         var sb = new StringBuilder();

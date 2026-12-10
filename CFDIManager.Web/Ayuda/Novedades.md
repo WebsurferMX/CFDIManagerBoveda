@@ -18,6 +18,9 @@ del usuario → **Acerca de**.
   guardada (contraseña cifrada) en la pestaña nueva **Empresas → Acceso NOMINAX**, que tiene **Probar acceso**.
   Busca la empresa en todas las páginas de NominaX por su nombre corto o razón social, sin el régimen capital, y si
   tiene su versión **[ASIMILADOS]**, baja las dos.
+- **Trabajadores** ahora tiene dos opciones: **Descarga** (lo que había) y **Consulta**, una ficha de solo lectura
+  por trabajador con todos los datos del reporte de NominaX (personales, domicilio, laborales y salarios), flechas
+  para recorrerlos y búsqueda por número, nombre, RFC o CURP.
 - El recibo de nómina lleva los colores de CFDI Manager (encabezados en azul marino con línea verde) y, arriba
   de la razón social, el logo con la leyenda **Generado por: CFDI Manager**.
 

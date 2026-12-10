@@ -18,19 +18,7 @@
                 <MudNavGroup Title="@tarea.Nombre" Icon="@Icono(tarea.Icono)" Expanded="@EnRuta(tarea.Ruta)">
                     @foreach (OpcionMenu opcion in tarea.Opciones)
                     {
-                        @if (opcion.Opciones.Count > 0)
-                        {
-                            <MudNavGroup Title="@opcion.Nombre" Icon="@Icono(opcion.Icono)" Expanded="@opcion.Opciones.Any(o => EnRuta(o.Ruta))">
-                                @foreach (OpcionMenu sub in opcion.Opciones)
-                                {
-                                    @Opcion(tarea, sub)
-                                }
-                            </MudNavGroup>
-                        }
-                        else
-                        {
-                            @Opcion(tarea, opcion)
-                        }
+                        @Opcion(tarea, opcion)
                     }
                 </MudNavGroup>
             }
@@ -46,9 +34,23 @@
 </MudNavMenu>
 
 @code {
-    /// <summary>Una opción puede pedir además el permiso de otra tarea (Cierre de mes: el de Descargas SAT).</summary>
+    /// <summary>
+    /// Una opción puede pedir además el permiso de otra tarea (Cierre de mes: el de Descargas SAT). Si tiene opciones
+    /// es un grupo (Nómina, Trabajadores), abierto cuando la ruta actual es de alguna de ellas.
+    /// </summary>
     private RenderFragment Opcion(Tarea tarea, OpcionMenu opcion) => __builder =>
     {
+        if (opcion.Opciones.Count > 0)
+        {
+            <MudNavGroup Title="@opcion.Nombre" Icon="@Icono(opcion.Icono)" Expanded="@Contiene(opcion)">
+                @foreach (OpcionMenu sub in opcion.Opciones)
+                {
+                    @Opcion(tarea, sub)
+                }
+            </MudNavGroup>
+            return;
+        }
+
         <AuthorizeView Policy="@(opcion.Tarea is null ? tarea.Politica : Tareas.Politica(opcion.Tarea))" Context="permisoOpcion">
             <MudNavLink Href="@Ruta(opcion.Ruta)" Icon="@Icono(opcion.Icono)" title="@opcion.Nombre"
                         Match="@(opcion.CoincidenciaExacta ? NavLinkMatch.All : NavLinkMatch.Prefix)">
@@ -63,6 +65,8 @@
 
     /// <summary>El Resumen tiene ruta vacía; "./" es la raíz de la app (base href).</summary>
     private static string Ruta(string ruta) => ruta.Length == 0 ? "./" : ruta;
+
+    private bool Contiene(OpcionMenu grupo) => grupo.Opciones.Any(o => o.Opciones.Count > 0 ? Contiene(o) : EnRuta(o.Ruta));
 
     /// <summary>La ruta actual es la de la tarea o una de sus subrutas.</summary>
     private bool EnRuta(string ruta)

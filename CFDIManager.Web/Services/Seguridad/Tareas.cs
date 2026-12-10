@@ -53,7 +53,14 @@ public static class Tareas
                 {
                     Opciones =
                     [
-                        new("Trabajadores", "bi-person-badge", "administracion-xml/trabajadores"),
+                        new("Trabajadores", "bi-person-badge", "")
+                        {
+                            Opciones =
+                            [
+                                new("Descarga", "bi-cloud-download", "administracion-xml/trabajadores/descarga"),
+                                new("Consulta", "bi-person-vcard", "administracion-xml/trabajadores/consulta")
+                            ]
+                        },
                         new("Visor de nómina", "bi-person-vcard", "administracion-xml/nominas"),
                         new("Cierre de mes", "bi-calendar-check", "administracion-xml/cierre-mes", Tarea: "descargas-sat")
                     ]
