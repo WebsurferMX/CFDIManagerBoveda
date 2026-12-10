@@ -27,7 +27,7 @@ internal static class RepresentacionNominaPdf
 
     public static bool Aplica(CfdiDto c, XDocument? xml) => c.TipoComprobante == "N" && Nodo(xml?.Root, "Nomina") is not null;
 
-    public static IDocument Crear(CfdiDto c, XDocument xml, byte[]? logo, byte[] qr)
+    public static IDocument Crear(CfdiDto c, XDocument xml, byte[]? logo, byte[] qr, SalarioDiarioRecibo? salarioDiario = null)
     {
         XElement raiz = xml.Root!;
         XElement nomina = Nodo(raiz, "Nomina")!;
@@ -58,7 +58,7 @@ internal static class RepresentacionNominaPdf
             {
                 col.Item().Element(e => Encabezado(e, c, logo, emisorNom));
                 col.Item().PaddingTop(6).Element(e => Titulo(e, "COMPROBANTE DE NOMINA", 10));
-                col.Item().PaddingTop(6).Element(e => Trabajador(e, c, nomina, receptorNom, receptor));
+                col.Item().PaddingTop(6).Element(e => Trabajador(e, c, nomina, receptorNom, receptor, salarioDiario));
                 col.Item().PaddingTop(6).Element(e => Detalle(e, percepciones, deducciones, totalPercepciones, totalDeducciones));
                 col.Item().PaddingTop(4).AlignRight().Width(250).Row(r =>
                 {
@@ -140,7 +140,7 @@ internal static class RepresentacionNominaPdf
 
     // ---------- Trabajador y periodo de pago ----------
 
-    private static void Trabajador(IContainer e, CfdiDto c, XElement nomina, XElement? rn, XElement? receptor)
+    private static void Trabajador(IContainer e, CfdiDto c, XElement nomina, XElement? rn, XElement? receptor, SalarioDiarioRecibo? salarioDiario)
     {
         e.BorderBottom(1).BorderColor(Linea).PaddingBottom(6).Row(row =>
         {
@@ -195,6 +195,8 @@ internal static class RepresentacionNominaPdf
                 Derecha("Periodicidad:", Con(Cat.Periodicidad, A(rn, "PeriodicidadPago")));
                 Derecha("Tipo de nómina:", Con(Cat.TipoNomina, A(nomina, "TipoNomina")));
                 Derecha("Fecha de Ingreso:", Fecha(A(rn, "FechaInicioRelLaboral")));
+                if (salarioDiario is not null)
+                    Derecha(salarioDiario.Calculado ? "Salario Diario (calculado):" : "Salario Diario:", Dinero(salarioDiario.Valor));
                 if (A(rn, "SalarioBaseCotApor") != "")
                     Derecha("Salario Base Cotización:", Dinero(N(rn, "SalarioBaseCotApor")));
                 if (A(rn, "SalarioDiarioIntegrado") != "")

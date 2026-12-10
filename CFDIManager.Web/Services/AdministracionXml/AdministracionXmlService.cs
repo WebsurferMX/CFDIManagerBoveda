@@ -30,6 +30,7 @@ public class AdministracionXmlService
     private readonly ImportacionCfdiService _importacion;
     private readonly ConsultaEstadoSatService _estadoSat;
     private readonly RepresentacionImpresaService _pdf;
+    private readonly EmpleadosNominaService _empleados;
     private readonly IWebHostEnvironment _ambiente;
 
     public AdministracionXmlService(
@@ -38,6 +39,7 @@ public class AdministracionXmlService
         ImportacionCfdiService importacion,
         ConsultaEstadoSatService estadoSat,
         RepresentacionImpresaService pdf,
+        EmpleadosNominaService empleados,
         IWebHostEnvironment ambiente)
     {
         _repo = repo;
@@ -45,6 +47,7 @@ public class AdministracionXmlService
         _importacion = importacion;
         _estadoSat = estadoSat;
         _pdf = pdf;
+        _empleados = empleados;
         _ambiente = ambiente;
     }
 
@@ -304,6 +307,7 @@ public class AdministracionXmlService
         // recibidos) con las hojas Factura, NCredito y Pago de las que leen sus fórmulas. En los reportes que no son el
         // general el dashboard toma todo el filtro, sin importar la pestaña abierta.
         var entradas = new List<ReporteGeneral.Entrada>();
+        var catalogosEmpleados = new Dictionary<string, CatalogoEmpleadosNomina>(StringComparer.OrdinalIgnoreCase);
 
         foreach (AdminXmlFilaDto x in _repo.ObtenerSeleccionAdministracionXml(general ? f : SinPestana(f)))
         {
@@ -325,9 +329,18 @@ public class AdministracionXmlService
             }
 
             string estado = x.EstadoSat.ToUpperInvariant() is "" or "PENDIENTE" or "NO VALIDADO" ? "" : x.EstadoSat;
+            SalarioDiarioRecibo? salarioDiario = null;
+            if (xml.Root.Descendants().FirstOrDefault(n => n.Name.LocalName == "Nomina") is { } nomina)
+            {
+                string rfcPatron = Atributo(xml.Root, "Emisor", "Rfc");
+                if (!catalogosEmpleados.TryGetValue(rfcPatron, out CatalogoEmpleadosNomina? catalogo))
+                    catalogosEmpleados[rfcPatron] = catalogo = _empleados.Catalogo(rfcPatron);
+                salarioDiario = EmpleadosNominaService.Resolver(catalogo, rfcPatron, Atributo(xml.Root, "Receptor", "Rfc"), nomina);
+            }
+
             entradas.Add(new ReporteGeneral.Entrada(
                 new ReporteGeneral.Origen(empresa.Rfc, x.Clasificacion == "RECIBIDO" ? "R" : "E", x.RutaXml, x.FechaEmision),
-                xml, estado));
+                xml, estado, salarioDiario));
         }
 
         // Un solo mes (sin acumular) da "ENE 2026"; varios meses o acumulado, el año.
@@ -952,6 +965,11 @@ public class AdministracionXmlService
 
         return texto;
     }
+
+    /// <summary>Atributo de un hijo directo del comprobante (Emisor/Receptor), en mayúsculas.</summary>
+    private static string Atributo(XElement raiz, string hijo, string atributo) =>
+        raiz.Elements().FirstOrDefault(x => x.Name.LocalName == hijo)?.Attributes()
+            .FirstOrDefault(a => a.Name.LocalName == atributo)?.Value.Trim().ToUpperInvariant() ?? "";
 }
 
 public sealed class ResultadoProcesoXml

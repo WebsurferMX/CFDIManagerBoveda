@@ -147,6 +147,11 @@ html[data-theme="dark"] .menu-lateral-encabezado.mud-drawer-header {
     font-size: 1.05rem;
 }
 
+/* Tercer nivel (Administración de XML → Nómina → …): sangría extra. */
+.menu-lateral .mud-nav-group .mud-nav-group .mud-collapse-container .mud-nav-link {
+    padding-left: 2.6rem;
+}
+
 /* Contraído (solo iconos): la flecha de los submenús no cabe. */
 .menu-lateral.mud-drawer--closed .mud-nav-link-expand-icon {
     display: none;
@@ -159,7 +164,9 @@ html[data-theme="dark"] .menu-lateral-encabezado.mud-drawer-header {
 .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-file-earmark-arrow-down-fill { color: #f87171; }/* CFDI de egresos */
 .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-folder2-open { color: #fbbf24; }                /* Administración de XML */
 .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-files { color: #fcd34d; }                       /*   Todos */
-.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-person-vcard { color: #a3e635; }                /*   Visor de nóminas */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-cash-coin { color: #86efac; }                   /*   Nómina */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-person-badge { color: #fdba74; }                /*     Trabajadores */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-person-vcard { color: #a3e635; }                /*     Visor de nómina */
 .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-calendar-check { color: #e879f9; }              /*   Cierre de mes */
 .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-cloud-arrow-up-fill { color: #38bdf8; }         /* Importaciones */
 .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-file-earmark-excel-fill { color: #34d399; }     /* Exportaciones */

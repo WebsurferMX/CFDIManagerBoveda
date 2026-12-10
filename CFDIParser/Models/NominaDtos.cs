@@ -16,3 +16,26 @@ public sealed class NominaCfdiDto
 
 /// <summary>Un patrón (empresa de la bóveda) que le timbró nómina a un trabajador en el ejercicio.</summary>
 public sealed record PatronNominaDto(string RfcTrabajador, string RfcPatron, string NombrePatron, long EmpresaId);
+
+/// <summary>
+/// Trabajador del catálogo importado del sistema de nómina (reporte "Datos Generales del Empleado" de NominaX): trae el
+/// Salario Diario, que el CFDI de nómina no incluye. Se identifica por el RFC del patrón y el RFC del trabajador.
+/// </summary>
+public sealed class EmpleadoNominaDto
+{
+    public string RfcPatron { get; set; } = "";
+    public string Rfc { get; set; } = "";
+    public string Curp { get; set; } = "";
+    public string NumEmpleado { get; set; } = "";
+    public string Nombre { get; set; } = "";
+    public string Nss { get; set; } = "";
+    public string RegistroPatronal { get; set; } = "";
+    public string Departamento { get; set; } = "";
+    public string Puesto { get; set; } = "";
+    public DateTime? FechaIngreso { get; set; }
+    public bool Activo { get; set; } = true;
+    public decimal? SalarioDiario { get; set; }
+    public decimal? SalarioMensual { get; set; }
+    public decimal? SalarioIntegrado { get; set; }
+    public DateTime Actualizado { get; set; }
+}

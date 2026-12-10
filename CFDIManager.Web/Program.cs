@@ -162,6 +162,7 @@ builder.Services.AddScoped<CFDIManager.Web.Services.Cif.DiotBovedaService>();
 // DIOT: catálogo de proveedores de SINUBE, cálculo y TXT.
 builder.Services.AddScoped<CFDIManager.Web.Services.Diot.DiotService>();
 builder.Services.AddScoped<CFDIManager.Web.Services.AdministracionXml.VisorNominaService>();
+builder.Services.AddScoped<CFDIManager.Web.Services.AdministracionXml.EmpleadosNominaService>();
 builder.Services.AddScoped<CFDIManager.Web.Services.AdministracionXml.EnvioCfdiService>();
 
 // Opinión y constancia por SAT Móvil (RFC + CIEC, sin captcha) y acuses de declaraciones
@@ -456,6 +457,15 @@ using (IServiceScope scope = app.Services.CreateScope())
     catch (Exception ex)
     {
         app.Logger.LogError(ex, "No se pudieron crear las tablas de metadatos del SAT.");
+    }
+
+    try
+    {
+        scope.ServiceProvider.GetRequiredService<PostgreSqlRepository>().AsegurarEmpleadosNomina();
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogError(ex, "No se pudo crear la tabla del catálogo de trabajadores de nómina.");
     }
 
     try

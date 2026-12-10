@@ -18,13 +18,19 @@
                 <MudNavGroup Title="@tarea.Nombre" Icon="@Icono(tarea.Icono)" Expanded="@EnRuta(tarea.Ruta)">
                     @foreach (OpcionMenu opcion in tarea.Opciones)
                     {
-                        @* Una opción puede pedir además el permiso de otra tarea (Cierre de mes: el de Descargas SAT). *@
-                        <AuthorizeView Policy="@(opcion.Tarea is null ? tarea.Politica : Tareas.Politica(opcion.Tarea))" Context="permisoOpcion">
-                            <MudNavLink Href="@Ruta(opcion.Ruta)" Icon="@Icono(opcion.Icono)" title="@opcion.Nombre"
-                                        Match="@(opcion.CoincidenciaExacta ? NavLinkMatch.All : NavLinkMatch.Prefix)">
-                                @opcion.Nombre
-                            </MudNavLink>
-                        </AuthorizeView>
+                        @if (opcion.Opciones.Count > 0)
+                        {
+                            <MudNavGroup Title="@opcion.Nombre" Icon="@Icono(opcion.Icono)" Expanded="@opcion.Opciones.Any(o => EnRuta(o.Ruta))">
+                                @foreach (OpcionMenu sub in opcion.Opciones)
+                                {
+                                    @Opcion(tarea, sub)
+                                }
+                            </MudNavGroup>
+                        }
+                        else
+                        {
+                            @Opcion(tarea, opcion)
+                        }
                     }
                 </MudNavGroup>
             }
@@ -40,6 +46,17 @@
 </MudNavMenu>
 
 @code {
+    /// <summary>Una opción puede pedir además el permiso de otra tarea (Cierre de mes: el de Descargas SAT).</summary>
+    private RenderFragment Opcion(Tarea tarea, OpcionMenu opcion) => __builder =>
+    {
+        <AuthorizeView Policy="@(opcion.Tarea is null ? tarea.Politica : Tareas.Politica(opcion.Tarea))" Context="permisoOpcion">
+            <MudNavLink Href="@Ruta(opcion.Ruta)" Icon="@Icono(opcion.Icono)" title="@opcion.Nombre"
+                        Match="@(opcion.CoincidenciaExacta ? NavLinkMatch.All : NavLinkMatch.Prefix)">
+                @opcion.Nombre
+            </MudNavLink>
+        </AuthorizeView>
+    };
+
     protected override void OnInitialized() => Navegacion.LocationChanged += Navego;
 
     private static string Icono(string icono) => "bi " + icono;

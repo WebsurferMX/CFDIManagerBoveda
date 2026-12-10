@@ -3,6 +3,16 @@
 Lo nuevo de CFDI Manager, de lo más reciente a lo más antiguo. La versión que tienes instalada aparece en el menú
 del usuario → **Acerca de**.
 
+## 10 de diciembre de 2026
+
+### Trabajadores y Salario Diario en los recibos de nómina
+
+- **Administración de XML** tiene el submenú **Nómina** con **Trabajadores**, **Visor de nómina** y **Cierre de mes**.
+- **Trabajadores** importa el reporte **Datos Generales del Empleado** de NominaX (CSV) y muestra el catálogo con
+  Salario Diario y Salario Integrado.
+- El PDF del recibo de nómina muestra el **Salario Diario**; el reporte general agrega las columnas **SalarioDiario**
+  y **OrigenSalarioDiario** en la hoja Nomina. Sin catálogo se calcula con los sueldos entre los días pagados.
+
 ## 9 de diciembre de 2026
 
 ### Migración de una instalación propia al servidor

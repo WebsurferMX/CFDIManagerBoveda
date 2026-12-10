@@ -1,0 +1,197 @@
+@page "/administracion-xml/trabajadores"
+@attribute [Authorize(Policy = "Tarea:administracion-xml")]
+@implements IDisposable
+
+@using System.Globalization
+@using CFDIManager.Web.Services
+@using CFDIManager.Web.Services.AdministracionXml
+@using CFDIParser.Models
+
+@inject EmpresaContext EmpresaContext
+@inject EmpleadosNominaService Empleados
+
+<PageTitle>Trabajadores</PageTitle>
+
+<div class="trabajadores pagina-fichas d-flex flex-column gap-3 pb-4">
+    <header class="encabezado mb-0">
+        <div>
+            <span class="eyebrow">Administración de XML · Nómina</span>
+            <h1>Trabajadores</h1>
+        </div>
+        @if (EmpresaContext.TieneEmpresaActiva)
+        {
+            <span class="empresa-chip" title="Empresa activa"><i class="bi bi-building"></i> @EmpresaContext.Rfc · @EmpresaContext.NombreEmpresa</span>
+        }
+    </header>
+
+    @if (!EmpresaContext.TieneEmpresaActiva)
+    {
+        <div class="alert alert-warning mb-0">Selecciona una empresa activa.</div>
+    }
+    else
+    {
+        <div class="card">
+            <div class="card-body d-flex flex-wrap align-items-center gap-2">
+                <input class="form-control form-control-sm tr-busqueda" placeholder="Buscar nombre, RFC, CURP o número"
+                       @bind="Busqueda" @bind:event="oninput" />
+                <span class="chip chip-success"><i class="bi bi-people"></i>@Lista.Count.ToString("N0") trabajadores</span>
+                @if (SinCatalogo.Count > 0)
+                {
+                    <span class="chip chip-warning" title="@string.Join(", ", SinCatalogo)">
+                        <i class="bi bi-exclamation-triangle"></i>@SinCatalogo.Count.ToString("N0") con recibos sin catálogo
+                    </span>
+                }
+                @if (Mensaje is not null)
+                {
+                    <span class="chip chip-success"><i class="bi bi-check-circle"></i>@Mensaje</span>
+                }
+                <div class="ms-auto botones">
+                    <label class="boton principal mb-0 @(Importando ? "disabled" : "")" title="Reporte Datos Generales del Empleado de NominaX">
+                        <i class="bi bi-upload"></i>@(Importando ? "Importando…" : "Importar CSV")
+                        <InputFile class="d-none" accept=".csv,text/csv" OnChange="Importar" disabled="@Importando" />
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        @if (Error is not null)
+        {
+            <div class="alert alert-danger mb-0"><i class="bi bi-exclamation-octagon me-1"></i>@Error</div>
+        }
+
+        @if (Cargando)
+        {
+            <div class="text-center text-body-secondary py-5"><span class="spinner-border spinner-border-sm me-2"></span>Cargando…</div>
+        }
+        else if (Lista.Count > 0)
+        {
+            <div class="card">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Núm.</th>
+                                <th>Nombre</th>
+                                <th>RFC</th>
+                                <th>CURP</th>
+                                <th>NSS</th>
+                                <th>Puesto</th>
+                                <th>Ingreso</th>
+                                <th class="text-end">Salario Diario</th>
+                                <th class="text-end">Salario Integrado</th>
+                                <th class="text-center">Activo</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (EmpleadoNominaDto e in Filtrados)
+                            {
+                                <tr class="@(e.Activo ? "" : "text-body-secondary")">
+                                    <td>@e.NumEmpleado</td>
+                                    <td>@e.Nombre</td>
+                                    <td class="font-monospace">@e.Rfc</td>
+                                    <td class="font-monospace">@e.Curp</td>
+                                    <td class="font-monospace">@e.Nss</td>
+                                    <td>@e.Puesto</td>
+                                    <td>@e.FechaIngreso?.ToString("dd/MM/yyyy")</td>
+                                    <td class="text-end">@Dinero(e.SalarioDiario)</td>
+                                    <td class="text-end">@Dinero(e.SalarioIntegrado)</td>
+                                    <td class="text-center">@(e.Activo ? "Sí" : "No")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card-footer small text-body-secondary">Actualizado el @Lista.Max(e => e.Actualizado).ToString("dd/MM/yyyy HH:mm")</div>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private static readonly CultureInfo Mx = CultureInfo.GetCultureInfo("es-MX");
+
+    private List<EmpleadoNominaDto> Lista = [];
+    private List<string> SinCatalogo = [];
+    private string Busqueda = "";
+    private bool Cargando;
+    private bool Importando;
+    private string? Mensaje;
+    private string? Error;
+
+    private IEnumerable<EmpleadoNominaDto> Filtrados =>
+        Busqueda.Trim() is { Length: > 0 } b
+            ? Lista.Where(e => $"{e.Nombre} {e.Rfc} {e.Curp} {e.NumEmpleado}".Contains(b, StringComparison.OrdinalIgnoreCase))
+            : Lista;
+
+    protected override async Task OnInitializedAsync()
+    {
+        EmpresaContext.OnChange += EmpresaCambio;
+        await Cargar();
+    }
+
+    private async Task Cargar()
+    {
+        Lista = [];
+        SinCatalogo = [];
+        if (!EmpresaContext.TieneEmpresaActiva)
+            return;
+
+        Cargando = true;
+        try
+        {
+            long empresaId = EmpresaContext.EmpresaId;
+            string rfc = EmpresaContext.Rfc;
+            (Lista, SinCatalogo) = await Task.Run(() => Empleados.Listar(empresaId, rfc));
+            Lista = Lista.OrderBy(e => int.TryParse(e.NumEmpleado, out int n) ? n : int.MaxValue).ThenBy(e => e.Nombre).ToList();
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+        finally
+        {
+            Cargando = false;
+        }
+    }
+
+    private async Task Importar(InputFileChangeEventArgs e)
+    {
+        Importando = true;
+        Mensaje = null;
+        Error = null;
+
+        try
+        {
+            using var ms = new MemoryStream();
+            await e.File.OpenReadStream(20 * 1024 * 1024).CopyToAsync(ms);
+            byte[] archivo = ms.ToArray();
+            long empresaId = EmpresaContext.EmpresaId;
+            string rfc = EmpresaContext.Rfc;
+
+            ImportacionEmpleadosNomina r = await Task.Run(() => Empleados.Importar(empresaId, rfc, archivo));
+            Mensaje = $"{r.Empleados:N0} importados · {r.ConRecibos:N0} con recibos en la bóveda"
+                + (r.NombreEmpresaArchivo != "" ? $" · {r.NombreEmpresaArchivo}" : "");
+            await Cargar();
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+        finally
+        {
+            Importando = false;
+        }
+    }
+
+    private static string Dinero(decimal? v) => v is decimal d ? d.ToString("C2", Mx) : "";
+
+    private void EmpresaCambio() => InvokeAsync(async () =>
+    {
+        Mensaje = null;
+        Error = null;
+        await Cargar();
+        StateHasChanged();
+    });
+
+    public void Dispose() => EmpresaContext.OnChange -= EmpresaCambio;
+}

@@ -25,7 +25,7 @@ public static partial class ReporteGeneral
     /// <summary>Filtro usado para el nombre del archivo y el periodo del dashboard.</summary>
     public sealed record Filtro(string? Rfc, string? Direccion, int? Anio, int? Mes);
 
-    public sealed record Entrada(Origen Fila, XDocument Xml, string? EstadoSat);
+    public sealed record Entrada(Origen Fila, XDocument Xml, string? EstadoSat, SalarioDiarioRecibo? SalarioDiario = null);
 
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
     private static readonly string[] Meses = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
@@ -285,6 +285,8 @@ public static partial class ReporteGeneral
         new("PeriodicidadPago", f => Catalogo(Catalogos.Periodicidad, f.C.A(f.C.NominaReceptor, "PeriodicidadPago"))),
         new("Banco", f => f.C.A(f.C.NominaReceptor, "Banco")),
         new("CuentaBancaria", f => f.C.A(f.C.NominaReceptor, "CuentaBancaria")),
+        new("SalarioDiario", f => f.C.E.SalarioDiario?.Valor, true),
+        new("OrigenSalarioDiario", f => f.C.E.SalarioDiario is null ? "" : f.C.E.SalarioDiario.Calculado ? "Calculado" : "Catálogo"),
         new("SalarioBaseCotApor", f => f.C.N(f.C.NominaReceptor, "SalarioBaseCotApor"), true),
         new("SalarioDiarioIntegrado", f => f.C.N(f.C.NominaReceptor, "SalarioDiarioIntegrado"), true),
         new("ClaveEntFed", f => f.C.A(f.C.NominaReceptor, "ClaveEntFed")),

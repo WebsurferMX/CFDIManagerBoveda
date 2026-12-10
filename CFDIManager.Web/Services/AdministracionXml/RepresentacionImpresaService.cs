@@ -46,10 +46,12 @@ public class RepresentacionImpresaService
     private static readonly Dictionary<string, string> NombresImpuesto = new() { ["001"] = "ISR", ["002"] = "IVA", ["003"] = "IEPS" };
 
     private readonly CatalogoLogosService _logos;
+    private readonly EmpleadosNominaService _empleados;
 
-    public RepresentacionImpresaService(CatalogoLogosService logos)
+    public RepresentacionImpresaService(CatalogoLogosService logos, EmpleadosNominaService empleados)
     {
         _logos = logos;
+        _empleados = empleados;
     }
 
     /// <param name="rutaXml">Con el XML, los CFDI de nómina salen con su propio formato de recibo (percepciones y deducciones).</param>
@@ -77,7 +79,12 @@ public class RepresentacionImpresaService
         {
             System.Xml.Linq.XDocument xml = System.Xml.Linq.XDocument.Load(rutaXml);
             if (RepresentacionNominaPdf.Aplica(c, xml))
-                return RepresentacionNominaPdf.Crear(c, xml, logo, qr);
+            {
+                System.Xml.Linq.XElement? nomina = xml.Root!.Descendants().FirstOrDefault(x => x.Name.LocalName == "Nomina");
+                SalarioDiarioRecibo? salario = EmpleadosNominaService.Resolver(
+                    _empleados.Catalogo(c.RFCEmisor), c.RFCEmisor, c.RFCReceptor, nomina);
+                return RepresentacionNominaPdf.Crear(c, xml, logo, qr, salario);
+            }
         }
 
         return Document.Create(doc =>

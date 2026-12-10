@@ -1,0 +1,13 @@
+.tr-busqueda {
+    max-width: 320px;
+}
+
+.trabajadores table {
+    font-size: .82rem;
+}
+
+.trabajadores thead th {
+    position: sticky;
+    top: 0;
+    white-space: nowrap;
+}

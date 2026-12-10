@@ -557,9 +557,22 @@ WhatsApp** o **Descargar imagen**. Pégala con <kbd>Ctrl</kbd> + <kbd>V</kbd> en
 
 ![Imagen del resumen](ayuda/img/imagen-resumen.png)
 
+## Trabajadores
+
+En **Administración de XML** → **Nómina** → **Trabajadores** está el catálogo de trabajadores de la empresa activa,
+con su **Salario Diario**, que el XML de nómina no trae (solo el SBC y el SDI).
+
+1. En NominaX, ve a **Reportes** y ejecuta **Datos Generales del Empleado**; descarga el CSV.
+2. En **Trabajadores**, da clic en **Importar CSV** y elige el archivo. Los trabajadores que ya estaban se actualizan.
+
+El aviso **con recibos sin catálogo** cuenta a los trabajadores que tienen recibos en la bóveda pero no vienen en el
+archivo. El PDF del recibo y la hoja **Nomina** del reporte general muestran el Salario Diario del catálogo; si el
+trabajador no está, lo calculan con los sueldos (percepción 001) entre los días pagados y lo marcan como
+**calculado**.
+
 ## Visor de nóminas
 
-En **Administración de XML** → **Visor de nóminas** ves los acumulados de la nómina que timbró la empresa (y la que recibe, ver [Nómina recibida](#nómina-recibida)), por fecha
+En **Administración de XML** → **Nómina** → **Visor de nómina** ves los acumulados de la nómina que timbró la empresa (y la que recibe, ver [Nómina recibida](#nómina-recibida)), por fecha
 de pago. Los recibos cancelados no se cuentan.
 
 ![Visor de nóminas](ayuda/img/visor-nominas.png)
