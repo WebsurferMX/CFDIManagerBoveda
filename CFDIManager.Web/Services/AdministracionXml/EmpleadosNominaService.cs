@@ -211,11 +211,24 @@ public class EmpleadosNominaService
     /// <summary>Compara nombres de empresa sin acentos, signos ni espacios; uno puede contener al otro (S.A. de C.V., etc.).</summary>
     internal static bool MismaEmpresa(string a, string b)
     {
-        string x = SoloLetras(a), y = SoloLetras(b);
+        string x = SinRegimen(a), y = SinRegimen(b);
         return x.Length > 0 && y.Length > 0 && (x.Contains(y) || y.Contains(x));
     }
 
     internal static string SoloLetras(string s) => new(Normalizar(s).Where(char.IsLetterOrDigit).ToArray());
+
+    /// <summary>
+    /// Nombre sin el régimen capital, en letras: "SPACE BAR S DE RL D ECV", "Space Bar, S. de R.L. de C.V." y
+    /// "SPACE BAR" dan "SPACEBAR". Corta desde la primera palabra S, SA, SAPI, SAB, SC, AC, SAS, SPR o SOFOM.
+    /// </summary>
+    internal static string SinRegimen(string s)
+    {
+        string espaciado = System.Text.RegularExpressions.Regex.Replace(Normalizar(s), @"[^A-Z0-9\[\]]+", " ").Trim();
+        string sinSufijo = System.Text.RegularExpressions.Regex.Replace(espaciado, @"\s*\[[^\]]*\]\s*$", "");
+        string sufijo = espaciado[sinSufijo.Length..];
+        string recortado = System.Text.RegularExpressions.Regex.Replace(sinSufijo, @"\s(S|SA|SAPI|SAB|SC|AC|SAS|SPR|SOFOM)(\s.*)?$", "");
+        return SoloLetras(recortado.Length > 0 ? recortado + sufijo : espaciado);
+    }
 
     private static decimal? Numero(string s) =>
         decimal.TryParse(s.Replace("$", "").Replace(",", "").Trim(), NumberStyles.Number, Inv, out decimal v) ? v : null;

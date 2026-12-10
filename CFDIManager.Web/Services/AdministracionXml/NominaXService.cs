@@ -150,9 +150,12 @@ public class NominaXService
     /// </summary>
     private static List<EmpresaPanel> Coincidencias(List<EmpresaPanel> todas, string nombre, string rfc, Sesion sesion)
     {
-        var coincidencias = todas
-            .Where(r => EmpleadosNominaService.MismaEmpresa(r.Texto, nombre)
-                || EmpleadosNominaService.SoloLetras(r.Texto).Contains(EmpleadosNominaService.SoloLetras(rfc)))
+        // Primero las iguales sin régimen capital ("EMPRESA" y "EMPRESA [ASIMILADOS]"); si no hay, las que contienen el nombre.
+        string buscado = EmpleadosNominaService.SinRegimen(nombre);
+        var exactas = todas.Where(r => EmpleadosNominaService.SinRegimen(SinSufijo(r.Texto)) == buscado).ToList();
+        var coincidencias = (exactas.Count > 0 ? exactas : todas
+                .Where(r => EmpleadosNominaService.MismaEmpresa(r.Texto, nombre)
+                    || EmpleadosNominaService.SoloLetras(r.Texto).Contains(EmpleadosNominaService.SoloLetras(rfc))))
             .GroupBy(r => r.Texto)
             .Select(g => g.First())
             .ToList();
@@ -166,7 +169,7 @@ public class NominaXService
                 + (paginas <= 1 && archivo is not null ? $" Página guardada en {archivo}." : ""));
         }
 
-        if (coincidencias.Select(t => EmpleadosNominaService.SoloLetras(SinSufijo(t.Texto))).Distinct().Count() > 1)
+        if (coincidencias.Select(t => EmpleadosNominaService.SinRegimen(SinSufijo(t.Texto))).Distinct().Count() > 1)
             throw new InvalidOperationException(
                 $"«{nombre}» coincide con {coincidencias.Count} empresas distintas de NominaX; escribe el nombre completo. Empresas: {string.Join("; ", coincidencias.Select(c => c.Texto))}");
 
@@ -284,16 +287,40 @@ public class NominaXService
             string empresa = _campos.GetValueOrDefault("hddEmpresa") ?? "";
             if (empresa == "" || !_pagina.AbsolutePath.EndsWith("Shell.aspx", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException($"NominaX no abrió «{e.Texto}».");
-            if (EmpleadosNominaService.SoloLetras(empresa) != EmpleadosNominaService.SoloLetras(e.Texto))
+            // El renglón puede traer numeración ("1.- EMPRESA"); el sufijo [ASIMILADOS] debe coincidir.
+            if (!EmpleadosNominaService.SoloLetras(e.Texto).EndsWith(EmpleadosNominaService.SoloLetras(empresa), StringComparison.Ordinal))
                 throw new InvalidOperationException($"NominaX abrió «{empresa}» en lugar de «{e.Texto}».");
 
             return empresa;
         }
 
-        /// <summary>Botón Siguiente del paginador de Telerik (rgPageNext); false si no hay o está deshabilitado.</summary>
+        /// <summary>
+        /// Avanza una página. NominaX usa el paginador numérico de Telerik (rgNumPart: 1…8 y "…" para el siguiente
+        /// grupo): se sigue el enlace que va después de la página actual (rgCurrentPage). Si no hay, el botón
+        /// rgPageNext. False en la última página.
+        /// </summary>
         private async Task<bool> SiguientePagina(CancellationToken ct)
         {
-            HtmlNode? siguiente = Documento(_panel).DocumentNode.SelectSingleNode("//*[contains(@class,'rgPageNext')]");
+            var doc = Documento(_panel);
+            var numeros = doc.DocumentNode.SelectNodes("//div[contains(@class,'rgNumPart')]/a")?.ToList();
+            if (numeros is { Count: > 0 })
+            {
+                int actual = numeros.FindIndex(a => a.GetAttributeValue("class", "").Contains("rgCurrentPage"));
+                if (actual < 0 || actual + 1 >= numeros.Count)
+                    return false;
+
+                Match enlace = Regex.Match(WebUtility.HtmlDecode(numeros[actual + 1].GetAttributeValue("href", "")), @"__doPostBack\('([^']+)','([^']*)'\)");
+                if (!enlace.Success)
+                    return false;
+
+                Delta paginado = await EnviarAsincrono("conPanel", enlace.Groups[1].Value, enlace.Groups[2].Value, ct);
+                if (paginado.Paneles.Count == 0)
+                    return false;
+                _panel = string.Join("\n", paginado.Paneles);
+                return true;
+            }
+
+            HtmlNode? siguiente = doc.DocumentNode.SelectSingleNode("//*[contains(@class,'rgPageNext')]");
             if (siguiente is null || siguiente.Attributes["disabled"] is not null
                 || siguiente.GetAttributeValue("onclick", "").Contains("return false", StringComparison.OrdinalIgnoreCase))
                 return false;
