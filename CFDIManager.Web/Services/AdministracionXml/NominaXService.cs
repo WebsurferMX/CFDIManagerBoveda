@@ -238,12 +238,12 @@ public class NominaXService
             var doc = Documento(string.Join("", menu.Paneles));
             int? indiceReporte = null;
             var nombres = new List<string>();
-            foreach (HtmlNode tr in doc.DocumentNode.SelectNodes("//tr[starts-with(@id,'pnlCon__gridReportes_ctl00__')]") ?? Enumerable.Empty<HtmlNode>())
+            foreach (HtmlNode tr in doc.DocumentNode.SelectNodes("//tr[contains(@id,'gridReportes_ctl00__')]") ?? Enumerable.Empty<HtmlNode>())
             {
                 string texto = Limpiar(tr.InnerText);
                 nombres.Add(texto);
                 if (indiceReporte is null && EmpleadosNominaService.SoloLetras(texto).Contains(EmpleadosNominaService.SoloLetras(NombreReporte))
-                    && int.TryParse(tr.Id["pnlCon__gridReportes_ctl00__".Length..], out int i))
+                    && int.TryParse(tr.Id[(tr.Id.LastIndexOf("__", StringComparison.Ordinal) + 2)..], out int i))
                     indiceReporte = i;
             }
 
