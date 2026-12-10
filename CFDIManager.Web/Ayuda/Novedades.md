@@ -14,6 +14,8 @@ del usuario → **Acerca de**.
   y **OrigenSalarioDiario** en la hoja Nomina. Sin catálogo se calcula con los sueldos entre los días pagados.
 - En el recibo, los datos del periodo quedan en dos columnas (etiqueta y valor) y ya no aparece el **Salario Base
   Cotización**: muestra **Salario Diario** y **Salario Diario Integrado**.
+- **Trabajadores** descarga el catálogo directo de NominaX con el botón **Descargar de NominaX**, con tu cuenta
+  guardada (contraseña cifrada) en **NominaX**.
 - El recibo de nómina lleva los colores de CFDI Manager (encabezados en azul marino con línea verde) y, arriba
   de la razón social, el logo con la leyenda **Generado por: CFDI Manager**.
 

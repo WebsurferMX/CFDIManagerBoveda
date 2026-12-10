@@ -27,8 +27,11 @@ public class EmpleadosNominaService
         _repo = repo;
     }
 
-    /// <summary>Importa el CSV para la empresa (patrón) indicada. Los trabajadores que ya estaban se actualizan.</summary>
-    public ImportacionEmpleadosNomina Importar(long empresaId, string rfcPatron, byte[] archivo)
+    /// <summary>
+    /// Importa el CSV para la empresa (patrón) indicada. Los trabajadores que ya estaban se actualizan.
+    /// Con <paramref name="empresaEsperada"/> no guarda nada si la columna Empresa del archivo es de otra empresa.
+    /// </summary>
+    public ImportacionEmpleadosNomina Importar(long empresaId, string rfcPatron, byte[] archivo, string? empresaEsperada = null)
     {
         List<string[]> filas = LeerCsv(Decodificar(archivo));
         if (filas.Count == 0)
@@ -88,6 +91,10 @@ public class EmpleadosNominaService
 
         if (empleados.Count == 0)
             throw new InvalidOperationException("El archivo no trae trabajadores con RFC.");
+
+        if (!string.IsNullOrWhiteSpace(empresaEsperada) && empresaArchivo != "" && !MismaEmpresa(empresaArchivo, empresaEsperada))
+            throw new InvalidOperationException(
+                $"El reporte descargado es de «{empresaArchivo}», no de «{empresaEsperada}». No se importó nada.");
 
         _repo.GuardarEmpleadosNomina(rfcPatron, empleados.Values.ToList());
 
@@ -200,6 +207,15 @@ public class EmpleadosNominaService
                 sb.Append(char.ToUpperInvariant(c));
         return sb.ToString();
     }
+
+    /// <summary>Compara nombres de empresa sin acentos, signos ni espacios; uno puede contener al otro (S.A. de C.V., etc.).</summary>
+    internal static bool MismaEmpresa(string a, string b)
+    {
+        string x = SoloLetras(a), y = SoloLetras(b);
+        return x.Length > 0 && y.Length > 0 && (x.Contains(y) || y.Contains(x));
+    }
+
+    internal static string SoloLetras(string s) => new(Normalizar(s).Where(char.IsLetterOrDigit).ToArray());
 
     private static decimal? Numero(string s) =>
         decimal.TryParse(s.Replace("$", "").Replace(",", "").Trim(), NumberStyles.Number, Inv, out decimal v) ? v : null;

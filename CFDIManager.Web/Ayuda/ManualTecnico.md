@@ -339,9 +339,20 @@ del SAT (`PanelSatHtml`) va en la sección de su portal y usa `EjercicioSat` (el
   `Calculado`. Lo usan `RepresentacionImpresaService` (recibo PDF: "Salario Diario" o "Salario Diario (calculado)") y
   `AdministracionXmlService` para el reporte general (`ReporteGeneral.Entrada.SalarioDiario` → columnas
   `SalarioDiario` y `OrigenSalarioDiario` de la hoja Nomina; un catálogo por RFC emisor por reporte).
-- **Descarga automática desde NominaX** (pendiente): NominaX es WebForms con Telerik, sin API; habría que repetir los
-  postbacks (ViewState/EventValidation) con una sesión guardada. Falta saber si su inicio de sesión tiene captcha o
-  segundo factor y cómo se cambia de empresa.
+- **Descarga desde NominaX** (`NominaXService.cs`, botón **Descargar de NominaX**): repite con `HttpClient` y
+  cookies propias el recorrido de los HAR del 10/12: GET `login.nominax.com/login/` → POST `txtUser`/`txtPassword`/
+  `btnLogin` con los campos ocultos (incluye `__RequestVerificationToken`; sin captcha ni segundo factor) →
+  `ShellDespachos.aspx` → postback asíncrono (`X-MicrosoftAjax: Delta=true`, `RadScriptManager1=conPanel|…`) del
+  `btnLigaCliente` del renglón de la empresa → `Shell.aspx` → `Menu` (elemento "Reportes", `0:9` si no se encuentra) →
+  renglón "Datos Generales del Empleado" de `gridReportes` (se elige con `pnlCon__gridReportes_ClientState`) y el
+  comando `pnlCon_$gridReportes$ctl00$ctl02$ctl00$ctl01` → GET `ReporteExecute.aspx?rwndrnd=` → GET y POST
+  `ReporteExportToFile.aspx` (`btnDownload`) → CSV; luego `btnClose`. NominaX guarda el ViewState en el servidor
+  (`__VIEWSTATE` vacío). La empresa y el reporte se buscan **por nombre**, nunca por posición; se verifica que
+  `hddEmpresa` sea la elegida y que la columna Empresa del CSV coincida (`Importar(..., empresaEsperada)`); si no,
+  no se importa nada. Una sesión nueva por descarga. Cuenta en `nominax_cuenta` (una fila; contraseña cifrada con
+  `NominaXPasswordProtector`, propósito `CFDIManager.NominaX`) y nombre de cada empresa en `nominax_empresas`
+  (`rfc_patron`, `nombre_nominax`; si no hay, el nombre de la empresa activa), `AsegurarNominaX` al arrancar.
+  Limitación: si el panel del despacho pagina las empresas, solo se ve la primera página (el error lista las que vio).
 
 ## Visor de nóminas
 

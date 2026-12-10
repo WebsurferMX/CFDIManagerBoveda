@@ -163,6 +163,8 @@ builder.Services.AddScoped<CFDIManager.Web.Services.Cif.DiotBovedaService>();
 builder.Services.AddScoped<CFDIManager.Web.Services.Diot.DiotService>();
 builder.Services.AddScoped<CFDIManager.Web.Services.AdministracionXml.VisorNominaService>();
 builder.Services.AddScoped<CFDIManager.Web.Services.AdministracionXml.EmpleadosNominaService>();
+builder.Services.AddSingleton<CFDIManager.Web.Services.AdministracionXml.NominaXPasswordProtector>();
+builder.Services.AddScoped<CFDIManager.Web.Services.AdministracionXml.NominaXService>();
 builder.Services.AddScoped<CFDIManager.Web.Services.AdministracionXml.EnvioCfdiService>();
 
 // Opinión y constancia por SAT Móvil (RFC + CIEC, sin captcha) y acuses de declaraciones
@@ -462,6 +464,7 @@ using (IServiceScope scope = app.Services.CreateScope())
     try
     {
         scope.ServiceProvider.GetRequiredService<PostgreSqlRepository>().AsegurarEmpleadosNomina();
+        scope.ServiceProvider.GetRequiredService<PostgreSqlRepository>().AsegurarNominaX();
     }
     catch (Exception ex)
     {

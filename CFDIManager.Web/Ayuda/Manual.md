@@ -562,8 +562,21 @@ WhatsApp** o **Descargar imagen**. Pégala con <kbd>Ctrl</kbd> + <kbd>V</kbd> en
 En **Administración de XML** → **Nómina** → **Trabajadores** está el catálogo de trabajadores de la empresa activa,
 con su **Salario Diario**, que el XML de nómina no trae (solo el SBC y el SDI).
 
+**Descarga directa de NominaX**
+
+1. Da clic en **NominaX** (engrane). Escribe tu usuario y contraseña de NominaX y el **nombre de la empresa en
+   NominaX**, como aparece en el panel del despacho. Da clic en **Guardar**. La contraseña se guarda cifrada; para
+   conservarla, deja el campo vacío.
+2. Da clic en **Descargar de NominaX**. CFDI Manager entra a NominaX, abre esa empresa, descarga el reporte
+   **Datos Generales del Empleado** y lo importa. Los trabajadores que ya estaban se actualizan.
+
+Si NominaX no encuentra la empresa, el aviso muestra las empresas que sí vio para que corrijas el nombre. Si el
+reporte descargado es de otra empresa, no se importa nada.
+
+**Importar el CSV a mano**
+
 1. En NominaX, ve a **Reportes** y ejecuta **Datos Generales del Empleado**; descarga el CSV.
-2. En **Trabajadores**, da clic en **Importar CSV** y elige el archivo. Los trabajadores que ya estaban se actualizan.
+2. En **Trabajadores**, da clic en **Importar CSV** y elige el archivo.
 
 El aviso **con recibos sin catálogo** cuenta a los trabajadores que tienen recibos en la bóveda pero no vienen en el
 archivo. El PDF del recibo y la hoja **Nomina** del reporte general muestran el Salario Diario del catálogo; si el

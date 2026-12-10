@@ -39,3 +39,10 @@ public sealed class EmpleadoNominaDto
     public decimal? SalarioIntegrado { get; set; }
     public DateTime Actualizado { get; set; }
 }
+
+/// <summary>Cuenta de NominaX con la que se descarga el catálogo de trabajadores. La contraseña va cifrada ("dp:").</summary>
+public sealed class NominaXCuentaDto
+{
+    public string Usuario { get; set; } = "";
+    public string Password { get; set; } = "";
+}
