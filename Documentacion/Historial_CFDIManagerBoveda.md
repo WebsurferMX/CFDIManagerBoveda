@@ -666,6 +666,7 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | Nómina → Trabajadores | Página nueva `Pages/Trabajadores.razor` con **Importar CSV**; tabla `nomina_empleados` (llave RFC del patrón + RFC del trabajador, índice por CURP) creada al arrancar (`AsegurarEmpleadosNomina`); `EmpleadosNominaService` lee el CSV y avisa de los trabajadores con recibos que no vienen en el archivo. Probado con el CSV de ADMINISTRACIONES HUEHUETOCA: 6 importados, 6 con recibos, acentos correctos | 41b81dd |
 | PDF y reporte de nómina | El recibo PDF muestra "Salario Diario" (o "Salario Diario (calculado)": percepciones 001 entre días pagados cuando el trabajador no está en el catálogo); la hoja Nomina del reporte general agrega SalarioDiario y OrigenSalarioDiario | 41b81dd |
 | Menú | Tercer nivel en `OpcionMenu.Opciones` y `NavMenu`: Administración de XML → Nómina (Trabajadores, Visor de nómina, Cierre de mes), como lo pidió el usuario | 41b81dd |
+| Manual técnico | Sección nueva **Trabajadores de nómina** (CSV, tabla, cálculo de respaldo, uso en PDF y reporte, pendiente de la descarga automática) y tercer nivel del menú en Tareas | *sin commit* |
 | Publicación | Servicio publicado con `Actualizar-Servicio.ps1`: Running y responde en el puerto 5000; `/administracion-xml/trabajadores` redirige al inicio de sesión como las demás páginas | 41b81dd |
 
 ## Dónde está cada cosa
