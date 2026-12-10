@@ -140,19 +140,13 @@ public class NominaXService
         /// <summary>Busca el renglón de la empresa en el panel del despacho y entra a ella. Devuelve el nombre que muestra NominaX.</summary>
         public async Task<string> ElegirEmpresa(string nombre, string rfc, CancellationToken ct)
         {
-            var doc = Documento(_html);
-            var renglones = new List<(int Indice, string Destino, string Texto)>();
-            foreach (HtmlNode tr in doc.DocumentNode.SelectNodes("//tr[starts-with(@id,'pnlCon__grid_ctl00__')]") ?? Enumerable.Empty<HtmlNode>())
-            {
-                if (!int.TryParse(tr.Id["pnlCon__grid_ctl00__".Length..], out int indice))
-                    continue;
-                Match m = Regex.Match(tr.InnerHtml, @"pnlCon_\$grid\$ctl00\$ctl\d+\$btnLigaCliente");
-                if (m.Success)
-                    renglones.Add((indice, m.Value, Limpiar(tr.InnerText)));
-            }
-
+            var renglones = RenglonesEmpresas(_html);
             if (renglones.Count == 0)
-                throw new InvalidOperationException("No se encontró la lista de empresas en el panel del despacho de NominaX.");
+            {
+                string? archivo = GuardarDiagnostico("despachos", _html);
+                throw new InvalidOperationException("No se encontró la lista de empresas en el panel del despacho de NominaX."
+                    + (archivo is not null ? $" Página guardada en {archivo}." : ""));
+            }
 
             var coincidencias = renglones
                 .Where(r => EmpleadosNominaService.MismaEmpresa(r.Texto, nombre)
@@ -200,6 +194,8 @@ public class NominaXService
                     indiceReporte = i;
             }
 
+            if (indiceReporte is null)
+                GuardarDiagnostico("reportes", string.Join("\n<!-- panel -->\n", menu.Paneles));
             if (indiceReporte is null)
                 throw new InvalidOperationException($"No se encontró el reporte «{NombreReporte}» en NominaX."
                     + (nombres.Count > 0 ? $" Reportes listados: {string.Join("; ", nombres.Take(30))}" : " El menú Reportes no mostró la lista."));
@@ -349,6 +345,69 @@ public class NominaXService
                 i++;
             }
             return null;
+        }
+
+        /// <summary>
+        /// Renglones del panel del despacho: cada elemento que dispara un btnLigaCliente, con el texto de su renglón.
+        /// El índice del renglón sale del ctlNN de Telerik (ctl04 es el primero, de dos en dos).
+        /// </summary>
+        private static List<(int Indice, string Destino, string Texto)> RenglonesEmpresas(string html)
+        {
+            var doc = Documento(html);
+            var renglones = new List<(int, string, string)>();
+            var vistos = new HashSet<string>();
+            var nodos = doc.DocumentNode.SelectNodes(
+                "//*[contains(@href,'btnLigaCliente') or contains(@onclick,'btnLigaCliente') or contains(@name,'btnLigaCliente') or contains(@id,'btnLigaCliente')]");
+
+            foreach (HtmlNode n in nodos ?? Enumerable.Empty<HtmlNode>())
+            {
+                string fuente = WebUtility.HtmlDecode(n.OuterHtml);
+                Match m = Regex.Match(fuente, @"([A-Za-z0-9_]+\$)+ctl(\d+)\$btnLigaCliente");
+                string destino;
+                int ctl;
+                if (m.Success)
+                {
+                    destino = m.Value;
+                    ctl = int.Parse(m.Groups[2].Value);
+                }
+                else
+                {
+                    Match id = Regex.Match(fuente, @"(\w+?)_ctl00_ctl(\d+)_btnLigaCliente");
+                    if (!id.Success)
+                        continue;
+                    ctl = int.Parse(id.Groups[2].Value);
+                    destino = id.Groups[1].Value.Replace("__", "_$") + $"$ctl00$ctl{ctl:00}$btnLigaCliente";
+                }
+
+                if (!vistos.Add(destino))
+                    continue;
+
+                HtmlNode? tr = n.AncestorsAndSelf("tr").FirstOrDefault();
+                string texto = Limpiar(tr?.InnerText ?? n.InnerText);
+                if (texto == "")
+                    texto = Limpiar(n.GetAttributeValue("title", n.GetAttributeValue("value", "")));
+                renglones.Add((Math.Max(0, (ctl - 4) / 2), destino, texto));
+            }
+
+            return renglones;
+        }
+
+        /// <summary>Guarda la página que no se pudo leer en Storage\Diagnostico\NominaX para revisarla.</summary>
+        private string? GuardarDiagnostico(string paso, string html)
+        {
+            try
+            {
+                string carpeta = CarpetaStorage.Ruta("Diagnostico", "NominaX");
+                Directory.CreateDirectory(carpeta);
+                string archivo = Path.Combine(carpeta, $"{paso}-{DateTime.Now:yyyyMMdd-HHmmss}.html");
+                File.WriteAllText(archivo, $"<!-- {_pagina} -->\n{html}", Encoding.UTF8);
+                return archivo;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "NominaX: no se pudo guardar el diagnóstico de {Paso}.", paso);
+                return null;
+            }
         }
 
         private static string ClientStateGrid(int indice) =>
