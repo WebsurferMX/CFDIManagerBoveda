@@ -182,11 +182,16 @@ internal static class RepresentacionNominaPdf
                     });
                 });
 
+                // Etiquetas alineadas a la derecha y valores en su propia columna (los montos quedan uno bajo otro).
                 void Derecha(string etiqueta, string valor)
                 {
                     if (string.IsNullOrWhiteSpace(valor))
                         return;
-                    col.Item().AlignRight().Text($"{etiqueta}  {valor}");
+                    col.Item().Row(r =>
+                    {
+                        r.RelativeItem().AlignRight().Text(etiqueta);
+                        r.ConstantItem(58).PaddingLeft(5).Text(valor);
+                    });
                 }
 
                 col.Item().Height(4);
@@ -197,8 +202,6 @@ internal static class RepresentacionNominaPdf
                 Derecha("Fecha de Ingreso:", Fecha(A(rn, "FechaInicioRelLaboral")));
                 if (salarioDiario is not null)
                     Derecha(salarioDiario.Calculado ? "Salario Diario (calculado):" : "Salario Diario:", Dinero(salarioDiario.Valor));
-                if (A(rn, "SalarioBaseCotApor") != "")
-                    Derecha("Salario Base Cotización:", Dinero(N(rn, "SalarioBaseCotApor")));
                 if (A(rn, "SalarioDiarioIntegrado") != "")
                     Derecha("Salario Diario Integrado:", Dinero(N(rn, "SalarioDiarioIntegrado")));
             });

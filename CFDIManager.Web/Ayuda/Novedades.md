@@ -12,6 +12,8 @@ del usuario → **Acerca de**.
   Salario Diario y Salario Integrado.
 - El PDF del recibo de nómina muestra el **Salario Diario**; el reporte general agrega las columnas **SalarioDiario**
   y **OrigenSalarioDiario** en la hoja Nomina. Sin catálogo se calcula con los sueldos entre los días pagados.
+- En el recibo, los datos del periodo quedan en dos columnas (etiqueta y valor) y ya no aparece el **Salario Base
+  Cotización**: muestra **Salario Diario** y **Salario Diario Integrado**.
 
 ## 9 de diciembre de 2026
 
