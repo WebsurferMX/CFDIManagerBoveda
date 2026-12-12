@@ -238,15 +238,15 @@
                             }
 
                             <div class="d-flex flex-wrap gap-2 mt-auto pt-1">
-                                <button type="button" class="btn btn-sm btn-primary" @onclick="() => Generar(r.Tipo)" disabled="@deshabilitado">
+                                <button type="button" class="btn btn-sm btn-3d" @onclick="() => Generar(r.Tipo)" disabled="@deshabilitado">
                                     <i class="bi bi-gear-wide-connected me-1"></i>Generar
                                 </button>
                                 @if (a is not null)
                                 {
-                                    <button type="button" class="btn btn-sm btn-outline-success" @onclick="() => DescargarZip(a)">
+                                    <button type="button" class="btn btn-sm btn-3d tono-zip" @onclick="() => DescargarZip(a)">
                                         <i class="bi bi-file-earmark-zip me-1"></i>ZIP
                                     </button>
-                                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => DescargarXml(a)">
+                                    <button type="button" class="btn btn-sm btn-3d tono-xml" @onclick="() => DescargarXml(a)">
                                         <i class="bi bi-filetype-xml me-1"></i>XML
                                     </button>
                                 }
@@ -259,7 +259,7 @@
 
         @if (EsEnvio)
         {
-            <div class="card tarjeta-sat">
+            <div class="card tarjeta-3d tono-guinda tarjeta-sat">
                 <div class="sat-encabezado">
                     <img src="img/logo-sat-chico.png" alt="SAT" class="sat-logo" />
                     <nav class="sat-pestanas" role="tablist">
@@ -323,12 +323,12 @@
                                 <strong>@(pendientes > 0 ? pendientes.ToString() : "Al corriente")</strong>
                                 <small>@(pendientes == 1 ? "periodo" : pendientes > 1 ? "periodos" : "sin faltantes")</small>
                             </div>
-                            <div class="sat-dato">
+                            <div class="sat-dato aceptados">
                                 <span>Aceptados</span>
                                 <strong>@Consulta.Count(p => p.EstadoBalanza == EstadoEnvio.Aceptado)</strong>
                                 <small>balanzas</small>
                             </div>
-                            <div class="sat-dato">
+                            <div class="sat-dato info">
                                 <span>Consultado</span>
                                 <strong>@ConsultadoEl.ToString("dd/MM/yyyy")</strong>
                                 <small>@ConsultadoEl.ToString("HH:mm")</small>
@@ -376,10 +376,10 @@
                                             <td class="text-end text-nowrap">
                                                 @if (p.Balanza is { } acuse)
                                                 {
-                                                    <button type="button" class="btn btn-sm btn-outline-sat" disabled="@Procesando" title="Acuse de recepción" @onclick="() => BajarAcuse(acuse, false)"><i class="bi bi-file-earmark-pdf"></i> AR</button>
+                                                    <button type="button" class="btn btn-sm btn-outline-sat btn-acuse" disabled="@Procesando" title="Acuse de recepción · @acuse.NombreArchivo · folio @acuse.Folio" @onclick="() => BajarAcuse(acuse, false)"><i class="bi bi-file-earmark-pdf"></i> AR</button>
                                                     @if (acuse.Aceptado || acuse.Rechazado)
                                                     {
-                                                        <button type="button" class="btn btn-sm btn-outline-sat" disabled="@Procesando" title="Acuse de aceptación o rechazo" @onclick="() => BajarAcuse(acuse, true)"><i class="bi bi-file-earmark-pdf"></i> @(acuse.Aceptado ? "Aceptación" : "Rechazo")</button>
+                                                        <button type="button" class="btn btn-sm btn-outline-sat btn-acuse" disabled="@Procesando" title="@(acuse.Aceptado ? "Acuse de aceptación" : "Acuse de rechazo") · @acuse.NombreArchivo · folio @acuse.Folio" @onclick="() => BajarAcuse(acuse, true)"><i class="bi bi-file-earmark-pdf"></i> @(acuse.Aceptado ? "AP" : "RE")</button>
                                                     }
                                                 }
                                                 @if (p.Pendiente || p.EstadoBalanza == EstadoEnvio.PorVencer)

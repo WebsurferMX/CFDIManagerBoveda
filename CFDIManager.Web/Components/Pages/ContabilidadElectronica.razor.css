@@ -148,78 +148,113 @@ html[data-theme="dark"] .eyebrow {
     font-weight: 700;
 }
 
-/* ---------- Envío / Consulta con la paleta del SAT (guinda #9D2449 / #621132, dorado #BC955C) ---------- */
+/* ---------- Envío / Consulta con la paleta del SAT (guinda #9D2449 / vino #621132, dorado #BC955C) ----------
+   La tarjeta usa la regla global .tarjeta-3d (tono-guinda) y los botones el mismo relieve que .btn-accion:
+   degradado vertical, brillo arriba, sombra y se levantan al pasar el mouse. */
 .tarjeta-sat {
     --sat-guinda: #9d2449;
-    --sat-guinda-oscuro: #621132;
+    --sat-vino: #621132;
     --sat-dorado: #bc955c;
     --sat-dorado-claro: #ddc9a3;
     --sat-texto: #9d2449;
     --sat-tinte: rgb(157 36 73 / 7%);
+    /* Degradado guinda (claro, medio, oscuro) para encabezado y botones. */
+    --g1: #c8467a;
+    --g2: #9d2449;
+    --g3: #621132;
+    --enc1: #4a0d26;
+    --enc2: #7a1a40;
+    --enc3: #a8325e;
+    --enc4: #c8577f;
     overflow: hidden;
-    border: 1px solid var(--bs-border-color);
-    border-radius: .6rem;
 }
 
+/* Sin el levantamiento de .tarjeta-3d: es una tarjeta grande con tablas. */
+.tarjeta-sat:hover { transform: none; }
+
+/* En modo oscuro el guinda casi no se ve: tonos rosados más claros y suaves. */
 html[data-theme="dark"] .tarjeta-sat {
-    --sat-texto: #f0a3bd;
-    --sat-tinte: rgb(157 36 73 / 22%);
+    --tono: #c8577f;
+    --sat-guinda: #c8577f;
+    --sat-texto: #f2b5ca;
+    --sat-tinte: rgb(200 87 127 / 13%);
+    --g1: #e58bab;
+    --g2: #c8577f;
+    --g3: #973a5e;
+    --enc1: #6e2342;
+    --enc2: #94365c;
+    --enc3: #b94f78;
+    --enc4: #d77598;
 }
 
 .sat-encabezado {
     display: flex;
     flex-wrap: wrap;
-    align-items: stretch;
+    align-items: flex-end;
     gap: 0 1rem;
-    padding: 0 1rem;
-    background: linear-gradient(90deg, var(--sat-guinda-oscuro), var(--sat-guinda));
+    padding: .55rem 1rem 0;
+    background:
+        linear-gradient(180deg, rgb(255 255 255 / 10%), rgb(255 255 255 / 0%) 45%),
+        linear-gradient(110deg, var(--enc1) 0%, var(--enc2) 30%, var(--enc3) 72%, var(--enc4) 100%);
     border-bottom: 3px solid var(--sat-dorado);
+    box-shadow: inset 0 -1px 0 rgb(0 0 0 / 25%);
 }
 
 .sat-logo {
     align-self: center;
     height: 26px;
+    margin-bottom: .5rem;
     padding: 3px 6px;
-    border-radius: 4px;
+    border-radius: 5px;
     background: #fff;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 35%);
 }
 
-.sat-pestanas { display: flex; align-items: stretch; gap: .25rem; margin-right: auto; }
+.sat-pestanas { display: flex; align-items: flex-end; gap: .35rem; margin-right: auto; }
 
 .sat-pestana {
     display: inline-flex;
     align-items: center;
     gap: .45rem;
-    padding: .7rem 1.1rem .6rem;
-    border: 0;
-    border-bottom: 4px solid transparent;
-    background: transparent;
-    color: rgb(255 255 255 / 78%);
+    padding: .55rem 1.15rem .5rem;
+    border: 1px solid rgb(255 255 255 / 18%);
+    border-bottom: 0;
+    border-radius: .55rem .55rem 0 0;
+    background: linear-gradient(180deg, rgb(255 255 255 / 16%), rgb(255 255 255 / 5%));
+    color: rgb(255 255 255 / 85%);
     font-weight: 600;
     letter-spacing: .02em;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%);
+    transition: background .12s ease, color .12s ease;
 }
 
-.sat-pestana:hover { color: #fff; background: rgb(255 255 255 / 8%); }
+.sat-pestana:hover { color: #fff; background: linear-gradient(180deg, rgb(255 255 255 / 26%), rgb(255 255 255 / 10%)); }
 
+/* Pestaña activa en dorado: se distingue del encabezado guinda y "toca" la línea dorada de abajo. */
 .sat-pestana.activa {
-    color: #fff;
-    border-bottom-color: var(--sat-dorado-claro);
-    background: rgb(255 255 255 / 12%);
+    border-color: #e6cf9f;
+    background: linear-gradient(180deg, #ecd6a8 0%, #c9a46b 55%, #bc955c 100%);
+    color: #3f0a20;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 55%), 0 -2px 8px rgb(0 0 0 / 25%);
 }
 
 .sat-cantidad {
     min-width: 1.4rem;
     padding: 0 .4rem;
     border-radius: 999px;
-    background: var(--sat-dorado);
+    background: linear-gradient(180deg, #d9b77e, #a07c47);
     color: #fff;
     font-size: .72rem;
     line-height: 1.4rem;
     text-align: center;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 30%);
 }
+
+.sat-pestana.activa .sat-cantidad { background: linear-gradient(180deg, #9d2449, #621132); }
 
 .sat-portal {
     align-self: center;
+    margin-bottom: .5rem;
     color: var(--sat-dorado-claro);
     font-size: .82rem;
     text-decoration: none;
@@ -244,12 +279,15 @@ html[data-theme="dark"] .tarjeta-sat {
 }
 
 .sat-dato {
+    --tono: var(--sat-dorado);
     display: flex;
     flex-direction: column;
     padding: .5rem .8rem;
-    border: 1px solid var(--bs-border-color);
-    border-left: 4px solid var(--sat-dorado);
-    border-radius: .45rem;
+    border: 1px solid color-mix(in srgb, var(--tono) 35%, var(--bs-border-color));
+    border-left: 4px solid var(--tono);
+    border-radius: .55rem;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--tono) 34%, var(--bs-body-bg)) 0%, color-mix(in srgb, var(--tono) 12%, var(--bs-body-bg)) 55%, var(--bs-body-bg) 100%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%), 0 1px 2px rgb(0 0 0 / 18%), 0 6px 12px -6px rgb(0 0 0 / 30%);
 }
 
 .sat-dato span {
@@ -262,10 +300,12 @@ html[data-theme="dark"] .tarjeta-sat {
 
 .sat-dato strong { font-size: 1.15rem; line-height: 1.3; }
 .sat-dato small { color: var(--bs-secondary-color); }
-.sat-dato.alerta { border-left-color: var(--sat-guinda); }
+.sat-dato.alerta { --tono: var(--sat-guinda); }
 .sat-dato.alerta strong { color: var(--sat-texto); }
-.sat-dato.ok { border-left-color: #198754; }
-.sat-dato.ok strong { color: #198754; }
+.sat-dato.ok { --tono: #22c55e; }
+.sat-dato.ok strong { color: #22c55e; }
+.sat-dato.aceptados { --tono: #22c55e; }
+.sat-dato.info { --tono: #3b82f6; }
 
 .tabla-sat thead th {
     background: var(--sat-tinte);
@@ -282,37 +322,84 @@ html[data-theme="dark"] .tarjeta-sat {
 
 .estado-falta { color: var(--sat-texto); font-weight: 600; }
 
-.btn-sat {
-    --bs-btn-color: #fff;
-    --bs-btn-bg: var(--sat-guinda);
-    --bs-btn-border-color: var(--sat-guinda);
-    --bs-btn-hover-color: #fff;
-    --bs-btn-hover-bg: var(--sat-guinda-oscuro);
-    --bs-btn-hover-border-color: var(--sat-guinda-oscuro);
-    --bs-btn-active-bg: var(--sat-guinda-oscuro);
-    --bs-btn-disabled-bg: var(--sat-guinda);
-    --bs-btn-disabled-border-color: var(--sat-guinda);
-    --bs-btn-disabled-color: #fff;
+/* Casillas y switch en guinda. */
+.tarjeta-sat .form-check-input:checked { border-color: var(--sat-guinda); background-color: var(--sat-guinda); }
+.tarjeta-sat .form-check-input:focus { border-color: var(--sat-guinda); box-shadow: 0 0 0 .2rem rgb(157 36 73 / 25%); }
+
+/* ---------- Botones con relieve (como .btn-accion) ---------- */
+.btn-sat,
+.btn-dorado,
+.btn-outline-sat {
+    --b1: var(--g1);
+    --b2: var(--g2);
+    --b3: var(--g3);
+    border: 1px solid var(--b3);
+    background: linear-gradient(180deg, var(--b1) 0%, var(--b2) 55%, var(--b3) 100%);
+    color: #fff;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 30%), inset 0 1px 0 rgb(255 255 255 / 30%);
+    transition: transform .12s ease, box-shadow .12s ease, filter .12s ease;
 }
 
-.btn-dorado {
-    --bs-btn-color: #fff;
-    --bs-btn-bg: var(--sat-dorado);
-    --bs-btn-border-color: var(--sat-dorado);
-    --bs-btn-hover-color: #fff;
-    --bs-btn-hover-bg: #a07c47;
-    --bs-btn-hover-border-color: #a07c47;
-    --bs-btn-disabled-bg: var(--sat-dorado);
-    --bs-btn-disabled-border-color: var(--sat-dorado);
-    --bs-btn-disabled-color: #fff;
-}
+.btn-dorado { --b1: #f3ddb0; --b2: #c9a26a; --b3: #86652f; color: #3f0a20; text-shadow: 0 1px 0 rgb(255 255 255 / 35%); }
+
+.btn-dorado:hover:not(:disabled) { color: #3f0a20 !important; }
+
+/* AR / AP / RE del mismo ancho; el detalle va en el tooltip. */
+.btn-acuse { min-width: 3.6rem; }
 
 .btn-outline-sat {
-    --bs-btn-color: var(--sat-texto);
-    --bs-btn-border-color: var(--sat-guinda);
-    --bs-btn-hover-color: #fff;
-    --bs-btn-hover-bg: var(--sat-guinda);
-    --bs-btn-hover-border-color: var(--sat-guinda);
-    --bs-btn-disabled-color: var(--sat-texto);
-    --bs-btn-disabled-border-color: var(--sat-guinda);
+    border-color: color-mix(in srgb, var(--b2) 70%, transparent);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--b2) 10%, transparent), color-mix(in srgb, var(--b2) 30%, transparent));
+    color: var(--sat-texto);
 }
+
+:is(.btn-sat, .btn-dorado, .btn-outline-sat):hover:not(:disabled) {
+    border-color: var(--b3);
+    background: linear-gradient(180deg, var(--b1) 0%, var(--b2) 55%, var(--b3) 100%);
+    color: #fff;
+    transform: translateY(-1px);
+    filter: brightness(1.08);
+    box-shadow: 0 3px 7px rgb(0 0 0 / 35%), inset 0 1px 0 rgb(255 255 255 / 35%);
+}
+
+:is(.btn-sat, .btn-dorado, .btn-outline-sat):active:not(:disabled) {
+    transform: translateY(1px);
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 35%);
+}
+
+:is(.btn-sat, .btn-dorado, .btn-outline-sat):disabled {
+    color: #fff;
+    opacity: .5;
+    filter: grayscale(.35);
+    box-shadow: none;
+}
+
+.btn-outline-sat:disabled { color: var(--sat-texto); }
+
+/* Botones de las tarjetas XML con el mismo relieve: Generar en el color de su tarjeta (--tab), ZIP verde y XML gris. */
+.btn-3d {
+    --b2: var(--tab, #2563eb);
+    --b1: color-mix(in srgb, var(--b2) 60%, #fff);
+    --b3: color-mix(in srgb, var(--b2) 65%, #000);
+    border: 1px solid var(--b3);
+    background: linear-gradient(180deg, var(--b1) 0%, var(--b2) 55%, var(--b3) 100%);
+    color: #fff;
+    text-shadow: 0 1px 1px rgb(0 0 0 / 25%);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 30%), inset 0 1px 0 rgb(255 255 255 / 30%);
+    transition: transform .12s ease, box-shadow .12s ease, filter .12s ease;
+}
+
+.btn-3d.tono-zip { --b2: #16a34a; }
+.btn-3d.tono-xml { --b2: #64748b; }
+
+.btn-3d:hover:not(:disabled) {
+    border-color: var(--b3);
+    color: #fff;
+    transform: translateY(-1px);
+    filter: brightness(1.08);
+    box-shadow: 0 3px 7px rgb(0 0 0 / 35%), inset 0 1px 0 rgb(255 255 255 / 35%);
+}
+
+.btn-3d:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 2px 4px rgb(0 0 0 / 35%); }
+
+.btn-3d:disabled { color: #fff; border-color: var(--b3); opacity: .5; filter: grayscale(.35); box-shadow: none; }
