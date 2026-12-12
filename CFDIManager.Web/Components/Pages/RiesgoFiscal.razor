@@ -1,0 +1,624 @@
+@page "/riesgo-fiscal"
+@attribute [Authorize(Policy = "Tarea:riesgo-fiscal")]
+@implements IDisposable
+
+@using System.Globalization
+@using CFDIParser.Models
+@using CFDIParser.Services
+@using CFDIManager.Web.Services
+@using CFDIManager.Web.Services.Riesgo
+
+@inject PostgreSqlRepository Repo
+@inject EmpresaContext EmpresaContext
+@inject PeriodoTrabajoService Periodo
+@inject MotorRiesgoService Motor
+@inject CFDIManager.Web.Services.Seguridad.AccesoEmpresasService Acceso
+@inject IJSRuntime JS
+@inject EstadoEvaluacionRiesgo EstadoEvaluacion
+@inject IConfiguration Configuracion
+
+<PageTitle>Riesgo fiscal</PageTitle>
+
+<div class="riesgo-page pagina-fichas d-flex flex-column gap-3 pb-4" style="--acento: #7c3aed">
+    <header class="encabezado mb-0">
+        <div>
+            <span class="eyebrow">Consulta</span>
+            <h1>Riesgo fiscal</h1>
+        </div>
+        @if (EmpresaContext.TieneEmpresaActiva)
+        {
+            <span class="empresa-chip" title="Empresa activa"><i class="bi bi-building"></i> @EmpresaContext.Rfc · @EmpresaContext.NombreEmpresa</span>
+        }
+    </header>
+
+    <div class="card">
+        <div class="card-body d-flex flex-wrap align-items-center gap-2">
+            <label class="rf-filtro">
+                <span class="rf-etiqueta">Ejercicio</span>
+                <select class="form-select form-select-sm" @bind="Anio" @bind:after="Cargar" disabled="@Ocupado">
+                    @for (int a = DateTime.Today.Year; a >= DateTime.Today.Year - 5; a--)
+                    {
+                        <option value="@a">@a</option>
+                    }
+                </select>
+            </label>
+            <label class="rf-filtro">
+                <span class="rf-etiqueta">Mes</span>
+                <select class="form-select form-select-sm" @bind="Mes" @bind:after="Cargar" disabled="@Ocupado">
+                    @for (int m = 1; m <= 12; m++)
+                    {
+                        <option value="@m">@NombreMes(m)</option>
+                    }
+                </select>
+            </label>
+            <div class="btn-group btn-group-sm" role="group" aria-label="Vista">
+                <button type="button" class="btn @(Vista == "tablero" ? "btn-primary" : "btn-outline-primary")" @onclick="@(() => CambiarVista("tablero"))">
+                    <i class="bi bi-grid-3x3-gap me-1"></i>Tablero
+                </button>
+                <button type="button" class="btn @(Vista == "detalle" ? "btn-primary" : "btn-outline-primary")" disabled="@(EmpresaDetalle is null)" @onclick="@(() => CambiarVista("detalle"))">
+                    <i class="bi bi-list-check me-1"></i>Detalle
+                </button>
+            </div>
+            @if (Progreso is not null)
+            {
+                <span class="chip chip-info"><span class="spinner-border spinner-border-sm me-1"></span>@Progreso</span>
+            }
+            else if (EstadoEvaluacion.EnCurso)
+            {
+                <span class="chip chip-info" title="Evaluación en segundo plano: sigue aunque cierres la página">
+                    <span class="spinner-border spinner-border-sm me-1"></span>@EstadoEvaluacion.Actual@(EstadoEvaluacion.EnCola > 0 ? $" · {EstadoEvaluacion.EnCola} en cola" : "")
+                </span>
+            }
+            else if (ServicioHabilitado && EstadoEvaluacion.SiguienteDiaria is DateTime siguiente)
+            {
+                <span class="chip chip-secondary" title="Evaluación automática diaria del mes anterior y del actual de todas las empresas activas">
+                    <i class="bi bi-clock-history"></i>Automática @siguiente.ToString("dd/MM HH:mm")@(EstadoEvaluacion.UltimaDiaria is DateTime u ? " · última " + u.ToString(u.TimeOfDay == TimeSpan.Zero ? "dd/MM" : "dd/MM HH:mm") : "")
+                </span>
+            }
+            <div class="ms-auto botones">
+                @if (Vista == "tablero")
+                {
+                    <button type="button" class="boton principal" disabled="@(Ocupado || EstadoEvaluacion.EnCurso || Empresas.Count == 0)" @onclick="EvaluarTodas">
+                        <i class="bi bi-play-circle"></i>Evaluar todas
+                    </button>
+                }
+                else
+                {
+                    <button type="button" class="boton principal" disabled="@(Ocupado || EmpresaDetalle is null)" @onclick="EvaluarDetalle">
+                        <i class="bi bi-play-circle"></i>Evaluar
+                    </button>
+                    <button type="button" class="boton exito" disabled="@(Ocupado || Evaluacion is null)" @onclick="Excel">
+                        <i class="bi bi-file-earmark-excel-fill"></i>Excel
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+
+    @if (Error is not null)
+    {
+        <div class="alert alert-danger mb-0"><i class="bi bi-exclamation-octagon me-1"></i>@Error</div>
+    }
+
+    @if (Vista == "tablero")
+    {
+        @Tablero()
+    }
+    else if (EmpresaDetalle is not null)
+    {
+        @Detalle(EmpresaDetalle)
+    }
+</div>
+
+@code {
+    private static readonly CultureInfo Mx = new("es-MX");
+
+    private int Anio;
+    private int Mes;
+    private string Vista = "tablero";
+    private bool Ocupado;
+    private string? Progreso;
+    private string? Error;
+
+    private List<EmpresaDto> Empresas = [];
+    private List<TableroRiesgoDto> TableroDatos = [];
+    private EmpresaDto? EmpresaDetalle;
+    private EvaluacionRiesgoDto? Evaluacion;
+    private HashSet<long> Abiertos = [];
+    private Dictionary<long, List<HallazgoCfdiDto>> CfdiPorHallazgo = new();
+    private HashSet<(string Regla, string Uuid)> Justificados = [];
+    private (long Hallazgo, string Uuid)? Justificando;
+    private string Motivo = "";
+    private CancellationTokenSource Cancelacion = new();
+
+    private static string NombreMes(int m) => Mx.TextInfo.ToTitleCase(Mx.DateTimeFormat.GetMonthName(m));
+
+    private static string M(decimal v) => v.ToString("C2", Mx);
+
+    private static string Valor(decimal v) => v.ToString(v == Math.Truncate(v) ? "N0" : "0.####", Mx);
+
+    private static string ClaseSemaforo(string? s) => s switch
+    {
+        "ROJO" => "rf-rojo",
+        "AMARILLO" => "rf-amarillo",
+        "VERDE" => "rf-verde",
+        _ => "rf-gris"
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        EmpresaContext.OnChange += EmpresaCambio;
+        EstadoEvaluacion.Cambio += EvaluacionCambio;
+
+        // Por omisión el mes anterior: el actual todavía no termina.
+        DateTime anterior = DateTime.Today.AddMonths(-1);
+        Anio = anterior.Year;
+        Mes = anterior.Month;
+
+        Empresas = (await Acceso.ObtenerEmpresasPermitidasAsync()).Where(e => e.Activa).OrderBy(e => e.NombreParaMostrar).ToList();
+        EmpresaDetalle = EmpresaContext.EmpresaActiva is { } activa ? Empresas.FirstOrDefault(e => e.EmpresaId == activa.EmpresaId) ?? activa : null;
+        if (EmpresaDetalle is not null)
+            Vista = "detalle";
+
+        await Cargar();
+    }
+
+    public void Dispose()
+    {
+        EmpresaContext.OnChange -= EmpresaCambio;
+        EstadoEvaluacion.Cambio -= EvaluacionCambio;
+        Cancelacion.Cancel();
+        Cancelacion.Dispose();
+    }
+
+    private void EmpresaCambio() => _ = InvokeAsync(async () =>
+    {
+        if (EmpresaContext.EmpresaActiva is { } activa)
+        {
+            EmpresaDetalle = activa;
+            await Cargar();
+        }
+        StateHasChanged();
+    });
+
+    private async Task CambiarVista(string vista)
+    {
+        Vista = vista;
+        await Cargar();
+    }
+
+    private async Task Cargar()
+    {
+        Error = null;
+        try
+        {
+            if (Vista == "tablero")
+            {
+                int anio = Anio, mes = Mes;
+                TableroDatos = await Task.Run(() => Repo.ObtenerTableroRiesgo(anio, mes));
+            }
+            else if (EmpresaDetalle is { } empresa)
+            {
+                int anio = Anio, mes = Mes;
+                Evaluacion = await Task.Run(() => Repo.ObtenerUltimaEvaluacionRiesgo(empresa.EmpresaId, anio, mes));
+                Justificados = (await Task.Run(() => Repo.ObtenerExcepcionesRiesgo(empresa.EmpresaId)))
+                    .Select(x => (x.ReglaId, x.Uuid)).ToHashSet();
+                Abiertos.Clear();
+                CfdiPorHallazgo.Clear();
+                Justificando = null;
+            }
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+    }
+
+    private async Task AbrirDetalle(EmpresaDto empresa)
+    {
+        EmpresaDetalle = empresa;
+        Vista = "detalle";
+        await Cargar();
+    }
+
+    private async Task<string?> UsuarioAsync() => (await Acceso.ObtenerUsuarioActualAsync()).Identity?.Name;
+
+    private async Task EvaluarDetalle()
+    {
+        if (EmpresaDetalle is not { } empresa)
+            return;
+
+        Ocupado = true;
+        Error = null;
+        Progreso = $"Evaluando {empresa.NombreParaMostrar}…";
+        try
+        {
+            string? usuario = await UsuarioAsync();
+            await Motor.EvaluarAsync(empresa.EmpresaId, Anio, Mes, "MANUAL", usuario, Cancelacion.Token);
+            await Cargar();
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+        finally
+        {
+            Ocupado = false;
+            Progreso = null;
+        }
+    }
+
+    private bool ServicioHabilitado => Configuracion.GetValue("EvaluacionRiesgo:Habilitada", true);
+
+    // Al terminar cada empresa del servicio se refresca el tablero.
+    private int _hechasVistas = -1;
+
+    private void EvaluacionCambio() => _ = InvokeAsync(async () =>
+    {
+        if (EstadoEvaluacion.Hechas != _hechasVistas || !EstadoEvaluacion.EnCurso)
+        {
+            _hechasVistas = EstadoEvaluacion.Hechas;
+            if (Vista == "tablero" || !EstadoEvaluacion.EnCurso)
+                await Cargar();
+            if (!EstadoEvaluacion.EnCurso && EstadoEvaluacion.Errores.Count > 0)
+                Error = "No se pudieron evaluar: " + string.Join(" · ", EstadoEvaluacion.Errores);
+        }
+        StateHasChanged();
+    });
+
+    // Con el servicio se encola (sigue aunque se cierre la página); sin él, se evalúa aquí una por una.
+    private async Task EvaluarTodas()
+    {
+        if (ServicioHabilitado)
+        {
+            EstadoEvaluacion.Solicitar(new SolicitudEvaluacionRiesgo(Anio, Mes, Empresas.Select(e => e.EmpresaId).ToList(), await UsuarioAsync()));
+            return;
+        }
+
+        Ocupado = true;
+        Error = null;
+        var fallas = new List<string>();
+        try
+        {
+            string? usuario = await UsuarioAsync();
+            for (int i = 0; i < Empresas.Count; i++)
+            {
+                EmpresaDto e = Empresas[i];
+                Progreso = $"Evaluando {i + 1} de {Empresas.Count}: {e.NombreParaMostrar}…";
+                StateHasChanged();
+                try
+                {
+                    await Motor.EvaluarAsync(e.EmpresaId, Anio, Mes, "MANUAL", usuario, Cancelacion.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    fallas.Add($"{e.Rfc}: {ex.Message}");
+                }
+
+                if (i % 5 == 4)
+                    await Cargar();
+            }
+
+            await Cargar();
+            if (fallas.Count > 0)
+                Error = "No se pudieron evaluar: " + string.Join(" · ", fallas);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        finally
+        {
+            Ocupado = false;
+            Progreso = null;
+        }
+    }
+
+    private async Task Alternar(HallazgoRiesgoDto h)
+    {
+        if (!Abiertos.Remove(h.HallazgoId))
+        {
+            Abiertos.Add(h.HallazgoId);
+            if (!CfdiPorHallazgo.ContainsKey(h.HallazgoId))
+                CfdiPorHallazgo[h.HallazgoId] = await Task.Run(() => Repo.ObtenerCfdiHallazgoRiesgo(h.HallazgoId));
+        }
+    }
+
+    private void IniciarJustificar(HallazgoRiesgoDto h, HallazgoCfdiDto c)
+    {
+        Justificando = (h.HallazgoId, c.Uuid);
+        Motivo = "";
+    }
+
+    private async Task GuardarJustificacion(HallazgoRiesgoDto h, HallazgoCfdiDto c)
+    {
+        if (EmpresaDetalle is not { } empresa || string.IsNullOrWhiteSpace(Motivo))
+            return;
+
+        try
+        {
+            string usuario = await UsuarioAsync() ?? "";
+            Repo.GuardarExcepcionRiesgo(empresa.EmpresaId, h.ReglaId, c.Uuid, Motivo.Trim(), usuario);
+            Justificados.Add((h.ReglaId, c.Uuid.ToUpperInvariant()));
+            Justificando = null;
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+    }
+
+    private void QuitarJustificacion(HallazgoRiesgoDto h, HallazgoCfdiDto c)
+    {
+        if (EmpresaDetalle is not { } empresa)
+            return;
+
+        try
+        {
+            Repo.BorrarExcepcionRiesgo(empresa.EmpresaId, h.ReglaId, c.Uuid);
+            Justificados.Remove((h.ReglaId, c.Uuid.ToUpperInvariant()));
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+    }
+
+    private async Task Excel()
+    {
+        if (Evaluacion is not { } e || EmpresaDetalle is not { } empresa)
+            return;
+
+        Ocupado = true;
+        try
+        {
+            byte[] contenido = await Task.Run(() =>
+            {
+                var cfdi = e.Hallazgos.Where(h => h.NumCfdi > 0)
+                    .ToDictionary(h => h.HallazgoId, h => CfdiPorHallazgo.TryGetValue(h.HallazgoId, out var l) ? l : Repo.ObtenerCfdiHallazgoRiesgo(h.HallazgoId));
+                return ExcelRiesgo.Generar(e, empresa.Rfc, empresa.NombreParaMostrar, cfdi);
+            });
+            await JS.InvokeVoidAsync("descargarArchivoBase64", $"{empresa.Rfc} Riesgo fiscal {e.Anio}-{e.Mes:00}.xlsx",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Convert.ToBase64String(contenido));
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+        finally
+        {
+            Ocupado = false;
+        }
+    }
+
+    // ---------- Tablero ----------
+
+    private RenderFragment Tablero() => __builder =>
+    {
+        var meses = Enumerable.Range(0, 12).Select(i => new DateTime(Anio, Mes, 1).AddMonths(i - 11)).ToList();
+        var porEmpresa = TableroDatos.GroupBy(t => t.EmpresaId).ToDictionary(g => g.Key, g => g.ToDictionary(t => (t.Anio, t.Mes)));
+        var conteo = Empresas
+            .Select(e => porEmpresa.GetValueOrDefault(e.EmpresaId)?.GetValueOrDefault((Anio, Mes))?.Semaforo)
+            .GroupBy(s => s ?? "SIN")
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        <div class="row g-2">
+            @foreach (var (clave, titulo, clase) in new[] { ("ROJO", "Rojo", "rf-rojo"), ("AMARILLO", "Amarillo", "rf-amarillo"), ("VERDE", "Verde", "rf-verde"), ("SIN", "Sin evaluar", "rf-gris") })
+            {
+                <div class="col-6 col-lg-3">
+                    <div class="rf-kpi @clase">
+                        <span class="rf-kpi-etiqueta">@titulo</span>
+                        <span class="rf-kpi-valor">@conteo.GetValueOrDefault(clave)</span>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0 rf-tablero">
+                    <thead class="rf-encabezado">
+                        <tr>
+                            <th>Empresa</th>
+                            <th class="text-center">@NombreMes(Mes) @Anio</th>
+                            <th class="text-end">Puntaje</th>
+                            <th>Evaluada</th>
+                            <th>Últimos 12 meses</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (EmpresaDto e in Empresas.OrderByDescending(e => porEmpresa.GetValueOrDefault(e.EmpresaId)?.GetValueOrDefault((Anio, Mes))?.Puntaje ?? -1))
+                        {
+                            var delMes = porEmpresa.GetValueOrDefault(e.EmpresaId);
+                            TableroRiesgoDto? actual = delMes?.GetValueOrDefault((Anio, Mes));
+                            <tr class="rf-fila" @onclick="() => AbrirDetalle(e)">
+                                <td>
+                                    <div class="fw-semibold">@e.NombreParaMostrar</div>
+                                    <div class="small text-body-secondary font-monospace">@e.Rfc</div>
+                                </td>
+                                <td class="text-center"><span class="rf-semaforo @ClaseSemaforo(actual?.Semaforo)">@(actual?.Semaforo ?? "—")</span></td>
+                                <td class="text-end font-monospace">@(actual is null ? "" : actual.Puntaje.ToString("N2", Mx))</td>
+                                <td class="small text-body-secondary">@actual?.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>
+                                    <div class="rf-tendencia">
+                                        @foreach (DateTime m in meses)
+                                        {
+                                            TableroRiesgoDto? t = delMes?.GetValueOrDefault((m.Year, m.Month));
+                                            <span class="rf-punto @ClaseSemaforo(t?.Semaforo)" title="@m.ToString("MMM yyyy", Mx): @(t is null ? "sin evaluar" : $"{t.Puntaje:N2} {t.Semaforo}")"></span>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    };
+
+    // ---------- Detalle ----------
+
+    private RenderFragment Detalle(EmpresaDto empresa) => __builder =>
+    {
+        if (Evaluacion is not { } e)
+        {
+            <div class="alert alert-info mb-0">
+                <i class="bi bi-info-circle me-1"></i>@empresa.NombreParaMostrar no tiene evaluación de @NombreMes(Mes).ToLower(Mx) de @Anio.
+            </div>
+            return;
+        }
+
+        <div class="row g-2">
+            <div class="col-12 col-lg-4">
+                <div class="card h-100 rf-resumen @ClaseSemaforo(e.Semaforo)">
+                    <div class="card-body">
+                        <div class="rf-resumen-empresa">@empresa.NombreParaMostrar</div>
+                        <div class="d-flex align-items-baseline gap-2">
+                            <span class="rf-puntaje">@e.Puntaje.ToString("N2", Mx)</span>
+                            <span class="rf-semaforo @ClaseSemaforo(e.Semaforo)">@e.Semaforo</span>
+                        </div>
+                        <div class="small mt-2">
+                            Esquema @e.Esquema@(e.Regimen is { Length: > 0 } r ? $" · régimen {r}" : "")
+                            @if (e.Penalizacion > 0)
+                            {
+                                <span> · penalización crítica <strong>+@e.Penalizacion.ToString("N2", Mx)</strong></span>
+                            }
+                        </div>
+                        <div class="small text-body-secondary">
+                            Evaluado el @e.Fecha.ToString("dd/MM/yyyy HH:mm")@(e.Usuario is { Length: > 0 } u ? $" por {u}" : $" ({e.Origen.ToLower(Mx)})") · @e.DuracionMs.ToString("N0", Mx) ms
+                        </div>
+                    </div>
+                </div>
+            </div>
+            @foreach (EvaluacionModuloDto m in e.Modulos.OrderBy(m => m.ModuloId))
+            {
+                <div class="col-12 col-md-4 col-lg">
+                    <div class="card h-100 rf-modulo">
+                        <div class="card-body">
+                            <div class="rf-kpi-etiqueta">@m.ModuloId. @m.Nombre</div>
+                            <div class="rf-modulo-valor">@m.Puntaje.ToString("N2", Mx)</div>
+                            <div class="progress rf-barra" role="progressbar" aria-valuenow="@m.Puntaje" aria-valuemin="0" aria-valuemax="100">
+                                <div class="progress-bar @(m.Puntaje > 65 ? "bg-danger" : m.Puntaje > 30 ? "bg-warning" : "bg-success")" style="width: @(Math.Min(100, m.Puntaje).ToString(CultureInfo.InvariantCulture))%"></div>
+                            </div>
+                            <div class="small text-body-secondary mt-1">Peso @m.Peso.ToString("P0", Mx) · aporta @((m.Puntaje * m.Peso).ToString("N2", Mx))</div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        @foreach (var grupo in e.Hallazgos.GroupBy(h => h.ModuloId).OrderBy(g => g.Key))
+        {
+            string nombreModulo = e.Modulos.FirstOrDefault(m => m.ModuloId == grupo.Key)?.Nombre ?? $"Módulo {grupo.Key}";
+            <div class="card">
+                <div class="card-header fw-semibold">@grupo.Key. @nombreModulo</div>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="rf-encabezado">
+                            <tr>
+                                <th style="width: 2rem"></th>
+                                <th>Regla</th>
+                                <th class="text-end">Valor</th>
+                                <th class="text-end">Puntos</th>
+                                <th class="text-end">Monto</th>
+                                <th class="text-end">CFDI</th>
+                                <th>Hallazgo</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (HallazgoRiesgoDto h in grupo.OrderByDescending(h => h.Puntos + h.Penalizacion).ThenBy(h => h.ReglaId))
+                            {
+                                bool abierto = Abiertos.Contains(h.HallazgoId);
+                                <tr class="@(h.Critico ? "rf-critico" : "")">
+                                    <td>
+                                        @if (h.NumCfdi > 0)
+                                        {
+                                            <button type="button" class="btn btn-sm btn-link p-0" title="Ver CFDI" @onclick="() => Alternar(h)">
+                                                <i class="bi @(abierto ? "bi-chevron-down" : "bi-chevron-right")"></i>
+                                            </button>
+                                        }
+                                    </td>
+                                    <td>
+                                        <span class="fw-semibold font-monospace">@h.ReglaId</span> @h.NombreRegla
+                                        @if (h.Critico)
+                                        {
+                                            <span class="chip chip-danger ms-1" title="Penalización crítica">+@h.Penalizacion.ToString("N0", Mx)</span>
+                                        }
+                                        else if (h.Puntos == 0 && h.NumCfdi == 0)
+                                        {
+                                            <span class="chip chip-warning ms-1">Aviso</span>
+                                        }
+                                    </td>
+                                    <td class="text-end font-monospace">@Valor(h.Valor)</td>
+                                    <td class="text-end font-monospace">@h.Puntos.ToString("N2", Mx)</td>
+                                    <td class="text-end font-monospace">@(h.Monto is decimal mo ? M(mo) : "")</td>
+                                    <td class="text-end">@(h.NumCfdi > 0 ? h.NumCfdi.ToString("N0", Mx) : "")</td>
+                                    <td class="small rf-mensaje">@h.Mensaje</td>
+                                </tr>
+                                @if (abierto && CfdiPorHallazgo.TryGetValue(h.HallazgoId, out List<HallazgoCfdiDto>? lista))
+                                {
+                                    <tr class="rf-cfdi">
+                                        <td></td>
+                                        <td colspan="6">
+                                            @CfdiHallazgo(empresa, h, lista)
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    };
+
+    private RenderFragment CfdiHallazgo(EmpresaDto empresa, HallazgoRiesgoDto h, List<HallazgoCfdiDto> lista) => __builder =>
+    {
+        <table class="table table-sm table-borderless mb-0 small">
+            <tbody>
+                @foreach (HallazgoCfdiDto c in lista)
+                {
+                    bool justificado = Justificados.Contains((h.ReglaId, c.Uuid.ToUpperInvariant()));
+                    <tr class="@(justificado ? "rf-justificado" : "")">
+                        <td class="font-monospace text-nowrap">@c.Uuid</td>
+                        <td class="text-end font-monospace text-nowrap">@(c.Monto is decimal mo ? M(mo) : "")</td>
+                        <td>@c.Detalle</td>
+                        <td class="text-nowrap text-end">
+                            @if (c.CfdiId is long id)
+                            {
+                                <a class="btn-accion accion-blue" title="Descargar XML" href="@($"/api/empresa/{empresa.EmpresaId}/cfdi/{id}/xml")" target="_blank"><i class="bi bi-filetype-xml"></i></a>
+                                <a class="btn-accion accion-red" title="Ver PDF" href="@($"/api/empresa/{empresa.EmpresaId}/cfdi/{id}/pdf")" target="_blank"><i class="bi bi-file-earmark-pdf"></i></a>
+                            }
+                            @if (justificado)
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-secondary ms-1" title="Volver a contarlo en las siguientes evaluaciones" @onclick="() => QuitarJustificacion(h, c)">
+                                    <i class="bi bi-arrow-counterclockwise me-1"></i>Justificado
+                                </button>
+                            }
+                            else if (Justificando == (h.HallazgoId, c.Uuid))
+                            {
+                                <span class="d-inline-flex gap-1 ms-1">
+                                    <input class="form-control form-control-sm rf-motivo" placeholder="Motivo" @bind="Motivo" @bind:event="oninput" />
+                                    <button type="button" class="btn btn-sm btn-success" disabled="@string.IsNullOrWhiteSpace(Motivo)" @onclick="() => GuardarJustificacion(h, c)"><i class="bi bi-check-lg"></i></button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => Justificando = null"><i class="bi bi-x-lg"></i></button>
+                                </span>
+                            }
+                            else
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-success ms-1" title="No contarlo en las siguientes evaluaciones de esta regla" @onclick="() => IniciarJustificar(h, c)">
+                                    <i class="bi bi-check2-square me-1"></i>Justificar
+                                </button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    };
+}

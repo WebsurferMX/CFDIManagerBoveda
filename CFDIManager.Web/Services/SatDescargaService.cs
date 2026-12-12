@@ -320,6 +320,15 @@ public class SatDescargaService : ISatDescargaService
             if (!d.Aceptada || d.Paquete.Length == 0)
             {
                 solicitud.Mensaje = $"Paquete {paquete}: {d.CodEstatus} {d.Mensaje}".Trim();
+
+                // 5009: el SAT ya no entrega los paquetes. Queda Vencida para que no se intente
+                // descargar en cada ciclo y la descarga automática vuelva a pedir el periodo.
+                if (d.CodEstatus == 5009)
+                {
+                    solicitud.Estado = "Vencida";
+                    solicitud.Actualizada = DateTime.Now;
+                }
+
                 await GuardarAsync(solicitud);
                 throw new InvalidOperationException(solicitud.Mensaje);
             }

@@ -316,21 +316,101 @@ public class XmlCfdiParser
     }
 
     /// <summary>
-    /// Documentos que paga un complemento de pagos (1.0 o 2.0): UUID de la factura, ImpPagado y ImpSaldoInsoluto,
-    /// en la moneda de la factura (MonedaDR).
+    /// Documentos que paga un complemento de pagos (1.0 o 2.0): UUID de la factura, ImpPagado y ImpSaldoInsoluto
+    /// en la moneda de la factura (MonedaDR), con la FechaPago y FormaDePagoP de su nodo Pago y la NumParcialidad.
     /// </summary>
-    public static List<(string Uuid, decimal ImpPagado, decimal? ImpSaldoInsoluto)> LeerDoctosPagos(string rutaXml)
+    public static List<DoctoPagoXml> LeerDoctosPagos(string rutaXml)
     {
         XElement comprobante = XDocument.Load(rutaXml).Root
             ?? throw new InvalidOperationException("El XML no tiene nodo raíz.");
 
-        return comprobante.Descendants()
-            .Where(e => EsElemento(e, "DoctoRelacionado"))
-            .Select(d => (Uuid: Atributo(d, "IdDocumento").Trim().ToUpperInvariant(),
-                          ImpPagado: DecimalOpcional(Atributo(d, "ImpPagado")) ?? 0m,
-                          ImpSaldoInsoluto: DecimalOpcional(Atributo(d, "ImpSaldoInsoluto"))))
-            .Where(d => d.Uuid.Length > 0)
+        var doctos = new List<DoctoPagoXml>();
+        foreach (XElement pago in comprobante.Descendants().Where(e => EsElemento(e, "Pago")))
+        {
+            DateTime? fechaPago = FechaPago(Atributo(pago, "FechaPago"));
+            string formaPago = Atributo(pago, "FormaDePagoP");
+
+            foreach (XElement d in pago.Elements().Where(e => EsElemento(e, "DoctoRelacionado")))
+            {
+                string uuid = Atributo(d, "IdDocumento").Trim().ToUpperInvariant();
+                if (uuid.Length == 0)
+                {
+                    continue;
+                }
+
+                doctos.Add(new DoctoPagoXml(
+                    uuid,
+                    DecimalOpcional(Atributo(d, "ImpPagado")) ?? 0m,
+                    DecimalOpcional(Atributo(d, "ImpSaldoInsoluto")),
+                    fechaPago,
+                    short.TryParse(Atributo(d, "NumParcialidad"), out short parcialidad) ? parcialidad : null,
+                    formaPago.Length == 0 ? null : formaPago[..Math.Min(2, formaPago.Length)]));
+            }
+        }
+
+        return doctos;
+    }
+
+    // FechaPago del complemento de pagos: "aaaa-mm-ddThh:mm:ss" (a veces sin hora).
+    private static DateTime? FechaPago(string valor)
+    {
+        if (valor.Length < 10)
+        {
+            return null;
+        }
+
+        return DateTime.TryParseExact(valor[..10], "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None, out DateTime fecha) ? fecha : null;
+    }
+
+    /// <summary>
+    /// Lo que el motor de riesgo necesita de un recibo de nómina (1.1 o 1.2): FechaPago, RFC del trabajador,
+    /// ClaveEntFed del Receptor de la nómina, ISR retenido (deducciones 002) y percepciones por tipo.
+    /// Si el CFDI trae más de un complemento de nómina, se suman. Null si no trae nómina.
+    /// </summary>
+    public static ReciboNominaXml? LeerReciboNomina(string rutaXml)
+    {
+        XElement comprobante = XDocument.Load(rutaXml).Root
+            ?? throw new InvalidOperationException("El XML no tiene nodo raíz.");
+
+        List<XElement> nominas = comprobante.Descendants().Where(e => EsElemento(e, "Nomina")).ToList();
+        if (nominas.Count == 0)
+        {
+            return null;
+        }
+
+        XElement? receptorNomina = nominas[0].Elements().FirstOrDefault(e => EsElemento(e, "Receptor"));
+        XElement? receptorCfdi = comprobante.Elements().FirstOrDefault(e => EsElemento(e, "Receptor"));
+        string claveEntFed = Atributo(receptorNomina, "ClaveEntFed").ToUpperInvariant();
+
+        // DIF es la clave anterior de la Ciudad de México en c_Estado (confirmado por el usuario el 11/12/2026).
+        if (claveEntFed == "DIF")
+        {
+            claveEntFed = "CMX";
+        }
+
+        decimal isr = nominas
+            .SelectMany(n => n.Descendants().Where(e => EsElemento(e, "Deduccion")))
+            .Where(d => Atributo(d, "TipoDeduccion") == "002")
+            .Sum(d => DecimalOpcional(Atributo(d, "Importe")) ?? 0m);
+
+        List<PercepcionNominaXml> percepciones = nominas
+            .SelectMany(n => n.Descendants().Where(e => EsElemento(e, "Percepcion")))
+            .Select(p => new PercepcionNominaXml(
+                Atributo(p, "TipoPercepcion"),
+                DecimalOpcional(Atributo(p, "ImporteGravado")) ?? 0m,
+                DecimalOpcional(Atributo(p, "ImporteExento")) ?? 0m))
+            .Where(p => p.Tipo.Length > 0)
             .ToList();
+
+        string rfc = Atributo(receptorCfdi, "Rfc").ToUpperInvariant();
+
+        return new ReciboNominaXml(
+            FechaPago(Atributo(nominas[0], "FechaPago")),
+            rfc.Length == 0 ? null : rfc[..Math.Min(13, rfc.Length)],
+            claveEntFed.Length == 0 ? null : claveEntFed[..Math.Min(3, claveEntFed.Length)],
+            isr,
+            percepciones);
     }
 
     /// <summary>FechaPago del complemento de nómina (1.1 o 1.2); null si el XML no trae nómina.</summary>

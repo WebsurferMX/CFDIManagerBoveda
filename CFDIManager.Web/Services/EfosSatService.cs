@@ -173,7 +173,7 @@ public partial class EfosSatService : IEfosSatService
     private static partial Regex RfcValido();
 
     /// <summary>El SAT publica el CSV en Latin-1; se acepta también UTF-8.</summary>
-    private static string Decodificar(byte[] contenido)
+    internal static string Decodificar(byte[] contenido)
     {
         try
         {
@@ -186,7 +186,7 @@ public partial class EfosSatService : IEfosSatService
     }
 
     /// <summary>CSV con comillas; un campo entre comillas puede contener comas y saltos de línea.</summary>
-    private static List<string[]> LeerCsv(string texto)
+    internal static List<string[]> LeerCsv(string texto)
     {
         var renglones = new List<string[]>();
         var campos = new List<string>();

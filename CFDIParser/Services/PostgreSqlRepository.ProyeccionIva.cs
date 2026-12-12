@@ -24,6 +24,11 @@ public partial class PostgreSqlRepository
             CREATE INDEX IF NOT EXISTS ix_cfdi_pagos_doctos_cfdi ON cfdi_pagos_doctos (cfdi_id);
             CREATE INDEX IF NOT EXISTS ix_cfdi_pagos_doctos_uuid ON cfdi_pagos_doctos (uuid_documento);
             ALTER TABLE cfdi ADD COLUMN IF NOT EXISTS pago_doctos_leidos BOOLEAN NOT NULL DEFAULT FALSE;
+            -- Versión 2: fecha de pago, parcialidad y forma de pago de cada documento (motor de riesgo).
+            ALTER TABLE cfdi_pagos_doctos ADD COLUMN IF NOT EXISTS fecha_pago DATE;
+            ALTER TABLE cfdi_pagos_doctos ADD COLUMN IF NOT EXISTS num_parcialidad SMALLINT;
+            ALTER TABLE cfdi_pagos_doctos ADD COLUMN IF NOT EXISTS forma_pago_p VARCHAR(2);
+            ALTER TABLE cfdi ADD COLUMN IF NOT EXISTS pago_doctos_version SMALLINT NOT NULL DEFAULT 1;
 
             CREATE TABLE IF NOT EXISTS iva_saldo_inicial (
                 empresa_id BIGINT NOT NULL,
@@ -168,8 +173,17 @@ public partial class PostgreSqlRepository
         };
     }
 
+    /// <summary>
+    /// Versión de lo que guarda <see cref="LlenarDoctosPagos"/>: 2 = con fecha de pago, parcialidad y forma de pago.
+    /// </summary>
+    private const short VersionDoctosPagos = 2;
+
     // Lee del XML los documentos pagados de los complementos de [desde, hasta) que todavía no se han leído.
-    private static void LlenarDoctosPagos(NpgsqlConnection conn, long empresaId, DateTime desde, DateTime hasta)
+    // releerVersionAnterior: también los leídos con una versión anterior (el motor de riesgo necesita la fecha de pago;
+    // la proyección de IVA no, y así no relee miles de XML al abrir el inicio).
+    // Devuelve (leídos, sin XML o con XML que no se pudo leer).
+    private static (int Leidos, int SinXml) LlenarDoctosPagos(
+        NpgsqlConnection conn, long empresaId, DateTime desde, DateTime hasta, bool releerVersionAnterior = false)
     {
         var pendientes = new List<(long CfdiId, string Ruta)>();
 
@@ -178,13 +192,15 @@ public partial class PostgreSqlRepository
             FROM cfdi
             WHERE empresa_id = @empresa_id
               AND tipo_cfdi = 'P'
-              AND NOT pago_doctos_leidos
+              AND (NOT pago_doctos_leidos OR (@releer AND pago_doctos_version < @version))
               AND fecha_emision >= @desde
               AND fecha_emision < @hasta;", conn))
         {
             cmd.Parameters.AddWithValue("@empresa_id", empresaId);
             cmd.Parameters.AddWithValue("@desde", desde);
             cmd.Parameters.AddWithValue("@hasta", hasta);
+            cmd.Parameters.AddWithValue("@releer", releerVersionAnterior);
+            cmd.Parameters.AddWithValue("@version", VersionDoctosPagos);
 
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
@@ -193,14 +209,18 @@ public partial class PostgreSqlRepository
             }
         }
 
-        foreach ((long cfdiId, string ruta) in pendientes)
+        int leidos = 0, sinXml = 0;
+
+        foreach ((long cfdiId, string rutaGuardada) in pendientes)
         {
+            string ruta = RutaXmlLocal.Resolver(rutaGuardada);
             if (!File.Exists(ruta))
             {
+                sinXml++;
                 continue;
             }
 
-            List<(string Uuid, decimal ImpPagado, decimal? ImpSaldoInsoluto)> doctos;
+            List<DoctoPagoXml> doctos;
 
             try
             {
@@ -208,6 +228,7 @@ public partial class PostgreSqlRepository
             }
             catch
             {
+                sinXml++;
                 continue;
             }
 
@@ -219,25 +240,34 @@ public partial class PostgreSqlRepository
                 borrar.ExecuteNonQuery();
             }
 
-            foreach ((string uuid, decimal impPagado, decimal? impSaldoInsoluto) in doctos)
+            foreach (DoctoPagoXml d in doctos)
             {
                 using var insertar = new NpgsqlCommand(@"
-                    INSERT INTO cfdi_pagos_doctos (cfdi_id, uuid_documento, imp_pagado, imp_saldo_insoluto)
-                    VALUES (@cfdi_id, @uuid, @imp_pagado, @imp_saldo_insoluto);", conn, tx);
+                    INSERT INTO cfdi_pagos_doctos (cfdi_id, uuid_documento, imp_pagado, imp_saldo_insoluto,
+                        fecha_pago, num_parcialidad, forma_pago_p)
+                    VALUES (@cfdi_id, @uuid, @imp_pagado, @imp_saldo_insoluto, @fecha_pago, @num_parcialidad, @forma_pago_p);", conn, tx);
                 insertar.Parameters.AddWithValue("@cfdi_id", cfdiId);
-                insertar.Parameters.AddWithValue("@uuid", uuid.Length > 36 ? uuid[..36] : uuid);
-                insertar.Parameters.AddWithValue("@imp_pagado", impPagado);
-                insertar.Parameters.AddWithValue("@imp_saldo_insoluto", (object?)impSaldoInsoluto ?? DBNull.Value);
+                insertar.Parameters.AddWithValue("@uuid", d.Uuid.Length > 36 ? d.Uuid[..36] : d.Uuid);
+                insertar.Parameters.AddWithValue("@imp_pagado", d.ImpPagado);
+                insertar.Parameters.AddWithValue("@imp_saldo_insoluto", (object?)d.ImpSaldoInsoluto ?? DBNull.Value);
+                insertar.Parameters.Add(new NpgsqlParameter("@fecha_pago", NpgsqlTypes.NpgsqlDbType.Date) { Value = (object?)d.FechaPago ?? DBNull.Value });
+                insertar.Parameters.Add(new NpgsqlParameter("@num_parcialidad", NpgsqlTypes.NpgsqlDbType.Smallint) { Value = (object?)d.NumParcialidad ?? DBNull.Value });
+                insertar.Parameters.Add(new NpgsqlParameter("@forma_pago_p", NpgsqlTypes.NpgsqlDbType.Varchar) { Value = (object?)d.FormaPagoP ?? DBNull.Value });
                 insertar.ExecuteNonQuery();
             }
 
-            using (var marcar = new NpgsqlCommand("UPDATE cfdi SET pago_doctos_leidos = TRUE WHERE cfdi_id = @cfdi_id;", conn, tx))
+            using (var marcar = new NpgsqlCommand(
+                "UPDATE cfdi SET pago_doctos_leidos = TRUE, pago_doctos_version = @version WHERE cfdi_id = @cfdi_id;", conn, tx))
             {
                 marcar.Parameters.AddWithValue("@cfdi_id", cfdiId);
+                marcar.Parameters.AddWithValue("@version", VersionDoctosPagos);
                 marcar.ExecuteNonQuery();
             }
 
             tx.Commit();
+            leidos++;
         }
+
+        return (leidos, sinXml);
     }
 }

@@ -1,0 +1,212 @@
+@using System.Globalization
+@using CFDIManager.Web.Services.Riesgo
+@using CFDIParser.Models
+@using CFDIParser.Services
+
+@inject PostgreSqlRepository Repo
+@inject CFDIManager.Web.Services.Seguridad.AccesoEmpresasService Acceso
+
+<div class="card shadow-sm">
+    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+        <span class="fw-semibold"><i class="bi bi-geo-alt me-2 text-success"></i>Impuesto sobre nóminas por estado · @Anio</span>
+        @if (Periodos.Any(p => !p.TasaVerificada && p.Calculado is not null))
+        {
+            <span class="chip chip-warning" title="Tasas tomadas del documento del 11/12/2026, pendientes de validar contra la ley de cada estado"><i class="bi bi-exclamation-triangle"></i>Tasa sin verificar</span>
+        }
+        @if (Periodos.Sum(p => p.RecibosSinClave) is int sinClave and > 0)
+        {
+            <span class="chip chip-info" title="Recibos sin ClaveEntFed: se asignaron al estado del código postal del lugar de expedición"><i class="bi bi-signpost"></i>@sinClave recibos por código postal</span>
+        }
+    </div>
+    <div class="card-body">
+        @if (Cargando)
+        {
+            <div class="text-center text-body-secondary py-4"><span class="spinner-border spinner-border-sm me-2"></span>Calculando el ISN…</div>
+        }
+        else if (Error is not null)
+        {
+            <div class="alert alert-danger mb-0">@Error</div>
+        }
+        else if (Periodos.Count == 0)
+        {
+            <div class="alert alert-info mb-0">Sin recibos de nómina con fecha de pago en @Anio.</div>
+        }
+        else
+        {
+            @if (Aviso is not null)
+            {
+                <div class="alert @(AvisoError ? "alert-danger" : "alert-success") py-2">@Aviso</div>
+            }
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="isn-encabezado">
+                        <tr>
+                            <th>Estado</th>
+                            <th>Periodo</th>
+                            <th class="text-end">Recibos</th>
+                            <th class="text-end">Base</th>
+                            <th class="text-end">Tasa</th>
+                            <th class="text-end">ISN calculado</th>
+                            <th>Vence</th>
+                            <th style="width: 10rem">ISN pagado</th>
+                            <th style="width: 10rem">Fecha de pago</th>
+                            <th class="text-end">Diferencia</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (IsnPeriodoDto p in Periodos)
+                        {
+                            Captura cap = Capturas[Clave(p)];
+                            decimal? dif = p.Calculado is decimal calc && p.Pagado is decimal pag ? calc - pag : null;
+                            bool tarde = p.FechaPago is DateTime fp && p.Vence is DateTime v && fp.Date > v.Date;
+                            <tr>
+                                <td class="fw-semibold">@p.ClaveEstado</td>
+                                <td>@p.Periodo</td>
+                                <td class="text-end">@p.Recibos.ToString("N0", Mx)</td>
+                                <td class="text-end font-monospace">@M(p.Base)</td>
+                                <td class="text-end" title="@p.NotaTasa">@(p.Tasa is decimal t ? t.ToString("P2", Mx) : "—")</td>
+                                <td class="text-end font-monospace">@(p.Calculado is decimal c ? M(c) : "")</td>
+                                <td>@p.Vence?.ToString("dd/MM/yyyy")</td>
+                                <td><input type="number" step="0.01" min="0" class="form-control form-control-sm text-end" @bind="cap.Importe" /></td>
+                                <td><input type="date" class="form-control form-control-sm @(tarde ? "is-invalid" : "")" @bind="cap.Fecha" title="@(tarde ? "Pagado después del vencimiento" : "")" /></td>
+                                <td class="text-end font-monospace @(dif is > 1 ? "text-danger" : dif is < -1 ? "text-warning-emphasis" : "")">@(dif is decimal d ? M(d) : "")</td>
+                                <td class="text-nowrap">
+                                    <button type="button" class="btn btn-sm btn-outline-success" title="Guardar" disabled="@(Guardando || cap.Importe is null)" @onclick="() => Guardar(p, cap)"><i class="bi bi-check-lg"></i></button>
+                                    @if (p.Pagado is not null)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-outline-danger ms-1" title="Borrar la captura" disabled="@Guardando" @onclick="() => Borrar(p)"><i class="bi bi-trash"></i></button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr class="fw-bold isn-total">
+                            <td colspan="3">Total</td>
+                            <td class="text-end font-monospace">@M(Periodos.Sum(p => p.Base))</td>
+                            <td></td>
+                            <td class="text-end font-monospace">@M(Periodos.Sum(p => p.Calculado ?? 0))</td>
+                            <td></td>
+                            <td class="text-end font-monospace">@M(Periodos.Sum(p => p.Pagado ?? 0))</td>
+                            <td colspan="3"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public long EmpresaId { get; set; }
+    [Parameter, EditorRequired] public int Anio { get; set; }
+
+    private static readonly CultureInfo Mx = new("es-MX");
+
+    private sealed class Captura
+    {
+        public decimal? Importe { get; set; }
+        public DateTime? Fecha { get; set; }
+    }
+
+    private List<IsnPeriodoDto> Periodos = [];
+    private Dictionary<string, Captura> Capturas = new();
+    private bool Cargando;
+    private bool Guardando;
+    private string? Error;
+    private string? Aviso;
+    private bool AvisoError;
+    private (long, int) Cargado;
+
+    private static string M(decimal v) => v.ToString("C2", Mx);
+
+    private static string Clave(IsnPeriodoDto p) => $"{p.ClaveEstado}|{p.Anio}|{p.Mes}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Cargado == (EmpresaId, Anio))
+            return;
+
+        Cargado = (EmpresaId, Anio);
+        Aviso = null;
+        await Calcular(true);
+    }
+
+    private async Task Calcular(bool preparar)
+    {
+        Cargando = true;
+        Error = null;
+        try
+        {
+            long empresa = EmpresaId;
+            DateTime desde = new(Anio, 1, 1), hasta = desde.AddYears(1);
+            Periodos = await Task.Run(() =>
+            {
+                // Lee los recibos de nómina que falten (solo la primera vez tarda).
+                if (preparar)
+                    Repo.PrepararDatosRiesgo(empresa, desde, hasta);
+                using var conn = Repo.AbrirConexionRiesgo();
+                return IsnService.Calcular(conn, empresa, desde, hasta);
+            });
+            Capturas = Periodos.ToDictionary(Clave, p => new Captura { Importe = p.Pagado, Fecha = p.FechaPago });
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+        finally
+        {
+            Cargando = false;
+        }
+    }
+
+    private async Task Guardar(IsnPeriodoDto p, Captura cap)
+    {
+        if (cap.Importe is not decimal importe)
+            return;
+
+        Guardando = true;
+        try
+        {
+            string? usuario = (await Acceso.ObtenerUsuarioActualAsync()).Identity?.Name;
+            Repo.GuardarIsnPago(new IsnPagoDto
+            {
+                EmpresaId = EmpresaId, ClaveEstado = p.ClaveEstado, Anio = p.Anio, Mes = p.Mes, Importe = importe, FechaPago = cap.Fecha
+            }, usuario);
+            Aviso = $"ISN de {p.ClaveEstado} {p.Periodo} guardado.";
+            AvisoError = false;
+            await Calcular(false);
+        }
+        catch (Exception ex)
+        {
+            Aviso = ex.Message;
+            AvisoError = true;
+        }
+        finally
+        {
+            Guardando = false;
+        }
+    }
+
+    private async Task Borrar(IsnPeriodoDto p)
+    {
+        Guardando = true;
+        try
+        {
+            Repo.BorrarIsnPago(EmpresaId, p.ClaveEstado, p.Anio, p.Mes);
+            Aviso = $"Captura de {p.ClaveEstado} {p.Periodo} borrada.";
+            AvisoError = false;
+            await Calcular(false);
+        }
+        catch (Exception ex)
+        {
+            Aviso = ex.Message;
+            AvisoError = true;
+        }
+        finally
+        {
+            Guardando = false;
+        }
+    }
+}

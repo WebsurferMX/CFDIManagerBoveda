@@ -126,6 +126,19 @@ builder.Services.AddHttpClient(
 
 builder.Services.AddScoped<IEfosSatService, EfosSatService>();
 
+// Listas del SAT: Art. 69, CSD sin efectos y 69-B Bis (10 CSV, ≈55 MB en total).
+builder.Services.AddScoped<CFDIManager.Web.Services.Riesgo.Lista69Service>();
+// Motor de riesgo fiscal; cada regla se registra como IReglaRiesgo (entregables 5 a 7).
+builder.Services.AddScoped<CFDIManager.Web.Services.Riesgo.MotorRiesgoService>();
+foreach (Type regla in typeof(CFDIManager.Web.Services.Riesgo.IReglaRiesgo).Assembly.GetTypes()
+             .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(CFDIManager.Web.Services.Riesgo.IReglaRiesgo).IsAssignableFrom(t)))
+{
+    builder.Services.AddSingleton(typeof(CFDIManager.Web.Services.Riesgo.IReglaRiesgo), regla);
+}
+// Evaluación diaria (EvaluacionRiesgo:Hora, 03:00) y las pedidas con "Evaluar todas"; EvaluacionRiesgo:Habilitada la apaga.
+builder.Services.AddSingleton<CFDIManager.Web.Services.Riesgo.EstadoEvaluacionRiesgo>();
+builder.Services.AddHostedService<CFDIManager.Web.Services.Riesgo.EvaluacionRiesgoHostedService>();
+
 // La carpeta de XML de cada empresa (Storage) es la fuente de verdad; la base se
 // mantiene sincronizada sola al arrancar y cada SincronizacionStorage:Minutos.
 builder.Services.AddSingleton<EstadoSincronizacionStorage>();
@@ -469,6 +482,16 @@ using (IServiceScope scope = app.Services.CreateScope())
     catch (Exception ex)
     {
         app.Logger.LogError(ex, "No se pudo crear la tabla del catálogo de trabajadores de nómina.");
+    }
+
+    try
+    {
+        // Después de la proyección de IVA: agrega columnas a cfdi_pagos_doctos.
+        scope.ServiceProvider.GetRequiredService<PostgreSqlRepository>().AsegurarRiesgo();
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogError(ex, "No se pudieron crear las tablas de riesgo fiscal.");
     }
 
     try

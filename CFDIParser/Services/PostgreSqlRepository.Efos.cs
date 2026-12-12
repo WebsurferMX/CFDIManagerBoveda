@@ -166,11 +166,12 @@ public partial class PostgreSqlRepository
 
     // La carga guarda un registro por RFC con su procedimiento más grave (efos_sat tiene RFC único).
     // DISTINCT ON protege igual si hubiera registros repetidos de cargas anteriores.
-    private const string ListaEfectivaEfos = @"
+    /// <summary>CTE <c>lista</c>: una situación por RFC (definitivo, presunto, desvirtuado, favorable). La usa también el motor de riesgo.</summary>
+    public const string ListaEfectivaEfos = @"
         lista AS (
             SELECT DISTINCT ON (UPPER(TRIM(rfc)))
                    UPPER(TRIM(rfc)) AS rfc, razon_social, situacion,
-                   pub_presunto_dof, pub_definitivo_dof, pub_definitivo_sat, pub_desvirtuado_dof, pub_favorable_dof,
+                   pub_presunto_sat, pub_presunto_dof, pub_definitivo_dof, pub_definitivo_sat, pub_desvirtuado_dof, pub_favorable_dof,
                    COALESCE(procedimientos, 1) AS procedimientos
             FROM efos_sat
             ORDER BY UPPER(TRIM(rfc)),

@@ -86,6 +86,7 @@ public static class Tareas
         },
         // "bi-buzon" no es de Bootstrap Icons: layout.css dibuja ahí el logo del Buzón Tributario.
         new("buzon-tributario", "Buzón Tributario", "Consulta", "bi-buzon", "buzon-tributario", Operativos),
+        new("riesgo-fiscal", "Riesgo fiscal", "Consulta", "bi-speedometer2", "riesgo-fiscal", Todos),
         // Fija: todos gestionan sus empresas; la pestaña Herramientas SINUBE pide además "exportacion-sinube".
         new("empresas", "Empresas", "Configuración", "bi-building", "configuracion/empresas", Todos, Fija: true),
         new("usuarios", "Usuarios", "Configuración", "bi-people-fill", "configuracion/usuarios", [Roles.Administrador]),

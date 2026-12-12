@@ -12,14 +12,16 @@
 @inject PostgreSqlRepository Repository
 @inject EmpresaContext EmpresaContext
 @inject IEfosSatService EfosSat
+@inject CFDIManager.Web.Services.Riesgo.Lista69Service Lista69
 @inject EstadoSincronizacionStorage Sincronizacion
+@inject CFDIManager.Web.Services.Seguridad.AccesoEmpresasService Acceso
 
 <PageTitle>EFOS / EDOS</PageTitle>
 
 <div class="efos-page pagina-fichas d-flex flex-column gap-3 pb-4" style="--acento: #dc2626">
     <header class="encabezado mb-0">
         <div>
-            <span class="eyebrow">Artículo 69-B CFF</span>
+            <span class="eyebrow">Artículos 69 y 69-B CFF</span>
             <h1>
                 EFOS / EDOS
                 <i class="bi bi-info-circle ayuda" title="@AyudaCriterio"></i>
@@ -112,6 +114,101 @@
                 </div>
             </div>
         </div>
+
+        <div class="col-12">
+            <div class="card efos-barra">
+                <div class="card-body">
+                    <div class="efos-titulo"><i class="bi bi-person-x"></i> Listas del SAT: Art. 69, 69-B Bis y CSD sin efectos</div>
+                    @if (_lista69 is { Rfcs: > 0 } l69)
+                    {
+                        <div class="small text-muted">
+                            @l69.Rfcs.ToString("N0") contribuyentes · cargada el @l69.FechaCarga?.ToString("dd/MM/yyyy HH:mm") (@l69.Origen)
+                        </div>
+                        <div class="chips mt-1">
+                            @foreach (var (s, n) in l69.PorSupuesto.OrderBy(x => Lista69Supuestos.Orden(x.Key)))
+                            {
+                                <span class="chip @ClaseSupuesto(s)">@Lista69Supuestos.Nombre(s): @n.ToString("N0")</span>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="chips mt-1"><span class="chip chip-danger"><i class="bi bi-exclamation-triangle"></i> Sin lista cargada</span></div>
+                    }
+                    <div class="d-flex gap-2 mt-2 flex-wrap">
+                        <button class="boton principal" disabled="@_ocupado" @onclick="DescargarLista69"><i class="bi bi-cloud-download"></i> Descargar del SAT</button>
+                        <label class="boton mb-0 @(_ocupado ? "disabled" : "")">
+                            <i class="bi bi-filetype-csv"></i> Cargar CSV del SAT
+                            <InputFile class="d-none" accept=".csv" multiple OnChange="CargarLista69Archivos" />
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="card efos-barra">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div class="efos-titulo mb-0"><i class="bi bi-file-earmark-x"></i> Lista del Art. 49 Bis (CFDI falsos)</div>
+                        @if (_nuevo49 is null)
+                        {
+                            <button class="boton chico" disabled="@_ocupado" @onclick="() => _nuevo49 = new Lista49BisDto()"><i class="bi bi-plus-lg"></i> Agregar del DOF</button>
+                        }
+                    </div>
+                    <div class="small text-muted">@_lista49.Count contribuyentes capturados de los oficios publicados en el DOF</div>
+
+                    @if (_nuevo49 is not null)
+                    {
+                        <div class="row g-2 mt-1 align-items-end">
+                            <div class="col-md-2"><label class="form-label small mb-0">RFC</label><input class="form-control form-control-sm" maxlength="13" @bind="_nuevo49.Rfc" /></div>
+                            <div class="col-md-4"><label class="form-label small mb-0">Nombre o razón social</label><input class="form-control form-control-sm" @bind="_nuevo49.RazonSocial" /></div>
+                            <div class="col-md-2"><label class="form-label small mb-0">Oficio</label><input class="form-control form-control-sm" @bind="_nuevo49.Oficio" /></div>
+                            <div class="col-md-2"><label class="form-label small mb-0">Fecha del oficio</label><input type="date" class="form-control form-control-sm" @bind="_nuevo49.FechaOficio" /></div>
+                            <div class="col-md-2"><label class="form-label small mb-0">Surte efectos</label><input type="date" class="form-control form-control-sm" @bind="_nuevo49.FechaEfectos" /></div>
+                            <div class="col-md-8"><label class="form-label small mb-0">Liga al DOF</label><input class="form-control form-control-sm" @bind="_nuevo49.Fuente" /></div>
+                            <div class="col-md-4 d-flex gap-2">
+                                <button class="boton principal" disabled="@_ocupado" @onclick="Guardar49Bis"><i class="bi bi-check-lg"></i> Guardar</button>
+                                <button class="boton" @onclick="() => _nuevo49 = null">Cancelar</button>
+                            </div>
+                        </div>
+                    }
+
+                    @if (_lista49.Count > 0)
+                    {
+                        <div class="table-responsive mt-2">
+                            <table class="table table-sm mb-0 align-middle">
+                                <thead class="table-light">
+                                    <tr><th>RFC</th><th>Nombre</th><th>Oficio</th><th>Fecha del oficio</th><th>Surte efectos</th><th></th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (Lista49BisDto p in _lista49)
+                                    {
+                                        <tr>
+                                            <td>@p.Rfc</td>
+                                            <td>@p.RazonSocial</td>
+                                            <td class="text-nowrap">@p.Oficio</td>
+                                            <td>@p.FechaOficio?.ToString("dd/MM/yyyy")</td>
+                                            <td>@p.FechaEfectos?.ToString("dd/MM/yyyy")</td>
+                                            <td>
+                                                <div class="botones-accion">
+                                                    @if (p.Fuente.StartsWith("http"))
+                                                    {
+                                                        <a class="btn-accion accion-blue" title="Ver en el DOF" href="@p.Fuente" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i></a>
+                                                    }
+                                                    <button class="btn-accion accion-blue" title="Editar" @onclick="() => _nuevo49 = Copia49(p)"><i class="bi bi-pencil"></i></button>
+                                                    <button class="btn-accion accion-red" title="Quitar" @onclick="() => Borrar49Bis(p)"><i class="bi bi-trash"></i></button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
     </div>
 
     @if (!EmpresaContext.TieneEmpresaActiva)
@@ -146,6 +243,68 @@
                 <div class="card-header"><strong>Clientes en la lista 69-B</strong> <small class="text-muted">· CFDI emitidos (informativo)</small></div>
                 <div class="card-body p-0">
                     @TablaCoincidencias(Emitidos, false)
+                </div>
+            </div>
+        }
+
+        @if (_propia69.Count > 0)
+        {
+            bool noLocalizada = _propia69.Any(x => x.Supuesto is Lista69Supuestos.NoLocalizado or Lista69Supuestos.Art49Bis or Lista69Supuestos.CsdSinEfectos);
+            <div class="alert @(noLocalizada ? "alert-danger" : "alert-warning") mb-0">
+                <i class="bi @(noLocalizada ? "bi-exclamation-octagon" : "bi-info-circle")"></i>
+                <b>@EmpresaContext.NombreEmpresa</b> está en las listas del SAT:
+                @string.Join(" · ", _propia69.Select(x => Lista69Supuestos.Nombre(x.Supuesto) + (x.Fecha is DateTime f ? $" ({f:dd/MM/yyyy})" : "")))
+            </div>
+        }
+
+        @if (_lista69 is { Rfcs: > 0 } || _lista49.Count > 0)
+        {
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <strong>Proveedores y clientes en las listas del SAT</strong>
+                    @if (SoloInformativos69 > 0)
+                    {
+                        <button class="boton chico" @onclick="() => _verInformativos69 = !_verInformativos69">
+                            @(_verInformativos69 ? "Ocultar" : "Ver") @SoloInformativos69 solo con condonación, retorno de inversiones o sentencia favorable
+                        </button>
+                    }
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover mb-0 align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>RFC</th><th>Nombre</th><th>Relación</th><th>Supuestos (fecha)</th>
+                                    <th class="text-end">CFDI</th><th class="text-end">Importe neto</th><th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (Coincidencias69Visibles.Count == 0)
+                                {
+                                    <tr><td colspan="7" class="text-center text-muted">Sin coincidencias.</td></tr>
+                                }
+                                @foreach (Lista69CoincidenciaDto c in Coincidencias69Visibles)
+                                {
+                                    <tr>
+                                        <td>@c.Rfc</td>
+                                        <td>@c.Nombre</td>
+                                        <td>@(c.Clasificacion == "RECIBIDO" ? "Proveedor" : "Cliente")</td>
+                                        <td>
+                                            <div class="chips">
+                                                @foreach (var (s, f) in c.Supuestos)
+                                                {
+                                                    <span class="chip @ClaseSupuesto(s)">@Lista69Supuestos.Nombre(s)@(f is DateTime d ? $" {d:dd/MM/yyyy}" : "")</span>
+                                                }
+                                            </div>
+                                        </td>
+                                        <td class="text-end text-nowrap">@c.Cfdi@(c.Cancelados > 0 ? $" ({c.Cancelados} canc.)" : "")</td>
+                                        <td class="text-end">@c.ImporteNeto.ToString("C")</td>
+                                        <td><div class="botones-accion"><button class="btn-accion accion-blue" title="Ver CFDI" @onclick="() => VerDetalle69(c)"><i class="bi bi-search"></i></button></div></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         }
@@ -208,6 +367,17 @@
     private string _mensaje = "";
     private bool _mensajeError;
     private DateTime? _ultimaPasadaVista;
+    private Lista69EstadoDto? _lista69;
+    private List<Lista69CoincidenciaDto> _coincidencias69 = new();
+    private List<(string Supuesto, DateTime? Fecha)> _propia69 = new();
+    private bool _verInformativos69;
+    private List<Lista49BisDto> _lista49 = new();
+    private Lista49BisDto? _nuevo49;
+
+    private static bool SoloInformativo(Lista69CoincidenciaDto c) => c.Supuestos.All(s => Lista69Supuestos.EsInformativo(s.Supuesto));
+    private int SoloInformativos69 => _coincidencias69.Count(SoloInformativo);
+    private List<Lista69CoincidenciaDto> Coincidencias69Visibles =>
+        _verInformativos69 ? _coincidencias69 : _coincidencias69.Where(c => !SoloInformativo(c)).ToList();
 
     private ResultadoSincronizacion? ResultadoEmpresa =>
         Sincronizacion.PorEmpresa.TryGetValue(EmpresaContext.EmpresaId, out ResultadoSincronizacion? r) ? r : null;
@@ -279,15 +449,21 @@
         try
         {
             _listado = Repository.ObtenerEstadoListadoEfos();
+            _lista69 = Repository.ObtenerEstadoLista69();
+            _lista49 = Repository.ObtenerLista49Bis();
 
             if (!EmpresaContext.TieneEmpresaActiva)
             {
                 _coincidencias = new();
+                _coincidencias69 = new();
+                _propia69 = new();
                 return;
             }
 
             _coincidencias = Repository.ObtenerCoincidenciasEfos(EmpresaContext.EmpresaId);
             _cfdiRegistrados = Repository.ContarCfdiEmpresa(EmpresaContext.EmpresaId);
+            _coincidencias69 = _lista69.Rfcs > 0 || _lista49.Count > 0 ? Repository.ObtenerCoincidenciasLista69(EmpresaContext.EmpresaId) : new();
+            _propia69 = Repository.ObtenerLista69Rfc(EmpresaContext.Rfc);
         }
         catch (Exception ex)
         {
@@ -342,6 +518,95 @@
                (r.Suprimidos > 0 ? $"; {r.Suprimidos} renglones con datos suprimidos por orden judicial" : "") +
                (r.Errores > 0 ? $"; {r.Errores} renglones sin situación reconocida" : "") + ".");
     }
+
+    private Task DescargarLista69() => Ejecutar(async () =>
+    {
+        var progreso = new Progress<string>(texto => _ = InvokeAsync(() => { Avisar(texto); StateHasChanged(); }));
+        Avisar("Descargando las listas del SAT…");
+        StateHasChanged();
+        ResultadoLista69Dto r = await Lista69.DescargarDelSatAsync(progreso);
+        AvisarCarga69(r);
+    });
+
+    private Task CargarLista69Archivos(InputFileChangeEventArgs e) => Ejecutar(async () =>
+    {
+        var archivos = new List<(Stream, string)>();
+        try
+        {
+            foreach (IBrowserFile f in e.GetMultipleFiles(10))
+            {
+                archivos.Add((f.OpenReadStream(60L * 1024 * 1024), f.Name));
+            }
+
+            ResultadoLista69Dto r = await Lista69.ImportarAsync(archivos);
+            AvisarCarga69(r);
+        }
+        finally
+        {
+            foreach ((Stream s, string _) in archivos)
+            {
+                await s.DisposeAsync();
+            }
+        }
+    });
+
+    private void AvisarCarga69(ResultadoLista69Dto r)
+    {
+        Avisar("Listas cargadas: " +
+               string.Join(", ", r.PorSupuesto.OrderBy(x => Lista69Supuestos.Orden(x.Key)).Select(x => $"{Lista69Supuestos.Nombre(x.Key)} {x.Value:N0}")) +
+               (r.SinRfc > 0 ? $"; {r.SinRfc:N0} renglones sin RFC válido" : "") +
+               (r.SinSupuesto > 0 ? $"; {r.SinSupuesto:N0} renglones sin supuesto reconocido" : "") + ".");
+    }
+
+    private void VerDetalle69(Lista69CoincidenciaDto c)
+    {
+        _rfcDetalle = c.Rfc;
+        _clasificacionDetalle = c.Clasificacion;
+        _detalle = Repository.ObtenerCfdiEfos(EmpresaContext.EmpresaId, c.Rfc, c.Clasificacion);
+    }
+
+    private static Lista49BisDto Copia49(Lista49BisDto l) => new()
+    {
+        Rfc = l.Rfc, RazonSocial = l.RazonSocial, Oficio = l.Oficio,
+        FechaOficio = l.FechaOficio, FechaEfectos = l.FechaEfectos, Fuente = l.Fuente
+    };
+
+    private Task Guardar49Bis() => Ejecutar(async () =>
+    {
+        Lista49BisDto d = _nuevo49!;
+        d.Rfc = d.Rfc.Trim().ToUpperInvariant();
+        if (!System.Text.RegularExpressions.Regex.IsMatch(d.Rfc, @"^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$"))
+        {
+            Avisar("El RFC no tiene un formato válido.", error: true);
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(d.RazonSocial) || string.IsNullOrWhiteSpace(d.Oficio))
+        {
+            Avisar("Captura el nombre y el número de oficio.", error: true);
+            return;
+        }
+
+        string? usuario = (await Acceso.ObtenerUsuarioActualAsync()).Identity?.Name;
+        Repository.GuardarLista49Bis(d, usuario);
+        _nuevo49 = null;
+        Avisar($"{d.Rfc} guardado en la lista del Art. 49 Bis.");
+    });
+
+    private Task Borrar49Bis(Lista49BisDto l) => Ejecutar(() =>
+    {
+        Repository.BorrarLista49Bis(l.Rfc);
+        Avisar($"{l.Rfc} quitado de la lista del Art. 49 Bis.");
+        return Task.CompletedTask;
+    });
+
+    private static string ClaseSupuesto(string s) => s switch
+    {
+        Lista69Supuestos.Art49Bis or Lista69Supuestos.NoLocalizado => "chip-danger",
+        Lista69Supuestos.Firme or Lista69Supuestos.Exigible or Lista69Supuestos.Sentencia
+            or Lista69Supuestos.CsdSinEfectos or Lista69Supuestos.B69Bis => "chip-warning",
+        _ => "chip-secondary"
+    };
 
     private void VerDetalle(EfosCoincidenciaDto c)
     {

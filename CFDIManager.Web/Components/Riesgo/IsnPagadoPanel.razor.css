@@ -1,0 +1,13 @@
+.isn-encabezado th {
+    font-size: .78rem;
+    font-weight: 600;
+    color: var(--bs-secondary-color);
+    text-transform: uppercase;
+    letter-spacing: .02em;
+    white-space: nowrap;
+}
+
+.isn-total td {
+    border-top: 2px solid var(--bs-border-color);
+    background: var(--bs-tertiary-bg);
+}

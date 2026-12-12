@@ -39,6 +39,8 @@ public sealed class ExportacionMigracionService(IConfiguration configuracion, ID
         ("cfdi_impuestos_globales", "cfdi_id IN ({C})"),
         ("cfdi_relacionados", "cfdi_id IN ({C})"),
         ("cfdi_pagos_doctos", "cfdi_id IN ({C})"),
+        ("nomina_recibos", "cfdi_id IN ({C})"),
+        ("nomina_percepciones", "cfdi_id IN ({C})"),
         ("cfdi_verificados", "cfdi_id IN ({C})"),
         ("archivos_cfdi", "cfdi_id IN ({C})"),
         ("sat_metadatos", "empresa_id = ANY({E})"),

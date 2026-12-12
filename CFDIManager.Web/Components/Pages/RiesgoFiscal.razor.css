@@ -1,0 +1,132 @@
+.rf-filtro {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    margin: 0;
+}
+
+.rf-etiqueta {
+    font-size: .8rem;
+    color: var(--bs-secondary-color);
+}
+
+.rf-verde { --rf: #16a34a; --rf-fondo: rgba(22, 163, 74, .14); }
+.rf-amarillo { --rf: #ca8a04; --rf-fondo: rgba(202, 138, 4, .16); }
+.rf-rojo { --rf: #dc2626; --rf-fondo: rgba(220, 38, 38, .14); }
+.rf-gris { --rf: #94a3b8; --rf-fondo: rgba(148, 163, 184, .10); }
+
+.rf-semaforo {
+    display: inline-block;
+    min-width: 5.5rem;
+    padding: .15rem .6rem;
+    border-radius: 999px;
+    font-size: .75rem;
+    font-weight: 700;
+    text-align: center;
+    color: var(--rf);
+    background: var(--rf-fondo);
+    border: 1px solid var(--rf);
+}
+
+.rf-kpi {
+    display: flex;
+    flex-direction: column;
+    padding: .6rem .9rem;
+    border-radius: .6rem;
+    background: var(--rf-fondo);
+    border-left: 4px solid var(--rf);
+}
+
+.rf-kpi-etiqueta {
+    font-size: .78rem;
+    font-weight: 600;
+    color: var(--bs-secondary-color);
+}
+
+.rf-kpi-valor {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--rf);
+}
+
+.rf-fila {
+    cursor: pointer;
+}
+
+.rf-tendencia {
+    display: flex;
+    gap: 3px;
+}
+
+.rf-punto {
+    width: .8rem;
+    height: .8rem;
+    border-radius: 50%;
+    background: var(--rf);
+    opacity: .85;
+}
+
+.rf-punto.rf-gris {
+    background: transparent;
+    border: 1px solid var(--rf);
+}
+
+.rf-resumen {
+    border-left: 5px solid var(--rf);
+    background: linear-gradient(135deg, var(--rf-fondo), transparent 70%);
+}
+
+.rf-resumen-empresa {
+    font-weight: 600;
+    margin-bottom: .2rem;
+}
+
+.rf-puntaje {
+    font-size: 2.4rem;
+    font-weight: 800;
+    color: var(--rf);
+    line-height: 1;
+}
+
+.rf-modulo-valor {
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.rf-barra {
+    height: .45rem;
+}
+
+.rf-critico td {
+    background: rgba(220, 38, 38, .07);
+}
+
+.rf-mensaje {
+    min-width: 22rem;
+}
+
+.rf-cfdi > td {
+    background: var(--bs-tertiary-bg);
+}
+
+.rf-justificado td {
+    color: var(--bs-secondary-color);
+    text-decoration: line-through;
+}
+
+.rf-justificado td:last-child {
+    text-decoration: none;
+}
+
+.rf-motivo {
+    width: 14rem;
+}
+
+.rf-encabezado th {
+    font-size: .78rem;
+    font-weight: 600;
+    color: var(--bs-secondary-color);
+    text-transform: uppercase;
+    letter-spacing: .02em;
+    white-space: nowrap;
+}

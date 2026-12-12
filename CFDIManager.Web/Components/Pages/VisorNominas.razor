@@ -137,6 +137,10 @@
             {
                 @Mensual()
             }
+            else if (Pestana == "isn")
+            {
+                <CFDIManager.Web.Components.Riesgo.IsnPagadoPanel EmpresaId="EmpresaContext.EmpresaId" Anio="Anio" />
+            }
             else
             {
                 @Trabajadores()
@@ -169,7 +173,8 @@
         ("total", "Acumulado Anual Total", "bi-diagram-3", "#166534", "#7c3aed"),
         ("anual", "Acumulado anual", "bi-bar-chart-line", "#16a34a", "#ea580c"),
         ("mensual", "Detalle mensual", "bi-calendar3", "#059669", "#dc2626"),
-        ("trabajadores", "Trabajadores", "bi-people", "#0d9488", "#db2777")
+        ("trabajadores", "Trabajadores", "bi-people", "#0d9488", "#db2777"),
+        ("isn", "ISN por estado", "bi-geo-alt", "#047857", "#0891b2")
     ];
 
     private List<int> Anios = [];

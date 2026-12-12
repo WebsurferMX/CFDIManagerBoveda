@@ -456,6 +456,8 @@ public sealed class ImportacionMigracionService(IConfiguration configuracion, ID
             await Tabla("cfdi_impuestos_globales", PorCfdi, ["impuesto_global_id"]);
             await Tabla("cfdi_relacionados", PorCfdi, ["relacionado_id"]);
             await Tabla("cfdi_pagos_doctos", PorCfdi);
+            await Tabla("nomina_recibos", PorCfdi);
+            await Tabla("nomina_percepciones", PorCfdi);
             await Tabla("cfdi_verificados", PorCfdi);
             await Tabla("archivos_cfdi", f => PorCfdi(f) && CambiarRutas(f), ["archivo_id"]);
 
