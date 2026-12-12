@@ -191,16 +191,16 @@ public sealed class DescargaArchivosSatService : IDisposable
         return await portal.BuscarFolioContabilidadAsync(fiel, folio, ct);
     }
 
-    /// <summary>Acuse de recepción o de aceptación/rechazo (PDF) de un folio de Contabilidad Electrónica.</summary>
-    public async Task<byte[]?> AcuseContabilidadAsync(long empresaId, string rfc, string folio, bool procesamiento, CancellationToken ct = default)
+    /// <summary>Acuse de recepción, de aceptación/rechazo o sello digital de un folio de Contabilidad Electrónica.</summary>
+    public async Task<ArchivoAcuseDescargado?> ArchivoAcuseContabilidadAsync(long empresaId, string rfc, string folio, ArchivoAcuseSat tipo,
+        CancellationToken ct = default)
     {
         using FielSat fiel = AbrirFiel(empresaId, rfc)
             ?? throw new InvalidOperationException("Para bajar el acuse se necesita la e.firma de la empresa en Accesos SAT.");
 
         using var portal = new PortalSatDocumentos(CarpetaStorage.Ruta("Diagnostico", "SatContabilidad", rfc.Trim().ToUpperInvariant()));
-        return await portal.AcuseContabilidadAsync(fiel, folio, procesamiento, ct);
+        return await portal.ArchivoAcuseContabilidadAsync(fiel, folio, tipo, ct);
     }
-
     // ---------- Portal del SAT con CIEC y captcha (sin e.firma o si la e.firma no entra) ----------
 
     /// <summary>Captcha para bajar la constancia u opinión (<see cref="PortalSatDocumentos.Constancia"/> u <see cref="PortalSatDocumentos.Opinion"/>).</summary>

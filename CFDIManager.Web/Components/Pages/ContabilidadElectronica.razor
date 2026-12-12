@@ -18,6 +18,9 @@
 @inject InicioOperacionesContabilidad InicioOperaciones
 @inject BandejaEnvioContabilidad Bandeja
 @inject NavigationManager Navegacion
+@inject Dialogos Dialogos
+@inject IWebHostEnvironment Entorno
+@using CFDIManager.Web.Services.Exportacion
 
 <PageTitle>Contabilidad Electrónica</PageTitle>
 
@@ -352,6 +355,8 @@
                                 <input class="form-check-input" type="checkbox" id="solo-pendientes" @bind="SoloPendientes" />
                                 <label class="form-check-label small" for="solo-pendientes">Solo pendientes</label>
                             </div>
+                            <button type="button" class="btn btn-sm btn-outline-sat btn-reporte" disabled="@(Procesando || AcusesDelReporte().Count == 0)" title="Reporte de acuses en PDF" @onclick="() => ExportarConsulta(false)"><i class="bi bi-file-earmark-pdf-fill icono-pdf"></i> PDF</button>
+                            <button type="button" class="btn btn-sm btn-outline-sat btn-reporte" disabled="@(Procesando || AcusesDelReporte().Count == 0)" title="Reporte de acuses en Excel" @onclick="() => ExportarConsulta(true)"><i class="bi bi-file-earmark-excel-fill icono-excel"></i> Excel</button>
                         }
                     </div>
 
@@ -367,10 +372,9 @@
                             <span>@af.FechaRecepcion?.ToString("dd/MM/yyyy HH:mm")</span>
                             <span class="@(af.Aceptado ? "text-success" : af.Rechazado ? "estado-falta" : "text-warning-emphasis") fw-semibold">@af.Estatus</span>
                             <span class="ms-auto text-nowrap">
-                                <button type="button" class="btn btn-sm btn-outline-sat btn-acuse" disabled="@Procesando" title="Acuse de recepción · @af.NombreArchivo · folio @af.Folio" @onclick="() => BajarAcuse(af, false)"><i class="bi bi-file-earmark-pdf"></i> AR</button>
-                                @if (af.Aceptado || af.Rechazado)
+                                @foreach (ArchivoAcuseSat t in Enum.GetValues<ArchivoAcuseSat>())
                                 {
-                                    <button type="button" class="btn btn-sm btn-outline-sat btn-acuse" disabled="@Procesando" title="@(af.Aceptado ? "Acuse de aceptación" : "Acuse de rechazo") · @af.NombreArchivo · folio @af.Folio" @onclick="() => BajarAcuse(af, true)"><i class="bi bi-file-earmark-pdf"></i> @(af.Aceptado ? "AP" : "RE")</button>
+                                    @Icono(af, t)
                                 }
                             </span>
                         </div>
@@ -416,29 +420,41 @@
                             <table class="table table-sm table-hover align-middle mb-0 tabla-sat">
                                 <thead>
                                     <tr>
-                                        <th>Periodo</th>
-                                        <th>Vence</th>
-                                        <th>Catálogo</th>
-                                        <th>Balanza</th>
-                                        <th>Folio</th>
-                                        <th>Recepción</th>
-                                        <th></th>
+                                        <th rowspan="2">Periodo</th>
+                                        <th rowspan="2">Vence</th>
+                                        <th colspan="4" class="grupo">Catálogo</th>
+                                        <th colspan="5" class="grupo">Balanza</th>
+                                        <th rowspan="2">Folio</th>
+                                        <th rowspan="2">Fecha de recepción</th>
+                                        <th rowspan="2"></th>
+                                    </tr>
+                                    <tr class="subencabezado">
+                                        <th>Estatus</th>
+                                        <th class="icono" title="Acuse de recepción">Recepción</th>
+                                        <th class="icono" title="Acuse de aceptación o rechazo">Resultados</th>
+                                        <th class="icono fin-grupo">Sello digital</th>
+                                        <th>Estatus</th>
+                                        <th>Tipo</th>
+                                        <th class="icono" title="Acuse de recepción">Recepción</th>
+                                        <th class="icono" title="Acuse de aceptación o rechazo">Resultados</th>
+                                        <th class="icono fin-grupo">Sello digital</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     @foreach (PeriodoEnvio p in Consulta.Where(p => !SoloPendientes || p.Pendiente).Reverse())
                                     {
+                                        List<AcuseContabilidadSat> catalogo = p.Catalogo is { } c ? [c] : [];
                                         <tr class="@(p.Pendiente ? "pendiente" : null)">
-                                            <td class="text-capitalize fw-semibold">@p.Nombre</td>
+                                            <td class="text-capitalize fw-semibold text-nowrap">@p.Nombre</td>
                                             <td>@p.Vence.ToString("dd/MM/yyyy")</td>
-                                            <td>
+                                            <td class="text-nowrap">
                                                 @if (p.Mes == 13 && p.Catalogo is null)
                                                 {
                                                     <span class="text-body-secondary"><i class="bi bi-dash-circle me-1"></i>No se envía</span>
                                                 }
-                                                else if (p.Catalogo is { } c)
+                                                else if (p.Catalogo is { } cat)
                                                 {
-                                                    <div class="linea-envio cat">@EstadoAcuse(c) @Acuses(c)</div>
+                                                    <div class="linea-envio" title="@cat.NombreArchivo · folio @cat.Folio · @cat.FechaRecepcion?.ToString("dd/MM/yyyy HH:mm")">@EstadoAcuse(cat)</div>
                                                 }
                                                 else
                                                 {
@@ -449,27 +465,35 @@
                                                     }
                                                 }
                                             </td>
-                                            <td>
+                                            @Iconos(catalogo, ArchivoAcuseSat.Recepcion)
+                                            @Iconos(catalogo, ArchivoAcuseSat.Resultado)
+                                            @Iconos(catalogo, ArchivoAcuseSat.Sello, "fin-grupo")
+                                            <td class="text-nowrap">
                                                 @if (p.Balanzas.Count == 0)
                                                 {
                                                     @Estado(p.EstadoBalanza, p.Vence)
                                                 }
                                                 @foreach (AcuseContabilidadSat b in p.Balanzas)
                                                 {
-                                                    <div class="linea-envio bal">
-                                                        @EstadoAcuse(b)
-                                                        <span class="tipo-balanza @(b.Tipo == "BC" ? "comp" : null)">@(b.Tipo == "BC" ? "Complementaria" : "Normal")</span>
-                                                        @Acuses(b)
-                                                    </div>
+                                                    <div class="linea-envio">@EstadoAcuse(b)</div>
                                                 }
                                             </td>
+                                            <td>
+                                                @foreach (AcuseContabilidadSat b in p.Balanzas)
+                                                {
+                                                    <div class="linea-envio"><span class="tipo-balanza @(b.Tipo == "BC" ? "comp" : null)">@(b.Tipo == "BC" ? "Complementaria" : "Normal")</span></div>
+                                                }
+                                            </td>
+                                            @Iconos(p.Balanzas, ArchivoAcuseSat.Recepcion)
+                                            @Iconos(p.Balanzas, ArchivoAcuseSat.Resultado)
+                                            @Iconos(p.Balanzas, ArchivoAcuseSat.Sello, "fin-grupo")
                                             <td class="font-monospace small">
                                                 @foreach (AcuseContabilidadSat b in p.Balanzas)
                                                 {
                                                     <div class="linea-envio">@b.Folio</div>
                                                 }
                                             </td>
-                                            <td>
+                                            <td class="text-nowrap">
                                                 @foreach (AcuseContabilidadSat b in p.Balanzas)
                                                 {
                                                     <div class="linea-envio">@b.FechaRecepcion?.ToString("dd/MM/yyyy HH:mm")</div>
@@ -478,13 +502,26 @@
                                             <td class="text-end text-nowrap">
                                                 @if (p.Pendiente || p.EstadoBalanza == EstadoEnvio.PorVencer)
                                                 {
+                                                    bool deshabilitado = Procesando || FaltaConfiguracion is not null;
                                                     @if (p.Mes != 13)
                                                     {
                                                         bool ctListo = EnEnvio(p, TipoArchivoContabilidad.Catalogo);
-                                                        <button type="button" class="btn btn-sm btn-dorado btn-generar" disabled="@(Procesando || FaltaConfiguracion is not null)" title="@(ctListo ? "Ya está en Envío: generar de nuevo" : "Generar el catálogo y dejarlo en Envío")" @onclick="() => Preparar(p, TipoArchivoContabilidad.Catalogo)"><i class="bi @(ctListo ? "bi-check2" : "bi-gear") me-1"></i>Catálogo</button>
+                                                        <button type="button" class="btn btn-sm btn-dorado btn-generar" disabled="@deshabilitado" title="@(ctListo ? "Catálogo ya en Envío: generar de nuevo" : "Generar el catálogo y dejarlo en Envío")" @onclick="() => Preparar(p, TipoArchivoContabilidad.Catalogo)">
+                                                            <i class="bi bi-diagram-3-fill icono-catalogo"></i>Catálogo
+                                                            @if (ctListo)
+                                                            {
+                                                                <i class="bi bi-check-circle-fill listo"></i>
+                                                            }
+                                                        </button>
                                                     }
                                                     bool bnListo = EnEnvio(p, TipoArchivoContabilidad.Balanza);
-                                                    <button type="button" class="btn btn-sm btn-dorado btn-generar" disabled="@(Procesando || FaltaConfiguracion is not null)" title="@(bnListo ? "Ya está en Envío: generar de nuevo" : "Generar la balanza y dejarla en Envío")" @onclick="() => Preparar(p, TipoArchivoContabilidad.Balanza)"><i class="bi @(bnListo ? "bi-check2" : "bi-gear") me-1"></i>Balanza</button>
+                                                    <button type="button" class="btn btn-sm btn-dorado btn-generar" disabled="@deshabilitado" title="@(bnListo ? "Balanza ya en Envío: generar de nuevo" : "Generar la balanza y dejarla en Envío")" @onclick="() => Preparar(p, TipoArchivoContabilidad.Balanza)">
+                                                        <i class="bi bi-calculator-fill icono-balanza"></i>Balanza
+                                                        @if (bnListo)
+                                                        {
+                                                            <i class="bi bi-check-circle-fill listo"></i>
+                                                        }
+                                                    </button>
                                                 }
                                             </td>
                                         </tr>
@@ -832,15 +869,31 @@
         : a.Rechazado ? Estado(EstadoEnvio.Rechazado, default)
         : Estado(EstadoEnvio.EnProceso, default);
 
-    /// <summary>AR (recepción) y AP / RE (aceptación o rechazo) de un envío; el detalle en el tooltip.</summary>
-    private RenderFragment Acuses(AcuseContabilidadSat a) =>
-        @<span class="acuses">
-            <button type="button" class="btn btn-sm btn-outline-sat btn-acuse" disabled="@Procesando" title="Acuse de recepción · @a.NombreArchivo · folio @a.Folio" @onclick="() => BajarAcuse(a, false)"><i class="bi bi-file-earmark-pdf"></i> AR</button>
-            @if (a.Aceptado || a.Rechazado)
+    /// <summary>Una columna de archivos del SAT (Recepción, Resultados, XML o Sello digital): un icono por envío.</summary>
+    private RenderFragment Iconos(IReadOnlyList<AcuseContabilidadSat> envios, ArchivoAcuseSat tipo, string? clase = null) =>
+        @<td class="celda-icono @clase">
+            @foreach (AcuseContabilidadSat a in envios)
             {
-                <button type="button" class="btn btn-sm btn-outline-sat btn-acuse" disabled="@Procesando" title="@(a.Aceptado ? "Acuse de aceptación" : "Acuse de rechazo") · @a.NombreArchivo · folio @a.Folio" @onclick="() => BajarAcuse(a, true)"><i class="bi bi-file-earmark-pdf"></i> @(a.Aceptado ? "AP" : "RE")</button>
+                <div class="linea-envio">@Icono(a, tipo)</div>
             }
-        </span>;
+        </td>;
+
+    /// <summary>Botón de solo icono, con color por tipo; el detalle en el tooltip. Resultados solo si ya hay aceptación o rechazo.</summary>
+    private RenderFragment Icono(AcuseContabilidadSat a, ArchivoAcuseSat tipo) => __builder =>
+    {
+        if (tipo == ArchivoAcuseSat.Resultado && !a.Aceptado && !a.Rechazado)
+            return;
+
+        (string icono, string color, string texto) = tipo switch
+        {
+            ArchivoAcuseSat.Recepcion => ("bi-file-earmark-pdf-fill", "ic-recepcion", "Acuse de recepción"),
+            ArchivoAcuseSat.Resultado when a.Rechazado => ("bi-file-earmark-x-fill", "ic-rechazo", "Acuse de rechazo"),
+            ArchivoAcuseSat.Resultado => ("bi-file-earmark-check-fill", "ic-aceptacion", "Acuse de aceptación"),
+            _ => ("bi-patch-check-fill", "ic-sello", "Sello digital")
+        };
+
+        <button type="button" class="btn-icono @color" disabled="@Procesando" title="@texto · @a.NombreArchivo · folio @a.Folio" @onclick="() => BajarAcuse(a, tipo)"><i class="bi @icono"></i></button>
+    };
 
     private static RenderFragment Estado(EstadoEnvio estado, DateTime vence) => estado switch
     {
@@ -1086,24 +1139,120 @@
         }
     }
 
-    private async Task BajarAcuse(AcuseContabilidadSat acuse, bool procesamiento)
+    /// <summary>Acuses de los periodos en pantalla (respeta Solo pendientes), en el orden del reporte del SAT.</summary>
+    private List<AcuseContabilidadSat> AcusesDelReporte()
+    {
+        if (Consulta is null)
+            return [];
+
+        HashSet<(int, int)> periodos = Consulta.Where(p => !SoloPendientes || p.Pendiente).Select(p => (p.Anio, p.Mes)).ToHashSet();
+
+        return AcusesConsulta
+            .Where(a => periodos.Contains((a.Anio, a.Mes)))
+            .OrderBy(a => a.Anio).ThenBy(a => a.Mes)
+            .ThenBy(a => a.Tipo switch { "CT" => 0, "BN" => 1, "BC" => 2, "PL" => 3, "XF" => 4, _ => 5 })
+            .ThenBy(a => a.FechaRecepcion)
+            .ToList();
+    }
+
+    /// <summary>Reporte como el "Ver en PDF" / "Exportar Excel" de la consulta de acuses del SAT.</summary>
+    private async Task ExportarConsulta(bool excel)
+    {
+        List<AcuseContabilidadSat> acuses = AcusesDelReporte();
+
+        if (acuses.Count == 0)
+            return;
+
+        Error = null;
+        Procesando = true;
+        Progreso = $"Generando el reporte en {(excel ? "Excel" : "PDF")}…";
+
+        try
+        {
+            int numero = 0;
+            List<IReadOnlyList<string>> renglones = acuses.Select(a => (IReadOnlyList<string>)
+            [
+                (++numero).ToString(),
+                $"{a.Anio}-{a.Mes:00}",
+                a.Motivo,
+                a.TipoArchivo,
+                a.TipoEnvio,
+                a.NombreArchivo,
+                a.Folio,
+                a.FechaRecepcion?.ToString("dd/MM/yyyy HH:mm:ss") ?? "",
+                a.Estatus
+            ]).ToList();
+
+            string primero = renglones[0][1], ultimo = renglones[^1][1];
+            var tabla = new TablaExportable
+            {
+                Titulo = "Consulta de acuses · Contabilidad Electrónica",
+                NombreArchivo = $"Acuses_{EmpresaContext.Rfc}_{primero}_{ultimo}",
+                Subtitulo = $"{EmpresaContext.Rfc} · {EmpresaContext.EmpresaActiva?.NombreParaMostrar} · periodos {primero} a {ultimo}" + (SoloPendientes ? " · solo pendientes" : ""),
+                Columnas =
+                [
+                    new("No.", TipoColumna.Numero, 24),
+                    new("Período", AnchoPdf: 42),
+                    new("Motivo", AnchoPdf: 70),
+                    new("Tipo de documento"),
+                    new("Tipo de envío", AnchoPdf: 70),
+                    new("Nombre de archivo", TipoColumna.Clave, 120),
+                    new("Folio", TipoColumna.Clave, 110),
+                    new("Fecha de recepción", AnchoPdf: 82),
+                    new("Estatus", AnchoPdf: 52)
+                ],
+                Renglones = renglones,
+                Logos = [(Path.Combine(Entorno.WebRootPath, "img", "logo-sat-chico.png"), null)]
+            };
+
+            // El Excel con el formato del "Exportar Excel" del SAT; el PDF con el de los reportes de la aplicación.
+            string razonSocial = EmpresaContext.EmpresaActiva is { } activa && !string.IsNullOrWhiteSpace(activa.RazonSocial) ? activa.RazonSocial.Trim() : EmpresaContext.NombreEmpresa;
+            string rfc = EmpresaContext.Rfc;
+            string logo = Path.Combine(Entorno.WebRootPath, "img", "logo-sat-chico.png");
+            (byte[] contenido, string nombre) = await Task.Run(() => excel
+                ? (ReporteAcusesExcel.Generar(acuses, razonSocial, rfc, logo), $"{tabla.NombreArchivo}_{DateTime.Now:yyyyMMdd_HHmm}.xlsx")
+                : ExportadorTabla.Pdf(tabla));
+            await JS.InvokeVoidAsync("descargarArchivoBase64", nombre, excel ? ExportadorTabla.TipoExcel : ExportadorTabla.TipoPdf, Convert.ToBase64String(contenido));
+        }
+        catch (Exception ex)
+        {
+            Error = $"No se pudo generar el {(excel ? "Excel" : "PDF")}: {ex.Message}";
+        }
+        finally
+        {
+            Procesando = false;
+        }
+    }
+
+    private async Task BajarAcuse(AcuseContabilidadSat acuse, ArchivoAcuseSat tipo)
     {
         Error = null;
         Procesando = true;
-        Progreso = $"Bajando el acuse de {acuse.NombreArchivo}…";
+        string sufijo = tipo switch
+        {
+            ArchivoAcuseSat.Recepcion => "recepcion",
+            ArchivoAcuseSat.Resultado => acuse.Rechazado ? "rechazo" : "aceptacion",
+            _ => "sello"
+        };
+        Progreso = $"Bajando del SAT {sufijo} de {acuse.NombreArchivo}…";
         long empresaId = EmpresaContext.EmpresaId;
         string rfc = EmpresaContext.Rfc;
 
         try
         {
-            byte[]? pdf = await Task.Run(() => DescargaSat.AcuseContabilidadAsync(empresaId, rfc, acuse.Folio, procesamiento));
+            ArchivoAcuseDescargado? archivo = await Task.Run(() => DescargaSat.ArchivoAcuseContabilidadAsync(empresaId, rfc, acuse.Folio, tipo));
 
-            if (pdf is null)
-                Error = "El SAT no regresó el acuse.";
+            if (archivo is null)
+                Error = "El SAT no regresó el archivo.";
             else
                 await JS.InvokeVoidAsync("descargarArchivoBase64",
-                    $"{Path.GetFileNameWithoutExtension(acuse.NombreArchivo)}-{acuse.Folio}-{(procesamiento ? "aceptacion" : "recepcion")}.pdf",
-                    "application/pdf", Convert.ToBase64String(pdf));
+                    tipo switch
+                    {
+                        // Como lo nombra el SAT.
+                        ArchivoAcuseSat.Sello => $"SelloDigital_{acuse.Folio}{archivo.Extension}",
+                        _ => $"{Path.GetFileNameWithoutExtension(acuse.NombreArchivo)}-{acuse.Folio}-{sufijo}{archivo.Extension}"
+                    },
+                    archivo.TipoMime, Convert.ToBase64String(archivo.Bytes));
         }
         catch (Exception ex) when (ex is InvalidOperationException or HttpRequestException or TaskCanceledException)
         {
@@ -1163,10 +1312,10 @@
         if (seleccion.Count == 0)
             return;
 
-        string lista = string.Join("\n", seleccion.Select(a => "  • " + a.NombreBase + ".zip"));
-        string pregunta = $"Se enviará al SAT la Contabilidad Electrónica de {EmpresaContext.Rfc}:\n\n{lista}\n\nEl envío es una declaración ante el SAT y no se puede deshacer. ¿Continuar?";
+        string lista = string.Join("\n", seleccion.Select(a => a.NombreBase + ".zip"));
+        string pregunta = $"Se enviará al SAT la Contabilidad Electrónica de {EmpresaContext.Rfc}. El envío es una declaración ante el SAT y no se puede deshacer. ¿Continuar?";
 
-        if (!await JS.InvokeAsync<bool>("confirm", pregunta))
+        if (!await Dialogos.ConfirmarAsync("Enviar al SAT", pregunta, TipoDialogo.Advertencia, "Enviar", detalle: lista))
             return;
 
         Error = null;

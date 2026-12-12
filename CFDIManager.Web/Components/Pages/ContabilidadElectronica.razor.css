@@ -347,9 +347,6 @@ html[data-theme="dark"] .tarjeta-sat .form-check-input:focus { box-shadow: 0 0 0
 
 .btn-dorado:hover:not(:disabled) { color: #3f0a20 !important; }
 
-/* AR / AP / RE del mismo ancho; el detalle va en el tooltip. */
-.btn-acuse { min-width: 3.6rem; }
-
 .btn-outline-sat {
     border-color: color-mix(in srgb, var(--b2) 70%, transparent);
     background: linear-gradient(180deg, color-mix(in srgb, var(--b2) 10%, transparent), color-mix(in srgb, var(--b2) 30%, transparent));
@@ -439,19 +436,6 @@ html[data-theme="dark"] .tarjeta-sat .form-check-input:focus { box-shadow: 0 0 0
     white-space: nowrap;
 }
 
-/* Columnas fijas: estatus | (tipo) | acuses, para que los botones queden alineados en todos los renglones. */
-.linea-envio.cat,
-.linea-envio.bal {
-    display: grid;
-    grid-template-columns: 6.9rem auto;
-    justify-content: start;
-}
-
-.linea-envio.bal { grid-template-columns: 6.9rem 7.4rem auto; }
-
-.acuses { display: inline-flex; gap: .25rem; }
-.acuses .btn-acuse { min-width: 2.8rem; padding: .05rem .35rem; font-size: .72rem; line-height: 1.3; }
-
 /* Normal / Complementaria en dorado, como Generar. */
 .tipo-balanza {
     justify-self: start;
@@ -480,10 +464,6 @@ html[data-theme="dark"] .tarjeta-sat .form-check-input:focus { box-shadow: 0 0 0
 .tabla-sat .bi { font-size: .85em; }
 .tabla-sat tbody tr.enviado > td { color: var(--bs-secondary-color); }
 .linea-envio { min-height: 1.4rem; gap: .3rem; }
-.linea-envio.cat { grid-template-columns: 5.9rem auto; }
-.linea-envio.bal { grid-template-columns: 5.9rem 6.3rem auto; }
-.acuses { gap: .2rem; }
-.acuses .btn-acuse { min-width: 2.4rem; padding: 0 .3rem; font-size: .64rem; line-height: 1.35; }
 .tipo-balanza { padding: 0 .45rem; font-size: .6rem; line-height: 1.45; }
 .btn-generar { padding: .05rem .45rem; font-size: .7rem; }
 .btn-generar + .btn-generar { margin-left: .25rem; }
@@ -503,3 +483,55 @@ html[data-theme="dark"] .tarjeta-sat .form-check-input:focus { box-shadow: 0 0 0
     font-size: .72rem;
     white-space: nowrap;
 }
+/* Encabezado en dos renglones: grupos Catálogo y Balanza, y sus columnas (como la consulta de acuses del SAT). */
+.tabla-sat thead th.grupo {
+    text-align: center;
+    border-bottom: 2px solid var(--sat-dorado);
+    border-left: 1px solid var(--bs-border-color);
+    border-right: 1px solid var(--bs-border-color);
+}
+
+.tabla-sat thead tr.subencabezado th { font-size: .58rem; letter-spacing: .02em; }
+.tabla-sat thead th.icono,
+.tabla-sat td.celda-icono { text-align: center; padding-left: .2rem; padding-right: .2rem; }
+.tabla-sat :is(th, td).fin-grupo { border-right: 1px solid var(--bs-border-color); }
+.tabla-sat td.celda-icono .linea-envio { justify-content: center; }
+
+/* Archivos del SAT: solo icono, con color por tipo; el detalle en el tooltip. */
+.btn-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.55rem;
+    height: 1.35rem;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+    border-radius: .35rem;
+    background: linear-gradient(180deg, color-mix(in srgb, currentColor 8%, transparent), color-mix(in srgb, currentColor 20%, transparent));
+    font-size: .85rem;
+    line-height: 1;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 18%), inset 0 1px 0 rgb(255 255 255 / 25%);
+    transition: transform .12s ease, filter .12s ease, box-shadow .12s ease;
+}
+
+.btn-icono:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.15); box-shadow: 0 3px 6px rgb(0 0 0 / 25%); }
+.btn-icono:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 2px 3px rgb(0 0 0 / 25%); }
+.btn-icono:disabled { opacity: .45; }
+
+.ic-recepcion { color: #dc2626; }
+.ic-aceptacion { color: #16a34a; }
+.ic-rechazo { color: #b91c1c; }
+.ic-sello { color: #b8862f; }
+
+html[data-theme="dark"] .ic-recepcion { color: #f87171; }
+html[data-theme="dark"] .ic-aceptacion { color: #4ade80; }
+html[data-theme="dark"] .ic-rechazo { color: #fca5a5; }
+html[data-theme="dark"] .ic-sello { color: #e6c27a; }
+
+/* Generar catálogo o balanza: icono de la tarea con su color (como sus tarjetas) y palomita verde si ya está en Envío. */
+.btn-generar { display: inline-flex; align-items: center; gap: .3rem; }
+.btn-generar .icono-catalogo { color: #1d4ed8; }
+.btn-generar .icono-balanza { color: #0f766e; }
+.btn-generar .listo { color: #16a34a; filter: drop-shadow(0 0 1px #fff); }
+
+.btn-reporte { display: inline-flex; align-items: center; gap: .3rem; }

@@ -110,10 +110,35 @@ public sealed partial class PortalSatDocumentos
     }
 
     /// <summary>Acuse de recepción (AR) o de aceptación/rechazo (APA) de un folio, en PDF.</summary>
-    public async Task<byte[]?> AcuseContabilidadAsync(FielSat fiel, string folio, bool procesamiento, CancellationToken ct = default)
+    /// <summary>
+    /// Lo que la consulta de acuses del SAT deja bajar de un folio: acuse de recepción, de aceptación o rechazo y el sello
+    /// digital. Null si el SAT no lo regresa.
+    /// </summary>
+    public async Task<ArchivoAcuseDescargado?> ArchivoAcuseContabilidadAsync(FielSat fiel, string folio, ArchivoAcuseSat tipo, CancellationToken ct = default)
     {
         (Uri sitio, _, _) = await AbrirEnvioContabilidadAsync(fiel, ct);
-        return await AcusePdfAsync(sitio, folio, procesamiento, ct);
+
+        switch (tipo)
+        {
+            case ArchivoAcuseSat.Recepcion:
+            case ArchivoAcuseSat.Resultado:
+                byte[]? pdf = await AcusePdfAsync(sitio, folio, tipo == ArchivoAcuseSat.Resultado, ct);
+                return pdf is null ? null : new ArchivoAcuseDescargado(pdf, ".pdf", "application/pdf");
+
+            default:
+                // VerSelloDigital solo abre esta ruta en otra ventana: un XML SelloDigitalContElec (folio, RFC, fecha y sello del
+                // SAT). Si el SAT no puede darlo responde una página "Por el momento el sistema no se encuentra disponible".
+                // (VerXML, el archivo enviado, regresa HTTP 500 con la sesión de e.firma de la aplicación: se descartó.)
+                string f = Uri.EscapeDataString(folio);
+                Respuesta r = await GetAsync(new Uri(sitio, $"/ConsultaAcuses/VerSelloDigital?folio={f}"), ct, referer: new Uri(sitio, "/ConsultaAcuses"));
+                string texto = System.Text.Encoding.UTF8.GetString(r.Bytes).TrimStart('﻿', ' ', '\r', '\n', '\t');
+
+                if (texto.StartsWith('<') && !texto.Contains("<html", StringComparison.OrdinalIgnoreCase))
+                    return new ArchivoAcuseDescargado(r.Bytes, ".xml", "application/xml");
+
+                GuardarConsulta($"contabilidad-sello-{folio}.html", texto);
+                return null;
+        }
     }
 
     /// <summary>VerAcuseRecepcion / VerAcuseProcesamiento solo envuelven en un iframe el PDF de AR_{folio} / APA_{folio}.</summary>
@@ -494,3 +519,8 @@ public sealed record AcuseContabilidadSat(
     public bool Rechazado => Estatus.Equals("Rechazado", StringComparison.OrdinalIgnoreCase);
     public bool EnvioMensual => Motivo.Contains("Mensual", StringComparison.OrdinalIgnoreCase);
 }
+
+/// <summary>Archivos de un folio en la consulta de acuses del SAT (columnas Recepción, Resultados y Sello Digital).</summary>
+public enum ArchivoAcuseSat { Recepcion, Resultado, Sello }
+
+public sealed record ArchivoAcuseDescargado(byte[] Bytes, string Extension, string TipoMime);

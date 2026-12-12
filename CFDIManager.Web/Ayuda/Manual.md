@@ -966,13 +966,27 @@ la empresa lleva en SINUBE (usa el mismo acceso a SINUBE que la Importación). C
 2. **Generar**. La tarjeta dice cuántos registros, el debe y el haber, y si el XML es **válido contra el XSD del SAT**.
    Si SINUBE tiene cuentas sin **Agrupador SAT**, la lista aparece arriba: corrígelas en SINUBE y vuelve a generar.
 3. **ZIP** baja el archivo con el nombre que pide el SAT (por ejemplo `AAL090714841202610BN.zip`); **XML** baja el XML.
+
+   ![Balanza de comprobación generada](ayuda/img/contabilidad-balanza.png)
+
 4. En **Consulta** (primera opción del submenú) eliges cómo consultar: **Desde** un año, un **Periodo** (mes y año) o un
    **Folio**, y das **Consultar SAT**. **Desde** trae lo que el SAT ya tiene de la empresa y lo cruza con el
    calendario: por mes, el **vencimiento**, el estado del **catálogo** y de la **balanza** (Aceptado, Recibido, Rechazado,
    **Falta** o Por vencer), el folio y la fecha de recepción. Arriba dice el **último periodo vencido** y cuántos faltan;
-   **Solo pendientes** deja los que faltan. **AR** y **Aceptación/Rechazo** bajan los acuses en PDF. En un periodo
-   pendiente, **Catálogo** y **Balanza** generan cada uno su archivo y lo dejan marcado en **Envío** (la palomita indica
-   que ya está ahí); el cierre solo tiene **Balanza**.
+   **Solo pendientes** deja los que faltan. Como en la consulta del SAT, el catálogo y la balanza tienen cada uno sus
+   columnas **Recepción** (acuse de recepción), **Resultados** (acuse de aceptación o de rechazo) y **Sello digital**
+   (XML con el sello del SAT): cada icono baja ese archivo del SAT y el detalle aparece al pasar el mouse. **PDF** y
+   **Excel** bajan el reporte de acuses de lo que está en pantalla (No., período, motivo, tipo de documento, tipo de
+   envío, archivo, folio, fecha de recepción y estatus), como el **Ver en PDF** y **Exportar Excel** del SAT. En un
+   periodo pendiente, **Catálogo** y **Balanza** generan cada uno su archivo y lo dejan marcado en **Envío**; la palomita
+   verde indica que ya está ahí. El cierre solo tiene **Balanza**.
+
+   ![Consulta de envíos al SAT](ayuda/img/contabilidad-consulta.png)
+
+   En modo oscuro la tarjeta cambia a gris con detalles dorados, como el portal del SAT:
+
+   ![Consulta en modo oscuro](ayuda/img/contabilidad-consulta-oscuro.png)
+
    Plazos (RMF 2.8.1.6): balanza mensual el día 3 (morales) o 5 (físicas) del segundo mes siguiente; cierre (mes 13) el
    20 de abril (morales) o 22 de mayo (físicas) del año siguiente; sábado o domingo pasa al lunes.
    **Inicio** (a la derecha de la barra, informativo): antes de ese mes no se espera ningún envío, así una empresa nueva
@@ -985,6 +999,9 @@ la empresa lleva en SINUBE (usa el mismo acceso a SINUBE que la Importación). C
    ya hay una consulta en pantalla, se acomoda en su periodo. Es la forma de ver la balanza de cierre (mes 13), que el SAT
    no deja buscar por mes: un folio de cierre encontrado queda guardado y entra en cada **Consultar SAT**, así el cierre
    deja de salir como faltante.
+
+   ![Consulta de un solo periodo](ayuda/img/contabilidad-periodo.png)
+
    En la tabla, junto a cada **Aceptado** (catálogo y balanza) están sus acuses **AR** y **AP**. Si el mes tiene
    complementarias, aparecen todas las balanzas enviadas, la normal primero, cada una con su folio, fecha y acuses. En el
    cierre, el catálogo dice **No se envía**.
@@ -995,6 +1012,13 @@ la empresa lleva en SINUBE (usa el mismo acceso a SINUBE que la Importación). C
    botón **Acuse** baja el acuse de recepción. El ZIP enviado y el acuse se guardan en
    `Storage\ContabilidadElectronica\{RFC}\{AAAAMM}`. La balanza normal no se envía si el SAT ya tiene una del periodo
    (envía una complementaria) y la complementaria no se envía sin la normal.
+
+   ![Envío al SAT](ayuda/img/contabilidad-envio.png)
+
+   Antes de enviar pide confirmar con la lista de archivos:
+
+   ![Confirmación del envío](ayuda/img/contabilidad-envio-confirmar.png)
+
 6. El SAT revisa el archivo después y deja el acuse de aceptación o rechazo en su portal (Consulta de acuses).
 
 La balanza se muestra abajo con filtro por nivel y búsqueda.
