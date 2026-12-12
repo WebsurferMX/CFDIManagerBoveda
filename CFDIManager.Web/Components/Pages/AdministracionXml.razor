@@ -2192,10 +2192,7 @@
     private string BuscarEmpresaResumen = "";
     private bool GenerandoResumen;
 
-    private IEnumerable<EmpresaDto> EmpresasResumenVisibles => string.IsNullOrWhiteSpace(BuscarEmpresaResumen)
-        ? EmpresasResumen
-        : EmpresasResumen.Where(e => e.Rfc.Contains(BuscarEmpresaResumen.Trim(), StringComparison.OrdinalIgnoreCase)
-            || e.NombreParaMostrar.Contains(BuscarEmpresaResumen.Trim(), StringComparison.OrdinalIgnoreCase));
+    private IEnumerable<EmpresaDto> EmpresasResumenVisibles => VistaEmpresas.Buscar(EmpresasResumen, BuscarEmpresaResumen);
 
     private async Task AbrirResumenGeneral()
     {

@@ -56,8 +56,8 @@
     <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
         <div class="input-group input-group-sm" style="max-width: 360px">
             <span class="input-group-text"><i class="bi bi-search"></i></span>
-            <input type="search" class="form-control" placeholder="Buscar por RFC o empresa"
-                   @bind="Busqueda" @bind:event="oninput" />
+            <input type="search" class="form-control" placeholder="Buscar por número, RFC o empresa"
+                   @bind="Vista.Busqueda" @bind:event="oninput" />
         </div>
         <span class="small text-body-secondary">@Visibles.Count() de @Empresas.Count empresas</span>
     </div>
@@ -71,14 +71,26 @@
                                checked="@(Visibles.Any() && Visibles.All(e => Elegidas.Contains(e.EmpresaId)))"
                                @onchange="ev => MarcarVisibles(ev.Value is true)" />
                     </th>
-                    <th class="col-num">#</th>
-                    <th>RFC</th>
-                    <th>Empresa</th>
+                    <th class="col-num" style="width: 3.5rem">
+                        <button type="button" class="@Vista.ClaseBoton(VistaEmpresas.PorNumero)" @onclick="() => Vista.Ordenar(VistaEmpresas.PorNumero)">
+                            # <i class="ti @Vista.Icono(VistaEmpresas.PorNumero)"></i>
+                        </button>
+                    </th>
+                    <th>
+                        <button type="button" class="@Vista.ClaseBoton(VistaEmpresas.PorRfc)" @onclick="() => Vista.Ordenar(VistaEmpresas.PorRfc)">
+                            RFC <i class="ti @Vista.Icono(VistaEmpresas.PorRfc)"></i>
+                        </button>
+                    </th>
+                    <th>
+                        <button type="button" class="@Vista.ClaseBoton(VistaEmpresas.PorEmpresa)" @onclick="() => Vista.Ordenar(VistaEmpresas.PorEmpresa)">
+                            Empresa <i class="ti @Vista.Icono(VistaEmpresas.PorEmpresa)"></i>
+                        </button>
+                    </th>
                     <th>Periodo actual</th>
                 </tr>
             </thead>
             <tbody>
-                @foreach ((EmpresaDto e, int numero) in Visibles.Select((e, i) => (e, i + 1)))
+                @foreach (EmpresaDto e in Visibles)
                 {
                     PeriodoEmpresa actual = Periodo.De(e.EmpresaId);
 
@@ -88,7 +100,7 @@
                                    checked="@Elegidas.Contains(e.EmpresaId)"
                                    @onchange="ev => Marcar(e.EmpresaId, ev.Value is true)" />
                         </td>
-                        <td class="col-num">@numero</td>
+                        <td class="col-num">@e.EmpresaId</td>
                         <td class="col-rfc">@e.Rfc</td>
                         <td class="col-empresa">
                             <strong>@e.NombreParaMostrar</strong>
@@ -128,15 +140,13 @@
     private int PeriodoMes = DateTime.Today.AddMonths(-1).Month;
     private int PeriodoAnio = DateTime.Today.AddMonths(-1).Year;
     private HashSet<long> Elegidas = [];
-    private string Busqueda = "";
     private string? Exito;
     private string? Error;
 
-    private IEnumerable<EmpresaDto> Visibles =>
-        Empresas.Where(e => Busqueda.Trim() is var b && (b == "" ||
-            e.Rfc.Contains(b, StringComparison.OrdinalIgnoreCase) ||
-            e.NombreParaMostrar.Contains(b, StringComparison.OrdinalIgnoreCase) ||
-            e.RazonSocial.Contains(b, StringComparison.OrdinalIgnoreCase)));
+    // # = número de empresa; al abrir, ordenada por número. Búsqueda y orden comunes en VistaEmpresas.
+    private readonly VistaEmpresas Vista = new(VistaEmpresas.PorNumero) { Nombre = e => e.NombreParaMostrar };
+
+    private List<EmpresaDto> Visibles => Vista.Aplicar(Empresas);
 
     // Un color por mes en la cápsula del periodo actual (fondo, texto), para distinguirlos de un vistazo.
     private static readonly (string Fondo, string Texto)[] ColoresMes =

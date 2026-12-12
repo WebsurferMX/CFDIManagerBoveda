@@ -3,6 +3,59 @@
 Lo nuevo de CFDI Manager, de lo más reciente a lo más antiguo. La versión que tienes instalada aparece en el menú
 del usuario → **Acerca de**.
 
+## 12 de diciembre de 2026
+
+### Listas de empresas
+
+- La columna **#** muestra el **número de la empresa**, que se conserva al ordenar o buscar (también en los PDF y Excel
+  de la lista).
+- Los buscadores de empresas aceptan el número, o varios separados por coma (`42, 78, 94`), además del RFC y el nombre.
+- Clic en **#**, **RFC** o **Empresa** ordena la lista. Aplica en Empresas, Periodo de trabajo, Descarga SAT,
+  Herramientas → Descarga SAT y el selector de empresa de arriba.
+
+## 11 de diciembre de 2026
+
+### Riesgo fiscal
+
+- Nueva opción **Riesgo fiscal**: califica cada empresa de 0 a 100 en un mes con semáforo verde, amarillo o rojo, con
+  las listas del SAT de sus proveedores y clientes, su facturación y su cumplimiento (opiniones, acuses, ISR de nómina
+  e ISN).
+- **Tablero** con todas las empresas y su tendencia de 12 meses; **Detalle** con cada regla, sus CFDI (XML y PDF),
+  **Justificar** para sacar un CFDI de una regla y **Excel** con una hoja por regla.
+- Se evalúa sola cada madrugada (mes anterior y actual de todas las empresas activas); **Evaluar todas** corre en
+  segundo plano. Está en el menú debajo de **Buzón Tributario**.
+- Si falta la opinión de cumplimiento, el ISN pagado o el ISR enterado, la regla sale como **Aviso** sin puntos.
+
+### Descarga SAT
+
+- Una solicitud cuyo paquete ya venció en el SAT queda **Vencida** y la descarga automática vuelve a pedir ese periodo;
+  antes se quedaba en Terminada y se intentaba descargar en cada ciclo.
+
+### ISN por estado en el Visor de nóminas
+
+- El **Visor de nóminas** tiene la pestaña **ISN por estado**: base, tasa, ISN calculado y fecha de vencimiento por
+  estado y mes, con la captura del **ISN pagado** y su **fecha de pago**.
+
+### Lista del artículo 69 en EFOS / EDOS
+
+- **EFOS / EDOS** tiene la tarjeta **Lista del Art. 69 del SAT** con **Descargar del SAT** y **Cargar CSV del SAT**:
+  no localizados, créditos firmes, exigibles, cancelados y condonados, retorno de inversiones y sentencias.
+- Si tu empresa está en la lista aparece un aviso (en rojo si está como no localizada).
+- La tabla **Proveedores y clientes en la lista del Art. 69** muestra los supuestos de cada uno con su fecha de
+  primera publicación, y sus CFDI con 🔍. Los que solo tienen condonaciones o retorno de inversiones se muestran con
+  un botón.
+
+### CSD sin efectos y 69-B Bis
+
+- **Descargar del SAT** también baja la lista de contribuyentes con **certificado de sello digital (CSD) sin efectos**
+  (con la fecha de cancelación) y la del **69-B Bis** (pérdidas fiscales). Salen en la misma tabla de proveedores y clientes.
+
+### Lista del artículo 49 Bis (CFDI falsos)
+
+- **EFOS / EDOS** tiene la tarjeta **Lista del Art. 49 Bis (CFDI falsos)** para capturar los contribuyentes que el SAT
+  publica en el DOF (no hay archivo para descargar). Ya trae los tres casos publicados hasta hoy.
+- Los proveedores y clientes que estén en ella salen en la tabla del Art. 69 con el supuesto en rojo.
+
 ## 10 de diciembre de 2026
 
 ### Trabajadores y Salario Diario en los recibos de nómina

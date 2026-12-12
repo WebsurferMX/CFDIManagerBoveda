@@ -85,12 +85,7 @@
             : Empresas.Count == 0 ? "Sin empresas asignadas" : "Selecciona un RFC";
 
     private List<EmpresaDto> Filtradas =>
-        Empresas.Where(e =>
-                Busqueda.Trim() == "" ||
-                e.Rfc.Contains(Busqueda.Trim(), StringComparison.OrdinalIgnoreCase) ||
-                e.NombreParaMostrar.Contains(Busqueda.Trim(), StringComparison.OrdinalIgnoreCase) ||
-                e.RazonSocial.Contains(Busqueda.Trim(), StringComparison.OrdinalIgnoreCase))
-            .ToList();
+        VistaEmpresas.Buscar(Empresas, Busqueda).ToList();
 
     protected override async Task OnInitializedAsync()
     {

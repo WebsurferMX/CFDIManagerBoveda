@@ -262,6 +262,16 @@ oscuro. `.boton-cabecera.principal` (Nueva empresa, `Empresas.razor.css`) repite
 relleno de las celdas y el interlineado. La lista de Empresas (`.companies-table`, `Empresas.razor.css`) lo hace en su
 propia hoja: celdas de .2rem, chips más bajos y botones de acción de 1.6rem.
 
+**Listas de empresas** (`Services\VistaEmpresas.cs`): toda lista de empresas busca y ordena con esta clase, para no
+repetir la lógica en cada pantalla. Cada lista crea la suya (`new VistaEmpresas(VistaEmpresas.PorNumero)`, con
+`Nombre = e => e.NombreParaMostrar` si enseña el nombre corto), enlaza `Vista.Busqueda` al buscador y pinta
+`Vista.Aplicar(empresas)`; los encabezados usan `Vista.ClaseBoton(col)`, `Vista.Ordenar(col)` y `Vista.Icono(col)`
+(íconos Tabler). La búsqueda acepta uno o varios números de empresa exactos ("42, 78 94"), RFC, nombre corto y razón
+social; `tambien` agrega campos propios (usuarios asignados en Empresas) y un orden propio ("usuario") se resuelve en la
+pantalla. Los selectores sin orden usan `VistaEmpresas.Buscar(empresas, texto)`. El **#** de las listas es
+`EmpresaId`, también en sus PDF/Excel. La usan Empresas, Periodo de trabajo, Descarga SAT, Herramientas → Descarga SAT,
+Analizar SINUBE, Resumen de Administración de XML, Usuarios y el selector de empresa del encabezado.
+
 **Listas que llenan la ventana**: un contenedor con `class="alto-ventana"` (y `overflow: auto`) toma como `max-height`
 lo que queda desde su posición hasta el fondo de la ventana, menos `data-alto-margen` (24 px por omisión; mínimo
 200 px). Lo hace `wwwrootjslistas.js` al cargar, al cambiar el tamaño de la ventana y con un `MutationObserver`

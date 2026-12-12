@@ -211,9 +211,7 @@
     private bool VerSelector;
     private string BuscarEmpresa = "";
 
-    private IEnumerable<EmpresaDto> EmpresasVisibles =>
-        Empresas.Where(e => BuscarEmpresa.Trim() is var b && (b == "" ||
-            e.Rfc.Contains(b, StringComparison.OrdinalIgnoreCase) || e.NombreParaMostrar.Contains(b, StringComparison.OrdinalIgnoreCase)));
+    private IEnumerable<EmpresaDto> EmpresasVisibles => VistaEmpresas.Buscar(Empresas, BuscarEmpresa);
 
     private string TextoSeleccion =>
         Elegidas.Count == Empresas.Count ? $"Todas ({Empresas.Count})"

@@ -733,12 +733,7 @@
             .ToList();
 
     private List<EmpresaDto> EmpresasFiltradas =>
-        ListaEmpresas
-            .Where(e =>
-                string.IsNullOrWhiteSpace(FiltroEmpresas) ||
-                e.Rfc.Contains(FiltroEmpresas.Trim(), StringComparison.OrdinalIgnoreCase) ||
-                e.NombreParaMostrar.Contains(FiltroEmpresas.Trim(), StringComparison.OrdinalIgnoreCase))
-            .ToList();
+        VistaEmpresas.Buscar(ListaEmpresas, FiltroEmpresas).ToList();
 
     protected override async Task OnInitializedAsync()
     {

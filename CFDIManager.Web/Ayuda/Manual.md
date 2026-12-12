@@ -227,6 +227,11 @@ En la lista de **Empresas** cada renglón muestra si tiene e.firma (**FIEL OK**,
 cuándo vence y si tiene CIEC. El botón de estado SAT avisa si la e.firma está **Vigente**, **Próxima a vencer** (menos
 de 60 días) o **Vencida**.
 
+La columna **#** es el número de la empresa: no cambia al ordenar ni al buscar. El buscador acepta ese número (o
+varios separados por coma), el RFC, el nombre y, para el Administrador, el usuario asignado. Clic en **#**, **RFC**,
+**Empresa** o **Usuarios** ordena la lista; otro clic la invierte. Lo mismo en las demás listas de empresas
+(Periodo de trabajo, Descarga SAT) y en el selector de empresa de arriba.
+
 Los botones **PDF** y **Excel**, junto al buscador, bajan la lista como se ve (con la búsqueda y el orden): RFC,
 empresa, regímenes, opinión SAT y su fecha, estado y vencimiento de la e.firma, CIEC, usuarios asignados (solo el
 Administrador) y si está activa.
@@ -262,7 +267,7 @@ En **Descargas SAT**, pestaña **Con e.firma (descarga masiva)**:
 | **Aceptada** / **En proceso** | El SAT la está preparando |
 | **Terminada** | Lista: da clic en el botón verde de descarga (Descargar e importar) |
 | **Descargada** | Los XML ya están en CFDI Manager |
-| **Error** / **Rechazada** / **Vencida** | El SAT no la entregó; vuelve a pedirla |
+| **Error** / **Rechazada** / **Vencida** | El SAT no la entregó, o ya no entrega sus paquetes porque se venció; vuelve a pedirla |
 
 Los XML recibidos que están cancelados no los entrega el SAT; consúltalos pidiendo **Metadatos**.
 
@@ -330,8 +335,9 @@ la barra de arriba, las fechas se mueven al periodo de esa empresa.
 **Para varias a la vez**: entra a **Herramientas** → **Periodo de trabajo**:
 
 1. Elige **Automático** o **Mes fijo** con su mes y año.
-2. Marca las empresas en la lista. Puedes buscar por RFC o nombre; la casilla del encabezado marca o desmarca todas
-   las que se ven.
+2. Marca las empresas en la lista. Puedes buscar por número de empresa, RFC o nombre; para varias, escribe sus
+   números separados por coma (por ejemplo `42, 78, 94`). La casilla del encabezado marca o desmarca todas las que se
+   ven.
 3. Da clic en **Aplicar a … empresas** y confirma.
 
 La columna **Periodo actual** muestra el de cada empresa; cada mes tiene su color (por ejemplo, noviembre azul marino y
@@ -660,6 +666,15 @@ de pago. Los recibos cancelados no se cuentan.
    chip junto a **Ejercicio** dice de dónde salió el corte.
    Con un mes elegido, la lista solo muestra a quien tuvo recibos ese mes; si lo que buscas está en otros meses del
    año, aparece el botón **N sin recibos en (mes) · Ver todo el año**, que cambia el mes a **Todo el año**.
+7. **ISN por estado**: el impuesto sobre nóminas del ejercicio, un renglón por estado y mes (en Oaxaca, por
+   bimestre). La **base** es la suma de percepciones (gravadas y exentas) de los recibos vigentes con fecha de pago en el
+   periodo, sin PTU, prima de antigüedad, separación, indemnizaciones, jubilaciones ni pensiones. El estado sale de la
+   clave de entidad del recibo (ClaveEntFed); si el recibo no la trae, del código postal del lugar de expedición (el
+   chip **recibos por código postal** dice cuántos). El **ISN calculado** usa la tasa del estado (Sinaloa, la del tramo
+   que corresponde a la base) y **Vence** es el día límite de pago. Captura el **ISN pagado** y la **fecha de pago** y
+   da clic en ✓; 🗑 borra la captura. La diferencia en rojo es ISN pagado de menos, y la fecha en rojo, un pago
+   después del vencimiento. El chip **Tasa sin verificar** avisa que la tasa del estado todavía no se ha validado
+   contra su ley de hacienda. Lo capturado lo usa el riesgo fiscal (reglas C07 y C08).
 
 Con **Excel** descargas todo el visor.
 
@@ -733,6 +748,76 @@ simuladas).
 
 > Un proveedor en situación **Definitivo** es el caso grave: sus CFDI no tienen efectos fiscales. Revísalo con tu
 > contador.
+
+### Listas del artículo 69, 69-B Bis y CSD sin efectos
+
+En la misma pantalla, la tarjeta **Listas del SAT: Art. 69, 69-B Bis y CSD sin efectos** baja las listas de contribuyentes **no localizados**,
+con **créditos firmes**, **exigibles**, **cancelados** o **condonados**, con **retorno de inversiones** y con
+**sentencia por delito fiscal**; los que tienen su **certificado de sello digital (CSD) sin efectos**, con la fecha en que se lo
+cancelaron; y la lista del **69-B Bis** (transmisión indebida de pérdidas fiscales).
+
+1. Da clic en **Descargar del SAT**: baja los 10 archivos del SAT (tarda menos de un minuto). Si el portal no
+   responde, bájalos tú y súbelos con **Cargar CSV del SAT** (puedes elegir varios a la vez).
+2. Si tu empresa está en la lista, aparece un aviso arriba de la tabla: en rojo si está como **no localizada**.
+3. La tabla **Proveedores y clientes en la lista del Art. 69** muestra con qué supuestos está cada uno y la fecha de
+   su primera publicación. Con 🔍 ves sus CFDI.
+
+> Los que solo tienen créditos **condonados** o **retorno de inversiones** se ocultan, porque ahí aparecen bancos,
+> el IMSS o la CFE por créditos de hace años. El botón de la tabla los muestra.
+
+### Lista del artículo 49 Bis
+
+El artículo 49 Bis señala a quienes emitieron **CFDI falsos** (operaciones que no existieron). Sus CFDI no tienen
+efectos fiscales, igual que los de un EFOS definitivo. El SAT no publica un archivo: cada caso sale en un oficio del
+DOF, así que la lista se captura a mano.
+
+1. En la tarjeta **Lista del Art. 49 Bis (CFDI falsos)** da clic en **Agregar del DOF**.
+2. Captura el RFC, el nombre, el número de oficio, la fecha del oficio, la fecha en que surte efectos y la liga al DOF,
+   y da clic en **Guardar**. Con ✏️ corriges un renglón y con 🗑️ lo quitas.
+3. Los proveedores y clientes que estén en esta lista aparecen en la tabla **Proveedores y clientes en la lista del
+   Art. 69** con el supuesto **Art. 49 Bis (CFDI falsos)** en rojo. Si es tu empresa, el aviso de arriba sale en rojo.
+
+> Ya vienen capturados los tres casos publicados en el DOF hasta el 11 de diciembre de 2026.
+
+## Riesgo fiscal
+
+**Riesgo fiscal** califica cada empresa de 0 a 100 en un mes, con un semáforo: **verde** hasta 30, **amarillo** hasta 65
+y **rojo** arriba de 65. La calificación junta tres módulos, cada uno de 0 a 100:
+
+- **Riesgo de terceros**: proveedores y clientes en las listas del SAT (69-B, Art. 69, 49 Bis, CSD sin efectos,
+  69-B Bis) y la propia empresa en ellas.
+- **Comportamiento de facturación**: forma y método de pago, complementos de pago faltantes o tardíos, cancelaciones,
+  notas de crédito sin relación y meses sin CFDI en la bóveda.
+- **Cumplimiento formal y nómina**: opiniones de cumplimiento del SAT y del IMSS, estatus en el padrón, acuses de
+  declaraciones y DIOT, ISR de nómina enterado e ISN pagado (lo que capturas en **Visor de nóminas → ISN por estado**).
+
+Cada regla suma puntos a su módulo, y algunas, si son graves, agregan una **penalización crítica** directo a la
+calificación. Arriba eliges el **Ejercicio** y el **Mes** (abre en el mes anterior).
+
+**Tablero.** Un renglón por empresa activa con el semáforo y la calificación del mes, cuándo se evaluó, y los
+**últimos 12 meses** como puntos de color (vacío = sin evaluar). Arriba, cuántas empresas hay en rojo, amarillo, verde
+y sin evaluar. **Evaluar todas** evalúa el mes elegido en todas las empresas en segundo plano: sigue aunque cierres la
+página, el chip de arriba dice en qué empresa va y el tablero se actualiza solo. Da clic en una empresa para ver su
+detalle.
+
+**Evaluación automática.** Todos los días a las 3:00 de la mañana CFDI Manager evalúa el mes anterior y el actual de
+todas las empresas activas. El chip **Automática** dice cuándo es la siguiente y cuándo fue la última. Si el equipo
+estaba apagado a esa hora, la evaluación se hace al encenderlo. La primera vez empieza la madrugada siguiente a la
+instalación. Las evaluaciones automáticas no ponen usuario.
+
+**Detalle.** La empresa activa, o la que elegiste en el tablero. Arriba, la calificación con su semáforo, el esquema
+(devengado, flujo o RESICO, según el régimen) y la penalización crítica, y una tarjeta por módulo con su puntaje, su
+peso y lo que aporta. Abajo, por módulo, las reglas que encontraron algo: valor medido, puntos, monto, número de CFDI
+y la explicación. Con › ves los CFDI de la regla con su XML y PDF.
+
+- **Evaluar** vuelve a calificar la empresa en el mes. Cada evaluación se guarda; la página muestra la última.
+- **Justificar** en un CFDI pide el motivo y lo saca de esa regla en las siguientes evaluaciones (por ejemplo, un
+  complemento de pago que sí se envió a tiempo). Sale tachado; con **Justificado** vuelve a contar.
+- **Excel** descarga una hoja **Resumen** (módulos y reglas) y una hoja por regla con sus CFDI.
+
+> Una regla que necesita un dato que no está (opinión no cargada o vencida, ISN pagado o ISR enterado sin capturar)
+> aparece como **Aviso**, sin puntos: carga o captura el dato para que se califique. Los meses sin CFDI en la bóveda aparecen en la regla **F13**: descárgalos para que las reglas de
+> complementos de pago sean exactas.
 
 ## DIOT
 

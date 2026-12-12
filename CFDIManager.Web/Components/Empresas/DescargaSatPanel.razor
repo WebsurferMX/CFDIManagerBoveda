@@ -62,8 +62,8 @@
     <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
         <div class="input-group input-group-sm" style="max-width: 360px">
             <span class="input-group-text"><i class="bi bi-search"></i></span>
-            <input type="search" class="form-control" placeholder="Buscar por RFC o empresa"
-                   @bind="Busqueda" @bind:event="oninput" />
+            <input type="search" class="form-control" placeholder="Buscar por número, RFC o empresa"
+                   @bind="Vista.Busqueda" @bind:event="oninput" />
         </div>
         <span class="small text-body-secondary">@Visibles.Count() de @Empresas.Count empresas</span>
         <div class="ms-auto d-flex gap-2">
@@ -88,15 +88,19 @@
                                checked="@(VisiblesConAcceso.Any() && VisiblesConAcceso.All(e => Elegidas.Contains(e.EmpresaId)))"
                                @onchange="ev => MarcarVisibles(ev.Value is true)" />
                     </th>
-                    <th class="col-num">#</th>
-                    <th>
-                        <button type="button" class="orden @(Orden == "rfc" ? "activo" : "")" @onclick='() => Ordenar("rfc")'>
-                            RFC <i class="ti @IconoOrden("rfc")"></i>
+                    <th class="col-num" style="width: 3.5rem">
+                        <button type="button" class="@Vista.ClaseBoton(VistaEmpresas.PorNumero)" @onclick="() => Vista.Ordenar(VistaEmpresas.PorNumero)">
+                            # <i class="ti @Vista.Icono(VistaEmpresas.PorNumero)"></i>
                         </button>
                     </th>
                     <th>
-                        <button type="button" class="orden @(Orden == "empresa" ? "activo" : "")" @onclick='() => Ordenar("empresa")'>
-                            Empresa <i class="ti @IconoOrden("empresa")"></i>
+                        <button type="button" class="@Vista.ClaseBoton(VistaEmpresas.PorRfc)" @onclick="() => Vista.Ordenar(VistaEmpresas.PorRfc)">
+                            RFC <i class="ti @Vista.Icono(VistaEmpresas.PorRfc)"></i>
+                        </button>
+                    </th>
+                    <th>
+                        <button type="button" class="@Vista.ClaseBoton(VistaEmpresas.PorEmpresa)" @onclick="() => Vista.Ordenar(VistaEmpresas.PorEmpresa)">
+                            Empresa <i class="ti @Vista.Icono(VistaEmpresas.PorEmpresa)"></i>
                         </button>
                     </th>
                     <th>Acceso</th>
@@ -107,7 +111,7 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach ((EmpresaDto e, int numero) in Visibles.Select((e, i) => (e, i + 1)))
+                @foreach (EmpresaDto e in Visibles)
                 {
                     Fila f = Filas[e.EmpresaId];
                     EstadoDescargaMasiva r = Masiva.Estado(e.EmpresaId);
@@ -120,9 +124,9 @@
                                    checked="@Elegidas.Contains(e.EmpresaId)"
                                    @onchange="ev => Marcar(e.EmpresaId, ev.Value is true)" />
                         </td>
-                        <td class="col-num">@numero</td>
+                        <td class="col-num">@e.EmpresaId</td>
                         <td class="col-rfc">@e.Rfc</td>
-                        <td class="col-empresa"><strong>@RazonSocial(e)</strong></td>
+                        <td class="col-empresa"><strong>@VistaEmpresas.RazonSocial(e)</strong></td>
                         <td>
                             @switch (f.Acceso)
                             {
@@ -231,7 +235,6 @@
 
     private Dictionary<long, Fila> Filas = [];
     private HashSet<long> Elegidas = [];
-    private string Busqueda = "";
     private bool ConOpinion = true;
     private bool ConConstancia = true;
 
@@ -259,36 +262,10 @@
         _ => "bi-question-circle-fill"
     };
 
-    private IEnumerable<EmpresaDto> Visibles
-    {
-        get
-        {
-            IEnumerable<EmpresaDto> filtradas = Empresas.Where(e => Busqueda.Trim() is var b && (b == "" ||
-                e.Rfc.Contains(b, StringComparison.OrdinalIgnoreCase) ||
-                e.NombreParaMostrar.Contains(b, StringComparison.OrdinalIgnoreCase) ||
-                e.RazonSocial.Contains(b, StringComparison.OrdinalIgnoreCase)));
+    // Búsqueda y orden comunes en VistaEmpresas; por omisión alfabético por razón social.
+    private readonly VistaEmpresas Vista = new();
 
-            Func<EmpresaDto, string> clave = Orden == "rfc" ? e => e.Rfc : RazonSocial;
-            return OrdenDescendente ? filtradas.OrderByDescending(clave, Alfabetico) : filtradas.OrderBy(clave, Alfabetico);
-        }
-    }
-
-    // Por omisión alfabético por razón social; clic en RFC o Empresa cambia el orden (otro clic, al revés).
-    private string Orden = "empresa";
-    private bool OrdenDescendente;
-    private static readonly StringComparer Alfabetico = StringComparer.Create(Mx, ignoreCase: true);
-
-    /// <summary>La lista muestra y ordena por razón social; si falta, el nombre corto.</summary>
-    private static string RazonSocial(EmpresaDto e) => string.IsNullOrWhiteSpace(e.RazonSocial) ? e.NombreParaMostrar : e.RazonSocial;
-
-    private void Ordenar(string columna)
-    {
-        OrdenDescendente = Orden == columna && !OrdenDescendente;
-        Orden = columna;
-    }
-
-    private string IconoOrden(string columna) =>
-        Orden != columna ? "ti-arrows-sort" : OrdenDescendente ? "ti-sort-descending-letters" : "ti-sort-ascending-letters";
+    private List<EmpresaDto> Visibles => Vista.Aplicar(Empresas);
 
     private IEnumerable<EmpresaDto> VisiblesConAcceso => Visibles.Where(e => Filas[e.EmpresaId].Acceso != "");
 
@@ -437,16 +414,16 @@
         {
             static string Fecha(OpinionCumplimientoDto? o) => o is null ? "" : (o.FechaEmision ?? o.Cargada).ToString("dd/MM/yyyy");
 
-            List<IReadOnlyList<string>> renglones = Visibles.Select((e, i) =>
+            List<IReadOnlyList<string>> renglones = Visibles.Select(e =>
             {
                 Fila f = Filas[e.EmpresaId];
                 EstadoDescargaMasiva r = Masiva.Estado(e.EmpresaId);
 
                 return (IReadOnlyList<string>)
                 [
-                    (i + 1).ToString(),
+                    e.EmpresaId.ToString(),
                     e.Rfc,
-                    RazonSocial(e),
+                    VistaEmpresas.RazonSocial(e),
                     f.Acceso switch { "FIEL" => "e.firma", "CIEC" => "CIEC", _ => "Sin acceso" },
                     f.Opinion?.Sentido ?? "",
                     Fecha(f.Opinion),
@@ -479,7 +456,7 @@
                     new("Resultado")
                 ],
                 Renglones = renglones,
-                Subtitulo = Busqueda.Trim() is { Length: > 0 } b ? $"Búsqueda: {b}" : null,
+                Subtitulo = Vista.Subtitulo,
                 Logos = [(Path.Combine(img, "logo-sat-chico.png"), null), (Path.Combine(img, "logo-imss.png"), "#2aa89a")]
             };
 

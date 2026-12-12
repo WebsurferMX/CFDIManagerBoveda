@@ -108,10 +108,10 @@
                     <i class="bi bi-search"></i>
                     <input id="buscar-empresa"
                            aria-label="Buscar"
-                           @bind="Busqueda"
+                           @bind="Vista.Busqueda"
                            @bind:event="oninput"
-                           placeholder="@(EsAdministrador ? "Buscar RFC, razón social o usuario" : "Buscar RFC o razón social")" />
-                    @if (!string.IsNullOrEmpty(Busqueda))
+                           placeholder="@(EsAdministrador ? "Buscar número, RFC, razón social o usuario" : "Buscar número, RFC o razón social")" />
+                    @if (!string.IsNullOrEmpty(Vista.Busqueda))
                     {
                         <span class="resultados">@EmpresasFiltradas.Count de @ListaEmpresas.Count</span>
                     }
@@ -186,15 +186,19 @@
                     <table class="companies-table">
                         <thead>
                             <tr>
-                                <th class="num-col">#</th>
-                                <th>
-                                    <button type="button" class="orden @(OrdenEmpresas == "rfc" ? "activo" : "")" @onclick='() => Ordenar("rfc")'>
-                                        RFC <i class="ti @IconoOrden("rfc")"></i>
+                                <th class="num-col">
+                                    <button type="button" class="@Vista.ClaseBoton("numero")" @onclick='() => Vista.Ordenar("numero")'>
+                                        # <i class="ti @Vista.Icono("numero")"></i>
                                     </button>
                                 </th>
                                 <th>
-                                    <button type="button" class="orden @(OrdenEmpresas == "empresa" ? "activo" : "")" @onclick='() => Ordenar("empresa")'>
-                                        Empresa <i class="ti @IconoOrden("empresa")"></i>
+                                    <button type="button" class="@Vista.ClaseBoton("rfc")" @onclick='() => Vista.Ordenar("rfc")'>
+                                        RFC <i class="ti @Vista.Icono("rfc")"></i>
+                                    </button>
+                                </th>
+                                <th>
+                                    <button type="button" class="@Vista.ClaseBoton("empresa")" @onclick='() => Vista.Ordenar("empresa")'>
+                                        Empresa <i class="ti @Vista.Icono("empresa")"></i>
                                     </button>
                                 </th>
                                 <th>Regímenes</th>
@@ -204,8 +208,8 @@
                                 @if (EsAdministrador)
                                 {
                                     <th>
-                                        <button type="button" class="orden @(OrdenEmpresas == "usuario" ? "activo" : "")" @onclick='() => Ordenar("usuario")'>
-                                            Usuarios <i class="ti @IconoOrden("usuario")"></i>
+                                        <button type="button" class="@Vista.ClaseBoton("usuario")" @onclick='() => Vista.Ordenar("usuario")'>
+                                            Usuarios <i class="ti @Vista.Icono("usuario")"></i>
                                         </button>
                                     </th>
                                 }
@@ -214,10 +218,10 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach ((EmpresaDto empresa, int numero) in EmpresasFiltradas.Select((e, i) => (e, i + 1)))
+                            @foreach (EmpresaDto empresa in EmpresasFiltradas)
                             {
                                 <tr class="@(EmpresaContext.EmpresaId == empresa.EmpresaId ? "active-company-row" : "") @(Modelo.EmpresaId == empresa.EmpresaId ? "selected-company-row" : "") @(empresa.Activa ? "" : "fila-inactiva")">
-                                    <td class="num-col">@numero</td>
+                                    <td class="num-col">@empresa.EmpresaId</td>
                                     <td class="rfc-cell">
                                         <button type="button" class="abrir-empresa" title="Modificar empresa"
                                                 @onclick="() => EditarEmpresa(empresa)">@empresa.Rfc</button>
@@ -226,7 +230,7 @@
                                         @* Solo la razón social, en una línea (la lista compacta). *@
                                         <button type="button" class="abrir-empresa" title="Modificar empresa"
                                                 @onclick="() => EditarEmpresa(empresa)">
-                                            <strong>@RazonSocial(empresa)</strong>
+                                            <strong>@VistaEmpresas.RazonSocial(empresa)</strong>
                                         </button>
                                     </td>
 
@@ -706,57 +710,39 @@
     private bool TieneCiec { get; set; }
     private bool Cargando { get; set; } = true;
     private bool Guardando { get; set; }
-    private string Busqueda { get; set; } = "";
     private string? MensajeError { get; set; }
     private string? MensajeExito { get; set; }
 
     private bool Editando => Modelo.EmpresaId > 0;
 
-    private List<EmpresaDto> EmpresasFiltradas =>
-        Ordenadas(ListaEmpresas
-            .Where(empresa =>
-                string.IsNullOrWhiteSpace(Busqueda) ||
-                empresa.Rfc.Contains(Busqueda.Trim(), StringComparison.OrdinalIgnoreCase) ||
-                empresa.RazonSocial.Contains(Busqueda.Trim(), StringComparison.OrdinalIgnoreCase) ||
-                empresa.NombreCorto.Contains(Busqueda.Trim(), StringComparison.OrdinalIgnoreCase) ||
+    // Búsqueda (número, RFC, nombres y, aquí, usuarios asignados) y orden comunes en VistaEmpresas.
+    // Por omisión alfabético por razón social; "usuario" es un orden propio de esta lista.
+    private readonly VistaEmpresas Vista = new();
+
+    private List<EmpresaDto> EmpresasFiltradas
+    {
+        get
+        {
+            IEnumerable<EmpresaDto> filtradas = Vista.Filtrar(ListaEmpresas, (empresa, b) =>
                 Asignados(empresa).Any(u =>
-                    u.Usuario.Contains(Busqueda.Trim(), StringComparison.OrdinalIgnoreCase) ||
-                    u.NombreCompleto.Contains(Busqueda.Trim(), StringComparison.OrdinalIgnoreCase))));
+                    u.Usuario.Contains(b, StringComparison.OrdinalIgnoreCase) ||
+                    u.NombreCompleto.Contains(b, StringComparison.OrdinalIgnoreCase)));
+
+            if (Vista.Orden != "usuario")
+                return Vista.Ordenadas(filtradas);
+
+            // Por usuario asignado; las empresas sin usuarios siempre al final, por nombre.
+            Func<EmpresaDto, string> usuarios = e => string.Join(", ", Asignados(e).Select(u => u.Usuario));
+            IOrderedEnumerable<EmpresaDto> conUsuarios = filtradas.OrderBy(e => Asignados(e).Count == 0);
+
+            return (Vista.Descendente ? conUsuarios.ThenByDescending(usuarios, VistaEmpresas.Alfabetico) : conUsuarios.ThenBy(usuarios, VistaEmpresas.Alfabetico))
+                .ThenBy(VistaEmpresas.RazonSocial, VistaEmpresas.Alfabetico)
+                .ToList();
+        }
+    }
 
     private List<AsignacionEmpresaDto> Asignados(EmpresaDto empresa) =>
         UsuariosAsignados.TryGetValue(empresa.EmpresaId, out List<AsignacionEmpresaDto>? usuarios) ? usuarios : [];
-
-    // Por omisión en orden alfabético por empresa; clic en RFC, Empresa o Usuarios cambia el orden.
-    private string OrdenEmpresas = "empresa";
-    private bool OrdenDescendente;
-
-    private static readonly StringComparer Alfabetico = StringComparer.Create(new System.Globalization.CultureInfo("es-MX"), ignoreCase: true);
-
-    private List<EmpresaDto> Ordenadas(IEnumerable<EmpresaDto> empresas)
-    {
-        if (OrdenEmpresas == "usuario")
-        {
-            // Por usuario asignado; las empresas sin usuarios siempre al final, por nombre.
-            Func<EmpresaDto, string> usuarios = e => string.Join(", ", Asignados(e).Select(u => u.Usuario));
-            IOrderedEnumerable<EmpresaDto> conUsuarios = empresas.OrderBy(e => Asignados(e).Count == 0);
-
-            return (OrdenDescendente ? conUsuarios.ThenByDescending(usuarios, Alfabetico) : conUsuarios.ThenBy(usuarios, Alfabetico))
-                .ThenBy(RazonSocial, Alfabetico)
-                .ToList();
-        }
-
-        Func<EmpresaDto, string> clave = OrdenEmpresas == "rfc" ? e => e.Rfc : RazonSocial;
-        return (OrdenDescendente ? empresas.OrderByDescending(clave, Alfabetico) : empresas.OrderBy(clave, Alfabetico)).ToList();
-    }
-
-    /// <summary>La lista muestra y ordena por razón social; si falta, el nombre corto.</summary>
-    private static string RazonSocial(EmpresaDto e) => string.IsNullOrWhiteSpace(e.RazonSocial) ? e.NombreParaMostrar : e.RazonSocial;
-
-    private void Ordenar(string columna)
-    {
-        OrdenDescendente = OrdenEmpresas == columna && !OrdenDescendente;
-        OrdenEmpresas = columna;
-    }
 
     // Estado de la e.firma para los KPI de la lista: vigente, por-vencer (60 días o menos) o falta (sin e.firma o vencida).
     private static string EstadoFiel(EmpresaDto e)
@@ -774,9 +760,6 @@
         int dias = (int)(vence.Date - DateTime.Today).TotalDays;
         return dias < 0 ? "falta" : dias <= 60 ? "por-vencer" : "vigente";
     }
-
-    private string IconoOrden(string columna) =>
-        OrdenEmpresas != columna ? "ti-arrows-sort" : OrdenDescendente ? "ti-sort-descending-letters" : "ti-sort-ascending-letters";
 
     // Los que no son Administrador solo ven y editan sus empresas asignadas; las que dan de alta se les asignan.
     private HashSet<long>? EmpresasPermitidas;
@@ -949,9 +932,9 @@
 
                 List<string> renglon =
                 [
-                    (i + 1).ToString(),
+                    e.EmpresaId.ToString(),
                     e.Rfc,
-                    RazonSocial(e),
+                    VistaEmpresas.RazonSocial(e),
                     Regimenes.TryGetValue(e.EmpresaId, out List<RegimenCif>? regimenes)
                         ? string.Join(", ", regimenes.Select(r => r.Clave != "" ? r.Clave : "?")) : "",
                     opinion?.Sentido ?? "",
@@ -993,7 +976,7 @@
                 NombreArchivo = "Empresas",
                 Columnas = columnas,
                 Renglones = renglones,
-                Subtitulo = Busqueda?.Trim() is { Length: > 0 } b ? $"Búsqueda: {b}" : null,
+                Subtitulo = Vista.Subtitulo,
                 Logos = [(Path.Combine(Entorno.WebRootPath, "img", "logo-sat-chico.png"), null)]
             };
 

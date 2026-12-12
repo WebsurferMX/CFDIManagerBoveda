@@ -107,10 +107,10 @@
                     <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
                         <div class="input-group input-group-sm" style="max-width: 360px">
                             <span class="input-group-text"><i class="bi bi-search"></i></span>
-                            <input type="search" class="form-control" placeholder="Buscar por RFC o empresa"
-                                   @bind="BusquedaDescarga" @bind:event="oninput" />
+                            <input type="search" class="form-control" placeholder="Buscar por número, RFC o empresa"
+                                   @bind="VistaDescarga.Busqueda" @bind:event="oninput" />
                         </div>
-                        <span class="small text-body-secondary">@EmpresasDescarga.Count() de @Empresas.Count empresas</span>
+                        <span class="small text-body-secondary">@EmpresasDescarga.Count de @Empresas.Count empresas</span>
                     </div>
 
                     <div class="table-responsive">
@@ -120,14 +120,20 @@
                                     <th>Automática</th>
                                     <th>
                                         <button type="button" class="btn btn-link btn-sm p-0 text-reset fw-semibold text-decoration-none"
-                                                @onclick='() => OrdenarDescarga("empresa")'>
-                                            Empresa <i class="bi @IconoOrden("empresa")"></i>
+                                                @onclick="() => VistaDescarga.Ordenar(VistaEmpresas.PorNumero)">
+                                            # <i class="ti @VistaDescarga.Icono(VistaEmpresas.PorNumero)"></i>
                                         </button>
                                     </th>
                                     <th>
                                         <button type="button" class="btn btn-link btn-sm p-0 text-reset fw-semibold text-decoration-none"
-                                                @onclick='() => OrdenarDescarga("rfc")'>
-                                            RFC <i class="bi @IconoOrden("rfc")"></i>
+                                                @onclick="() => VistaDescarga.Ordenar(VistaEmpresas.PorEmpresa)">
+                                            Empresa <i class="ti @VistaDescarga.Icono(VistaEmpresas.PorEmpresa)"></i>
+                                        </button>
+                                    </th>
+                                    <th>
+                                        <button type="button" class="btn btn-link btn-sm p-0 text-reset fw-semibold text-decoration-none"
+                                                @onclick="() => VistaDescarga.Ordenar(VistaEmpresas.PorRfc)">
+                                            RFC <i class="ti @VistaDescarga.Icono(VistaEmpresas.PorRfc)"></i>
                                         </button>
                                     </th>
                                     <th>Descarga</th>
@@ -150,6 +156,7 @@
                                                        @onchange="ev => CambiarEmpresa(e, ev.Value is true)" />
                                             </div>
                                         </td>
+                                        <td class="text-body-secondary small">@e.EmpresaId</td>
                                         <td><strong>@e.NombreParaMostrar</strong></td>
                                         <td class="small font-monospace">@e.Rfc</td>
                                         <td class="small">@QueDescarga(sat)</td>
@@ -1396,39 +1403,10 @@
         CargarDescargaAutomatica();
     }
 
-    private string BusquedaDescarga = "";
-    private string OrdenDescarga = "empresa";
-    private bool OrdenDescargaDesc;
+    // Búsqueda y orden comunes en VistaEmpresas; por omisión alfabético por el nombre que se enseña.
+    private readonly VistaEmpresas VistaDescarga = new() { Nombre = e => e.NombreParaMostrar };
 
-    private static readonly StringComparer Alfabetico = StringComparer.Create(Mx, ignoreCase: true);
-
-    private IEnumerable<EmpresaDto> EmpresasDescarga
-    {
-        get
-        {
-            string texto = BusquedaDescarga.Trim();
-
-            IEnumerable<EmpresaDto> filtradas = Empresas.Where(e =>
-                texto == "" ||
-                e.Rfc.Contains(texto, StringComparison.OrdinalIgnoreCase) ||
-                e.NombreParaMostrar.Contains(texto, StringComparison.OrdinalIgnoreCase) ||
-                e.RazonSocial.Contains(texto, StringComparison.OrdinalIgnoreCase));
-
-            Func<EmpresaDto, string> clave = OrdenDescarga == "rfc" ? e => e.Rfc : e => e.NombreParaMostrar;
-
-            return OrdenDescargaDesc ? filtradas.OrderByDescending(clave, Alfabetico) : filtradas.OrderBy(clave, Alfabetico);
-        }
-    }
-
-    private void OrdenarDescarga(string columna)
-    {
-        OrdenDescargaDesc = OrdenDescarga == columna && !OrdenDescargaDesc;
-        OrdenDescarga = columna;
-    }
-
-    private string IconoOrden(string columna) =>
-        OrdenDescarga != columna ? "bi-arrow-down-up text-body-secondary"
-        : OrdenDescargaDesc ? "bi-sort-alpha-up-alt" : "bi-sort-alpha-down";
+    private List<EmpresaDto> EmpresasDescarga => VistaDescarga.Aplicar(Empresas);
 
     private static string QueDescarga(EmpresaSatDto? sat) =>
         sat is null ? "—"

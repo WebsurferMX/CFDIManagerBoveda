@@ -973,7 +973,7 @@ html[data-theme="dark"] .rfc-cell .abrir-empresa:hover {
 
 .companies-table .selected-company-row td:first-child { box-shadow: inset 3px 0 0 #2563eb; }
 
-.companies-table .num-col { width: 2.5rem; font-size: .72rem; }
+.companies-table .num-col { width: 3.5rem; font-size: .72rem; }
 
 .companies-table .rfc-cell { color: #334155; font-size: .74rem; font-weight: 600; letter-spacing: .02em; }
 
