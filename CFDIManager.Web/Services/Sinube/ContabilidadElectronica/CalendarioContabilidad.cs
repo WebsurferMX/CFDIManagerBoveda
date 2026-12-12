@@ -67,7 +67,7 @@ public static class CalendarioContabilidad
     /// Periodos de envío mensual desde <paramref name="desde"/> hasta el último mes cerrado, con su vencimiento y lo que el SAT
     /// tiene de catálogo y balanza. Incluye la balanza de cierre (mes 13) de cada año completo.
     /// </summary>
-    public static List<PeriodoEnvio> Periodos(string rfc, DateTime desde, DateTime hoy, IReadOnlyList<AcuseContabilidadSat> acuses)
+    public static List<PeriodoEnvio> Periodos(string rfc, DateTime desde, DateTime hoy, IReadOnlyList<AcuseContabilidadSat> acuses, bool obligada = true)
     {
         var mensuales = acuses.Where(a => a.EnvioMensual).ToList();
         var lista = new List<PeriodoEnvio>();
@@ -88,7 +88,7 @@ public static class CalendarioContabilidad
                         .OrderByDescending(a => a.Anio).ThenByDescending(a => a.Mes).FirstOrDefault();
 
                 lista.Add(new PeriodoEnvio(anio, mes, Vencimiento(rfc, anio, mes), hoy.Date, balanza, catalogo, catalogoAnterior,
-                    delPeriodo.Where(a => a.Tipo is "BN" or "BC").OrderBy(a => a.FechaRecepcion).ToList()));
+                    delPeriodo.Where(a => a.Tipo is "BN" or "BC").OrderBy(a => a.FechaRecepcion).ToList()) { Obligada = obligada });
             }
         }
 
@@ -107,6 +107,9 @@ public sealed record PeriodoEnvio(
     int Anio, int Mes, DateTime Vence, DateTime Hoy, AcuseContabilidadSat? Balanza, AcuseContabilidadSat? Catalogo,
     AcuseContabilidadSat? CatalogoAnterior, List<AcuseContabilidadSat> Balanzas)
 {
+    /// <summary>False si la empresa no está obligada (persona física sin régimen con contabilidad): nada falta.</summary>
+    public bool Obligada { get; init; } = true;
+
     public bool Vencido => Hoy > Vence;
 
     public string Nombre => Mes == 13 ? $"Cierre {Anio}" : new DateTime(Anio, Mes, 1).ToString("MMMM yyyy", new CultureInfo("es-MX"));
@@ -129,6 +132,6 @@ public sealed record PeriodoEnvio(
         { Aceptado: true } => EstadoEnvio.Aceptado,
         { Rechazado: true } => EstadoEnvio.Rechazado,
         not null => EstadoEnvio.EnProceso,
-        null => Vencido ? EstadoEnvio.Falta : EstadoEnvio.PorVencer
+        null => !Obligada ? EstadoEnvio.NoAplica : Vencido ? EstadoEnvio.Falta : EstadoEnvio.PorVencer
     };
 }

@@ -266,6 +266,7 @@ builder.Services.AddScoped<CFDIManager.Web.Services.Sinube.ConciliacionSinubeSer
 // Contabilidad Electrónica SAT 1.3 (catálogo, balanza, pólizas, auxiliar) con los datos contables de SINUBE.
 builder.Services.AddScoped<CFDIManager.Web.Services.Sinube.ContabilidadElectronica.ContabilidadElectronicaService>();
 builder.Services.AddSingleton<CFDIManager.Web.Services.Sinube.ContabilidadElectronica.InicioOperacionesContabilidad>();
+builder.Services.AddSingleton<CFDIManager.Web.Services.Sinube.ContabilidadElectronica.BandejaEnvioContabilidad>();
 
 // Copias con adenda de las facturas emitidas en SINUBE (Emitidos\Adendas), aparte de la copia del SAT.
 builder.Services.AddScoped<CFDIManager.Web.Services.Sinube.AdendasSinubeService>();

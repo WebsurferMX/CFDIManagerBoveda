@@ -169,15 +169,26 @@ public sealed class DescargaArchivosSatService : IDisposable
         return resultados;
     }
 
-    /// <summary>Lo que el SAT tiene de Contabilidad Electrónica de la empresa en esos años (consulta de acuses, con la e.firma).</summary>
+    /// <summary>Lo que el SAT tiene de Contabilidad Electrónica de la empresa en esos meses (consulta de acuses, con la e.firma).</summary>
     public async Task<List<AcuseContabilidadSat>> ConsultarContabilidadAsync(
-        long empresaId, string rfc, IReadOnlyList<int> anios, IProgress<string>? progreso = null, CancellationToken ct = default)
+        long empresaId, string rfc, IReadOnlyList<(int Anio, int Mes)> periodos, IReadOnlyList<string>? folios = null,
+        IProgress<string>? progreso = null, CancellationToken ct = default)
     {
         using FielSat fiel = AbrirFiel(empresaId, rfc)
             ?? throw new InvalidOperationException("Para consultar la Contabilidad Electrónica en el SAT se necesita la e.firma de la empresa en Accesos SAT.");
 
         using var portal = new PortalSatDocumentos(CarpetaStorage.Ruta("Diagnostico", "SatContabilidad", rfc.Trim().ToUpperInvariant()));
-        return await portal.ConsultarContabilidadAsync(fiel, anios, progreso, ct);
+        return await portal.ConsultarContabilidadAsync(fiel, periodos, folios, progreso, ct);
+    }
+
+    /// <summary>Un solo folio de Contabilidad Electrónica en la consulta de acuses del SAT.</summary>
+    public async Task<List<AcuseContabilidadSat>> BuscarFolioContabilidadAsync(long empresaId, string rfc, string folio, CancellationToken ct = default)
+    {
+        using FielSat fiel = AbrirFiel(empresaId, rfc)
+            ?? throw new InvalidOperationException("Para consultar la Contabilidad Electrónica en el SAT se necesita la e.firma de la empresa en Accesos SAT.");
+
+        using var portal = new PortalSatDocumentos(CarpetaStorage.Ruta("Diagnostico", "SatContabilidad", rfc.Trim().ToUpperInvariant()));
+        return await portal.BuscarFolioContabilidadAsync(fiel, folio, ct);
     }
 
     /// <summary>Acuse de recepción o de aceptación/rechazo (PDF) de un folio de Contabilidad Electrónica.</summary>

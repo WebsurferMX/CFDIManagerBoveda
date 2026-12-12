@@ -1,10 +1,11 @@
 // Máscaras de captura: <input data-mascara="orden|tramite">. Se aplican al escribir; Blazor recibe el valor ya
 // formateado en el change. Orden (Anexo 24, NumOrden): 3 letras + 7 dígitos + "/" + 2 dígitos (ABC1234567/12).
-// Trámite (NumTramite): 2 letras + 12 dígitos (AB123456789012).
+// Trámite (NumTramite): 2 letras + 12 dígitos (AB123456789012). Folio de contabilidad electrónica: 22 dígitos.
 (function () {
     const formatos = {
         orden: { letras: 3, digitos: 9, diagonal: 7 },
-        tramite: { letras: 2, digitos: 12, diagonal: 0 }
+        tramite: { letras: 2, digitos: 12, diagonal: 0 },
+        folio: { letras: 0, digitos: 22, diagonal: 0 }
     };
 
     function formatear(valor, f, borrando) {

@@ -229,3 +229,9 @@ html[data-theme="dark"] .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-sat::b
 .menu-lateral.mud-drawer--closed hr.menu-divisor {
     margin: .35rem .5rem;
 }
+
+/* Nombres de menú en dos líneas con "\n" (Contabilidad Electrónica / Anexo 24) en lugar de cortarse. */
+.menu-lateral .mud-nav-link-text {
+    white-space: pre-line;
+    line-height: 1.2;
+}

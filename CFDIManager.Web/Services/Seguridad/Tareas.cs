@@ -92,11 +92,12 @@ public static class Tareas
         new("conciliacion-sinube", "Conciliación SINUBE", "SINUBE", "bi-arrow-left-right", "conciliacion-sinube", Operativos),
         new("xml-azulejeras", "XML Azulejeras (Clientes)","Utilerías", "bi-file-earmark-zip-fill", "utilerias/xmlazulejeras", Todos),
         // Menú SAT (Menus): estas cinco van seguidas.
-        new("contabilidad-electronica", "Contabilidad Electrónica. Anexo 24", MenuSat, "bi-journal-code", "contabilidad-electronica", Operativos)
+        new("contabilidad-electronica", "Contabilidad Electrónica\nAnexo 24", MenuSat, "bi-journal-code", "contabilidad-electronica", Operativos)
         {
             Menu = MenuSat,
             Opciones =
             [
+                new("Consulta", "bi-search", "contabilidad-electronica/consulta"),
                 new("Cuentas", "bi-list-nested", "contabilidad-electronica/cuentas"),
                 new("Balanza de Comprobación", "bi-clipboard-data", "contabilidad-electronica/balanza"),
                 new("Pólizas", "bi-receipt", "contabilidad-electronica/polizas"),

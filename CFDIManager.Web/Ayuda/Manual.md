@@ -954,28 +954,43 @@ la empresa lleva en SINUBE (usa el mismo acceso a SINUBE que la Importación). C
 
 | Opción | Archivo | Opciones |
 |---|---|---|
+| **Consulta** | Lo que el SAT ya recibió, contra el calendario | Consultar por **Desde**, **Periodo** o **Folio**; **Catálogo** y **Balanza** en los pendientes |
 | **Cuentas** | Catálogo de cuentas (`…CT`) | **Nivel máximo** de cuentas |
 | **Balanza de Comprobación** | Balanza (`…BN` normal o `…BC` complementaria) | **Nivel máximo**; **Complementaria** pide la **Fecha de modificación**. El mes **13** es la balanza de cierre |
 | **Pólizas** | Pólizas del periodo (`…PL`) | **Tipo de solicitud** con su **Número de orden** (AF, FC) o **Número de trámite** (DE, CO) |
 | **Auxiliar de cuentas** | Auxiliar (`…XC`) | Igual que pólizas |
-| **Envío** | Los ZIP generados del periodo | **Enviar al SAT** con la e.firma de la empresa; **Sellar con la e.firma** opcional. **Portal del SAT** abre la aplicación del SAT |
+| **Envío** | Todo lo generado, de cualquier periodo, hasta que se descarta | **Enviar al SAT** con la e.firma de la empresa; **Sellar con la e.firma** opcional. **Portal del SAT** abre la aplicación del SAT |
 
 1. Elige **Año** y **Mes** y las opciones de ese XML. Al abrir, el periodo es el que se envía este mes (en diciembre,
    octubre) y el **Nivel máximo** es 2.
 2. **Generar**. La tarjeta dice cuántos registros, el debe y el haber, y si el XML es **válido contra el XSD del SAT**.
    Si SINUBE tiene cuentas sin **Agrupador SAT**, la lista aparece arriba: corrígelas en SINUBE y vuelve a generar.
 3. **ZIP** baja el archivo con el nombre que pide el SAT (por ejemplo `AAL090714841202610BN.zip`); **XML** baja el XML.
-4. **Envío** es una tarjeta con dos pestañas, **Envío** (los ZIP del periodo) y **Consulta**. En **Consulta**, **Consultar SAT** (con **Desde** el año) trae lo que el SAT ya tiene de la empresa y lo cruza con el
+4. En **Consulta** (primera opción del submenú) eliges cómo consultar: **Desde** un año, un **Periodo** (mes y año) o un
+   **Folio**, y das **Consultar SAT**. **Desde** trae lo que el SAT ya tiene de la empresa y lo cruza con el
    calendario: por mes, el **vencimiento**, el estado del **catálogo** y de la **balanza** (Aceptado, Recibido, Rechazado,
    **Falta** o Por vencer), el folio y la fecha de recepción. Arriba dice el **último periodo vencido** y cuántos faltan;
-   **Solo pendientes** deja los que faltan. **AR** y **Aceptación/Rechazo** bajan los acuses en PDF. **Generar** en un
-   periodo pendiente arma su balanza (y el catálogo si nunca se ha aceptado uno) y los deja marcados para enviar.
+   **Solo pendientes** deja los que faltan. **AR** y **Aceptación/Rechazo** bajan los acuses en PDF. En un periodo
+   pendiente, **Catálogo** y **Balanza** generan cada uno su archivo y lo dejan marcado en **Envío** (la palomita indica
+   que ya está ahí); el cierre solo tiene **Balanza**.
    Plazos (RMF 2.8.1.6): balanza mensual el día 3 (morales) o 5 (físicas) del segundo mes siguiente; cierre (mes 13) el
    20 de abril (morales) o 22 de mayo (físicas) del año siguiente; sábado o domingo pasa al lunes.
-   **Inicio de operaciones**: los envíos se esperan desde ese mes. Se toma de la Constancia de Situación Fiscal cargada en
-   Empresas → Datos fiscales (o de la fecha del RFC si no hay); si la empresa empezó a operar después, captura la fecha y
-   queda guardada (la flecha regresa a la de la CSF).
-5. En la pestaña **Envío**, marca los ZIP válidos y **Enviar al SAT** (pide confirmar: es una declaración ante el SAT). Usa la
+   **Inicio** (a la derecha de la barra, informativo): antes de ese mes no se espera ningún envío, así una empresa nueva
+   no aparece con faltantes de cuando no existía. Se toma de la Constancia de Situación Fiscal cargada en Empresas → Datos
+   fiscales (o de la fecha del RFC si no hay). En personas físicas, la CSF dice si está **obligada**: sí con
+   régimen 612, 606 o 625; si solo tiene regímenes sin contabilidad (RESICO 626, sueldos, dividendos, intereses…), nada
+   aparece como faltante. Las que usan Mis cuentas (ingresos hasta 4 millones) también están exentas.
+   **Periodo** consulta solo ese mes (el 13 de cierre, con los folios de cierre ya encontrados) y la tabla muestra solo
+   ese renglón. **Folio** consulta en el SAT solo ese folio de 22 dígitos y lo muestra con sus botones AR y AP; si
+   ya hay una consulta en pantalla, se acomoda en su periodo. Es la forma de ver la balanza de cierre (mes 13), que el SAT
+   no deja buscar por mes: un folio de cierre encontrado queda guardado y entra en cada **Consultar SAT**, así el cierre
+   deja de salir como faltante.
+   En la tabla, junto a cada **Aceptado** (catálogo y balanza) están sus acuses **AR** y **AP**. Si el mes tiene
+   complementarias, aparecen todas las balanzas enviadas, la normal primero, cada una con su folio, fecha y acuses. En el
+   cierre, el catálogo dice **No se envía**.
+5. **Envío** muestra todo lo generado (Cuentas, Balanza, Pólizas, Auxiliar o desde Consulta), el periodo más reciente
+   arriba; queda guardado aunque cambies de pantalla o cierres la sesión, hasta que lo quitas con **Descartar**. Lo ya
+   enviado muestra su folio y no se puede volver a marcar. Marca los ZIP válidos y **Enviar al SAT** (pide confirmar: es una declaración ante el SAT). Usa la
    e.firma de **Accesos SAT**. Cada archivo muestra si el SAT lo recibió, el **folio** y la fecha de recepción, y el
    botón **Acuse** baja el acuse de recepción. El ZIP enviado y el acuse se guardan en
    `Storage\ContabilidadElectronica\{RFC}\{AAAAMM}`. La balanza normal no se envía si el SAT ya tiene una del periodo

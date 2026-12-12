@@ -52,12 +52,12 @@ public sealed partial class PortalSatDocumentos
     }
 
     /// <summary>
-    /// Consulta de acuses (ConsultaAcuses/BuscaAcuses): todo lo enviado de cada año, meses 1 a 12, cualquier motivo, tipo y
-    /// estatus. La consulta del SAT no acepta el mes 13 (HTTP 500); la balanza de cierre aparece solo si el SAT la incluye
-    /// en la consulta de enero a diciembre.
+    /// Consulta de acuses (ConsultaAcuses/BuscaAcuses): todo lo enviado en esos meses, cualquier motivo, tipo y estatus.
+    /// La consulta del SAT no acepta el mes 13 (HTTP 500); la balanza de cierre llega por los folios.
     /// </summary>
     public async Task<List<AcuseContabilidadSat>> ConsultarContabilidadAsync(
-        FielSat fiel, IReadOnlyList<int> anios, IProgress<string>? progreso = null, CancellationToken ct = default)
+        FielSat fiel, IReadOnlyList<(int Anio, int Mes)> periodos, IReadOnlyList<string>? folios = null, IProgress<string>? progreso = null,
+        CancellationToken ct = default)
     {
         progreso?.Report("Entrando al SAT con la e.firma…");
         (Uri sitio, _, _) = await AbrirEnvioContabilidadAsync(fiel, ct);
@@ -65,34 +65,45 @@ public sealed partial class PortalSatDocumentos
 
         var acuses = new Dictionary<string, AcuseContabilidadSat>();
 
-        foreach (int anio in anios)
+        // Mes por mes: el SAT pagina de 20 en 20 sin un orden fijo, y con la consulta de todo el año unas páginas repiten
+        // renglones y otros no salen en ninguna (IAR021007FX3 2025: 37 registros, faltaban mayo y el catálogo de junio).
+        foreach ((int anio, int mes) in periodos.Where(p => p.Mes is >= 1 and <= 12).Distinct())
         {
-            progreso?.Report($"Consultando los envíos de {anio}…");
-            string html = await BuscarAcusesAsync(sitio, anio, null, ct);
-            if (_carpetaDiagnostico is not null)
             {
-                Directory.CreateDirectory(_carpetaDiagnostico);
-                File.WriteAllText(Path.Combine(_carpetaDiagnostico, $"contabilidad-consulta-{anio}.html"), html);
-            }
+                progreso?.Report($"Consultando los envíos de {Mx.DateTimeFormat.GetMonthName(mes)} {anio}…");
+                string html = await BuscarAcusesAsync(sitio, anio, mes, null, ct);
+                GuardarConsulta($"contabilidad-consulta-{anio}-{mes:00}.html", html);
 
+                var doc = new HtmlDocument();
+                doc.LoadHtml(html);
+
+                foreach (AcuseContabilidadSat a in LeerAcuses(doc))
+                    acuses[a.Folio] = a;
+
+                // Más de 20 envíos en el mes: el combo ddlPagina trae las páginas; la primera ya vino.
+                foreach (string pagina in PaginasAcuses(html).Skip(1))
+                {
+                    string htmlPagina = await BuscarAcusesAsync(sitio, anio, mes, pagina, ct);
+                    GuardarConsulta($"contabilidad-consulta-{anio}-{mes:00}-p{pagina}.html", htmlPagina);
+
+                    var p = new HtmlDocument();
+                    p.LoadHtml(htmlPagina);
+
+                    foreach (AcuseContabilidadSat a in LeerAcuses(p))
+                        acuses[a.Folio] = a;
+                }
+            }
+        }
+
+        // Por folio: la única forma de encontrar la balanza de cierre (mes 13), que la búsqueda por criterios no acepta.
+        foreach (string folio in folios ?? [])
+        {
+            progreso?.Report($"Consultando el folio {folio}…");
             var doc = new HtmlDocument();
-            doc.LoadHtml(html);
+            doc.LoadHtml(await BuscarFolioAsync(sitio, folio, ct));
 
             foreach (AcuseContabilidadSat a in LeerAcuses(doc))
                 acuses[a.Folio] = a;
-
-            // Paginado: el combo ddlPagina trae las páginas; la primera ya vino en la búsqueda.
-            List<string> paginas = doc.DocumentNode.SelectNodes("//select[@id='ddlPagina']/option")?
-                .Select(o => o.GetAttributeValue("value", "")).Where(v => v != "").Distinct().ToList() ?? [];
-
-            foreach (string pagina in paginas.Skip(1))
-            {
-                var p = new HtmlDocument();
-                p.LoadHtml(await BuscarAcusesAsync(sitio, anio, pagina, ct));
-
-                foreach (AcuseContabilidadSat a in LeerAcuses(p))
-                    acuses[a.Folio] = a;
-            }
         }
 
         return acuses.Values.OrderBy(a => a.Anio).ThenBy(a => a.Mes).ThenBy(a => a.FechaRecepcion).ToList();
@@ -114,16 +125,70 @@ public sealed partial class PortalSatDocumentos
         return r.EsPdf ? r.Bytes : null;
     }
 
-    private async Task<string> BuscarAcusesAsync(Uri sitio, int anio, string? pagina, CancellationToken ct)
+    /// <summary>Solo un folio: el renglón del SAT (o ninguno si no existe para el RFC de la e.firma).</summary>
+    public async Task<List<AcuseContabilidadSat>> BuscarFolioContabilidadAsync(FielSat fiel, string folio, CancellationToken ct = default)
+    {
+        (Uri sitio, _, _) = await AbrirEnvioContabilidadAsync(fiel, ct);
+        await GetAsync(new Uri(sitio, "/ConsultaAcuses"), ct, referer: new Uri(sitio, "/Envio"));
+
+        var doc = new HtmlDocument();
+        doc.LoadHtml(await BuscarFolioAsync(sitio, folio, ct));
+        return LeerAcuses(doc).ToList();
+    }
+
+    /// <summary>Folio de una balanza de cierre: posiciones 6-7 (mes) = 13.</summary>
+    public static bool FolioDeCierre(string folio) => folio.Length == 22 && folio.Substring(6, 2) == "13";
+
+    /// <summary>Formato del folio que valida la pantalla del SAT: 3 dígitos, tipo 1-5, año 15-99, mes 01-13 y 14 dígitos.</summary>
+    public static bool FolioValido(string? folio) =>
+        folio is not null && System.Text.RegularExpressions.Regex.IsMatch(folio, @"^\d{3}(1|2|3|4|5)(1[5-9]|[2-9]\d)(0[1-9]|1[0123])\d{14}$");
+
+    private async Task<string> BuscarFolioAsync(Uri sitio, string folio, CancellationToken ct)
+    {
+        var parametros = new System.Text.Json.Nodes.JsonObject
+        {
+            ["EsPorFolio"] = true,
+            ["EsPorCriterios"] = false,
+            ["NoFolio"] = folio,
+            ["MesInicio"] = null,
+            ["MesFin"] = null,
+            ["MesDescripcion"] = null,
+            ["Anio"] = null,
+            ["IdTipoArchivo"] = null,
+            ["TipoArchivo"] = null,
+            ["IdTipoEnvio"] = null,
+            ["TipoEnvio"] = null,
+            ["IdEstatus"] = null,
+            ["Estatus"] = null,
+            ["IdTipoPoliza"] = "-1",
+            ["TipoPoliza"] = "-- SELECCIONE --"
+        };
+
+        using var contenido = new StringContent(parametros.ToJsonString(), System.Text.Encoding.UTF8, "application/json");
+        return await AjaxAsync(new Uri(sitio, "/ConsultaAcuses/BuscaAcuses/"), contenido, ct);
+    }
+
+    private void GuardarConsulta(string nombre, string html)
+    {
+        if (_carpetaDiagnostico is null)
+            return;
+
+        Directory.CreateDirectory(_carpetaDiagnostico);
+        File.WriteAllText(Path.Combine(_carpetaDiagnostico, nombre), html);
+    }
+
+    private static readonly CultureInfo Mx = new("es-MX");
+
+    private async Task<string> BuscarAcusesAsync(Uri sitio, int anio, int mes, string? pagina, CancellationToken ct)
     {
         var parametros = new System.Text.Json.Nodes.JsonObject
         {
             ["EsPorFolio"] = false,
             ["EsPorCriterios"] = true,
             ["NoFolio"] = 0,
-            ["MesInicio"] = "1",
-            ["MesFin"] = "12",
-            ["MesDescripcion"] = "Enero - Diciembre",
+            ["MesInicio"] = mes.ToString(CultureInfo.InvariantCulture),
+            ["MesFin"] = mes.ToString(CultureInfo.InvariantCulture),
+            ["MesDescripcion"] = $"{NombreMes(mes)} - {NombreMes(mes)}",
             ["Anio"] = anio.ToString(CultureInfo.InvariantCulture),
             ["IdTipoArchivo"] = "0",
             ["TipoArchivo"] = "Todos",
@@ -140,6 +205,28 @@ public sealed partial class PortalSatDocumentos
 
         using var contenido = new StringContent(parametros.ToJsonString(), System.Text.Encoding.UTF8, "application/json");
         return await AjaxAsync(new Uri(sitio, "/ConsultaAcuses/BuscaAcuses/"), contenido, ct);
+    }
+
+    /// <summary>Como en el combo del SAT: "Enero", "Febrero"…</summary>
+    private static string NombreMes(int mes)
+    {
+        string nombre = Mx.DateTimeFormat.GetMonthName(mes);
+        return char.ToUpper(nombre[0], Mx) + nombre[1..];
+    }
+
+    /// <summary>
+    /// Valores del combo ddlPagina. Con expresión regular: HtmlAgilityPack trata &lt;option&gt; como elemento vacío y no
+    /// los deja dentro del &lt;select&gt;, así que //select/option no encuentra nada.
+    /// </summary>
+    public static List<string> PaginasAcuses(string html)
+    {
+        System.Text.RegularExpressions.Match combo = System.Text.RegularExpressions.Regex.Match(
+            html, @"<select[^>]*id=""ddlPagina""[^>]*>(.*?)</select>", System.Text.RegularExpressions.RegexOptions.Singleline);
+
+        return combo.Success
+            ? System.Text.RegularExpressions.Regex.Matches(combo.Groups[1].Value, @"value=""(\d+)""")
+                .Select(m => m.Groups[1].Value).Distinct().ToList()
+            : [];
     }
 
     /// <summary>Renglones del grid de acuses: periodo, motivo, tipo, tipo de envío, archivo, folio, fecha y estatus.</summary>

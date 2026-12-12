@@ -108,7 +108,9 @@ Es todo HTTP; se programó en `PortalSatDocumentos.Contabilidad.cs` (`EnviarCont
 `{EsPorFolio:false, EsPorCriterios:true, NoFolio:0, MesInicio:"1", MesFin:"12", Anio, IdTipoArchivo:"0", IdTipoEnvio:null,
 IdEstatus:"0", IdTipoPoliza:"0", …descripciones, PaginaActual}` regresa HTML: grid `#dAcuses` con celdas `acPeriodo`,
 `acMotivo`, `acTipoArch`, `acTipoEnvio`, `acNombreArchivo`, `acFolio`, `acFecha` (dd/MM/yyyy HH:mm:ss), `acEstatus`
-(Recibido / Aceptado / Rechazado) y combo `#ddlPagina` si hay más páginas. El mes 13 no se puede pedir (HTTP 500): el
+(Recibido / Aceptado / Rechazado) y combo `#ddlPagina` si hay más páginas. **El SAT pagina de 20 en 20 sin orden fijo**: con enero–diciembre, IAR021007FX3
+2025 (37 registros) repetía renglones entre páginas y otros no salían en ninguna; por eso se consulta **mes por mes**
+(`MesInicio = MesFin`). El mes 13 no se puede pedir (HTTP 500): el
 cierre solo aparece si el SAT lo incluye en enero–diciembre (sin confirmar; CAM251127SG5 no tiene cierres enviados).
 Acuses: `VerAcuseRecepcion` / `VerAcuseProcesamiento` solo envuelven en un iframe el PDF de
 `/ConsultaAcuses/AR_{folio}?folio=…&tipoAcuse=1` (recepción) y `/ConsultaAcuses/APA_{folio}?folio=…&tipoAcuse=2`

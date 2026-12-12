@@ -588,7 +588,7 @@ public sealed class ArchivoContabilidad(TipoArchivoContabilidad tipo, string nom
     public TipoArchivoContabilidad Tipo { get; } = tipo;
     public string NombreBase { get; } = nombreBase;
     public byte[] Xml { get; } = xml;
-    public DateTime Generado { get; } = DateTime.Now;
+    public DateTime Generado { get; init; } = DateTime.Now;
 
     public int Registros { get; init; }
 
