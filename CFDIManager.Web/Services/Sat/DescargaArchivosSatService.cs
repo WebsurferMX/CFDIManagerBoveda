@@ -138,6 +138,58 @@ public sealed class DescargaArchivosSatService : IDisposable
         return buzon;
     }
 
+    /// <summary>
+    /// Envía al SAT los ZIP de Contabilidad Electrónica con la e.firma de Accesos SAT. Cada ZIP enviado y su acuse de
+    /// recepción se guardan en Storage\ContabilidadElectronica\{RFC}\{AAAAMM}. Diagnóstico en Storage\Diagnostico\SatContabilidad.
+    /// </summary>
+    public async Task<List<EnvioContabilidadSat>> EnviarContabilidadAsync(
+        long empresaId, string rfc, IReadOnlyList<ArchivoEnvioContabilidad> archivos, bool sellar,
+        IProgress<string>? progreso = null, CancellationToken ct = default)
+    {
+        using FielSat fiel = AbrirFiel(empresaId, rfc)
+            ?? throw new InvalidOperationException("Para enviar la Contabilidad Electrónica se necesita la e.firma de la empresa en Accesos SAT.");
+
+        string clave = rfc.Trim().ToUpperInvariant();
+        using var portal = new PortalSatDocumentos(CarpetaStorage.Ruta("Diagnostico", "SatContabilidad", clave));
+        List<EnvioContabilidadSat> resultados = await portal.EnviarContabilidadAsync(fiel, archivos, sellar, progreso, ct);
+
+        foreach (EnvioContabilidadSat r in resultados.Where(r => r.Recibido))
+        {
+            ArchivoEnvioContabilidad archivo = archivos.First(a => a.Nombre == r.Nombre);
+            string sinExtension = Path.GetFileNameWithoutExtension(r.Nombre);
+            string carpeta = CarpetaStorage.Ruta("ContabilidadElectronica", clave, sinExtension[^8..^2]);
+            Directory.CreateDirectory(carpeta);
+
+            File.WriteAllBytes(Path.Combine(carpeta, $"{sinExtension}-{r.Folio}.zip"), archivo.Zip);
+
+            if (r.Acuse is not null)
+                File.WriteAllBytes(Path.Combine(carpeta, $"{sinExtension}-{r.Folio}-acuse.pdf"), r.Acuse);
+        }
+
+        return resultados;
+    }
+
+    /// <summary>Lo que el SAT tiene de Contabilidad Electrónica de la empresa en esos años (consulta de acuses, con la e.firma).</summary>
+    public async Task<List<AcuseContabilidadSat>> ConsultarContabilidadAsync(
+        long empresaId, string rfc, IReadOnlyList<int> anios, IProgress<string>? progreso = null, CancellationToken ct = default)
+    {
+        using FielSat fiel = AbrirFiel(empresaId, rfc)
+            ?? throw new InvalidOperationException("Para consultar la Contabilidad Electrónica en el SAT se necesita la e.firma de la empresa en Accesos SAT.");
+
+        using var portal = new PortalSatDocumentos(CarpetaStorage.Ruta("Diagnostico", "SatContabilidad", rfc.Trim().ToUpperInvariant()));
+        return await portal.ConsultarContabilidadAsync(fiel, anios, progreso, ct);
+    }
+
+    /// <summary>Acuse de recepción o de aceptación/rechazo (PDF) de un folio de Contabilidad Electrónica.</summary>
+    public async Task<byte[]?> AcuseContabilidadAsync(long empresaId, string rfc, string folio, bool procesamiento, CancellationToken ct = default)
+    {
+        using FielSat fiel = AbrirFiel(empresaId, rfc)
+            ?? throw new InvalidOperationException("Para bajar el acuse se necesita la e.firma de la empresa en Accesos SAT.");
+
+        using var portal = new PortalSatDocumentos(CarpetaStorage.Ruta("Diagnostico", "SatContabilidad", rfc.Trim().ToUpperInvariant()));
+        return await portal.AcuseContabilidadAsync(fiel, folio, procesamiento, ct);
+    }
+
     // ---------- Portal del SAT con CIEC y captcha (sin e.firma o si la e.firma no entra) ----------
 
     /// <summary>Captcha para bajar la constancia u opinión (<see cref="PortalSatDocumentos.Constancia"/> u <see cref="PortalSatDocumentos.Opinion"/>).</summary>

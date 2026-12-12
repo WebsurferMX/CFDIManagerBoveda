@@ -151,6 +151,15 @@ digital (CSD) en lugar de la e.firma.
    **Iniciar sesión**. Si todo está bien, la última prueba queda como **Correcta**. El texto del captcha se pasa solo
    a mayúsculas.
 
+**Certificado de Sello Digital (CSD)** (opcional; es el sello con el que factura la empresa), debajo de la CIEC:
+
+1. **Cargar CSD** (o **Reemplazar**): elige el `.cer`, el `.key` y escribe la contraseña de la llave.
+2. Da clic en **Guardar cambios**. Se revisa que sea del RFC de la empresa, que no sea la e.firma, que no esté vencido
+   y que la llave y la contraseña correspondan al certificado.
+
+La tarjeta muestra el **Vencimiento** del sello y los días que le quedan (amarillo a 60 días o menos, rojo si ya
+venció). **Descargar** baja un ZIP con el `.cer` y el `.key` guardados; **Quitar** lo borra al guardar.
+
 Con la CIEC guardada, en **General** bajas del SAT la constancia y la opinión de cumplimiento con el botón **SAT** de
 cada ficha, sin captcha: entra con la e.firma de Accesos SAT (sin e.firma, por el SAT Móvil). Si no se puede, usa
 **Captcha** (se abre solo cuando falla): escribe el texto de la imagen y da clic en **Descargar**.
@@ -937,6 +946,43 @@ Cruza por UUID lo que tiene el SAT, los XML de CFDI Manager y lo registrado en S
    bóveda**, **Estatus distinto**, **Sin póliza** y **Mes distinto**.
 3. Con **Descargar XML faltantes** bajas del SAT los que no están en CFDI Manager.
 4. **Excel** o **Enviar por correo** para compartir el resultado.
+
+## Contabilidad Electrónica (Anexo 24)
+
+En el menú **SAT** → **Contabilidad Electrónica. Anexo 24** generas los XML que se envían al SAT con la contabilidad que
+la empresa lleva en SINUBE (usa el mismo acceso a SINUBE que la Importación). Cada opción del submenú abre su XML:
+
+| Opción | Archivo | Opciones |
+|---|---|---|
+| **Cuentas** | Catálogo de cuentas (`…CT`) | **Nivel máximo** de cuentas |
+| **Balanza de Comprobación** | Balanza (`…BN` normal o `…BC` complementaria) | **Nivel máximo**; **Complementaria** pide la **Fecha de modificación**. El mes **13** es la balanza de cierre |
+| **Pólizas** | Pólizas del periodo (`…PL`) | **Tipo de solicitud** con su **Número de orden** (AF, FC) o **Número de trámite** (DE, CO) |
+| **Auxiliar de cuentas** | Auxiliar (`…XC`) | Igual que pólizas |
+| **Envío** | Los ZIP generados del periodo | **Enviar al SAT** con la e.firma de la empresa; **Sellar con la e.firma** opcional. **Portal del SAT** abre la aplicación del SAT |
+
+1. Elige **Año** y **Mes** y las opciones de ese XML. Al abrir, el periodo es el que se envía este mes (en diciembre,
+   octubre) y el **Nivel máximo** es 2.
+2. **Generar**. La tarjeta dice cuántos registros, el debe y el haber, y si el XML es **válido contra el XSD del SAT**.
+   Si SINUBE tiene cuentas sin **Agrupador SAT**, la lista aparece arriba: corrígelas en SINUBE y vuelve a generar.
+3. **ZIP** baja el archivo con el nombre que pide el SAT (por ejemplo `AAL090714841202610BN.zip`); **XML** baja el XML.
+4. **Envío** es una tarjeta con dos pestañas, **Envío** (los ZIP del periodo) y **Consulta**. En **Consulta**, **Consultar SAT** (con **Desde** el año) trae lo que el SAT ya tiene de la empresa y lo cruza con el
+   calendario: por mes, el **vencimiento**, el estado del **catálogo** y de la **balanza** (Aceptado, Recibido, Rechazado,
+   **Falta** o Por vencer), el folio y la fecha de recepción. Arriba dice el **último periodo vencido** y cuántos faltan;
+   **Solo pendientes** deja los que faltan. **AR** y **Aceptación/Rechazo** bajan los acuses en PDF. **Generar** en un
+   periodo pendiente arma su balanza (y el catálogo si nunca se ha aceptado uno) y los deja marcados para enviar.
+   Plazos (RMF 2.8.1.6): balanza mensual el día 3 (morales) o 5 (físicas) del segundo mes siguiente; cierre (mes 13) el
+   20 de abril (morales) o 22 de mayo (físicas) del año siguiente; sábado o domingo pasa al lunes.
+   **Inicio de operaciones**: los envíos se esperan desde ese mes. Se toma de la Constancia de Situación Fiscal cargada en
+   Empresas → Datos fiscales (o de la fecha del RFC si no hay); si la empresa empezó a operar después, captura la fecha y
+   queda guardada (la flecha regresa a la de la CSF).
+5. En la pestaña **Envío**, marca los ZIP válidos y **Enviar al SAT** (pide confirmar: es una declaración ante el SAT). Usa la
+   e.firma de **Accesos SAT**. Cada archivo muestra si el SAT lo recibió, el **folio** y la fecha de recepción, y el
+   botón **Acuse** baja el acuse de recepción. El ZIP enviado y el acuse se guardan en
+   `Storage\ContabilidadElectronica\{RFC}\{AAAAMM}`. La balanza normal no se envía si el SAT ya tiene una del periodo
+   (envía una complementaria) y la complementaria no se envía sin la normal.
+6. El SAT revisa el archivo después y deja el acuse de aceptación o rechazo en su portal (Consulta de acuses).
+
+La balanza se muestra abajo con filtro por nivel y búsqueda.
 
 ## XML Azulejeras (Clientes)
 

@@ -232,6 +232,10 @@ public sealed class FielSat : IDisposable
             firma);
     }
 
+    /// <summary>Firma RSA-SHA256 (PKCS#1 v1.5) de los bytes, en Base64 (sello del envío de Contabilidad Electrónica).</summary>
+    public string FirmarSha256(byte[] contenido) =>
+        Convert.ToBase64String(_llave.SignData(contenido, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
+
     private static string LeerAtributo(
         X509Certificate2 certificado,
         string oid)

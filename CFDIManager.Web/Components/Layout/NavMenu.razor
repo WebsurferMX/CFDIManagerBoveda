@@ -7,33 +7,64 @@
 <MudNavMenu>
     @foreach (Tarea tarea in Tareas.Catalogo)
     {
+        if (tarea.Menu is { } clave)
+        {
+            @* Menú contenedor (SAT): se pinta una vez, en el lugar de su primera tarea; se ve si tiene alguna. *@
+            if (Tareas.Catalogo.First(t => t.Menu == clave) != tarea)
+            {
+                continue;
+            }
+
+            MenuContenedor menu = Tareas.ObtenerMenu(clave);
+            List<Tarea> delMenu = Tareas.Catalogo.Where(t => t.Menu == clave).ToList();
+            <AuthorizeView Policy="@menu.Politica" Context="permisoMenu">
+                @if (menu.DivisorAntes)
+                {
+                    <hr class="menu-divisor" />
+                }
+                <MudNavGroup Title="@menu.Nombre" Icon="@Icono(menu.Icono)" Expanded="@delMenu.Any(t => EnRuta(t.Ruta))">
+                    @foreach (Tarea hija in delMenu)
+                    {
+                        <AuthorizeView Policy="@hija.Politica" Context="permisoHija">
+                            @Entrada(hija)
+                        </AuthorizeView>
+                    }
+                </MudNavGroup>
+            </AuthorizeView>
+            continue;
+        }
+
         <AuthorizeView Policy="@tarea.Politica" Context="permiso">
             @if (tarea.DivisorAntes)
             {
                 <hr class="menu-divisor" />
             }
-            @if (tarea.Opciones.Count > 0)
-            {
-                @* Submenú; abierto cuando la ruta actual es de alguna de sus opciones. *@
-                <MudNavGroup Title="@tarea.Nombre" Icon="@Icono(tarea.Icono)" Expanded="@EnRuta(tarea.Ruta)">
-                    @foreach (OpcionMenu opcion in tarea.Opciones)
-                    {
-                        @Opcion(tarea, opcion)
-                    }
-                </MudNavGroup>
-            }
-            else
-            {
-                <MudNavLink Href="@Ruta(tarea.Ruta)" Icon="@Icono(tarea.Icono)" title="@tarea.Nombre"
-                            Match="@(tarea.CoincidenciaExacta ? NavLinkMatch.All : NavLinkMatch.Prefix)">
-                    @tarea.Nombre
-                </MudNavLink>
-            }
+            @Entrada(tarea)
         </AuthorizeView>
     }
 </MudNavMenu>
 
 @code {
+    /// <summary>La tarea como opción directa o, si tiene opciones, como submenú abierto cuando la ruta actual es suya.</summary>
+    private RenderFragment Entrada(Tarea tarea) => __builder =>
+    {
+        if (tarea.Opciones.Count > 0)
+        {
+            <MudNavGroup Title="@tarea.Nombre" Icon="@Icono(tarea.Icono)" Expanded="@EnRuta(tarea.Ruta)">
+                @foreach (OpcionMenu opcion in tarea.Opciones)
+                {
+                    @Opcion(tarea, opcion)
+                }
+            </MudNavGroup>
+            return;
+        }
+
+        <MudNavLink Href="@Ruta(tarea.Ruta)" Icon="@Icono(tarea.Icono)" title="@tarea.Nombre"
+                    Match="@(tarea.CoincidenciaExacta ? NavLinkMatch.All : NavLinkMatch.Prefix)">
+            @tarea.Nombre
+        </MudNavLink>
+    };
+
     /// <summary>
     /// Una opción puede pedir además el permiso de otra tarea (Cierre de mes: el de Descargas SAT). Si tiene opciones
     /// es un grupo (Nómina, Trabajadores), abierto cuando la ruta actual es de alguna de ellas.

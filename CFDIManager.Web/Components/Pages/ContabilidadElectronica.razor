@@ -1,0 +1,946 @@
+@page "/contabilidad-electronica"
+@page "/contabilidad-electronica/{Seccion}"
+@attribute [Authorize(Policy = "Tarea:contabilidad-electronica")]
+@implements IDisposable
+
+@using System.Globalization
+@using CFDIManager.Web.Services
+@using CFDIManager.Web.Services.Sat
+@using CFDIManager.Web.Services.Sinube
+@using CFDIManager.Web.Services.Sinube.ContabilidadElectronica
+@using CFDIParser.Models
+
+@inject EmpresaContext EmpresaContext
+@inject ContabilidadElectronicaService Contabilidad
+@inject SinubeService Sinube
+@inject IJSRuntime JS
+@inject DescargaArchivosSatService DescargaSat
+@inject InicioOperacionesContabilidad InicioOperaciones
+
+<PageTitle>Contabilidad Electrónica</PageTitle>
+
+<div class="contabilidad-page d-flex flex-column gap-2 pb-4">
+    <header class="encabezado">
+        <div>
+            <span class="eyebrow">CONTABILIDAD ELECTRÓNICA · ANEXO 24</span>
+            <h1>@(EsEnvio ? "Envío al SAT" : SeccionActual?.Nombre ?? "Contabilidad Electrónica")</h1>
+        </div>
+        <div class="encabezado-derecha">
+            @if (EmpresaContext.TieneEmpresaActiva)
+            {
+                <span class="empresa-chip" title="Empresa activa"><i class="bi bi-building"></i> @EmpresaContext.Rfc · @EmpresaContext.NombreEmpresa</span>
+            }
+            <img src="img/logo-sinube.png" alt="SINUBE" class="logo-sinube" />
+        </div>
+    </header>
+
+    @if (!EmpresaContext.TieneEmpresaActiva)
+    {
+        <div class="alert alert-warning mb-0">Selecciona una empresa activa.</div>
+    }
+    else
+    {
+        @if (FaltaConfiguracion is not null)
+        {
+            <div class="alert alert-warning d-flex align-items-center gap-2 mb-0">
+                <i class="bi bi-plug fs-5"></i>
+                <span>
+                    @FaltaConfiguracion
+                    Configúralo en <a href="configuracion/empresas?tab=Sinube" class="alert-link">Empresas → Herramientas SINUBE</a>.
+                </span>
+            </div>
+        }
+
+        @if (Error is not null)
+        {
+            <Aviso Tipo="TipoDialogo.Peligro" OnCerrar="() => { Error = null; DetalleError = []; }" Clase="mb-0">
+                <div>@Error</div>
+                @if (DetalleError.Count > 0)
+                {
+                    <ul class="detalle-error small mb-0 mt-1">
+                        @foreach (string d in DetalleError.Take(30))
+                        {
+                            <li>@d</li>
+                        }
+                        @if (DetalleError.Count > 30)
+                        {
+                            <li>… y @((DetalleError.Count - 30).ToString("N0")) más</li>
+                        }
+                    </ul>
+                }
+            </Aviso>
+        }
+
+        @* ---------- Periodo y opciones ---------- *@
+        <div class="card panel-periodo">
+            <div class="card-body d-flex flex-wrap align-items-end gap-3">
+                <div>
+                    <label class="form-label small fw-semibold mb-1" for="ce-anio">Año</label>
+                    <select id="ce-anio" class="form-select" @bind="Anio" disabled="@Procesando">
+                        @for (int a = DateTime.Today.Year; a >= DateTime.Today.Year - 6; a--)
+                        {
+                            <option value="@a">@a</option>
+                        }
+                    </select>
+                </div>
+
+                <div>
+                    <label class="form-label small fw-semibold mb-1" for="ce-mes">Mes</label>
+                    <select id="ce-mes" class="form-select" @bind="Mes" disabled="@Procesando">
+                        @for (int m = 1; m <= 13; m++)
+                        {
+                            <option value="@m">@m.ToString("00") · @(m == 13 ? "Cierre del ejercicio" : Mx.DateTimeFormat.GetMonthName(m))</option>
+                        }
+                    </select>
+                </div>
+
+                @if (Ver(TipoArchivoContabilidad.Catalogo) || Ver(TipoArchivoContabilidad.Balanza))
+                {
+                <div>
+                    <label class="form-label small fw-semibold mb-1" for="ce-nivel">Nivel máximo</label>
+                    <select id="ce-nivel" class="form-select" @bind="NivelMaximo" disabled="@Procesando">
+                        @for (int n = 1; n <= 7; n++)
+                        {
+                            <option value="@n">@n</option>
+                        }
+                    </select>
+                </div>
+
+                }
+
+                @if (Ver(TipoArchivoContabilidad.Balanza))
+                {
+                <div class="separador-vertical"></div>
+
+                <div>
+                    <label class="form-label small fw-semibold mb-1" for="ce-envio">Balanza</label>
+                    <select id="ce-envio" class="form-select" @bind:get="ClaveBalanza" @bind:set="TipoBalanza" disabled="@Procesando">
+                        <option value="N">N · Normal</option>
+                        <option value="C">C · Complementaria</option>
+                    </select>
+                </div>
+
+                @if (Complementaria)
+                {
+                    <div>
+                        <label class="form-label small fw-semibold mb-1" for="ce-fecha-mod">Fecha de modificación</label>
+                        <FechaInput Id="ce-fecha-mod" @bind-Valor="FechaModificacion" Disabled="@Procesando" />
+                    </div>
+                }
+
+                }
+
+                @if (Ver(TipoArchivoContabilidad.Polizas) || Ver(TipoArchivoContabilidad.Auxiliar))
+                {
+                <div class="separador-vertical"></div>
+
+                <div>
+                    <label class="form-label small fw-semibold mb-1" for="ce-solicitud">Tipo de solicitud</label>
+                    <select id="ce-solicitud" class="form-select" @bind="TipoSolicitud" disabled="@Procesando">
+                        @foreach ((string clave, string nombre) in SolicitudContabilidad.Tipos)
+                        {
+                            <option value="@clave">@nombre</option>
+                        }
+                    </select>
+                </div>
+
+                @if (TipoSolicitud is "AF" or "FC")
+                {
+                    <div>
+                        <label class="form-label small fw-semibold mb-1" for="ce-orden">Número de orden</label>
+                        <input id="ce-orden" class="form-control text-uppercase font-monospace" placeholder="ABC1234567/12" maxlength="13" data-mascara="orden" autocomplete="off"
+                               @bind="NumOrden" disabled="@Procesando" />
+                    </div>
+                }
+                else
+                {
+                    <div>
+                        <label class="form-label small fw-semibold mb-1" for="ce-tramite">Número de trámite</label>
+                        <input id="ce-tramite" class="form-control text-uppercase font-monospace" placeholder="AB123456789012" maxlength="14" data-mascara="tramite" autocomplete="off"
+                               @bind="NumTramite" disabled="@Procesando" />
+                    </div>
+                }
+                }
+            </div>
+        </div>
+
+        @if (Procesando)
+        {
+            <div class="alert alert-info d-flex align-items-center gap-2 mb-0">
+                <span class="spinner-border spinner-border-sm"></span>
+                <span class="flex-grow-1">@Progreso</span>
+                <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => Cancelacion?.Cancel()">Cancelar</button>
+            </div>
+        }
+
+        @* ---------- Los cuatro XML ---------- *@
+        <div class="row g-2">
+            @foreach (Reporte r in Reportes.Where(r => Ver(r.Tipo)))
+            {
+                ArchivoContabilidad? a = Archivos.GetValueOrDefault(r.Tipo);
+                bool deshabilitado = Procesando || FaltaConfiguracion is not null || (Mes == 13 && r.Tipo == TipoArchivoContabilidad.Catalogo);
+
+                <div class="@(SeccionActual is null ? "col-12 col-md-6 col-xxl-3" : "col-12 col-lg-6 col-xxl-4")">
+                    <div class="card tarjeta-xml h-100" style="--tab: @r.Color">
+                        <div class="card-body d-flex flex-column gap-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="icono-xml"><i class="bi @r.Icono"></i></span>
+                                <div class="me-auto">
+                                    <div class="fw-bold lh-sm">@r.Nombre</div>
+                                    <div class="small text-body-secondary font-monospace">@(a?.NombreBase ?? $"{EmpresaContext.Rfc}{Anio}{Mes:00}{r.Sufijo}")</div>
+                                </div>
+                            </div>
+
+                            @if (a is not null)
+                            {
+                                <div class="resumen small">
+                                    <div><span>@r.Registros</span><b>@a.Registros.ToString("N0")</b></div>
+                                    @if (a.Tipo == TipoArchivoContabilidad.Polizas)
+                                    {
+                                        <div><span>Comprobantes</span><b>@a.Comprobantes.ToString("N0")</b></div>
+                                    }
+                                    @if (a.Tipo != TipoArchivoContabilidad.Catalogo)
+                                    {
+                                        <div><span>Debe</span><b>@a.TotalDebe.ToString("N2")</b></div>
+                                        <div><span>Haber</span><b>@a.TotalHaber.ToString("N2")</b></div>
+                                    }
+                                </div>
+
+                                @if (a.ErroresEsquema.Count == 0)
+                                {
+                                    <div class="small text-success"><i class="bi bi-patch-check-fill me-1"></i>Válido contra el XSD del SAT</div>
+                                }
+                                else
+                                {
+                                    <details class="small text-danger">
+                                        <summary><i class="bi bi-x-octagon-fill me-1"></i>@a.ErroresEsquema.Count.ToString("N0") errores contra el XSD</summary>
+                                        <ul class="mb-0 ps-3">
+                                            @foreach (string e in a.ErroresEsquema)
+                                            {
+                                                <li>@e</li>
+                                            }
+                                        </ul>
+                                    </details>
+                                }
+
+                                @if (a.Avisos.Count > 0)
+                                {
+                                    <details class="small text-warning-emphasis">
+                                        <summary><i class="bi bi-exclamation-triangle-fill me-1"></i>@a.Avisos.Count.ToString("N0") avisos</summary>
+                                        <ul class="mb-0 ps-3">
+                                            @foreach (string aviso in a.Avisos.Take(100))
+                                            {
+                                                <li>@aviso</li>
+                                            }
+                                        </ul>
+                                    </details>
+                                }
+                            }
+
+                            <div class="d-flex flex-wrap gap-2 mt-auto pt-1">
+                                <button type="button" class="btn btn-sm btn-primary" @onclick="() => Generar(r.Tipo)" disabled="@deshabilitado">
+                                    <i class="bi bi-gear-wide-connected me-1"></i>Generar
+                                </button>
+                                @if (a is not null)
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-success" @onclick="() => DescargarZip(a)">
+                                        <i class="bi bi-file-earmark-zip me-1"></i>ZIP
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => DescargarXml(a)">
+                                        <i class="bi bi-filetype-xml me-1"></i>XML
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        @if (EsEnvio)
+        {
+            <div class="card tarjeta-sat">
+                <div class="sat-encabezado">
+                    <img src="img/logo-sat-chico.png" alt="SAT" class="sat-logo" />
+                    <nav class="sat-pestanas" role="tablist">
+                        <button type="button" role="tab" class="sat-pestana @(Pestana == "envio" ? "activa" : null)" @onclick='() => Pestana = "envio"'>
+                            <i class="bi bi-send-check"></i>Envío
+                            @if (PorEnviar.Count > 0)
+                            {
+                                <span class="sat-cantidad">@PorEnviar.Count</span>
+                            }
+                        </button>
+                        <button type="button" role="tab" class="sat-pestana @(Pestana == "consulta" ? "activa" : null)" @onclick='() => Pestana = "consulta"'>
+                            <i class="bi bi-search"></i>Consulta
+                            @if (Consulta?.Count(p => p.Pendiente) is int faltan and > 0)
+                            {
+                                <span class="sat-cantidad">@faltan</span>
+                            }
+                        </button>
+                    </nav>
+                    <a class="sat-portal" href="@PortalEnvioSat" target="_blank" rel="noopener" title="Portal de Contabilidad Electrónica del SAT"><i class="bi bi-box-arrow-up-right me-1"></i>Portal del SAT</a>
+                </div>
+
+                @if (Pestana == "consulta")
+                {
+                    <div class="sat-barra">
+                        <label class="small fw-semibold" for="ce-inicio">Inicio de operaciones</label>
+                        <FechaInput TValor="DateTime?" Id="ce-inicio" Tamano="input-group-sm" Valor="Inicio" ValorChanged="CambiarInicio" Disabled="@Procesando" />
+                        <span class="small text-body-secondary" title="@OrigenTitulo">@OrigenTexto</span>
+                        @if (OrigenInicio == OrigenInicio.Manual)
+                        {
+                            <button type="button" class="btn btn-sm btn-link px-1" title="Volver a la fecha de la CSF o del RFC" disabled="@Procesando" @onclick="() => CambiarInicio(null)"><i class="bi bi-arrow-counterclockwise"></i></button>
+                        }
+                        <div class="separador-vertical"></div>
+                        <label class="small fw-semibold" for="ce-desde">Desde</label>
+                        <select id="ce-desde" class="form-select form-select-sm w-auto" @bind="DesdeAnio" disabled="@Procesando">
+                            @for (int a = DateTime.Today.Year; a >= 2015; a--)
+                            {
+                                <option value="@a">@a</option>
+                            }
+                        </select>
+                        <button type="button" class="btn btn-sm btn-sat" disabled="@Procesando" @onclick="ConsultarSat"><i class="bi bi-search me-1"></i>Consultar SAT</button>
+                        @if (Consulta is not null)
+                        {
+                            <div class="form-check form-switch mb-0 ms-auto">
+                                <input class="form-check-input" type="checkbox" id="solo-pendientes" @bind="SoloPendientes" />
+                                <label class="form-check-label small" for="solo-pendientes">Solo pendientes</label>
+                            </div>
+                        }
+                    </div>
+
+                    @if (Consulta is not null)
+                    {
+                        int pendientes = Consulta.Count(p => p.Pendiente);
+                        <div class="sat-resumen">
+                            <div class="sat-dato">
+                                <span>Último periodo vencido</span>
+                                <strong class="text-capitalize">@UltimoVencidoNombre</strong>
+                                <small>venció @UltimoVencidoFecha.ToString("dd/MM/yyyy")</small>
+                            </div>
+                            <div class="sat-dato @(pendientes > 0 ? "alerta" : "ok")">
+                                <span>Pendientes</span>
+                                <strong>@(pendientes > 0 ? pendientes.ToString() : "Al corriente")</strong>
+                                <small>@(pendientes == 1 ? "periodo" : pendientes > 1 ? "periodos" : "sin faltantes")</small>
+                            </div>
+                            <div class="sat-dato">
+                                <span>Aceptados</span>
+                                <strong>@Consulta.Count(p => p.EstadoBalanza == EstadoEnvio.Aceptado)</strong>
+                                <small>balanzas</small>
+                            </div>
+                            <div class="sat-dato">
+                                <span>Consultado</span>
+                                <strong>@ConsultadoEl.ToString("dd/MM/yyyy")</strong>
+                                <small>@ConsultadoEl.ToString("HH:mm")</small>
+                            </div>
+                        </div>
+                        <div class="table-responsive tabla-contenedor">
+                            <table class="table table-sm table-hover align-middle mb-0 tabla-sat">
+                                <thead>
+                                    <tr>
+                                        <th>Periodo</th>
+                                        <th>Vence</th>
+                                        <th>Catálogo</th>
+                                        <th>Balanza</th>
+                                        <th>Folio</th>
+                                        <th>Recepción</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (PeriodoEnvio p in Consulta.Where(p => !SoloPendientes || p.Pendiente).Reverse())
+                                    {
+                                        <tr class="@(p.Pendiente ? "pendiente" : null)">
+                                            <td class="text-capitalize fw-semibold">@p.Nombre</td>
+                                            <td>@p.Vence.ToString("dd/MM/yyyy")</td>
+                                            <td>
+                                                @Estado(p.EstadoCatalogo, p.Vence)
+                                                @if (p.Catalogo is not { Aceptado: true } && p.CatalogoAnterior is { } anterior)
+                                                {
+                                                    <span class="small text-body-secondary ms-1">(@anterior.Anio-@anterior.Mes.ToString("00"))</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                @Estado(p.EstadoBalanza, p.Vence)
+                                                @if (p.Balanza is { } b)
+                                                {
+                                                    <span class="small text-body-secondary ms-1">@(b.Tipo == "BC" ? "Complementaria" : "Normal")</span>
+                                                    @if (p.Balanzas.Count > 1)
+                                                    {
+                                                        <span class="small text-body-secondary" title="@string.Join("\n", p.Balanzas.Select(x => $"{x.NombreArchivo} · {x.Folio} · {x.FechaRecepcion:dd/MM/yyyy HH:mm} · {x.Estatus}"))"> · @p.Balanzas.Count envíos</span>
+                                                    }
+                                                }
+                                            </td>
+                                            <td class="font-monospace small">@p.Balanza?.Folio</td>
+                                            <td>@p.Balanza?.FechaRecepcion?.ToString("dd/MM/yyyy HH:mm")</td>
+                                            <td class="text-end text-nowrap">
+                                                @if (p.Balanza is { } acuse)
+                                                {
+                                                    <button type="button" class="btn btn-sm btn-outline-sat" disabled="@Procesando" title="Acuse de recepción" @onclick="() => BajarAcuse(acuse, false)"><i class="bi bi-file-earmark-pdf"></i> AR</button>
+                                                    @if (acuse.Aceptado || acuse.Rechazado)
+                                                    {
+                                                        <button type="button" class="btn btn-sm btn-outline-sat" disabled="@Procesando" title="Acuse de aceptación o rechazo" @onclick="() => BajarAcuse(acuse, true)"><i class="bi bi-file-earmark-pdf"></i> @(acuse.Aceptado ? "Aceptación" : "Rechazo")</button>
+                                                    }
+                                                }
+                                                @if (p.Pendiente || p.EstadoBalanza == EstadoEnvio.PorVencer)
+                                                {
+                                                    <button type="button" class="btn btn-sm btn-dorado" disabled="@(Procesando || FaltaConfiguracion is not null)" @onclick="() => Preparar(p)"><i class="bi bi-gear me-1"></i>Generar</button>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="card-body d-flex flex-column gap-2">
+                        @if (ArchivosDelPeriodo.Count == 0)
+                        {
+                            <div class="text-body-secondary small">Sin XML generados de @Anio@Mes.ToString("00").</div>
+                        }
+                        else
+                        {
+                            <table class="table table-sm align-middle mb-0 tabla-sat">
+                                <thead>
+                                    <tr><th></th><th>Archivo</th><th class="text-end">Registros</th><th>XSD</th><th>Generado</th><th></th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (ArchivoContabilidad a in ArchivosDelPeriodo)
+                                    {
+                                        <tr>
+                                            <td><input type="checkbox" class="form-check-input" checked="@PorEnviar.Contains(a.NombreBase)" disabled="@(a.ErroresEsquema.Count > 0 || Procesando)" @onchange="e => Marcar(a, (bool)e.Value!)" /></td>
+                                            <td class="font-monospace">@(a.NombreBase).zip</td>
+                                            <td class="text-end">@a.Registros.ToString("N0")</td>
+                                            <td>
+                                                @if (a.ErroresEsquema.Count == 0)
+                                                {
+                                                    <span class="text-success"><i class="bi bi-patch-check-fill me-1"></i>Válido</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-danger"><i class="bi bi-x-octagon-fill me-1"></i>@a.ErroresEsquema.Count errores</span>
+                                                }
+                                            </td>
+                                            <td>@a.Generado.ToString("dd/MM/yyyy HH:mm")</td>
+                                            <td class="text-end">
+                                                <button type="button" class="btn btn-sm btn-outline-sat" @onclick="() => DescargarZip(a)"><i class="bi bi-file-earmark-zip me-1"></i>ZIP</button>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        }
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <div class="form-check form-switch mb-0 me-2">
+                                <input class="form-check-input" type="checkbox" id="sellar" @bind="Sellar" disabled="@Procesando" />
+                                <label class="form-check-label" for="sellar">Sellar con la e.firma</label>
+                            </div>
+                            <button type="button" class="btn btn-sat" disabled="@(Procesando || PorEnviar.Count == 0)" @onclick="EnviarAlSat"><i class="bi bi-send-check me-1"></i>Enviar al SAT</button>
+                        </div>
+                        @if (Envios.Count > 0)
+                        {
+                            <table class="table table-sm align-middle mb-0 tabla-sat">
+                                <thead>
+                                    <tr><th>Archivo</th><th>Resultado</th><th>Folio</th><th>Recepción</th><th></th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (EnvioContabilidadSat r in Envios)
+                                    {
+                                        <tr>
+                                            <td class="font-monospace">@r.Nombre</td>
+                                            <td class="@(r.Recibido ? "text-success" : "text-danger")">
+                                                <i class="bi @(r.Recibido ? "bi-check-circle-fill" : "bi-x-octagon-fill") me-1"></i>@(r.Recibido ? "Recibido" : r.Mensaje)
+                                            </td>
+                                            <td class="font-monospace">@r.Folio</td>
+                                            <td>@r.FechaRecepcion</td>
+                                            <td class="text-end">
+                                                @if (r.Acuse is not null)
+                                                {
+                                                    <button type="button" class="btn btn-sm btn-outline-sat" @onclick="() => DescargarAcuse(r)"><i class="bi bi-file-earmark-pdf me-1"></i>Acuse</button>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        }
+                    </div>
+                }
+            </div>
+        }
+
+        @* ---------- Balanza generada ---------- *@
+        @if (Ver(TipoArchivoContabilidad.Balanza) && Archivos.GetValueOrDefault(TipoArchivoContabilidad.Balanza)?.Balanza is { } balanza)
+        {
+            <div class="card shadow-sm">
+                <div class="card-header bg-body d-flex flex-wrap align-items-center gap-3 py-2">
+                    <span class="eyebrow me-auto">BALANZA DE COMPROBACIÓN · @Archivos[TipoArchivoContabilidad.Balanza].NombreBase</span>
+                    <select class="form-select form-select-sm w-auto" @bind="NivelVista" title="Nivel">
+                        <option value="0">Todos los niveles</option>
+                        @for (int n = 1; n <= 7; n++)
+                        {
+                            <option value="@n">Nivel @n</option>
+                        }
+                    </select>
+                    <input type="search" class="form-control form-control-sm buscador" placeholder="Cuenta o descripción" @bind="Busqueda" @bind:event="oninput" />
+                </div>
+                <div class="table-responsive tabla-contenedor">
+                    <table class="table table-sm table-hover mb-0 tabla-balanza">
+                        <thead>
+                            <tr>
+                                <th>Cuenta</th>
+                                <th>Descripción</th>
+                                <th class="text-center">Nivel</th>
+                                <th class="text-center">Nat.</th>
+                                <th>Agrupador</th>
+                                <th class="text-end">Saldo inicial</th>
+                                <th class="text-end">Debe</th>
+                                <th class="text-end">Haber</th>
+                                <th class="text-end">Saldo final</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (RenglonBalanza r in RenglonesVisibles(balanza).Take(Limite))
+                            {
+                                <tr class="nivel-@r.Cuenta.Nivel">
+                                    <td class="font-monospace">@r.Cuenta.NumCta</td>
+                                    <td class="descripcion" title="@r.Cuenta.Descripcion">@r.Cuenta.Descripcion</td>
+                                    <td class="text-center">@r.Cuenta.Nivel</td>
+                                    <td class="text-center">@r.Cuenta.Natur</td>
+                                    <td>@r.Cuenta.Agrupador</td>
+                                    <td class="text-end">@r.SaldoIni.ToString("N2")</td>
+                                    <td class="text-end">@r.Debe.ToString("N2")</td>
+                                    <td class="text-end">@r.Haber.ToString("N2")</td>
+                                    <td class="text-end">@r.SaldoFin.ToString("N2")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (RenglonesVisibles(balanza).Count() > Limite)
+                {
+                    <div class="card-footer bg-body text-center py-1">
+                        <button type="button" class="btn btn-sm btn-link" @onclick="() => Limite += 500">Ver más</button>
+                    </div>
+                }
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private static readonly CultureInfo Mx = new("es-MX");
+
+    private sealed record Reporte(TipoArchivoContabilidad Tipo, string Nombre, string Sufijo, string Icono, string Color, string Registros);
+
+    private IEnumerable<Reporte> Reportes =>
+    [
+        new(TipoArchivoContabilidad.Catalogo, "Catálogo de cuentas", "CT", "bi-diagram-3", "#2563eb", "Cuentas"),
+        new(TipoArchivoContabilidad.Balanza, "Balanza de comprobación", Complementaria ? "BC" : "BN", "bi-calculator", "#0d9488", "Cuentas"),
+        new(TipoArchivoContabilidad.Polizas, "Pólizas del periodo", "PL", "bi-journal-text", "#7c3aed", "Pólizas"),
+        new(TipoArchivoContabilidad.Auxiliar, "Auxiliar de cuentas", "XC", "bi-list-columns-reverse", "#d97706", "Cuentas")
+    ];
+
+    /// <summary>Submenú SAT → Contabilidad Electrónica: cuentas, balanza, polizas o auxiliar (sin sección, los cuatro).</summary>
+    [Parameter] public string? Seccion { get; set; }
+
+    private static readonly Dictionary<string, (TipoArchivoContabilidad Tipo, string Nombre)> Secciones = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["cuentas"] = (TipoArchivoContabilidad.Catalogo, "Catálogo de cuentas"),
+        ["balanza"] = (TipoArchivoContabilidad.Balanza, "Balanza de comprobación"),
+        ["polizas"] = (TipoArchivoContabilidad.Polizas, "Pólizas del periodo"),
+        ["auxiliar"] = (TipoArchivoContabilidad.Auxiliar, "Auxiliar de cuentas")
+    };
+
+    private (TipoArchivoContabilidad Tipo, string Nombre)? SeccionActual =>
+        Seccion is not null && Secciones.TryGetValue(Seccion, out var s) ? s : null;
+
+    private bool EsEnvio => string.Equals(Seccion, "envio", StringComparison.OrdinalIgnoreCase);
+
+    private bool Ver(TipoArchivoContabilidad tipo) => !EsEnvio && (SeccionActual is null || SeccionActual.Value.Tipo == tipo);
+
+    private const string PortalEnvioSat = "https://wwwmat.sat.gob.mx/aplicacion/login/42150/envia-tu-contabilidad-electronica";
+
+    private List<ArchivoContabilidad> ArchivosDelPeriodo =>
+        Archivos.Values.Where(a => a.NombreBase.EndsWith($"{Anio}{Mes:00}{a.NombreBase[^2..]}")).OrderBy(a => a.Tipo).ToList();
+
+    private int Anio;
+    private int Mes;
+    private int NivelMaximo = 2;
+    private bool Complementaria;
+
+    private string ClaveBalanza => Complementaria ? "C" : "N";
+
+    private void TipoBalanza(string? tipo)
+    {
+        Complementaria = tipo == "C";
+        FechaModificacion = Complementaria ? FechaModificacion ?? DateTime.Today : null;
+    }
+    private DateTime? FechaModificacion;
+    private string TipoSolicitud = "AF";
+    private string? NumOrden;
+    private string? NumTramite;
+
+    private readonly Dictionary<TipoArchivoContabilidad, ArchivoContabilidad> Archivos = [];
+
+    private bool Procesando;
+    private string Progreso = "";
+    private string? Error;
+    private List<string> DetalleError = [];
+    private string? FaltaConfiguracion;
+    private CancellationTokenSource? Cancelacion;
+
+    private int NivelVista;
+    private string Busqueda = "";
+    private int Limite = 500;
+
+    protected override void OnInitialized()
+    {
+        AplicarPeriodo();
+        AjustarDesde();
+        EmpresaContext.OnChange += EmpresaCambio;
+        RevisarConfiguracion();
+    }
+
+    private void AplicarPeriodo()
+    {
+        // El periodo que se envía este mes: su balanza vence el día 3 o 5 de este mes (dos meses después).
+        (Anio, Mes) = CalendarioContabilidad.PeriodoQueSeEnvia(DateTime.Today);
+    }
+
+    private void EmpresaCambio() => InvokeAsync(() =>
+    {
+        Cancelacion?.Cancel();
+        AplicarPeriodo();
+        AjustarDesde();
+        Envios = [];
+        PorEnviar.Clear();
+        Archivos.Clear();
+        Error = null;
+        DetalleError = [];
+        RevisarConfiguracion();
+        StateHasChanged();
+    });
+
+    public void Dispose()
+    {
+        EmpresaContext.OnChange -= EmpresaCambio;
+        Cancelacion?.Cancel();
+    }
+
+    private void RevisarConfiguracion()
+    {
+        FaltaConfiguracion = null;
+
+        if (!EmpresaContext.TieneEmpresaActiva)
+            return;
+
+        SinubeConfiguracionDto c = Sinube.ObtenerConfiguracion(EmpresaContext.EmpresaActiva!);
+
+        FaltaConfiguracion = SinubeService.FaltanDatos(c, requierePassword: true) is string falta
+            ? falta.Replace("Herramientas → Acceso a SINUBE", "Importación a SINUBE") + " "
+            : string.IsNullOrWhiteSpace(c.Usuario) ? "Falta el usuario de SINUBE. " : null;
+    }
+
+    private async Task Generar(TipoArchivoContabilidad tipo)
+    {
+        Error = null;
+        DetalleError = [];
+        Procesando = true;
+        Progreso = "Conectando con SINUBE…";
+        Cancelacion?.Dispose();
+        Cancelacion = new CancellationTokenSource();
+        CancellationToken ct = Cancelacion.Token;
+
+        var progreso = new Progress<string>(texto => InvokeAsync(() =>
+        {
+            Progreso = texto;
+            StateHasChanged();
+        }));
+
+        EmpresaDto empresa = EmpresaContext.EmpresaActiva!;
+        var solicitud = new SolicitudContabilidad(TipoSolicitud, NumOrden, NumTramite);
+
+        try
+        {
+            // Los cálculos corren fuera del circuito: la pantalla sigue mostrando el avance.
+            ArchivoContabilidad archivo = await Task.Run(() => tipo switch
+            {
+                TipoArchivoContabilidad.Catalogo => Contabilidad.CatalogoAsync(empresa, Anio, Mes, NivelMaximo, progreso, ct),
+                TipoArchivoContabilidad.Balanza => Contabilidad.BalanzaAsync(empresa, Anio, Mes, Complementaria, FechaModificacion, NivelMaximo, progreso, ct),
+                TipoArchivoContabilidad.Polizas => Contabilidad.PolizasAsync(empresa, Anio, Mes, solicitud, progreso, ct),
+                _ => Contabilidad.AuxiliarAsync(empresa, Anio, Mes, solicitud, progreso, ct)
+            }, ct);
+
+            Archivos[tipo] = archivo;
+            Limite = 500;
+        }
+        catch (ContabilidadException ex)
+        {
+            Error = ex.Message;
+            DetalleError = ex.Detalle.ToList();
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            Error = "Se canceló la generación.";
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or HttpRequestException or TaskCanceledException)
+        {
+            Error = ex is TaskCanceledException ? "SINUBE tardó demasiado en responder. Intenta de nuevo." : ex.Message;
+        }
+        finally
+        {
+            Procesando = false;
+        }
+    }
+
+    private IEnumerable<RenglonBalanza> RenglonesVisibles(List<RenglonBalanza> renglones) =>
+        renglones
+            .Where(r => NivelVista == 0 || r.Cuenta.Nivel == NivelVista)
+            .Where(r => string.IsNullOrWhiteSpace(Busqueda)
+                        || r.Cuenta.NumCta.Contains(Busqueda.Trim(), StringComparison.OrdinalIgnoreCase)
+                        || r.Cuenta.Cuenta.Contains(Busqueda.Trim(), StringComparison.OrdinalIgnoreCase)
+                        || r.Cuenta.Descripcion.Contains(Busqueda.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    // ---------- Consulta de lo enviado al SAT y calendario de vencimientos ----------
+
+    private string Pestana = "envio";
+    private List<PeriodoEnvio>? Consulta;
+    private bool SoloPendientes;
+    private int DesdeAnio = DateTime.Today.Year - 1;
+    private DateTime ConsultadoEl;
+    private string UltimoVencidoNombre = "";
+    private DateTime UltimoVencidoFecha;
+
+    private static RenderFragment Estado(EstadoEnvio estado, DateTime vence) => estado switch
+    {
+        EstadoEnvio.Aceptado => @<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>Aceptado</span>,
+        EstadoEnvio.EnProceso => @<span class="text-warning-emphasis"><i class="bi bi-hourglass-split me-1"></i>Recibido</span>,
+        EstadoEnvio.Rechazado => @<span class="text-danger"><i class="bi bi-x-octagon-fill me-1"></i>Rechazado</span>,
+        EstadoEnvio.Falta => @<span class="estado-falta"><i class="bi bi-exclamation-circle-fill me-1"></i>Falta</span>,
+        EstadoEnvio.PorVencer => @<span class="text-body-secondary"><i class="bi bi-calendar-event me-1"></i>Por vencer</span>,
+        _ => @<span class="text-body-secondary">—</span>
+    };
+
+    private DateTime? Inicio;
+    private OrigenInicio OrigenInicio;
+
+    private string OrigenTexto => OrigenInicio switch
+    {
+        OrigenInicio.Manual => "capturada",
+        OrigenInicio.Constancia => "de la CSF",
+        OrigenInicio.Rfc => "del RFC",
+        _ => ""
+    };
+
+    private string OrigenTitulo => OrigenInicio switch
+    {
+        OrigenInicio.Constancia => "Fecha inicio de operaciones de la Constancia de Situación Fiscal (Empresas → Datos fiscales)",
+        OrigenInicio.Rfc => "No hay Constancia de Situación Fiscal cargada: se usa la fecha del RFC",
+        _ => ""
+    };
+
+    private void AjustarDesde()
+    {
+        Consulta = null;
+
+        if (!EmpresaContext.TieneEmpresaActiva)
+            return;
+
+        (Inicio, OrigenInicio) = InicioOperaciones.Obtener(EmpresaContext.EmpresaId, EmpresaContext.Rfc);
+        DesdeAnio = Math.Max(DateTime.Today.Year - 1, Math.Max(Inicio?.Year ?? 2015, 2015));
+    }
+
+    private void CambiarInicio(DateTime? fecha)
+    {
+        InicioOperaciones.GuardarManual(EmpresaContext.Rfc, fecha);
+        AjustarDesde();
+    }
+
+    private async Task ConsultarSat()
+    {
+        Pestana = "consulta";
+        Error = null;
+        DetalleError = [];
+        Procesando = true;
+        Progreso = "Entrando al SAT con la e.firma…";
+        Cancelacion?.Dispose();
+        Cancelacion = new CancellationTokenSource();
+        CancellationToken ct = Cancelacion.Token;
+
+        var progreso = new Progress<string>(texto => InvokeAsync(() =>
+        {
+            Progreso = texto;
+            StateHasChanged();
+        }));
+
+        long empresaId = EmpresaContext.EmpresaId;
+        string rfc = EmpresaContext.Rfc;
+        DateTime hoy = DateTime.Today;
+
+        // Los envíos se esperan desde el mes de inicio de operaciones si es posterior al año elegido.
+        DateTime desde = new(DesdeAnio, 1, 1);
+        if (Inicio is DateTime inicio && inicio > desde)
+            desde = new DateTime(inicio.Year, inicio.Month, 1);
+
+        List<int> anios = Enumerable.Range(desde.Year, hoy.Year - desde.Year + 1).ToList();
+
+        try
+        {
+            List<AcuseContabilidadSat> acuses = await Task.Run(() => DescargaSat.ConsultarContabilidadAsync(empresaId, rfc, anios, progreso, ct), ct);
+            Consulta = CalendarioContabilidad.Periodos(rfc, desde, hoy, acuses);
+            ConsultadoEl = DateTime.Now;
+
+            (int anioVencido, int mesVencido) = CalendarioContabilidad.UltimoVencido(rfc, hoy);
+            UltimoVencidoNombre = new DateTime(anioVencido, mesVencido, 1).ToString("MMMM yyyy", Mx);
+            UltimoVencidoFecha = CalendarioContabilidad.Vencimiento(rfc, anioVencido, mesVencido);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            Error = "Se canceló la consulta.";
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or HttpRequestException or TaskCanceledException)
+        {
+            Error = ex is TaskCanceledException ? "El portal del SAT tardó demasiado en responder." : ex.Message;
+        }
+        finally
+        {
+            Procesando = false;
+        }
+    }
+
+    private async Task BajarAcuse(AcuseContabilidadSat acuse, bool procesamiento)
+    {
+        Error = null;
+        Procesando = true;
+        Progreso = $"Bajando el acuse de {acuse.NombreArchivo}…";
+        long empresaId = EmpresaContext.EmpresaId;
+        string rfc = EmpresaContext.Rfc;
+
+        try
+        {
+            byte[]? pdf = await Task.Run(() => DescargaSat.AcuseContabilidadAsync(empresaId, rfc, acuse.Folio, procesamiento));
+
+            if (pdf is null)
+                Error = "El SAT no regresó el acuse.";
+            else
+                await JS.InvokeVoidAsync("descargarArchivoBase64",
+                    $"{Path.GetFileNameWithoutExtension(acuse.NombreArchivo)}-{acuse.Folio}-{(procesamiento ? "aceptacion" : "recepcion")}.pdf",
+                    "application/pdf", Convert.ToBase64String(pdf));
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or HttpRequestException or TaskCanceledException)
+        {
+            Error = ex is TaskCanceledException ? "El portal del SAT tardó demasiado en responder." : ex.Message;
+        }
+        finally
+        {
+            Procesando = false;
+        }
+    }
+
+    /// <summary>Genera la balanza normal (y el catálogo si hace falta) del periodo pendiente y los deja marcados para enviar.</summary>
+    private async Task Preparar(PeriodoEnvio p)
+    {
+        Anio = p.Anio;
+        Mes = p.Mes;
+        Complementaria = p.SiguienteEsComplementaria;
+        FechaModificacion = Complementaria ? DateTime.Today : null;
+        Archivos.Clear();
+        PorEnviar.Clear();
+
+        bool conCatalogo = p.EstadoCatalogo is EstadoEnvio.Falta or EstadoEnvio.Rechazado or EstadoEnvio.PorVencer;
+
+        if (conCatalogo)
+        {
+            await Generar(TipoArchivoContabilidad.Catalogo);
+            if (Error is not null)
+                return;
+        }
+
+        await Generar(TipoArchivoContabilidad.Balanza);
+
+        foreach (ArchivoContabilidad a in ArchivosDelPeriodo.Where(a => a.ErroresEsquema.Count == 0))
+            PorEnviar.Add(a.NombreBase);
+
+        Pestana = "envio";
+    }
+
+    // ---------- Envío directo al SAT (portal ceportalenvioprod con la e.firma de Accesos SAT) ----------
+
+    private readonly HashSet<string> PorEnviar = [];
+    private bool Sellar;
+    private List<EnvioContabilidadSat> Envios = [];
+
+    private void Marcar(ArchivoContabilidad a, bool marcado)
+    {
+        if (marcado)
+            PorEnviar.Add(a.NombreBase);
+        else
+            PorEnviar.Remove(a.NombreBase);
+    }
+
+    private async Task EnviarAlSat()
+    {
+        List<ArchivoContabilidad> seleccion = ArchivosDelPeriodo.Where(a => PorEnviar.Contains(a.NombreBase) && a.ErroresEsquema.Count == 0).ToList();
+
+        if (seleccion.Count == 0)
+            return;
+
+        string lista = string.Join("\n", seleccion.Select(a => "  • " + a.NombreBase + ".zip"));
+        string pregunta = $"Se enviará al SAT la Contabilidad Electrónica de {EmpresaContext.Rfc}:\n\n{lista}\n\nEl envío es una declaración ante el SAT y no se puede deshacer. ¿Continuar?";
+
+        if (!await JS.InvokeAsync<bool>("confirm", pregunta))
+            return;
+
+        Error = null;
+        DetalleError = [];
+        Procesando = true;
+        Progreso = "Entrando al portal del SAT con la e.firma…";
+        Cancelacion?.Dispose();
+        Cancelacion = new CancellationTokenSource();
+        CancellationToken ct = Cancelacion.Token;
+
+        var progreso = new Progress<string>(texto => InvokeAsync(() =>
+        {
+            Progreso = texto;
+            StateHasChanged();
+        }));
+
+        long empresaId = EmpresaContext.EmpresaId;
+        string rfc = EmpresaContext.Rfc;
+        List<ArchivoEnvioContabilidad> archivos = seleccion.Select(a => new ArchivoEnvioContabilidad(a.NombreBase + ".zip", a.Zip(), a.Motivo)).ToList();
+
+        try
+        {
+            List<EnvioContabilidadSat> resultados = await Task.Run(() => DescargaSat.EnviarContabilidadAsync(empresaId, rfc, archivos, Sellar, progreso, ct), ct);
+            Envios = [.. resultados, .. Envios.Where(e => resultados.All(r => r.Nombre != e.Nombre))];
+
+            foreach (EnvioContabilidadSat r in resultados.Where(r => r.Recibido))
+                PorEnviar.Remove(Path.GetFileNameWithoutExtension(r.Nombre));
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            Error = "Se canceló el envío.";
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            Error = ex is TaskCanceledException ? "El portal del SAT tardó demasiado en responder." : ex.Message;
+        }
+        finally
+        {
+            Procesando = false;
+        }
+    }
+
+    private async Task DescargarAcuse(EnvioContabilidadSat r) =>
+        await JS.InvokeVoidAsync("descargarArchivoBase64", $"{Path.GetFileNameWithoutExtension(r.Nombre)}-{r.Folio}-acuse.pdf", "application/pdf", Convert.ToBase64String(r.Acuse!));
+
+    private async Task DescargarZip(ArchivoContabilidad a) =>
+        await JS.InvokeVoidAsync("descargarArchivoBase64", a.NombreBase + ".zip", "application/zip", Convert.ToBase64String(a.Zip()));
+
+    private async Task DescargarXml(ArchivoContabilidad a) =>
+        await JS.InvokeVoidAsync("descargarArchivoBase64", a.NombreBase + ".xml", "application/xml", Convert.ToBase64String(a.Xml));
+}

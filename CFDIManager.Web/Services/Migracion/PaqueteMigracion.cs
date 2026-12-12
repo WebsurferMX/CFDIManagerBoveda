@@ -49,6 +49,7 @@ public static class SecretosMigracion
     [
         ("empresas_sat", "sat_password", "CFDIManager.Ciec"),
         ("empresas_sat", "password_key", "CFDIManager.FielPassword"),
+        ("empresas_sat", "csd_password_key", "CFDIManager.FielPassword"),
         ("empresas_sinube", "password", "CFDIManager.Sinube")
     ];
 

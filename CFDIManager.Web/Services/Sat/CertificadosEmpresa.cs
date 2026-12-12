@@ -21,6 +21,11 @@ public sealed class CertificadosEmpresa
 
     public static string RutaKey(string rfc) => Path.Combine(Carpeta(rfc), $"{Normalizar(rfc)}.key");
 
+    /// <summary>Certificado de sello digital (CSD): subcarpeta CSD, para no mezclarlo con la e.firma.</summary>
+    public static string RutaCsdCer(string rfc) => Path.Combine(Carpeta(rfc), "CSD", $"{Normalizar(rfc)}.cer");
+
+    public static string RutaCsdKey(string rfc) => Path.Combine(Carpeta(rfc), "CSD", $"{Normalizar(rfc)}.key");
+
     private static string Carpeta(string rfc) => Path.Combine("Storage", "Certificados", Normalizar(rfc));
 
     private static string Normalizar(string rfc) => rfc.Trim().ToUpperInvariant();
@@ -36,6 +41,13 @@ public sealed class CertificadosEmpresa
     public bool Existe(string? ruta) => Resolver(ruta) is { Length: > 0 } absoluta && File.Exists(absoluta);
 
     public byte[]? Leer(string? ruta) => Existe(ruta) ? File.ReadAllBytes(Resolver(ruta)) : null;
+
+    /// <summary>Borra el archivo si existe (al quitar el CSD).</summary>
+    public void Borrar(string? ruta)
+    {
+        if (Existe(ruta))
+            File.Delete(Resolver(ruta));
+    }
 
     public async Task GuardarAsync(string rutaRelativa, byte[] contenido)
     {

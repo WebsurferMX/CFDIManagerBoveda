@@ -184,6 +184,29 @@ html[data-theme="dark"] .menu-lateral-encabezado.mud-drawer-header {
 .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-calculator { color: #fde047; }                  /*   Calcular DIOT */
 .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-filetype-txt { color: #e2e8f0; }                /*   Generar TXT */
 .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-intersect { color: #93c5fd; }                 /*   Conciliar con SINUBE */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-journal-code { color: #67e8f9; }                /* Contabilidad Electrónica */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-list-nested { color: #a5b4fc; }                 /*   Cuentas */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-clipboard-data { color: #6ee7b7; }              /*   Balanza de Comprobación */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-receipt { color: #fda4af; }                     /*   Pólizas */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-card-list { color: #fcd34d; }                   /*   Auxiliar de cuentas */
+
+/* Menú SAT: el logo del SAT sobre placa blanca (como en el resto de la app) en lugar de un icono de fuente. */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-sat {
+    width: 1.75rem;
+}
+
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-sat::before {
+    content: "";
+    display: inline-block;
+    width: 1.75rem;
+    height: 1.1rem;
+    border-radius: .25rem;
+    background: #fff url("../img/logo-sat-chico.png") center / 88% auto no-repeat;
+}
+
+html[data-theme="dark"] .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-sat::before {
+    background-color: #e4eaf0;
+}
 
 /* Buzón Tributario: el logo del SAT en lugar de un icono de fuente. */
 .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-buzon::before {

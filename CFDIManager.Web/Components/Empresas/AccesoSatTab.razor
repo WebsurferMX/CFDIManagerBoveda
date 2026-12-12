@@ -7,9 +7,13 @@
 @using CFDIManager.Web.Services.Sat
 
 @inject ISatAuthService SatAuthService
+@inject IJSRuntime JS
 
 
 <div class="fichas-2">
+
+    @* Columna de la CIEC y, debajo, el certificado de sello digital. *@
+    <div class="fichas">
 
     @* Contraseña SAT (CIEC): descarga por el portal del SAT. Convive con la e.firma. *@
     <Ficha Titulo="Contraseña SAT (CIEC)" Icono="bi-key-fill" Color="#d97706"
@@ -90,6 +94,104 @@
             }
         </ChildContent>
     </Ficha>
+
+    @* Certificado de sello digital (CSD): para facturar; se guarda aparte de la e.firma (Storage\Certificados\RFC\CSD). *@
+    <Ficha Titulo="Certificado de Sello Digital (CSD)" Icono="bi-patch-check" Color="#0891b2"
+           Ayuda="Sello digital con el que factura la empresa. La contraseña se guarda cifrada.">
+        <Extra>
+            @if (EliminarCsd)
+            {
+                <span class="chip-sat peligro">Se quitará al guardar</span>
+            }
+            else if (CsdCerSubido is not null || CsdKeySubido is not null)
+            {
+                <span class="chip-sat aviso">Nuevo · se guarda al guardar</span>
+            }
+            else if (CsdGuardado && CsdVencimiento < DateTime.Today)
+            {
+                <span class="chip-sat peligro">Vencido</span>
+            }
+            else if (CsdGuardado)
+            {
+                <span class="chip-sat ok">Configurado</span>
+            }
+            else
+            {
+                <span class="chip-sat ninguno">Sin configurar</span>
+            }
+        </Extra>
+        <ChildContent>
+            <dl class="datos mb-2">
+                <div>
+                    <dt>Vencimiento</dt>
+                    <dd>
+                        @if (CsdVencimiento is DateTime vence && !EliminarCsd)
+                        {
+                            int dias = (int)(vence.Date - DateTime.Today).TotalDays;
+                            <span class="@(dias < 0 ? "text-danger" : dias <= 60 ? "text-warning" : "text-success")"
+                                  title="@(CsdNumeroSerie is { Length: > 0 } serie ? $"Número de certificado {serie}" : "")">
+                                @vence.ToString("dd/MM/yyyy") · @(dias < 0 ? "Vencido" : dias == 0 ? "Vence hoy" : $"{dias} días")
+                            </span>
+                        }
+                        else
+                        {
+                            <span>—</span>
+                        }
+                    </dd>
+                </div>
+            </dl>
+
+            @if (CapturandoCsd)
+            {
+                <div class="campos mb-2">
+                    <div class="campo">
+                        <label>Archivo CER</label>
+                        <InputFile OnChange="SubirCsdCer" accept=".cer" class="form-control form-control-sm" />
+                        @if (!string.IsNullOrWhiteSpace(InfoCsd))
+                        {
+                            <small>@InfoCsd</small>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(AvisoCsd))
+                        {
+                            <small class="text-danger">@AvisoCsd</small>
+                        }
+                    </div>
+                    <div class="campo">
+                        <label>Archivo KEY</label>
+                        <InputFile OnChange="SubirCsdKey" accept=".key" class="form-control form-control-sm" />
+                    </div>
+                    <div class="campo">
+                        <label>Contraseña de la llave</label>
+                        <input type="password" autocomplete="new-password" form="csd-sin-formulario" @bind="CsdPassword" @bind:event="oninput" />
+                    </div>
+                    <div class="campo" style="align-self: end">
+                        <button type="button" class="boton" @onclick="CancelarCsd">Cancelar</button>
+                    </div>
+                </div>
+            }
+
+            <div class="botones">
+                <button type="button" class="boton" @onclick="CapturarCsd">
+                    <i class="bi bi-upload"></i>@(CsdGuardado ? "Reemplazar" : "Cargar CSD")
+                </button>
+
+                <button type="button" class="boton" disabled="@(!CsdGuardado || EliminarCsd || DescargandoCsd)"
+                        title="Baja a tu equipo un ZIP con el .cer y el .key guardados"
+                        @onclick="DescargarCsd">
+                    <i class="bi bi-download"></i>Descargar
+                </button>
+
+                @if (CsdGuardado && !EliminarCsd)
+                {
+                    <button type="button" class="boton peligro" @onclick="QuitarCsd">
+                        <i class="bi bi-trash"></i>Quitar
+                    </button>
+                }
+            </div>
+        </ChildContent>
+    </Ficha>
+
+    </div>
 
     <Ficha Titulo="e.firma (FIEL)" Icono="bi-file-earmark-lock" Color="#16a34a">
         <div class="campos">
@@ -263,6 +365,27 @@ public void ConfirmarGuardado(EmpresaSatDto guardado)
     if (PasswordKey != "")
         PasswordKeyIlegible = null;
 
+    // CSD: ya quedó en la base; al quitarlo se borran también sus archivos.
+    if (EliminarCsd)
+    {
+        Certificados.Borrar(CsdRutaCerGuardada);
+        Certificados.Borrar(CsdRutaKeyGuardada);
+    }
+
+    CsdRutaCerGuardada = guardado.CsdRutaCer;
+    CsdRutaKeyGuardada = guardado.CsdRutaKey;
+    CsdPasswordGuardada = guardado.CsdPasswordKey;
+    CsdVencimiento = guardado.CsdVencimiento;
+    CsdNumeroSerie = guardado.CsdNumeroSerie;
+    CsdGuardado = guardado.TieneCsd;
+    CsdCerSubido = null;
+    CsdKeySubido = null;
+    CsdPassword = string.Empty;
+    InfoCsd = null;
+    AvisoCsd = null;
+    CapturandoCsd = false;
+    EliminarCsd = false;
+
     StateHasChanged();
 }
 
@@ -271,6 +394,230 @@ private void CiecValidada()
     ValidandoCiec = false;
     CiecUltimaPrueba = DateTime.Now;
     CiecResultado = "Correcta";
+}
+
+// ---- Certificado de sello digital (CSD) ----
+
+// Lo subido se escribe a Storage hasta guardar; la contraseña guardada se conserva cifrada.
+private byte[]? CsdCerSubido;
+private byte[]? CsdKeySubido;
+private string CsdPassword = string.Empty;
+private string? CsdPasswordGuardada;
+private string? CsdRutaCerGuardada;
+private string? CsdRutaKeyGuardada;
+private DateTime? CsdVencimiento;
+private string? CsdNumeroSerie;
+private string? InfoCsd;
+private string? AvisoCsd;
+private bool CsdGuardado;
+private bool CapturandoCsd;
+private bool EliminarCsd;
+private bool DescargandoCsd;
+
+private void CapturarCsd()
+{
+    CapturandoCsd = true;
+    EliminarCsd = false;
+}
+
+private void CancelarCsd()
+{
+    CapturandoCsd = false;
+    CsdCerSubido = null;
+    CsdKeySubido = null;
+    CsdPassword = string.Empty;
+    InfoCsd = null;
+    AvisoCsd = null;
+    LeerVencimientoCsdGuardado();
+}
+
+private void QuitarCsd()
+{
+    CancelarCsd();
+    EliminarCsd = true;
+}
+
+private async Task SubirCsdCer(InputFileChangeEventArgs e)
+{
+    CsdCerSubido = null;
+    InfoCsd = null;
+    AvisoCsd = null;
+
+    try
+    {
+        CsdCerSubido = await LeerArchivo(e.File);
+
+        using var certificado = X509CertificateLoader.LoadCertificate(CsdCerSubido);
+        CsdVencimiento = certificado.NotAfter;
+        CsdNumeroSerie = NumeroCertificado(certificado);
+        InfoCsd = $"{e.File.Name} · RFC {FielSat.LeerRfc(certificado)} · No. {CsdNumeroSerie}";
+        AvisoCsd = RevisarCsd(certificado, Rfc);
+    }
+    catch (Exception)
+    {
+        CsdCerSubido = null;
+        AvisoCsd = "El archivo no es un certificado .cer válido.";
+    }
+}
+
+private async Task SubirCsdKey(InputFileChangeEventArgs e) => CsdKeySubido = await LeerArchivo(e.File);
+
+/// <summary>Número de certificado del SAT: los 20 dígitos que el serial guarda como texto.</summary>
+private static string NumeroCertificado(X509Certificate2 certificado)
+{
+    try
+    {
+        return System.Text.Encoding.ASCII.GetString(Convert.FromHexString(certificado.SerialNumber));
+    }
+    catch (FormatException)
+    {
+        return certificado.SerialNumber;
+    }
+}
+
+/// <summary>Problema del CSD respecto a la empresa, o null si es aceptable.</summary>
+private static string? RevisarCsd(X509Certificate2 certificado, string? rfc)
+{
+    string rfcCertificado = FielSat.LeerRfc(certificado);
+    string rfcEmpresa = (rfc ?? "").Trim().ToUpperInvariant();
+
+    if (rfcEmpresa != "" && rfcCertificado != rfcEmpresa)
+        return $"El certificado es del RFC {rfcCertificado}, no de la empresa ({rfcEmpresa}).";
+
+    if (FielSat.EsCertificadoFiel(certificado))
+        return "El certificado es la e.firma, no un sello digital (CSD).";
+
+    if (certificado.NotAfter < DateTime.Now)
+        return $"El certificado venció el {certificado.NotAfter:dd/MM/yyyy}.";
+
+    return null;
+}
+
+/// <summary>
+/// Si se cargó algo del CSD: .cer y .key del mismo certificado, contraseña correcta, del RFC de la empresa,
+/// que no sea la e.firma y vigente. Lanza InvalidOperationException si algo falla.
+/// </summary>
+private void ValidarCsd(string rfcEmpresa)
+{
+    if (EliminarCsd || (CsdCerSubido is null && CsdKeySubido is null && CsdPassword == ""))
+        return;
+
+    byte[]? cer = CsdCerSubido ?? LeerGuardado(CsdRutaCerGuardada);
+    byte[]? key = CsdKeySubido ?? LeerGuardado(CsdRutaKeyGuardada);
+
+    string password = CsdPassword;
+    if (password == "")
+    {
+        try
+        {
+            password = ProtectorFiel.Descifrar(CsdPasswordGuardada) ?? "";
+        }
+        catch (InvalidOperationException)
+        {
+            password = "";
+        }
+    }
+
+    if (cer is null)
+        throw new InvalidOperationException("Falta el archivo .cer del sello digital (CSD).");
+
+    if (key is null)
+        throw new InvalidOperationException("Falta el archivo .key del sello digital (CSD).");
+
+    if (password == "")
+        throw new InvalidOperationException("Captura la contraseña de la llave del sello digital (CSD).");
+
+    FielSat csd;
+    try
+    {
+        csd = FielSat.Abrir(cer, key, password);
+    }
+    catch (InvalidOperationException ex)
+    {
+        throw new InvalidOperationException($"CSD no válido: {ex.Message.Replace("llave de e.firma", "llave de CSD")}");
+    }
+
+    using (csd)
+    {
+        if (RevisarCsd(csd.Certificado, rfcEmpresa) is string problema)
+            throw new InvalidOperationException($"CSD no válido: {problema}");
+
+        CsdVencimiento = csd.VigenteHasta;
+        CsdNumeroSerie = csd.NumeroCertificado;
+    }
+}
+
+/// <summary>Escribe lo subido en Storage\Certificados\{RFC}\CSD; el archivo que no se reemplazó pasa a esa carpeta.</summary>
+private async Task GuardarCsdAsync(string rfc)
+{
+    if (EliminarCsd || (CsdCerSubido is null && CsdKeySubido is null))
+        return;
+
+    byte[]? cer = CsdCerSubido ?? LeerGuardado(CsdRutaCerGuardada);
+    byte[]? key = CsdKeySubido ?? LeerGuardado(CsdRutaKeyGuardada);
+
+    if (cer is not null)
+    {
+        await Certificados.GuardarAsync(CertificadosEmpresa.RutaCsdCer(rfc), cer);
+        CsdRutaCerGuardada = CertificadosEmpresa.RutaCsdCer(rfc);
+    }
+
+    if (key is not null)
+    {
+        await Certificados.GuardarAsync(CertificadosEmpresa.RutaCsdKey(rfc), key);
+        CsdRutaKeyGuardada = CertificadosEmpresa.RutaCsdKey(rfc);
+    }
+}
+
+/// <summary>Vencimiento y número del .cer guardado (al cancelar una carga).</summary>
+private void LeerVencimientoCsdGuardado()
+{
+    CsdVencimiento = null;
+    CsdNumeroSerie = null;
+
+    if (LeerGuardado(CsdRutaCerGuardada) is not byte[] cer)
+        return;
+
+    try
+    {
+        using var certificado = X509CertificateLoader.LoadCertificate(cer);
+        CsdVencimiento = certificado.NotAfter;
+        CsdNumeroSerie = NumeroCertificado(certificado);
+    }
+    catch (Exception)
+    {
+        AvisoCsd = "El certificado guardado no se puede leer.";
+    }
+}
+
+/// <summary>ZIP con el .cer y el .key guardados, descargado en el navegador.</summary>
+private async Task DescargarCsd()
+{
+    DescargandoCsd = true;
+
+    try
+    {
+        string rfc = Rfc.Trim().ToUpperInvariant();
+        using var ms = new MemoryStream();
+
+        using (var zip = new System.IO.Compression.ZipArchive(ms, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach ((string? ruta, string extension) in new[] { (CsdRutaCerGuardada, ".cer"), (CsdRutaKeyGuardada, ".key") })
+            {
+                if (LeerGuardado(ruta) is not byte[] contenido)
+                    continue;
+
+                using Stream entrada = zip.CreateEntry($"{rfc}_CSD{extension}").Open();
+                await entrada.WriteAsync(contenido);
+            }
+        }
+
+        await JS.InvokeVoidAsync("descargarArchivoBase64", $"CSD_{rfc}.zip", "application/zip", Convert.ToBase64String(ms.ToArray()));
+    }
+    finally
+    {
+        DescargandoCsd = false;
+    }
 }
 
 private string PasswordKey = string.Empty;
@@ -367,6 +714,8 @@ private static string? RevisarCertificado(X509Certificate2 certificado, string? 
 /// </summary>
 public void ValidarFiel(string rfcEmpresa)
 {
+    ValidarCsd(rfcEmpresa);
+
     if (DescargaAutomatica)
     {
         if ((CerSubido is null && LeerGuardado(RutaCerGuardada) is null) ||
@@ -464,7 +813,13 @@ public EmpresaSatDto ObtenerModelo(long empresaId, string rfc)
         DescargaEmitidos = DescargaEmitidos,
         DescargaRecibidos = DescargaRecibidos,
         DescargaMetadatos = DescargaMetadatos,
-        DescargaDesde = DescargaDesde
+        DescargaDesde = DescargaDesde,
+
+        CsdRutaCer = EliminarCsd ? null : RutaVigente(CertificadosEmpresa.RutaCsdCer(rfc), CsdRutaCerGuardada),
+        CsdRutaKey = EliminarCsd ? null : RutaVigente(CertificadosEmpresa.RutaCsdKey(rfc), CsdRutaKeyGuardada),
+        CsdPasswordKey = EliminarCsd ? null : CsdPassword != "" ? ProtectorFiel.Cifrar(CsdPassword) : CsdPasswordGuardada,
+        CsdVencimiento = EliminarCsd ? null : CsdVencimiento,
+        CsdNumeroSerie = EliminarCsd ? null : CsdNumeroSerie
     };
 }
 
@@ -523,6 +878,20 @@ private void CargarConfiguracion()
     DescargaMetadatos = false;
     DescargaDesde = new DateTime(DateTime.Today.Year, 1, 1);
 
+    CsdCerSubido = null;
+    CsdKeySubido = null;
+    CsdPassword = string.Empty;
+    CsdPasswordGuardada = null;
+    CsdRutaCerGuardada = null;
+    CsdRutaKeyGuardada = null;
+    CsdVencimiento = null;
+    CsdNumeroSerie = null;
+    InfoCsd = null;
+    AvisoCsd = null;
+    CsdGuardado = false;
+    CapturandoCsd = false;
+    EliminarCsd = false;
+
     if (EmpresaId <= 0)
         return;
 
@@ -559,6 +928,13 @@ private void CargarConfiguracion()
     DescargaMetadatos = sat.DescargaMetadatos;
     DescargaDesde = sat.DescargaDesde ?? DescargaDesde;
 
+    CsdRutaCerGuardada = sat.CsdRutaCer;
+    CsdRutaKeyGuardada = sat.CsdRutaKey;
+    CsdPasswordGuardada = sat.CsdPasswordKey;
+    CsdVencimiento = sat.CsdVencimiento;
+    CsdNumeroSerie = sat.CsdNumeroSerie;
+    CsdGuardado = Certificados.Existe(sat.CsdRutaCer) && Certificados.Existe(sat.CsdRutaKey);
+
     RutaCerGuardada = sat.RutaCer;
     RutaKeyGuardada = sat.RutaKey;
 
@@ -590,6 +966,8 @@ private void CargarConfiguracion()
 /// <summary>Guarda lo subido en Storage\Certificados\{RFC}\{RFC}.cer y .key.</summary>
 public async Task GuardarArchivosAsync(long empresaId, string rfc)
 {
+    await GuardarCsdAsync(rfc);
+
     if (CerSubido is null && KeySubido is null)
         return;
 

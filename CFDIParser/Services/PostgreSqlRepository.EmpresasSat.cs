@@ -75,8 +75,36 @@ public partial class PostgreSqlRepository
             CiecUltimaPrueba =
                 dr["ciec_ultima_prueba"] is DateTime prueba ? prueba : null,
             CiecResultado =
-                dr["ciec_resultado"] is string resultado ? resultado : null
+                dr["ciec_resultado"] is string resultado ? resultado : null,
+
+            CsdRutaCer = dr["csd_ruta_cer"] as string,
+            CsdRutaKey = dr["csd_ruta_key"] as string,
+            CsdPasswordKey = dr["csd_password_key"] as string,
+            CsdVencimiento =
+                dr["csd_vencimiento"] switch
+                {
+                    DateOnly d => d.ToDateTime(TimeOnly.MinValue),
+                    DateTime dt => dt,
+                    _ => null
+                },
+            CsdNumeroSerie = dr["csd_numero_serie"] as string
         };
+    }
+
+    /// <summary>Columnas del certificado de sello digital (CSD). Idempotente; se llama al arrancar.</summary>
+    public void AsegurarCsd()
+    {
+        using var cn = new NpgsqlConnection(_connectionString);
+        cn.Open();
+
+        using var cmd = new NpgsqlCommand(@"
+            ALTER TABLE empresas_sat ADD COLUMN IF NOT EXISTS csd_ruta_cer TEXT;
+            ALTER TABLE empresas_sat ADD COLUMN IF NOT EXISTS csd_ruta_key TEXT;
+            ALTER TABLE empresas_sat ADD COLUMN IF NOT EXISTS csd_password_key TEXT;
+            ALTER TABLE empresas_sat ADD COLUMN IF NOT EXISTS csd_vencimiento DATE;
+            ALTER TABLE empresas_sat ADD COLUMN IF NOT EXISTS csd_numero_serie TEXT;", cn);
+
+        cmd.ExecuteNonQuery();
     }
 
     /// <summary>Columnas de la prueba de la CIEC. Idempotente; se llama al arrancar.</summary>
@@ -210,7 +238,12 @@ public void GuardarEmpresaSat(EmpresaSatDto modelo)
             descarga_emitidos,
             descarga_recibidos,
             descarga_metadatos,
-            descarga_desde
+            descarga_desde,
+            csd_ruta_cer,
+            csd_ruta_key,
+            csd_password_key,
+            csd_vencimiento,
+            csd_numero_serie
         )
         VALUES
         (
@@ -230,7 +263,12 @@ public void GuardarEmpresaSat(EmpresaSatDto modelo)
             @descarga_emitidos,
             @descarga_recibidos,
             @descarga_metadatos,
-            @descarga_desde
+            @descarga_desde,
+            @csd_ruta_cer,
+            @csd_ruta_key,
+            @csd_password_key,
+            @csd_vencimiento,
+            @csd_numero_serie
         )
         ON CONFLICT (empresa_id)
         DO UPDATE SET
@@ -250,6 +288,11 @@ public void GuardarEmpresaSat(EmpresaSatDto modelo)
             descarga_recibidos=@descarga_recibidos,
             descarga_metadatos=@descarga_metadatos,
             descarga_desde=@descarga_desde,
+            csd_ruta_cer=@csd_ruta_cer,
+            csd_ruta_key=@csd_ruta_key,
+            csd_password_key=@csd_password_key,
+            csd_vencimiento=@csd_vencimiento,
+            csd_numero_serie=@csd_numero_serie,
             fecha_actualizacion=NOW()
         """;
 
@@ -308,6 +351,12 @@ public void GuardarEmpresaSat(EmpresaSatDto modelo)
         modelo.DescargaDesde is DateTime desde
             ? (object)DateOnly.FromDateTime(desde)
             : DBNull.Value);
+
+    cmd.Parameters.AddWithValue("csd_ruta_cer", (object?)modelo.CsdRutaCer ?? DBNull.Value);
+    cmd.Parameters.AddWithValue("csd_ruta_key", (object?)modelo.CsdRutaKey ?? DBNull.Value);
+    cmd.Parameters.AddWithValue("csd_password_key", (object?)modelo.CsdPasswordKey ?? DBNull.Value);
+    cmd.Parameters.AddWithValue("csd_vencimiento", modelo.CsdVencimiento is DateTime vence ? (object)DateOnly.FromDateTime(vence) : DBNull.Value);
+    cmd.Parameters.AddWithValue("csd_numero_serie", (object?)modelo.CsdNumeroSerie ?? DBNull.Value);
 
     cmd.ExecuteNonQuery();
 }

@@ -46,9 +46,9 @@ public sealed partial class PortalSatDocumentos : IDisposable
         _carpetaDiagnostico = carpetaDiagnostico;
     }
 
-    private Uri Inicio => new(_documento switch { Opinion => UrlOpinion, VisorNomina => UrlVisorNomina, Buzon => UrlBuzon, _ => UrlConstancia });
+    private Uri Inicio => new(_documento switch { Opinion => UrlOpinion, VisorNomina => UrlVisorNomina, Buzon => UrlBuzon, ContabilidadElectronica => UrlContabilidadElectronica, _ => UrlConstancia });
 
-    private string Prefijo => _documento switch { Opinion => "opinion", VisorNomina => "visor", Buzon => "buzon", _ => "constancia" };
+    private string Prefijo => _documento switch { Opinion => "opinion", VisorNomina => "visor", Buzon => "buzon", ContabilidadElectronica => "contabilidad", _ => "constancia" };
 
     /// <summary>Sesión nueva para el documento (<see cref="Constancia"/>, <see cref="Opinion"/> o <see cref="VisorNomina"/>); regresa el captcha como data URI.</summary>
     public async Task<string> ObtenerCaptchaAsync(string documento, CancellationToken ct = default)
@@ -151,7 +151,7 @@ public sealed partial class PortalSatDocumentos : IDisposable
     {
         _http.Dispose();
         _http = CrearCliente();
-        _documento = documento is Opinion or VisorNomina or Buzon ? documento : Constancia;
+        _documento = documento is Opinion or VisorNomina or Buzon or ContabilidadElectronica ? documento : Constancia;
         _accionLogin = null;
 
         Respuesta r = await GetAsync(Inicio, ct);

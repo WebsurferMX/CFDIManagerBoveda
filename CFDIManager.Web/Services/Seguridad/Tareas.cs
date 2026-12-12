@@ -19,6 +19,18 @@ public sealed record Tarea(
 
     /// <summary>Línea divisoria en el menú lateral antes de esta opción.</summary>
     public bool DivisorAntes { get; init; }
+
+    /// <summary>Menú contenedor (Tareas.Menus) dentro del que se pinta; null = va suelta en el menú lateral.</summary>
+    public string? Menu { get; init; }
+}
+
+/// <summary>
+/// Menú contenedor del menú lateral (SAT): agrupa varias tareas, cada una con su propio permiso. Se ve si el usuario
+/// tiene al menos una; sus tareas van seguidas en Tareas.Catalogo.
+/// </summary>
+public sealed record MenuContenedor(string Clave, string Nombre, string Icono, bool DivisorAntes = false)
+{
+    public string Politica => "Menu:" + Clave;
 }
 
 /// <summary>Opción de un submenú del menú lateral.</summary>
@@ -37,6 +49,12 @@ public static class Tareas
 {
     private static readonly string[] Todos = Roles.Todos;
     private static readonly string[] Operativos = [Roles.Administrador, Roles.Supervisor, Roles.Contador];
+
+    /// <summary>Clave del menú SAT; también es el grupo de sus tareas en Configuración → Usuarios.</summary>
+    public const string MenuSat = "SAT";
+
+    // "bi-sat" no es de Bootstrap Icons: layout.css dibuja ahí el logo del SAT.
+    public static readonly IReadOnlyList<MenuContenedor> Menus = [new(MenuSat, "SAT", "bi-sat", DivisorAntes: true)];
 
     public static readonly IReadOnlyList<Tarea> Catalogo =
     [
@@ -73,20 +91,34 @@ public static class Tareas
         new("exportacion-sinube", "Importación a SINUBE", "SINUBE", "bi-send-fill", "exportacion-sinube", Operativos),
         new("conciliacion-sinube", "Conciliación SINUBE", "SINUBE", "bi-arrow-left-right", "conciliacion-sinube", Operativos),
         new("xml-azulejeras", "XML Azulejeras (Clientes)","Utilerías", "bi-file-earmark-zip-fill", "utilerias/xmlazulejeras", Todos),
-        new("efos", "EFOS / EDOS", "Consulta", "bi-shield-exclamation", "efos", Todos, CoincidenciaExacta: true) { DivisorAntes = true },
-        new("diot", "DIOT", "DIOT", "bi-journal-text", "diot", Operativos)
+        // Menú SAT (Menus): estas cinco van seguidas.
+        new("contabilidad-electronica", "Contabilidad Electrónica. Anexo 24", MenuSat, "bi-journal-code", "contabilidad-electronica", Operativos)
         {
+            Menu = MenuSat,
             Opciones =
             [
-                new("Catálogo de proveedores", "bi-person-lines-fill", "diot/proveedores"),
-                new("Calcular DIOT", "bi-calculator", "diot/calcular"),
-                new("Conciliar con SINUBE", "bi-intersect", "diot/conciliar"),
-                new("Generar TXT", "bi-filetype-txt", "diot/txt")
+                new("Cuentas", "bi-list-nested", "contabilidad-electronica/cuentas"),
+                new("Balanza de Comprobación", "bi-clipboard-data", "contabilidad-electronica/balanza"),
+                new("Pólizas", "bi-receipt", "contabilidad-electronica/polizas"),
+                new("Auxiliar de cuentas", "bi-card-list", "contabilidad-electronica/auxiliar"),
+                new("Envío", "bi-send-check", "contabilidad-electronica/envio")
             ]
         },
         // "bi-buzon" no es de Bootstrap Icons: layout.css dibuja ahí el logo del Buzón Tributario.
-        new("buzon-tributario", "Buzón Tributario", "Consulta", "bi-buzon", "buzon-tributario", Operativos),
-        new("riesgo-fiscal", "Riesgo fiscal", "Consulta", "bi-speedometer2", "riesgo-fiscal", Todos),
+        new("buzon-tributario", "Buzón tributario", MenuSat, "bi-buzon", "buzon-tributario", Operativos) { Menu = MenuSat },
+        new("efos", "EFOS / EDOS", MenuSat, "bi-shield-exclamation", "efos", Todos, CoincidenciaExacta: true) { Menu = MenuSat },
+        new("diot", "DIOT", MenuSat, "bi-journal-text", "diot", Operativos)
+        {
+            Menu = MenuSat,
+            Opciones =
+            [
+                new("Catálogo de proveedores", "bi-person-lines-fill", "diot/proveedores"),
+                new("Calcula DIOT", "bi-calculator", "diot/calcular"),
+                new("Conciliar con SINUBE", "bi-intersect", "diot/conciliar"),
+                new("Genera TXT", "bi-filetype-txt", "diot/txt")
+            ]
+        },
+        new("riesgo-fiscal", "Riesgo fiscal", MenuSat, "bi-speedometer2", "riesgo-fiscal", Todos) { Menu = MenuSat },
         // Fija: todos gestionan sus empresas; la pestaña Herramientas SINUBE pide además "exportacion-sinube".
         new("empresas", "Empresas", "Configuración", "bi-building", "configuracion/empresas", Todos, Fija: true),
         new("usuarios", "Usuarios", "Configuración", "bi-people-fill", "configuracion/usuarios", [Roles.Administrador]),
@@ -177,10 +209,21 @@ public static class Tareas
     {
         foreach (Tarea t in Todas)
             opciones.AddPolicy(t.Politica, p => p.RequireAuthenticatedUser().AddRequirements(new TareaRequisito(t)));
+
+        foreach (MenuContenedor m in Menus)
+        {
+            Tarea[] delMenu = Catalogo.Where(t => t.Menu == m.Clave).ToArray();
+            opciones.AddPolicy(m.Politica, p => p.RequireAuthenticatedUser().AddRequirements(new MenuRequisito(delMenu)));
+        }
     }
+
+    public static MenuContenedor ObtenerMenu(string clave) => Menus.First(m => m.Clave == clave);
 }
 
 public sealed record TareaRequisito(Tarea Tarea) : IAuthorizationRequirement;
+
+/// <summary>Se cumple si el usuario tiene al menos una de las tareas del menú contenedor.</summary>
+public sealed record MenuRequisito(Tarea[] Tareas) : IAuthorizationRequirement;
 
 /// <summary>Tareas quitadas a cada usuario, en memoria 1 min (se invalida al guardar en Usuarios).</summary>
 public sealed class TareasUsuarioCache(IMemoryCache cache, IServiceScopeFactory scopes)
@@ -205,18 +248,24 @@ public sealed class TareaHandler(TareasUsuarioCache cache) : AuthorizationHandle
 {
     protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, TareaRequisito requisito)
     {
-        ClaimsPrincipal usuario = context.User;
+        if (Permitida(context.User, requisito.Tarea, cache))
+            context.Succeed(requisito);
 
-        if (usuario.IsInRole(Roles.Administrador))
-        {
+        return Task.CompletedTask;
+    }
+
+    public static bool Permitida(ClaimsPrincipal usuario, Tarea tarea, TareasUsuarioCache cache) =>
+        usuario.IsInRole(Roles.Administrador) ||
+        tarea.Roles.Any(usuario.IsInRole) &&
+        (tarea.Fija || AccesoEmpresasService.ObtenerUsuarioId(usuario) is long id && !cache.Denegadas(id).Contains(tarea.Clave));
+}
+
+public sealed class MenuHandler(TareasUsuarioCache cache) : AuthorizationHandler<MenuRequisito>
+{
+    protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, MenuRequisito requisito)
+    {
+        if (requisito.Tareas.Any(t => TareaHandler.Permitida(context.User, t, cache)))
             context.Succeed(requisito);
-        }
-        else if (requisito.Tarea.Roles.Any(usuario.IsInRole) &&
-                 (requisito.Tarea.Fija ||
-                  AccesoEmpresasService.ObtenerUsuarioId(usuario) is long id && !cache.Denegadas(id).Contains(requisito.Tarea.Clave)))
-        {
-            context.Succeed(requisito);
-        }
 
         return Task.CompletedTask;
     }

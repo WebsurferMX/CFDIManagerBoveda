@@ -247,7 +247,7 @@ public class SinubeDatosService(SinubeService sinube, IHttpClientFactory http)
 
     /// <summary>
     /// Pide una página; si SINUBE responde un error temporal ("Internal Datastore Error", HTTP 5xx o falla de red)
-    /// la vuelve a pedir con el mismo cursor. Otros errores (usuario, consulta) se lanzan de inmediato.
+    /// o limita las peticiones (HTTP 429) la vuelve a pedir con el mismo cursor. Otros errores (usuario, consulta) se lanzan de inmediato.
     /// </summary>
     private static async Task<string> PaginaConReintentosAsync(
         HttpClient cliente, string url, string cuerpo, CancellationToken cancelacion)
@@ -272,7 +272,7 @@ public class SinubeDatosService(SinubeService sinube, IHttpClientFactory http)
                 }
                 else if (!respuesta.IsSuccessStatusCode)
                 {
-                    if (!(reintentable && (int)respuesta.StatusCode >= 500))
+                    if (!(reintentable && ((int)respuesta.StatusCode >= 500 || (int)respuesta.StatusCode == 429)))
                         throw new InvalidOperationException($"SINUBE respondió HTTP {(int)respuesta.StatusCode}.");
                 }
                 else

@@ -46,6 +46,23 @@ public class EmpresaSatDto
     /// <summary>Resultado de esa prueba ("Correcta" o el error del SAT).</summary>
     public string? CiecResultado { get; set; }
 
+    /// <summary>Certificado de sello digital (CSD): Storage\Certificados\{RFC}\CSD\{RFC}.cer.</summary>
+    public string? CsdRutaCer { get; set; }
+
+    public string? CsdRutaKey { get; set; }
+
+    /// <summary>Contraseña de la llave del CSD, cifrada como la de la e.firma (FielPasswordProtector, "dp:").</summary>
+    public string? CsdPasswordKey { get; set; }
+
+    public DateTime? CsdVencimiento { get; set; }
+
+    /// <summary>Número de certificado del SAT (20 dígitos).</summary>
+    public string? CsdNumeroSerie { get; set; }
+
+    public bool TieneCsd =>
+        !string.IsNullOrWhiteSpace(CsdRutaCer) &&
+        !string.IsNullOrWhiteSpace(CsdRutaKey);
+
     public bool TieneCiec =>
         !string.IsNullOrWhiteSpace(SatPassword);
 

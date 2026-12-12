@@ -263,6 +263,10 @@ builder.Services.AddScoped<CFDIManager.Web.Services.Sinube.PendientesSinubeServi
 
 builder.Services.AddScoped<CFDIManager.Web.Services.Sinube.ConciliacionSinubeService>();
 
+// Contabilidad Electrónica SAT 1.3 (catálogo, balanza, pólizas, auxiliar) con los datos contables de SINUBE.
+builder.Services.AddScoped<CFDIManager.Web.Services.Sinube.ContabilidadElectronica.ContabilidadElectronicaService>();
+builder.Services.AddSingleton<CFDIManager.Web.Services.Sinube.ContabilidadElectronica.InicioOperacionesContabilidad>();
+
 // Copias con adenda de las facturas emitidas en SINUBE (Emitidos\Adendas), aparte de la copia del SAT.
 builder.Services.AddScoped<CFDIManager.Web.Services.Sinube.AdendasSinubeService>();
 builder.Services.AddHostedService<CFDIManager.Web.Services.Sinube.AdendasSinubeHostedService>();
@@ -315,6 +319,7 @@ builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<TareasUsuarioCache>();
 
 builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, TareaHandler>();
+builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, MenuHandler>();
 
 builder.Services.AddCascadingAuthenticationState();
 
@@ -386,10 +391,11 @@ using (IServiceScope scope = app.Services.CreateScope())
     try
     {
         scope.ServiceProvider.GetRequiredService<PostgreSqlRepository>().AsegurarCiec();
+        scope.ServiceProvider.GetRequiredService<PostgreSqlRepository>().AsegurarCsd();
     }
     catch (Exception ex)
     {
-        app.Logger.LogError(ex, "No se pudieron crear las columnas de la CIEC.");
+        app.Logger.LogError(ex, "No se pudieron crear las columnas de la CIEC y del CSD.");
     }
 
     try

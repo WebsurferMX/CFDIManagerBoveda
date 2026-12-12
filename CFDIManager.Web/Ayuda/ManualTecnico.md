@@ -67,7 +67,7 @@ equipo en Herramientas → Storage (clave `carpeta_storage:<EQUIPO>` en `configu
 |---|---|
 | `XML\<RFC>\Emitidos\|Recibidos\AAAA\MM` | Los XML de cada empresa (también `Propios` y `NoIdentificados`) |
 | `Adendas` | XML con adenda bajados de SINUBE (fuera de la sincronización) |
-| `Certificados\<RFC>` | e.firma (`.cer` y `.key`) |
+| `Certificados\<RFC>` | e.firma (`.cer` y `.key`); el sello digital en la subcarpeta `CSD` (`empresas_sat.csd_*`, contraseña cifrada como la de la e.firma) |
 | `Cif`, `CSF`, `ArchivosSat` | Constancias, opiniones de cumplimiento y declaraciones |
 | `SatDescargas` | Paquetes de la descarga masiva del SAT |
 | `Logos` | Logo por RFC para los PDF |
@@ -101,6 +101,9 @@ cambiados de la carpeta de la empresa; clasifica emitido o recibido por el RFC d
   `Opciones` es un tercer nivel (`NavMenu.Opcion`, grupo abierto si la ruta es de alguno de sus hijos): Administración de
   XML → Nómina → Trabajadores, Visor de nómina y Cierre de mes; `NavMenu.Opcion` es recursivo, así que Trabajadores es un
   grupo más (Descarga y Consulta). La sangría del tercer nivel está en `layout.css`.
+  Un **menú contenedor** (`MenuContenedor`, `Tarea.Menu`; hoy solo `Tareas.MenuSat`) agrupa varias tareas, cada una con su
+  permiso: se pinta en el lugar de su primera tarea y se ve con la política `Menu:<clave>` (`MenuHandler`: al menos una de sus
+  tareas). El logo del SAT es la clase falsa `bi-sat` de `layout.css` (como `bi-buzon`).
 - **Empresas por usuario**: `usuario_empresas` (el Administrador ve todas).
 - **Contraseñas guardadas** (CIEC, e.firma, SMTP, SINUBE): cifradas con Data Protection. Con la variable
   `CFDI_CLAVE_MAESTRA` las llaves van cifradas en `proteccion_llaves` (la misma clave en todos los equipos); sin ella,

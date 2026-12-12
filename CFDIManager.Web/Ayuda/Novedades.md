@@ -5,6 +5,20 @@ del usuario → **Acerca de**.
 
 ## 12 de diciembre de 2026
 
+### Contabilidad Electrónica (Anexo 24)
+
+- Nuevo menú **SAT**, debajo de XML Azulejeras, que reúne Contabilidad Electrónica, Buzón tributario, EFOS / EDOS, DIOT
+  y Riesgo fiscal.
+- **SAT** → **Contabilidad Electrónica. Anexo 24** con **Cuentas**, **Balanza de Comprobación**,
+  **Pólizas** y **Auxiliar de cuentas**: genera los XML 1.3 del SAT con la contabilidad de la empresa en SINUBE.
+- Cada XML se revisa contra los esquemas del SAT y se descarga en **ZIP** con el nombre que pide el portal del SAT.
+- Balanza normal o complementaria, y la de cierre (mes 13); pólizas y auxiliar con tipo de solicitud y número de orden
+  o de trámite.
+- **Envío** → **Enviar al SAT**: manda los ZIP del periodo al portal de Contabilidad Electrónica del SAT con la e.firma
+  de la empresa (con o sin sello) y baja el acuse de recepción con su folio.
+- **Envío** → **Consultar SAT**: lo que el SAT ya recibió, mes por mes, contra el calendario de vencimientos: qué falta
+  hasta el último periodo vencido, acuses de recepción y de aceptación en PDF, y **Generar** para preparar lo pendiente.
+
 ### Listas de empresas
 
 - La columna **#** muestra el **número de la empresa**, que se conserva al ordenar o buscar (también en los PDF y Excel
@@ -12,6 +26,12 @@ del usuario → **Acerca de**.
 - Los buscadores de empresas aceptan el número, o varios separados por coma (`42, 78, 94`), además del RFC y el nombre.
 - Clic en **#**, **RFC** o **Empresa** ordena la lista. Aplica en Empresas, Periodo de trabajo, Descarga SAT,
   Herramientas → Descarga SAT y el selector de empresa de arriba.
+
+### Certificado de Sello Digital en Accesos SAT
+
+- En **Empresas** → **Accesos SAT**, debajo de la contraseña del SAT, la tarjeta **Certificado de Sello Digital (CSD)**:
+  carga el `.cer`, el `.key` y la contraseña, muestra el **vencimiento** y con **Descargar** baja un ZIP con los dos
+  archivos.
 
 ## 11 de diciembre de 2026
 
