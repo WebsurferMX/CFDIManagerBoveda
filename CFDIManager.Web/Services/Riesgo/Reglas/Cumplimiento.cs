@@ -182,6 +182,61 @@ public sealed class C04DeclaracionesSinAcuse(ArchivosSatService archivos) : IReg
             "la declaración mensual", Cumplimiento.UmbralRestriccionCsd(c.Perfil)));
 }
 
+/// <summary>
+/// C09: declaraciones anuales vencidas sin acuse cargado. Vencen el 31 de marzo (personas morales) o el 30 de abril
+/// (personas físicas) del año siguiente al ejercicio. Se revisan los ejercicios que vencieron dentro de la ventana y antes
+/// del corte, desde el primer acuse anual cargado (antes no se sabe si se presentó); sin ningún acuse anual no aplica.
+/// Pasado un mes del vencimiento es supuesto de restricción del CSD (CFF art. 17-H Bis, fr. I): clave "17-H Bis AAAA".
+/// </summary>
+public sealed class C09AnualSinAcuse(ArchivosSatService archivos) : IReglaRiesgo
+{
+    public string Id => "C09";
+
+    /// <summary>Último día para presentar la declaración anual del ejercicio.</summary>
+    public static DateTime Vence(int ejercicio, char tipoPersona) =>
+        tipoPersona == 'M' ? new DateTime(ejercicio + 1, 3, 31) : new DateTime(ejercicio + 1, 4, 30);
+
+    public Task<ResultadoRegla?> EvaluarAsync(ContextoRiesgo c, CancellationToken ct) =>
+        Task.FromResult(Evaluar(c, archivos.ObtenerDeclaraciones(c.EmpresaId)));
+
+    public static ResultadoRegla? Evaluar(ContextoRiesgo c, IEnumerable<DeclaracionSatDto> acuses)
+    {
+        var anuales = acuses.Where(a => a.Tipo == "ANUAL" && a.Ejercicio > 2000).ToList();
+        if (anuales.Count == 0)
+            return null;
+
+        int primero = anuales.Min(a => a.Ejercicio);
+        var presentados = anuales.Select(a => a.Ejercicio).ToHashSet();
+        (DateTime desde, _) = c.RangoDe("C09");
+
+        // Ejercicios cuyo plazo venció dentro de la ventana y antes del corte (el día del vencimiento todavía se puede presentar).
+        var vencidos = Enumerable.Range(primero, Math.Max(0, c.FechaCorte.Year - primero))
+            .Where(e => Vence(e, c.Perfil.TipoPersona) is var v && v >= desde && v < c.FechaCorte.AddDays(-1))
+            .ToList();
+        if (vencidos.Count == 0)
+            return null;
+
+        var faltan = vencidos.Where(e => !presentados.Contains(e)).ToList();
+        if (faltan.Count == 0)
+            return ResultadoRegla.Cero($"Anuales presentadas: {string.Join(", ", vencidos)}.");
+
+        // Más de un mes después del vencimiento: restricción del CSD.
+        var csd = faltan.Where(e => c.FechaCorte.AddDays(-1) > Vence(e, c.Perfil.TipoPersona).AddMonths(1)).ToList();
+
+        return new ResultadoRegla
+        {
+            Valor = faltan.Count,
+            Mensaje = $"{faltan.Count} {(faltan.Count == 1 ? "declaración anual vencida" : "declaraciones anuales vencidas")} sin acuse: " +
+                      string.Join(", ", faltan.Select(e => $"{e} (vencía {Vence(e, c.Perfil.TipoPersona):dd/MM/yyyy})")) +
+                      $". Se revisa desde el ejercicio {primero}, el primer acuse anual cargado." +
+                      (csd.Count > 0
+                          ? $" Supuesto de restricción del CSD (CFF art. 17-H Bis, fr. I: anual omitida un mes después del vencimiento): {string.Join(", ", csd)}."
+                          : ""),
+            Clave = csd.Count > 0 ? $"{Cumplimiento.ClaveRestriccionCsd} {csd[^1]}" : faltan[^1].ToString()
+        };
+    }
+}
+
 /// <summary>C05: DIOT vencida (último día del mes siguiente) sin acuse, en meses con CFDI recibidos con IVA trasladado.</summary>
 public sealed class C05DiotSinAcuse(ArchivosSatService archivos) : IReglaRiesgo
 {

@@ -65,7 +65,8 @@ public sealed class RiesgoEconomico
 /// <item>ISR de nómina no enterado y diferencia de ISN: el monto del hallazgo.</item>
 /// <item>Multa por contribuciones omitidas: 55 % del ISR y el IVA (CFF art. 76).</item>
 /// <item>Multas formales con el mínimo del Anexo 5 RMF 2026: CFDI sin requisitos (art. 83-VII, multa 84-IV a: $22,300 por
-/// regla), declaraciones sin presentar (art. 82-I a: $2,050 por mes) y cancelación extemporánea (art. 82-XLII: 5 % del
+/// regla), declaraciones mensuales o anuales sin presentar (art. 82-I a: $2,050 por declaración), DIOT sin presentar (art.
+/// 81-XXVI, multa 82-XXVI: $14,880 por mes) y cancelación extemporánea (art. 82-XLII: 5 % del
 /// monto de cada CFDI).</item>
 /// </list>
 /// </summary>
@@ -76,6 +77,7 @@ public sealed class RiesgoEconomicoService(PostgreSqlRepository repo)
     public const decimal MultaOmision = 0.55m;
     public const decimal MultaCfdi = 22_300m;
     public const decimal MultaDeclaracion = 2_050m;
+    public const decimal MultaDiot = 14_880m;
     public const decimal MultaCancelacion = 0.05m;
 
     private static readonly HashSet<string> DeduccionEnRiesgo = ["T01", "T02", "T10", "T12"];
@@ -156,10 +158,15 @@ public sealed class RiesgoEconomicoService(PostgreSqlRepository repo)
             multa += MultaCfdi;
             fundamento.Add("CFDI sin requisitos (CFF art. 83-VII, multa 84-IV a)");
         }
-        else if (h.ReglaId is "C04" or "C05")
+        else if (h.ReglaId is "C04" or "C09")
         {
             multa += MultaDeclaracion * Math.Max(1, h.Valor);
-            fundamento.Add("Declaración no presentada (CFF art. 82-I a), por mes");
+            fundamento.Add("Declaración no presentada (CFF arts. 81-I y 82-I a), por declaración");
+        }
+        else if (h.ReglaId == "C05")
+        {
+            multa += MultaDiot * Math.Max(1, h.Valor);
+            fundamento.Add("DIOT no presentada (CFF arts. 81-XXVI y 82-XXVI), por mes");
         }
         else if (h.ReglaId == "F06")
         {
@@ -180,7 +187,7 @@ public sealed class RiesgoEconomicoService(PostgreSqlRepository repo)
             Fundamento = string.Join(" · ", fundamento),
             Auditoria = Auditoria.Contains(h.ReglaId) && (h.Puntos > 0 || h.Penalizacion > 0),
             CancelacionCsd = Csd.Contains(h.ReglaId) ||
-                             (h.ReglaId == "C04" && h.Clave?.StartsWith(Reglas.Cumplimiento.ClaveRestriccionCsd, StringComparison.Ordinal) == true)
+                             (h.ReglaId is "C04" or "C09" && h.Clave?.StartsWith(Reglas.Cumplimiento.ClaveRestriccionCsd, StringComparison.Ordinal) == true)
         };
     }
 }

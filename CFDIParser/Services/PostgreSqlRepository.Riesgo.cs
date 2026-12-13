@@ -445,7 +445,8 @@ public partial class PostgreSqlRepository
             ('C05', 5, 'DIOT sin acuse', 'DOCE_MESES', 0, 3, 20, 0),
             ('C06', 5, 'ISR de nómina no enterado', 'DOCE_MESES', 0.01, 0.10, 40, 0),
             ('C07', 5, 'ISN pagado menor al calculado', 'DOCE_MESES', 0.02, 0.15, 30, 0),
-            ('C08', 5, 'ISN pagado después del vencimiento', 'DOCE_MESES', 0, 0.25, 10, 0)
+            ('C08', 5, 'ISN pagado después del vencimiento', 'DOCE_MESES', 0, 0.25, 10, 0),
+            ('C09', 5, 'Declaración anual sin acuse', 'CINCO_ANIOS', 0, 0, 40, 0)
         ON CONFLICT (regla_id) DO NOTHING;
 
         -- Oficios del DOF confirmados el 11/12/2026 (sidof.segob.gob.mx). El de la resolución 500-05-00-00-00-2026-16368
