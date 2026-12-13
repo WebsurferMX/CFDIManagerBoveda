@@ -828,6 +828,33 @@ y la explicación. Con › ves los CFDI de la regla con su XML y PDF.
 > aparece como **Aviso**, sin puntos: carga o captura el dato para que se califique. Los meses sin CFDI en la bóveda aparecen en la regla **F13**: descárgalos para que las reglas de
 > complementos de pago sean exactas.
 
+### Dashboard de riesgo fiscal
+
+**Riesgo fiscal → Dashboard** junta en una pantalla lo que la aplicación ya tiene guardado de la empresa activa para el mes
+elegido (sin entrar al SAT ni a SINUBE): totales de CFDI emitidos, recibidos, nóminas y cancelados; la última evaluación
+de riesgo con su puntaje, el monto observado y los hallazgos agrupados en **Urgente**, **Relevante** e **Informativo**;
+el **Cumplimiento** (opiniones del SAT y del IMSS, padrón, acuses de la declaración mensual y la DIOT del mes, la
+balanza de Contabilidad Electrónica de la última consulta y el Buzón tributario); **Recomendaciones** con lo que falta
+configurar o revisar (e.firma, CIEC, CSD, opiniones, constancia, buzón, invitaciones, evaluación, listas del SAT), cada
+una con liga a su pantalla; la **Conciliación SAT vs bóveda** del cierre de mes; la **Lista negra SAT** (EFOS 69-B,
+Art. 69 y 49 Bis) y los **Impuestos** del mes por flujo. **Riesgo fiscal → Evaluación** es la pantalla de calificación.
+
+El panel **Indicadores Económicos** muestra, al cierre del mes elegido, el **Tipo de Cambio DOF** (dólar estadounidense,
+dólar canadiense y euro), el **INPC** con la **inflación anual** y los **Salarios Mínimos** (general y Zona Libre de la
+Frontera Norte). El
+servicio descarga los indicadores al arrancar y cada 6 horas (botón ↻ para hacerlo en ese momento): el dólar sale del
+DOF; el euro, el dólar canadiense y el INPC salen de Banxico y requieren un token gratuito del SIE, que se guarda cifrado
+desde el botón ⓘ del panel.
+
+**Tasas Efectivas de ISR.** El SAT publica, para 302 actividades de 17 sectores (ejercicios 2016 a 2023), la tasa
+efectiva de ISR de los grandes contribuyentes (ISR causado ÷ ingresos acumulables de la declaración anual). La
+aplicación trae esa tabla y toma la actividad de la empresa de su Constancia de Situación Fiscal (la de mayor
+porcentaje); con el lápiz del panel se puede elegir otra. La tasa de la empresa sale de la declaración anual del
+ejercicio anterior al elegido: si en **Empresas → Declaraciones** se carga la declaración completa (no solo el acuse) se
+leen el ISR causado y los ingresos acumulables; si no, se capturan en la misma ventana. Si queda por debajo del
+parámetro del SAT (del mismo ejercicio o, si aún no se publica, del último publicado) sale en rojo y en
+**Recomendaciones**. Cuando el SAT publica tasas nuevas, el panel lo avisa.
+
 ## DIOT
 
 Calcula la Declaración Informativa de Operaciones con Terceros del mes con los CFDI recibidos de CFDI Manager y genera

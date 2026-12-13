@@ -64,6 +64,12 @@ public sealed class DeclaracionSatDto
 
     public decimal? ImporteAPagar { get; set; }
 
+    /// <summary>Anual: ISR causado del ejercicio, si el PDF es la declaración completa (el acuse no lo trae).</summary>
+    public decimal? IsrCausado { get; set; }
+
+    /// <summary>Anual: total de ingresos acumulables del ejercicio, si el PDF es la declaración completa.</summary>
+    public decimal? IngresosAcumulables { get; set; }
+
     public string Archivo { get; set; } = "";
 
     public string ArchivoOriginal { get; set; } = "";
@@ -254,6 +260,8 @@ public sealed class ArchivosSatService
             NumeroOperacion = Regex.Match(mayusculas, @"(?:NUMERO|NO\.?) DE OPERACION:?\s*(\d{6,})").Groups[1].Value,
             FechaPresentacion = PrimeraFecha(texto),
             ImporteAPagar = esDiot ? null : Importe(mayusculas),
+            IsrCausado = tipo == "ANUAL" ? ImporteDe(mayusculas, @"ISR CAUSADO(?: DEL EJERCICIO)?", @"IMPUESTO CAUSADO(?: DEL EJERCICIO)?") : null,
+            IngresosAcumulables = tipo == "ANUAL" ? ImporteDe(mayusculas, @"TOTAL DE (?:LOS )?INGRESOS ACUMULABLES", @"INGRESOS ACUMULABLES(?: DEL EJERCICIO)?") : null,
             ArchivoOriginal = nombreArchivo,
             Cargada = DateTime.Now
         };
@@ -404,6 +412,20 @@ public sealed class ArchivosSatService
         return m.Success && decimal.TryParse(m.Groups[1].Value.Replace(",", ""), NumberStyles.Number, CultureInfo.InvariantCulture, out decimal valor)
             ? valor
             : null;
+    }
+
+    /// <summary>Importe que sigue a la primera etiqueta que aparezca ("ISR CAUSADO DEL EJERCICIO 1,234,567").</summary>
+    private static decimal? ImporteDe(string mayusculas, params string[] etiquetas)
+    {
+        foreach (string etiqueta in etiquetas)
+        {
+            Match m = Regex.Match(mayusculas, etiqueta + @":?\s*\$?\s*([\d,]+(?:\.\d{1,2})?)\b");
+
+            if (m.Success && decimal.TryParse(m.Groups[1].Value.Replace(",", ""), NumberStyles.Number, CultureInfo.InvariantCulture, out decimal valor))
+                return valor;
+        }
+
+        return null;
     }
 
     private static int? Mes(string texto)

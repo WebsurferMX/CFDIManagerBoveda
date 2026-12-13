@@ -998,6 +998,7 @@
         {
             List<AcuseContabilidadSat> encontrados = await Task.Run(() => DescargaSat.BuscarFolioContabilidadAsync(empresaId, rfc, folio));
             AcuseFolio = encontrados.FirstOrDefault(a => a.Folio == folio);
+            InicioOperaciones.GuardarAcuses(rfc, encontrados);
 
             if (AcuseFolio is null)
             {
@@ -1207,6 +1208,7 @@
         try
         {
             List<AcuseContabilidadSat> acuses = await Task.Run(() => DescargaSat.ConsultarContabilidadAsync(empresaId, rfc, periodos, folios, progreso, ct), ct);
+            InicioOperaciones.GuardarAcuses(rfc, acuses);
 
             if (reemplazar)
                 AcusesConsulta = acuses;

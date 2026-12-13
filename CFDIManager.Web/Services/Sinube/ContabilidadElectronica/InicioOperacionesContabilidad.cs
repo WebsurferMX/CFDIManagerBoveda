@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using CFDIManager.Web.Services.Cif;
+using CFDIManager.Web.Services.Sat;
 
 namespace CFDIManager.Web.Services.Sinube.ContabilidadElectronica;
 
@@ -103,6 +104,45 @@ public sealed class InicioOperacionesContabilidad(ConstanciaFiscalService consta
         Directory.CreateDirectory(Path.GetDirectoryName(archivo)!);
         File.WriteAllText(archivo, JsonSerializer.Serialize(folios));
     }
+
+    /// <summary>
+    /// Acuses de la última consulta al SAT, sumados a los de consultas anteriores (por folio), para mostrarlos sin volver a
+    /// entrar al SAT (Dashboard de riesgo fiscal). Consultado: cuándo se guardó por última vez.
+    /// </summary>
+    public (List<AcuseContabilidadSat> Acuses, DateTime? Consultado) Acuses(string rfc)
+    {
+        string archivo = ArchivoAcuses(rfc);
+
+        try
+        {
+            if (!File.Exists(archivo))
+                return ([], null);
+
+            AcusesGuardados? g = JsonSerializer.Deserialize<AcusesGuardados>(File.ReadAllText(archivo));
+            return (g?.Acuses ?? [], g?.Consultado);
+        }
+        catch (Exception ex) when (ex is JsonException or IOException)
+        {
+            return ([], null);
+        }
+    }
+
+    public void GuardarAcuses(string rfc, IEnumerable<AcuseContabilidadSat> nuevos)
+    {
+        var porFolio = Acuses(rfc).Acuses.ToDictionary(a => a.Folio);
+
+        foreach (AcuseContabilidadSat a in nuevos)
+            porFolio[a.Folio] = a;
+
+        string archivo = ArchivoAcuses(rfc);
+        Directory.CreateDirectory(Path.GetDirectoryName(archivo)!);
+        File.WriteAllText(archivo, JsonSerializer.Serialize(new AcusesGuardados(DateTime.Now, [.. porFolio.Values.OrderBy(a => a.Anio).ThenBy(a => a.Mes)])));
+    }
+
+    private sealed record AcusesGuardados(DateTime Consultado, List<AcuseContabilidadSat> Acuses);
+
+    private static string ArchivoAcuses(string rfc) =>
+        Path.Combine(CarpetaStorage.Ruta("ContabilidadElectronica", rfc.Trim().ToUpperInvariant()), "acuses.json");
 
     private static string ArchivoFolios(string rfc) =>
         Path.Combine(CarpetaStorage.Ruta("ContabilidadElectronica", rfc.Trim().ToUpperInvariant()), "folios.json");

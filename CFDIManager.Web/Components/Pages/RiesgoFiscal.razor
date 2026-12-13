@@ -1,4 +1,5 @@
 @page "/riesgo-fiscal"
+@page "/riesgo-fiscal/evaluacion"
 @attribute [Authorize(Policy = "Tarea:riesgo-fiscal")]
 @implements IDisposable
 
@@ -409,18 +410,21 @@
             .ToDictionary(g => g.Key, g => g.Count());
 
         <div class="row g-2">
-            @foreach (var (clave, titulo, clase) in new[] { ("ROJO", "Rojo", "rf-rojo"), ("AMARILLO", "Amarillo", "rf-amarillo"), ("VERDE", "Verde", "rf-verde"), ("SIN", "Sin evaluar", "rf-gris") })
+            @foreach (var (clave, titulo, clase, icono) in new[] { ("ROJO", "Rojo", "rf-rojo", "bi-exclamation-octagon-fill"), ("AMARILLO", "Amarillo", "rf-amarillo", "bi-exclamation-triangle-fill"), ("VERDE", "Verde", "rf-verde", "bi-check-circle-fill"), ("SIN", "Sin evaluar", "rf-gris", "bi-dash-circle") })
             {
                 <div class="col-6 col-lg-3">
                     <div class="rf-kpi @clase">
-                        <span class="rf-kpi-etiqueta">@titulo</span>
-                        <span class="rf-kpi-valor">@conteo.GetValueOrDefault(clave)</span>
+                        <span class="rf-kpi-icono"><i class="bi @icono"></i></span>
+                        <span class="d-flex flex-column">
+                            <span class="rf-kpi-etiqueta">@titulo</span>
+                            <span class="rf-kpi-valor">@conteo.GetValueOrDefault(clave)</span>
+                        </span>
                     </div>
                 </div>
             }
         </div>
 
-        <div class="card">
+        <div class="card rf-grupo">
             <div class="table-responsive">
                 <table class="table table-sm table-hover align-middle mb-0 rf-tablero">
                     <thead class="rf-encabezado">
@@ -464,6 +468,30 @@
 
     // ---------- Detalle ----------
 
+    /// <summary>Icono y color de cada módulo del motor de riesgo (riesgo_modulos).</summary>
+    private static string IconoModulo(int modulo) => modulo switch
+    {
+        1 => "bi-arrow-left-right",
+        2 => "bi-people-fill",
+        3 => "bi-receipt-cutoff",
+        4 => "bi-percent",
+        5 => "bi-clipboard2-check-fill",
+        _ => "bi-grid-fill"
+    };
+
+    private static string ColorModulo(int modulo) => modulo switch
+    {
+        1 => "#0891b2",
+        2 => "#7c3aed",
+        3 => "#2563eb",
+        4 => "#db2777",
+        5 => "#0d9488",
+        _ => "#64748b"
+    };
+
+    /// <summary>Tono del puntaje de un módulo: verde hasta 30, amarillo hasta 65, rojo arriba.</summary>
+    private static string ClaseModulo(decimal puntaje) => puntaje > 65 ? "rf-rojo" : puntaje > 30 ? "rf-amarillo" : "rf-verde";
+
     private RenderFragment Detalle(EmpresaDto empresa) => __builder =>
     {
         if (Evaluacion is not { } e)
@@ -477,12 +505,14 @@
         <div class="row g-2">
             <div class="col-12 col-lg-4">
                 <div class="card h-100 rf-resumen @ClaseSemaforo(e.Semaforo)">
-                    <div class="card-body">
-                        <div class="rf-resumen-empresa">@empresa.NombreParaMostrar</div>
-                        <div class="d-flex align-items-baseline gap-2">
+                    <div class="card-body d-flex align-items-center gap-3">
+                        <div class="rf-medidor" style="--p: @Math.Clamp(e.Puntaje, 0, 100).ToString("0.##", CultureInfo.InvariantCulture)">
                             <span class="rf-puntaje">@e.Puntaje.ToString("N2", Mx)</span>
-                            <span class="rf-semaforo @ClaseSemaforo(e.Semaforo)">@e.Semaforo</span>
+                            <small>de 100</small>
                         </div>
+                        <div class="min-w-0">
+                        <div class="rf-resumen-empresa">@empresa.NombreParaMostrar</div>
+                        <span class="rf-semaforo @ClaseSemaforo(e.Semaforo)">@e.Semaforo</span>
                         <div class="small mt-2">
                             Esquema @e.Esquema@(e.Regimen is { Length: > 0 } r ? $" · régimen {r}" : "")
                             @if (e.Penalizacion > 0)
@@ -493,18 +523,22 @@
                         <div class="small text-body-secondary">
                             Evaluado el @e.Fecha.ToString("dd/MM/yyyy HH:mm")@(e.Usuario is { Length: > 0 } u ? $" por {u}" : $" ({e.Origen.ToLower(Mx)})") · @e.DuracionMs.ToString("N0", Mx) ms
                         </div>
+                        </div>
                     </div>
                 </div>
             </div>
             @foreach (EvaluacionModuloDto m in e.Modulos.OrderBy(m => m.ModuloId))
             {
                 <div class="col-12 col-md-4 col-lg">
-                    <div class="card h-100 rf-modulo">
+                    <div class="card h-100 rf-modulo @ClaseModulo(m.Puntaje)" style="--mod: @ColorModulo(m.ModuloId)">
                         <div class="card-body">
-                            <div class="rf-kpi-etiqueta">@m.ModuloId. @m.Nombre</div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="rf-modulo-icono"><i class="bi @IconoModulo(m.ModuloId)"></i></span>
+                                <div class="rf-kpi-etiqueta">@m.ModuloId. @m.Nombre</div>
+                            </div>
                             <div class="rf-modulo-valor">@m.Puntaje.ToString("N2", Mx)</div>
                             <div class="progress rf-barra" role="progressbar" aria-valuenow="@m.Puntaje" aria-valuemin="0" aria-valuemax="100">
-                                <div class="progress-bar @(m.Puntaje > 65 ? "bg-danger" : m.Puntaje > 30 ? "bg-warning" : "bg-success")" style="width: @(Math.Min(100, m.Puntaje).ToString(CultureInfo.InvariantCulture))%"></div>
+                                <div class="progress-bar" style="width: @(Math.Max(2, Math.Min(100, m.Puntaje)).ToString(CultureInfo.InvariantCulture))%"></div>
                             </div>
                             <div class="small text-body-secondary mt-1">Peso @m.Peso.ToString("P0", Mx) · aporta @((m.Puntaje * m.Peso).ToString("N2", Mx))</div>
                         </div>
@@ -516,10 +550,14 @@
         @foreach (var grupo in e.Hallazgos.GroupBy(h => h.ModuloId).OrderBy(g => g.Key))
         {
             string nombreModulo = e.Modulos.FirstOrDefault(m => m.ModuloId == grupo.Key)?.Nombre ?? $"Módulo {grupo.Key}";
-            <div class="card">
-                <div class="card-header fw-semibold">@grupo.Key. @nombreModulo</div>
+            <div class="card rf-grupo" style="--mod: @ColorModulo(grupo.Key)">
+                <div class="card-header rf-grupo-titulo">
+                    <span class="rf-modulo-icono"><i class="bi @IconoModulo(grupo.Key)"></i></span>
+                    <span>@grupo.Key. @nombreModulo</span>
+                    <span class="ms-auto rf-grupo-cuenta">@grupo.Count() @(grupo.Count() == 1 ? "regla" : "reglas") · @grupo.Sum(h => h.Puntos + h.Penalizacion).ToString("N2", Mx) puntos</span>
+                </div>
                 <div class="table-responsive">
-                    <table class="table table-sm align-middle mb-0">
+                    <table class="table table-sm align-middle mb-0 rf-hallazgos">
                         <thead class="rf-encabezado">
                             <tr>
                                 <th style="width: 2rem"></th>
@@ -545,7 +583,7 @@
                                         }
                                     </td>
                                     <td>
-                                        <span class="fw-semibold font-monospace">@h.ReglaId</span> @h.NombreRegla
+                                        <span class="rf-regla">@h.ReglaId</span> <span class="fw-semibold">@h.NombreRegla</span>
                                         @if (h.Critico)
                                         {
                                             <span class="chip chip-danger ms-1" title="Penalización crítica">+@h.Penalizacion.ToString("N0", Mx)</span>
@@ -556,9 +594,9 @@
                                         }
                                     </td>
                                     <td class="text-end font-monospace">@Valor(h.Valor)</td>
-                                    <td class="text-end font-monospace">@h.Puntos.ToString("N2", Mx)</td>
+                                    <td class="text-end"><span class="rf-puntos @(h.Puntos + h.Penalizacion > 0 ? "con" : null)">@h.Puntos.ToString("N2", Mx)</span></td>
                                     <td class="text-end font-monospace">@(h.Monto is decimal mo ? M(mo) : "")</td>
-                                    <td class="text-end">@(h.NumCfdi > 0 ? h.NumCfdi.ToString("N0", Mx) : "")</td>
+                                    <td class="text-end">@if (h.NumCfdi > 0) { <span class="rf-cfdi-cuenta">@h.NumCfdi.ToString("N0", Mx)</span> }</td>
                                     <td class="small rf-mensaje">@h.Mensaje</td>
                                 </tr>
                                 @if (abierto && CfdiPorHallazgo.TryGetValue(h.HallazgoId, out List<HallazgoCfdiDto>? lista))

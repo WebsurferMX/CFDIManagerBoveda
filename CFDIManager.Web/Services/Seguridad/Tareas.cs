@@ -119,7 +119,15 @@ public static class Tareas
                 new("Genera TXT", "bi-filetype-txt", "diot/txt")
             ]
         },
-        new("riesgo-fiscal", "Riesgo fiscal", MenuSat, "bi-speedometer2", "riesgo-fiscal", Todos) { Menu = MenuSat },
+        new("riesgo-fiscal", "Riesgo fiscal", MenuSat, "bi-speedometer2", "riesgo-fiscal", Todos)
+        {
+            Menu = MenuSat,
+            Opciones =
+            [
+                new("Dashboard", "bi-grid-1x2", "riesgo-fiscal/dashboard"),
+                new("Evaluación", "bi-clipboard2-pulse", "riesgo-fiscal/evaluacion")
+            ]
+        },
         // Fija: todos gestionan sus empresas; la pestaña Herramientas SINUBE pide además "exportacion-sinube".
         new("empresas", "Empresas", "Configuración", "bi-building", "configuracion/empresas", Todos, Fija: true),
         new("usuarios", "Usuarios", "Configuración", "bi-people-fill", "configuracion/usuarios", [Roles.Administrador]),

@@ -1,0 +1,454 @@
+/* Dashboard de riesgo fiscal: KPIs y paneles con degradado y relieve (como Riesgo fiscal), cada uno con su color --c. */
+
+.rd-barra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .6rem;
+    padding: .5rem .75rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: .75rem;
+    background: var(--bs-body-bg);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 10%);
+}
+
+.rd-filtro {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    margin: 0;
+    color: var(--bs-secondary-color);
+    font-size: .8rem;
+}
+
+.rd-meses {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 2px;
+    border-radius: .55rem;
+    background: var(--bs-tertiary-bg);
+}
+
+.rd-mes {
+    min-width: 2.6rem;
+    padding: .2rem .45rem;
+    border: 0;
+    border-radius: .45rem;
+    background: transparent;
+    color: var(--bs-secondary-color);
+    font-size: .75rem;
+    font-weight: 600;
+    text-transform: capitalize;
+}
+
+.rd-mes:hover:not(:disabled) { background: var(--bs-body-bg); color: var(--bs-body-color); }
+
+.rd-mes.activo {
+    background: linear-gradient(180deg, #f87171, #dc2626);
+    color: #fff;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%), 0 2px 4px rgb(220 38 38 / 35%);
+}
+
+/* ---------- KPIs ---------- */
+.rd-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: .75rem;
+}
+
+.rd-kpi,
+.rd-panel {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--c) 35%, var(--bs-border-color));
+    border-radius: .8rem;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%), 0 1px 2px rgb(0 0 0 / 15%), 0 12px 22px -14px color-mix(in srgb, var(--c) 70%, rgb(0 0 0 / 60%));
+}
+
+.rd-kpi {
+    padding: .75rem .9rem;
+    border-top: 3px solid var(--c);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--c) 26%, var(--bs-body-bg)) 0%, color-mix(in srgb, var(--c) 8%, var(--bs-body-bg)) 55%, var(--bs-body-bg) 100%);
+    transition: transform .15s ease;
+}
+
+.rd-kpi:hover { transform: translateY(-2px); }
+
+.rd-kpi::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(160deg, rgb(255 255 255 / 10%), transparent 40%);
+    pointer-events: none;
+}
+
+.rd-kpi-cabeza { display: flex; align-items: center; gap: .55rem; }
+
+.rd-kpi-titulo {
+    color: var(--bs-secondary-color);
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.rd-kpi-monto {
+    margin-top: .45rem;
+    color: var(--c);
+    font-size: 1.45rem;
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+html[data-theme="dark"] .rd-kpi-monto { color: color-mix(in srgb, var(--c) 55%, #fff); }
+
+.rd-kpi-cantidad { margin-bottom: .35rem; color: var(--bs-secondary-color); font-size: .72rem; }
+
+.rd-kpi-linea {
+    display: flex;
+    justify-content: space-between;
+    gap: .5rem;
+    padding-top: .15rem;
+    border-top: 1px dashed color-mix(in srgb, var(--c) 25%, var(--bs-border-color));
+    font-size: .74rem;
+}
+
+.rd-kpi-linea span:last-child { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.rd-icono {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: .6rem;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--c) 65%, #fff), var(--c) 60%, color-mix(in srgb, var(--c) 70%, #000));
+    color: #fff;
+    font-size: 1.05rem;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 35%), 0 3px 8px color-mix(in srgb, var(--c) 45%, transparent);
+    text-shadow: 0 1px 1px rgb(0 0 0 / 30%);
+}
+
+.rd-icono.chico { width: 1.75rem; height: 1.75rem; font-size: .9rem; border-radius: .5rem; }
+
+/* ---------- Paneles ---------- */
+.rd-rejilla {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: .75rem;
+    align-items: start;
+}
+
+.rd-panel {
+    display: flex;
+    flex-direction: column;
+    background: var(--bs-body-bg);
+}
+
+.rd-panel-titulo {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    padding: .55rem .9rem;
+    border-bottom: 2px solid var(--c);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--c) 20%, var(--bs-body-bg)), var(--bs-body-bg) 75%);
+    font-weight: 700;
+}
+
+.rd-panel-cuerpo { display: flex; flex-direction: column; gap: .35rem; padding: .7rem .9rem; }
+
+.rd-panel-pie {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .35rem;
+    padding: .4rem;
+    border-top: 1px solid var(--bs-border-color);
+    color: var(--c);
+    font-size: .78rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.rd-panel-pie:hover { background: color-mix(in srgb, var(--c) 8%, transparent); }
+html[data-theme="dark"] .rd-panel-pie { color: color-mix(in srgb, var(--c) 55%, #fff); }
+
+.rd-subtitulo {
+    margin-top: .35rem;
+    color: var(--bs-secondary-color);
+    font-size: .66rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+}
+
+.rd-subtitulo:first-child { margin-top: 0; }
+
+.rd-vacio {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .45rem;
+    padding: 1.2rem .5rem;
+    color: var(--bs-secondary-color);
+    font-size: .85rem;
+}
+
+.rd-vacio.verde { color: #16a34a; font-weight: 600; }
+
+/* Tonos de los indicadores. */
+.verde { --t: #16a34a; }
+.amarillo { --t: #ca8a04; }
+.rojo { --t: #dc2626; }
+.gris { --t: #94a3b8; }
+
+.rd-renglon {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    padding: .35rem .5rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: .5rem;
+    background: var(--bs-tertiary-bg);
+    font-size: .8rem;
+}
+
+.rd-punto {
+    flex: none;
+    width: .6rem;
+    height: .6rem;
+    border-radius: 50%;
+    background: var(--t);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--t) 22%, transparent);
+}
+
+.rd-renglon-texto { display: flex; flex-direction: column; min-width: 0; }
+.rd-renglon-texto small { overflow: hidden; color: var(--bs-secondary-color); font-size: .7rem; text-overflow: ellipsis; white-space: nowrap; }
+
+.rd-renglon-valor {
+    margin-left: auto;
+    color: var(--t);
+    font-weight: 700;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.rd-renglon-valor.gris { color: var(--bs-body-color); }
+
+/* ---------- Riesgo ---------- */
+.rd-riesgo { display: flex; align-items: center; gap: .9rem; }
+
+.rd-medidor {
+    --p: 0;
+    display: grid;
+    flex: none;
+    place-content: center;
+    justify-items: center;
+    width: 6rem;
+    height: 6rem;
+    border-radius: 50%;
+    background:
+        radial-gradient(closest-side, var(--bs-body-bg) 72%, transparent 73% 100%),
+        conic-gradient(var(--t) calc(var(--p) * 1%), color-mix(in srgb, var(--t) 15%, var(--bs-border-color)) 0);
+    box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--t) 70%, transparent), inset 0 2px 4px rgb(0 0 0 / 20%);
+}
+
+.rd-medidor strong { color: var(--t); font-size: 1.45rem; line-height: 1; }
+.rd-medidor small { color: var(--t); font-size: .62rem; font-weight: 700; letter-spacing: .05em; }
+
+.rd-riesgo-datos { display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
+.rd-riesgo-datos > small { color: var(--bs-secondary-color); font-size: .72rem; }
+
+.rd-monto-observado {
+    display: flex;
+    flex-direction: column;
+    padding: .4rem .7rem;
+    border: 1px solid color-mix(in srgb, #ea580c 35%, var(--bs-border-color));
+    border-radius: .55rem;
+    background: linear-gradient(135deg, color-mix(in srgb, #ea580c 18%, var(--bs-body-bg)), var(--bs-body-bg));
+}
+
+.rd-monto-observado span { color: #ea580c; font-size: .66rem; font-weight: 700; text-transform: uppercase; }
+.rd-monto-observado strong { color: #ea580c; font-size: 1.15rem; }
+
+.rd-nivel {
+    --t: #94a3b8;
+    border: 1px solid color-mix(in srgb, var(--t) 40%, var(--bs-border-color));
+    border-left: 4px solid var(--t);
+    border-radius: .5rem;
+    background: color-mix(in srgb, var(--t) 6%, var(--bs-body-bg));
+}
+
+.rd-nivel.urgente { --t: #dc2626; }
+.rd-nivel.relevante { --t: #ca8a04; }
+.rd-nivel.informativo { --t: #64748b; }
+
+.rd-nivel summary {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    padding: .4rem .6rem;
+    font-size: .82rem;
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+}
+
+.rd-nivel summary::-webkit-details-marker { display: none; }
+.rd-nivel summary .bi { color: var(--t); }
+
+.rd-nivel-cuenta {
+    min-width: 1.4rem;
+    padding: 0 .35rem;
+    border-radius: 999px;
+    background: var(--t);
+    color: #fff;
+    font-size: .7rem;
+    text-align: center;
+}
+
+.rd-hallazgo {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    padding: .3rem .6rem;
+    border-top: 1px solid color-mix(in srgb, var(--t) 18%, var(--bs-border-color));
+    font-size: .76rem;
+}
+
+.rd-regla {
+    flex: none;
+    min-width: 2.4rem;
+    padding: 0 .3rem;
+    border-radius: .3rem;
+    background: color-mix(in srgb, var(--t) 85%, #000);
+    color: #fff;
+    font-family: var(--bs-font-monospace);
+    font-size: .68rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+.rd-hallazgo-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rd-hallazgo-monto { margin-left: auto; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* ---------- Cumplimiento ---------- */
+.rd-opiniones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+
+.rd-opinion {
+    display: flex;
+    flex-direction: column;
+    padding: .4rem .5rem;
+    border: 1px solid color-mix(in srgb, var(--t) 45%, var(--bs-border-color));
+    border-radius: .55rem;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--t) 20%, var(--bs-body-bg)), var(--bs-body-bg));
+    box-shadow: 0 4px 10px -8px var(--t);
+}
+
+.rd-opinion-nombre { color: var(--bs-secondary-color); font-size: .68rem; font-weight: 700; }
+.rd-opinion strong { color: var(--t); font-size: .85rem; }
+.rd-opinion small { color: var(--bs-secondary-color); font-size: .68rem; }
+
+/* ---------- Recomendaciones ---------- */
+.rd-recomendacion {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding: .45rem .6rem;
+    border: 1px solid color-mix(in srgb, var(--t) 40%, var(--bs-border-color));
+    border-left: 4px solid var(--t);
+    border-radius: .5rem;
+    background: color-mix(in srgb, var(--t) 7%, var(--bs-body-bg));
+    color: inherit;
+    text-decoration: none;
+    transition: transform .12s ease, background .12s ease;
+}
+
+.rd-recomendacion:hover { transform: translateX(2px); background: color-mix(in srgb, var(--t) 14%, var(--bs-body-bg)); }
+.rd-recomendacion > .bi:first-child { color: var(--t); font-size: 1rem; }
+.rd-recomendacion span { display: flex; flex-direction: column; min-width: 0; }
+.rd-recomendacion strong { font-size: .8rem; }
+.rd-recomendacion small { overflow: hidden; color: var(--bs-secondary-color); font-size: .7rem; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Cifras (conciliación, impuestos) ---------- */
+.rd-cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: .4rem; }
+
+.rd-cifras > div {
+    display: flex;
+    flex-direction: column;
+    padding: .4rem .55rem;
+    border: 1px solid color-mix(in srgb, var(--c) 30%, var(--bs-border-color));
+    border-radius: .55rem;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--c) 14%, var(--bs-body-bg)), var(--bs-body-bg));
+}
+
+.rd-cifras span { color: var(--bs-secondary-color); font-size: .66rem; font-weight: 700; text-transform: uppercase; }
+.rd-cifras strong { font-size: .95rem; font-variant-numeric: tabular-nums; }
+.rd-cifras .a-pagar strong { color: #dc2626; }
+.rd-cifras .a-favor strong { color: #16a34a; }
+
+.rd-nota { color: var(--bs-secondary-color); font-size: .68rem; }
+
+/* ---------- Indicadores económicos ---------- */
+.rd-boton-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 1px solid color-mix(in srgb, var(--c) 40%, var(--bs-border-color));
+    border-radius: .45rem;
+    background: var(--bs-body-bg);
+    color: var(--c);
+}
+
+.rd-boton-icono:hover:not(:disabled) { background: color-mix(in srgb, var(--c) 12%, var(--bs-body-bg)); }
+html[data-theme="dark"] .rd-boton-icono { color: color-mix(in srgb, var(--c) 55%, #fff); }
+
+.rd-girando { display: inline-block; animation: rd-girar 1s linear infinite; }
+@keyframes rd-girar { to { transform: rotate(360deg); } }
+
+.rd-info h6 { display: flex; align-items: center; gap: .4rem; margin: 1rem 0 .35rem; font-weight: 700; }
+.rd-info h6:first-child { margin-top: 0; }
+.rd-info h6 .bi { color: #0f766e; }
+.rd-info p { margin-bottom: .4rem; font-size: .88rem; line-height: 1.5; }
+
+/* Fórmula de la inflación anual, como la publica Banxico. */
+.rd-formula {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    margin: .6rem 0;
+    padding: .8rem;
+    border-radius: .6rem;
+    background: var(--bs-tertiary-bg);
+    font-family: "Cambria Math", "Times New Roman", serif;
+    font-size: 1.15rem;
+}
+
+.rd-parentesis { font-size: 2.6rem; font-weight: 200; line-height: 1; }
+.rd-fraccion { display: inline-flex; flex-direction: column; align-items: center; }
+.rd-fraccion > span { padding: 0 .3rem; white-space: nowrap; }
+.rd-fraccion > span:first-child { border-bottom: 1px solid currentColor; }
+.rd-formula sub { font-style: italic; font-size: .65em; }
+
+.rd-token {
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+    margin-top: 1rem;
+    padding: .7rem;
+    border: 1px dashed var(--bs-border-color);
+    border-radius: .6rem;
+    font-size: .82rem;
+}
+
+.rd-token label { font-weight: 600; }
+.rd-token small { color: var(--bs-secondary-color); font-weight: 400; }
+
+.rd-tasa-calculada { font-size: 1.1rem; color: #0f766e; }
+html[data-theme="dark"] .rd-tasa-calculada { color: #5eead4; }

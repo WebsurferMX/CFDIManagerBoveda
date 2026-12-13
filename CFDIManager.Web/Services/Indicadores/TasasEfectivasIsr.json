@@ -1,0 +1,1288 @@
+{
+ "fuente": "https://www.sat.gob.mx/minisitio/TasasEfectivasdelISR/publicacion_tasasefectivas.html",
+ "consultado": "2026-12-12",
+ "documentos": [
+  "documentos/2020_2021/Agricultura_ganaderia_aprovechamiento_forestal_pesca_y_caza.pdf",
+  "documentos/2020_2021/Comercio_al_por_mayor.pdf",
+  "documentos/2020_2021/Comercio_al_por_menor.pdf",
+  "documentos/2020_2021/Construccion.pdf",
+  "documentos/2020_2021/Direccion_de_corporativos_y_empresas.pdf",
+  "documentos/2020_2021/Electricidad_agua_y_suministro_de_gas_por_ductos_al_consumidor_final.pdf",
+  "documentos/2020_2021/Industrias_manufactureras.pdf",
+  "documentos/2020_2021/Informacion_en_medios_masivos.pdf",
+  "documentos/2020_2021/Mineria.pdf",
+  "documentos/2020_2021/Otros_servicios_excepto_actividades_del_gobierno.pdf",
+  "documentos/2020_2021/Servicios_de_alojamiento_temporal_y_de_preparacion_de_alimentos_y_bebidas.pdf",
+  "documentos/2020_2021/Servicios_de_apoyo_a_los_negocios_y_manejo_de_desechos_y_servicios_de_remediacion.pdf",
+  "documentos/2020_2021/Servicios_de_salud_y_de_asistencia_social.pdf",
+  "documentos/2020_2021/Servicios_financieros_y_de_seguros.pdf",
+  "documentos/2020_2021/Servicios_inmobiliarios_y_de_alquiler_de_bienes_muebles_e_intangibles.pdf",
+  "documentos/2020_2021/Servicios_profesionales_cientificos_y_tecnicos.pdf",
+  "documentos/2020_2021/TasasEfectivasISRGrandesContribuyentes_cuarta.pdf",
+  "documentos/2020_2021/TasasEfectivasISRGrandesContribuyentes_octava.pdf",
+  "documentos/2020_2021/TasasEfectivasISRGrandesContribuyentes_primera.pdf",
+  "documentos/2020_2021/TasasEfectivasISRGrandesContribuyentes_quinta.pdf",
+  "documentos/2020_2021/TasasEfectivasISRGrandesContribuyentes_segunda.pdf",
+  "documentos/2020_2021/TasasEfectivasISRGrandesContribuyentes_septima.pdf",
+  "documentos/2020_2021/TasasEfectivasISRGrandesContribuyentes_sexta.pdf",
+  "documentos/2020_2021/TasasEfectivasISRGrandesContribuyentes_tercera.pdf",
+  "documentos/2020_2021/Transportes_correos_y_almacenamiento.pdf",
+  "documentos/2022_2023/Agricultura_ganaderia_aprovechamiento_forestal_pesca_y_caza6.pdf",
+  "documentos/2022_2023/Comercio_al_por_mayor6.pdf",
+  "documentos/2022_2023/Comercio_al_por_menor6.pdf",
+  "documentos/2022_2023/Construccion6.pdf",
+  "documentos/2022_2023/CuartaPublicacion.pdf",
+  "documentos/2022_2023/Direccion_de_corporativos_y_empresas.pdf",
+  "documentos/2022_2023/Electricidad_agua_y_suministro_de_gas_por_ductos_al_consumidor_final7.pdf",
+  "documentos/2022_2023/Industrias_manufactureras8.pdf",
+  "documentos/2022_2023/Informacion_en_medios_masivos7.pdf",
+  "documentos/2022_2023/Mineria4.pdf",
+  "documentos/2022_2023/OctavaPublicacion.pdf",
+  "documentos/2022_2023/Otros_servicios_excepto_actividades_del_gobierno8.pdf",
+  "documentos/2022_2023/PrimeraPublicacion2026.pdf",
+  "documentos/2022_2023/QuintaPublicacion.pdf",
+  "documentos/2022_2023/SegundaPublicacion2026.pdf",
+  "documentos/2022_2023/SeptimaPublicacion.pdf",
+  "documentos/2022_2023/Servicios_de_alojamiento_temporal_y_de_preparacion_de_alimentos_y_bebidas4.pdf",
+  "documentos/2022_2023/Servicios_de_apoyo_a_los_negocios_y_manejo_de_desechos_y_servicios_de_remediacion8.pdf",
+  "documentos/2022_2023/Servicios_de_salud_y_de_asistencia_social5.pdf",
+  "documentos/2022_2023/Servicios_financieros_y_de_seguros7.pdf",
+  "documentos/2022_2023/Servicios_inmobiliarios_y_de_alquiler_de_bienes_muebles_e_intangibles7.pdf",
+  "documentos/2022_2023/Servicios_profesionales_cientificos_y_tecnicos8.pdf",
+  "documentos/2022_2023/SextaPublicacion.pdf",
+  "documentos/2022_2023/TerceraPublicacion.pdf",
+  "documentos/2022_2023/Transportes_correos_y_almacenamiento8.pdf",
+  "documentos/AGRICULTURA_GANADERIA_APROVECHAMIENTO_FORESTAL_PESCA_Y_CAZA.pdf",
+  "documentos/COMERCIO_AL_POR_MAYOR.pdf",
+  "documentos/COMERCIO_AL_POR_MENOR.pdf",
+  "documentos/CONSTRUCCION.pdf",
+  "documentos/DIRECCION_DE_CORPORATIVOS_Y_EMPRESAS.pdf",
+  "documentos/ELECTRICIDAD_AGUA_Y_SUMINISTRO_DE_GAS_POR_DUCTOS_AL_CONSUMIDOR_FINAL.pdf",
+  "documentos/INDUSTRIAS_MANUFACTURERAS.pdf",
+  "documentos/INFORMACION_EN_MEDIOS_MASIVOS.pdf",
+  "documentos/MINERIA.pdf",
+  "documentos/OTROS_SERVICIOS_EXCEPTO_ACTIVIDADES_DEL_GOBIERNO.pdf",
+  "documentos/SERVICIOS_DE_ALOJAMIENTO_TEMPORAL_Y_DE_PREPARACION_DE_ALIMENTOS_Y_BEBIDAS.pdf",
+  "documentos/SERVICIOS_DE_APOYO_A_LOS_NEGOCIOS_Y_MANEJO_DE_DESECHOS_Y_SERVICIOS_DE_REMEDIACION.pdf",
+  "documentos/SERVICIOS_DE_SALUD_Y_DE_ASISTENCIA_SOCIAL.pdf",
+  "documentos/SERVICIOS_FINANCIEROS_Y_DE_SEGUROS.pdf",
+  "documentos/SERVICIOS_INMOBILIARIOS_Y_DE_ALQUILER_DE_BIENES_MUEBLES_E_INTANGIBLES.pdf",
+  "documentos/SERVICIOS_PROFESIONALES_CIENTIFICOS_Y_TECNICOS.pdf",
+  "documentos/TRANSPORTE_CORREOS_Y_ALMACENAMIENTO.pdf",
+  "documentos/TasasEfectivasISRGrandesContribuyentes.pdf",
+  "documentos/TasasEfectivasISRGrandesContribuyentes_cuarta.pdf",
+  "documentos/TasasEfectivasISRGrandesContribuyentes_quinta.pdf",
+  "documentos/TasasEfectivasISRGrandesContribuyentes_segunda.pdf",
+  "documentos/TasasEfectivasISRGrandesContribuyentes_tercera.pdf"
+ ],
+ "actividades": [
+  {
+   "sector": "Agricultura, ganadería, aprovechamiento forestal, pesca y caza",
+   "actividad": "Cría y engorda de pollos para venta de su carne",
+   "tasas": { "2016": 2.97, "2017": 3.96, "2018": 3.3, "2019": 3.4, "2020": 3.61, "2021": 3.58, "2022": 3.64, "2023": 4.94 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de abarrotes",
+   "tasas": { "2016": 1.17, "2017": 1.12, "2018": 1, "2019": 2.15, "2020": 1.94, "2021": 1.98, "2022": 2.09, "2023": 2.18 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de artículos de joyería y otros accesorios de vestir",
+   "tasas": { "2016": 4.71, "2017": 4.74, "2018": 4.78, "2019": 3.95, "2020": 4.06, "2021": 3.96, "2022": 3.98, "2023": 4.14 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de artículos de perfumería",
+   "tasas": { "2016": 2.27, "2017": 2.28, "2018": 2.2, "2019": 2.35, "2020": 2.35, "2021": 2.68, "2022": 3.64, "2023": 4.33 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de calzado",
+   "tasas": { "2016": 2.64, "2017": 2.62, "2018": 2.48, "2019": 3.39, "2020": 2.85, "2021": 3.63, "2022": 3.95, "2023": 4.11 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de camiones",
+   "tasas": { "2016": 1.04, "2017": 1.39, "2018": 1.21, "2019": 1.11, "2020": 1.1, "2021": 1.49, "2022": 3.75, "2023": 4.62 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de carne y vísceras de pollo y otras aves de corral",
+   "tasas": { "2016": 1.61, "2017": 1.94, "2018": 1.37, "2019": 1.64, "2020": 4.4, "2021": 1.92, "2022": 2.03, "2023": 2.11 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de carnes rojas",
+   "tasas": { "2016": 1, "2017": 1.24, "2018": 1.03, "2019": 1, "2020": 1.16, "2021": 1.28, "2022": 1.35, "2023": 1.41 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de cemento, tabique y grava",
+   "tasas": { "2016": 3.78, "2017": 2.27, "2018": 2.67, "2019": 2.67, "2020": 3.36, "2021": 2.73, "2022": 2.96, "2023": 3.08 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de cerveza",
+   "tasas": { "2016": 3.58, "2017": 3.91, "2018": 3.75, "2019": 4.4, "2020": 4.56, "2021": 4.3, "2022": 4.34, "2023": 5.21 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de cigarros, puros y tabaco",
+   "tasas": { "2016": 1.78, "2017": 2.21, "2018": 2.38, "2019": 2.4, "2020": 2.63, "2021": 3.33, "2022": 4, "2023": 4.16 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de desechos metálicos",
+   "tasas": { "2016": 5.22, "2017": 4.01, "2018": 3.43, "2019": 4.14, "2020": 3.73, "2021": 3.83, "2022": 3.89, "2023": 4.04 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de electrodomésticos menores y aparatos de línea blanca",
+   "tasas": { "2016": 1.57, "2017": 1.93, "2018": 2.34, "2019": 2.03, "2020": 2.02, "2021": 2.73, "2022": 2.73, "2023": 3.3 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de embutidos",
+   "tasas": { "2016": 1.8, "2017": 1.9, "2018": 1.92, "2019": 2.25, "2020": 2.34, "2021": 2.41, "2022": 2.44, "2023": 2.54 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de envases, papel y cartón",
+   "tasas": { "2016": 4.15, "2017": 3.37, "2018": 3.48, "2019": 4.57, "2020": 3.43, "2021": 3.44, "2022": 4.56, "2023": 4.74 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de equipo de telecomunicaciones, fotografía y cinematografía",
+   "tasas": { "2016": 1, "2017": 2.07, "2018": 2.45, "2019": 2.32, "2020": 2.02, "2021": 2.07, "2022": 2.4, "2023": 2.6 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de equipo y accesorios de cómputo",
+   "tasas": { "2016": 3.4, "2017": 2.19, "2018": 1.96, "2019": 2.52, "2020": 3.53, "2021": 3.45, "2022": 3.65, "2023": 3.81 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de equipo y material eléctrico",
+   "tasas": { "2016": 3.19, "2017": 2.37, "2018": 2.56, "2019": 1.76, "2020": 3.1, "2021": 3.07, "2022": 3.89, "2023": 4.04 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de fertilizantes, plaguicidas y semillas para siembra",
+   "tasas": { "2016": 3.39, "2017": 2.08, "2018": 2.28, "2019": 2.39, "2020": 2.32, "2021": 2.71, "2022": 3.1, "2023": 3.22 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de fibras, hilos y telas",
+   "tasas": { "2016": 1.73, "2017": 1.78, "2018": 1.5, "2019": 1.5, "2020": 0.71, "2021": 1.62, "2022": 1.62, "2023": 1.68 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de frutas y verduras frescas",
+   "tasas": { "2016": 2.89, "2017": 1.48, "2018": 1.43, "2019": 1.41, "2020": 2.09, "2021": 1.95, "2022": 2.06, "2023": 2.14 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de helados, paletas de hielo, gelatinas, flanes, budines y otros productos alimenticios para consumo humano no clasificados en otra parte",
+   "tasas": { "2016": 1.31, "2017": 1.06, "2018": 1.62, "2019": 1.62, "2020": 2.95, "2021": 2.48, "2022": 2.62, "2023": 2.73 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de juguetes",
+   "tasas": { "2016": 3.73, "2017": 3.4, "2018": 5.44, "2019": 4.81, "2020": 4.53, "2021": 3.96, "2022": 4.19, "2023": 6.17 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de maquinaria y equipo agropecuario, forestal y para la pesca",
+   "tasas": { "2016": 4.71, "2017": 4.54, "2018": 3.12, "2019": 4.12, "2020": 3.35, "2021": 3.22, "2022": 3.41, "2023": 3.59 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de maquinaria y equipo para la construcción y la minería",
+   "tasas": { "2016": 3.34, "2017": 3.62, "2018": 3.15, "2019": 3.26, "2020": 4.17, "2021": 3.67, "2022": 3.88, "2023": 4.04 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de maquinaria y equipo para la industria manufacturera",
+   "tasas": { "2016": 4.82, "2017": 3.71, "2018": 3.97, "2019": 4.17, "2020": 4.35, "2021": 4.79, "2022": 5.33, "2023": 5.84 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de maquinaria y equipo para otros servicios y para actividades comerciales",
+   "tasas": { "2016": 3.94, "2017": 3.72, "2018": 3.65, "2019": 2.8, "2020": 4.04, "2021": 3.87, "2022": 4.09, "2023": 4.26 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de materiales metálicos",
+   "tasas": { "2016": 3.5, "2017": 2.81, "2018": 2.69, "2019": 2.02, "2020": 3.38, "2021": 3.93, "2022": 3.93, "2023": 4.09 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de materias primas para repostería",
+   "tasas": { "2016": 1.38, "2017": 2.55, "2018": 1.57, "2019": 3.54, "2020": 2.17, "2021": 2.02, "2022": 2.4, "2023": 2.49 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de medicamentos veterinarios y alimentos para animales",
+   "tasas": { "2016": 4.48, "2017": 4.18, "2018": 3.89, "2019": 3.02, "2020": 3.63, "2021": 3.12, "2022": 3.43, "2023": 3.57 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de mobiliario, equipo e instrumental médico y de laboratorio",
+   "tasas": { "2016": 3.73, "2017": 3.09, "2018": 3.76, "2019": 3.36, "2020": 2.59, "2021": 2.87, "2022": 3.17, "2023": 3.3 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de otra maquinaria y equipo de uso general",
+   "tasas": { "2016": 4.67, "2017": 4.66, "2018": 4.15, "2019": 5.21, "2020": 5.31, "2021": 4.49, "2022": 5.04, "2023": 5.75 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de otras materias primas para otras industrias",
+   "tasas": { "2016": 4.06, "2017": 3.33, "2018": 3.28, "2019": 3.97, "2020": 4.78, "2021": 4.99, "2022": 5.28, "2023": 5.64 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de otros materiales para la construcción, excepto de madera",
+   "tasas": { "2016": 4.05, "2017": 3.04, "2018": 3.22, "2019": 3.43, "2020": 3.18, "2021": 4.12, "2022": 4.4, "2023": 4.57 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de pescados y mariscos frescos, secos, salados y congelados",
+   "tasas": { "2016": 3.7, "2017": 3.06, "2018": 3.63, "2019": 4.4, "2020": 3.25, "2021": 4.52, "2022": 6.43, "2023": 6.69 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de productos farmacéuticos",
+   "tasas": { "2016": 3.22, "2017": 2.94, "2018": 2.72, "2019": 3.41, "2020": 5.69, "2021": 4.94, "2022": 5.22, "2023": 5.25 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de productos químicos para uso industrial",
+   "tasas": { "2016": 4.52, "2017": 4.7, "2018": 3.33, "2019": 3.72, "2020": 4.91, "2021": 4.9, "2022": 5.18, "2023": 5.39 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de refrescos o bebidas hidratantes o rehidratantes elaborados con azúcar de caña y otros edulcorantes",
+   "tasas": { "2016": 5.59, "2017": 4.94, "2018": 5.33, "2019": 5.42, "2020": 4.96, "2021": 4.81, "2022": 5.19, "2023": 5.31 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de ropa",
+   "tasas": { "2016": 3.34, "2017": 3.23, "2018": 3.16, "2019": 2.79, "2020": 2.4, "2021": 3.17, "2022": 3.37, "2023": 4.15 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor de semillas y granos alimenticios, frutas secas, chiles secos y especias (clavos, pimienta, azafrán, comino, nuez moscada, canela)",
+   "tasas": { "2016": 2.34, "2017": 2.02, "2018": 2.75, "2019": 2.27, "2020": 2.01, "2021": 1.68, "2022": 1.78, "2023": 3.6 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Comercio al por mayor por medios masivos de comunicación (como correo e internet) y otros medios",
+   "tasas": { "2016": 1.55, "2017": 1.96, "2018": 1, "2019": 1.58, "2020": 0.93, "2021": 1.67, "2022": 2.97, "2023": 3.09 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Otros intermediarios de comercio al por mayor",
+   "tasas": { "2016": 3.22, "2017": 3.21, "2018": 2.85, "2019": 2.87, "2020": 3.92, "2021": 3.86, "2022": 4.08, "2023": 4.24 } },
+  {
+   "sector": "Comercio al por mayor",
+   "actividad": "Venta al por mayor por comisión y consignación",
+   "tasas": { "2016": 1.16, "2017": 1.8, "2018": 1.71, "2019": 1.75, "2020": 2.08, "2021": 2.14, "2022": 2.26, "2023": 2.35 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Comercio al por menor calzado, agujetas, tintas, plantillas, accesorios del calzado",
+   "tasas": { "2016": 3.82, "2017": 3.71, "2018": 3.51, "2019": 3.78, "2020": 3.17, "2021": 3.16, "2022": 3.24, "2023": 3.39 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Comercio al por menor de aceites y grasas lubricantes de uso industrial, aditivos y similares para vehículos de motor",
+   "tasas": { "2016": 2.22, "2017": 2.96, "2018": 2.9, "2019": 1.61, "2020": 1.85, "2021": 1.2, "2022": 2.07, "2023": 2.16 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Comercio al por menor de artículos de papelería",
+   "tasas": { "2016": 1.95, "2017": 1.48, "2018": 1.55, "2019": 1.02, "2020": 1.01, "2021": 1.73, "2022": 3.22, "2023": 3.55 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Comercio al por menor de artículos de perfumería y cosméticos",
+   "tasas": { "2016": 3.29, "2017": 2.79, "2018": 2.96, "2019": 3, "2020": 2, "2021": 2.88, "2022": 3.08, "2023": 3.23 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Comercio al por menor de automóviles y camionetas nuevos cuya propulsión sea a través de baterías eléctricas recargables",
+   "tasas": { "2016": 1.41, "2017": 1, "2018": 1, "2019": 1, "2020": 0.63, "2021": 0.86, "2022": 2.2, "2023": 3.26 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Comercio al por menor de enseres electrodomésticos menores y aparatos de línea blanca",
+   "tasas": { "2016": 3.83, "2017": 3.51, "2018": 4.11, "2019": 3.87, "2020": 5.57, "2021": 4.94, "2022": 6.11, "2023": 6.4 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Comercio al por menor de gas L.P. en cilindros y para tanques estacionarios",
+   "tasas": { "2016": 1.99, "2017": 2.47, "2018": 2.89, "2019": 2.45, "2020": 5.12, "2021": 3.51, "2022": 3.73, "2023": 3.91 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Comercio al por menor de gasolina y diésel",
+   "tasas": { "2016": 1, "2017": 1.22, "2018": 1.43, "2019": 1.38, "2020": 2.06, "2021": 1.78, "2022": 2.19, "2023": 2.29 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Comercio al por menor de llantas y cámaras, corbatas, válvulas de cámara y tapones para automóviles, camionetas y camiones de motor",
+   "tasas": { "2016": 2.52, "2017": 1.82, "2018": 1.09, "2019": 1.44, "2020": 1.42, "2021": 2.19, "2022": 4.07, "2023": 5.34 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Comercio al por menor de muebles para el hogar",
+   "tasas": { "2016": 3.16, "2017": 2.43, "2018": 2.55, "2019": 2.05, "2020": 2.46, "2021": 2.55, "2022": 2.71, "2023": 4.7 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Comercio al por menor de otros alimentos preparados para su consumo sin incluir botanas, productos de confitería, chocolates y demás productos derivados del cacao, dulces de frutas y hortalizas, cremas de cacahuate y avellanas",
+   "tasas": { "2016": 2.41, "2017": 2.51, "2018": 2.9, "2019": 3.35, "2020": 3.77, "2021": 3.8, "2022": 3.99, "2023": 4.17 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Comercio al por menor de otros artículos para la decoración de interiores",
+   "tasas": { "2016": 3.18, "2017": 2.91, "2018": 2.83, "2019": 2.72, "2020": 2.65, "2021": 2.6, "2022": 2.76, "2023": 2.89 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Comercio al por menor de otros combustibles como petróleo diáfano, carbón vegetal y leña",
+   "tasas": { "2016": 1, "2017": 1.92, "2018": 1.3, "2019": 1.31, "2020": 1.11, "2021": 1.22, "2022": 1.3, "2023": 1.36 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Comercio al por menor de partes y refacciones nuevas para automóviles, camionetas y camiones",
+   "tasas": { "2016": 3.66, "2017": 2.95, "2018": 2.87, "2019": 2.69, "2020": 3.09, "2021": 3.32, "2022": 3.44, "2023": 3.6 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Comercio al por menor de productos de consumo final propiedad de terceros por comisión y consignación",
+   "tasas": { "2016": 4.31, "2017": 5.03, "2018": 5.26, "2019": 4.45, "2020": 4.16, "2021": 4.17, "2022": 4.23, "2023": 4.25 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Comercio al por menor de productos naturistas y de complementos alimenticios sin incluir botanas, productos de confitería, chocolates y demás productos derivados del cacao, dulces de frutas y hortalizas, cremas de cacahuate y avellanas",
+   "tasas": { "2016": 3.27, "2017": 3.12, "2018": 3.11, "2019": 3.34, "2020": 2.39, "2021": 2.54, "2022": 2.54, "2023": 2.66 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Comercio al por menor de relojes, joyería fina y artículos decorativos de materiales preciosos",
+   "tasas": { "2016": 4.13, "2017": 3.95, "2018": 4.27, "2019": 3.46, "2020": 3.03, "2021": 2.71, "2022": 3.18, "2023": 3.32 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Comercio al por menor de ropa nueva, de trajes regionales, disfraces, pieles finas, vestidos para novia, uniformes escolares, no confeccionados con cuero y piel",
+   "tasas": { "2016": 3.03, "2017": 2.73, "2018": 2.88, "2019": 2.29, "2020": 2.13, "2021": 3.23, "2022": 5.54, "2023": 7.38 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Comercio al por menor de semillas y granos alimenticios, especias y chiles secos",
+   "tasas": { "2016": 1, "2017": 1.23, "2018": 1, "2019": 1.23, "2020": 0.82, "2021": 0.86, "2022": 1.01, "2023": 1.06 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Comercio al por menor de telas",
+   "tasas": { "2016": 1.57, "2017": 1.54, "2018": 1, "2019": 1.69, "2020": 0.73, "2021": 1.66, "2022": 2.4, "2023": 2.51 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Comercio al por menor en ferreterías y tlapalerías",
+   "tasas": { "2016": 2.56, "2017": 2.92, "2018": 2.78, "2019": 2.87, "2020": 2.39, "2021": 2.07, "2022": 2.62, "2023": 2.71 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Comercio al por menor en minisúper",
+   "tasas": { "2016": 1.21, "2017": 1.43, "2018": 1.48, "2019": 1.67, "2020": 1.7, "2021": 1.95, "2022": 1.98, "2023": 2.18 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Comercio al por menor en supermercados",
+   "tasas": { "2016": 1.78, "2017": 1.93, "2018": 2.18, "2019": 2.76, "2020": 2.76, "2021": 2.67, "2022": 2.84, "2023": 2.91 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Comercio al por menor en tiendas de abarrotes, ultramarinos y misceláneas",
+   "tasas": { "2016": 1.88, "2017": 1.89, "2018": 2.87, "2019": 3.21, "2020": 3.09, "2021": 3.41, "2022": 3.54, "2023": 3.7 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Comercio al por menor en tiendas departamentales",
+   "tasas": { "2016": 3.79, "2017": 3.33, "2018": 3.13, "2019": 2.61, "2020": 2.81, "2021": 3.18, "2022": 3.38, "2023": 3.88 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Comercio de combustibles fósiles",
+   "tasas": { "2016": 2.59, "2017": 1.6, "2018": 1.54, "2019": 1.69, "2020": 2.5, "2021": 2.41, "2022": 2.55, "2023": 2.6 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Farmacias con minisúper",
+   "tasas": { "2016": 1.29, "2017": 1.62, "2018": 1.17, "2019": 1.15, "2020": 1.28, "2021": 1.83, "2022": 1.83, "2023": 1.92 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Otros intermediarios del comercio al por menor",
+   "tasas": { "2016": 3.15, "2017": 3.37, "2018": 3.95, "2019": 3.01, "2020": 4.12, "2021": 4.33, "2022": 4.6, "2023": 4.82 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Venta de automóviles nuevos al consumidor por el fabricante, ensamblador, por el distribuidor autorizado o por el comerciante en el ramo de vehículos cuyo precio de venta exceda $150,000.00",
+   "tasas": { "2016": 1.45, "2017": 1.27, "2018": 1.32, "2019": 1.15, "2020": 1.14, "2021": 1.49, "2022": 1.6, "2023": 2.52 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Venta de automóviles nuevos al consumidor por el fabricante, ensamblador, por el distribuidor autorizado o por el comerciante en el ramo de vehículos cuyo precio de venta no exceda $150,000.00",
+   "tasas": { "2016": 1.28, "2017": 1.05, "2018": 1, "2019": 1.04, "2020": 1.14, "2021": 1.55, "2022": 1.68, "2023": 1.77 } },
+  {
+   "sector": "Comercio al por menor",
+   "actividad": "Venta en territorio nacional de combustibles automotrices",
+   "tasas": { "2016": 1, "2017": 1.22, "2018": 1.43, "2019": 1.38, "2020": 2.15, "2021": 2.29, "2022": 2.47, "2023": 2.52 } },
+  {
+   "sector": "Construcción",
+   "actividad": "Administración y supervisión de construcción de inmuebles comerciales, institucionales y de servicios",
+   "tasas": { "2016": 6.11, "2017": 5.35, "2018": 5.6, "2019": 5.71, "2020": 6.12, "2021": 6.25, "2022": 6.54, "2023": 7.13 } },
+  {
+   "sector": "Construcción",
+   "actividad": "Administración y supervisión de construcción de obras para petróleo y gas",
+   "tasas": { "2016": 5.59, "2017": 4.14, "2018": 4.41, "2019": 4.28, "2020": 4.07, "2021": 4.04, "2022": 4.14, "2023": 4.51 } },
+  {
+   "sector": "Construcción",
+   "actividad": "Construcción de carreteras, autopistas, terracerías, puentes, pasos a desnivel y aeropistas",
+   "tasas": { "2016": 5.16, "2017": 4.97, "2018": 4.7, "2019": 5.06, "2020": 4.85, "2021": 4.84, "2022": 4.99, "2023": 7.41 } },
+  {
+   "sector": "Construcción",
+   "actividad": "Construcción de inmuebles comerciales, institucionales y de servicios",
+   "tasas": { "2016": 2.93, "2017": 2.82, "2018": 3.62, "2019": 2.68, "2020": 3.75, "2021": 3.71, "2022": 4.15, "2023": 6.84 } },
+  {
+   "sector": "Construcción",
+   "actividad": "Construcción de naves y plantas industriales",
+   "tasas": { "2016": 3.41, "2017": 3.61, "2018": 3.56, "2019": 4.68, "2020": 5.75, "2021": 5.24, "2022": 5.71, "2023": 5.75 } },
+  {
+   "sector": "Construcción",
+   "actividad": "Construcción de obras de generación y conducción de energía eléctrica",
+   "tasas": { "2016": 3.71, "2017": 4.13, "2018": 3.24, "2019": 3.77, "2020": 2.93, "2021": 4.28, "2022": 5.71, "2023": 5.75 } },
+  {
+   "sector": "Construcción",
+   "actividad": "Construcción de obras de urbanización",
+   "tasas": { "2016": 4.12, "2017": 3.96, "2018": 5.45, "2019": 5.94, "2020": 4.76, "2021": 4.68, "2022": 6, "2023": 9.89 } },
+  {
+   "sector": "Construcción",
+   "actividad": "Construcción de obras para el tratamiento, distribución y suministro de agua y drenaje",
+   "tasas": { "2016": 7.35, "2017": 7.06, "2018": 7.04, "2019": 6.72, "2020": 6.56, "2021": 6.6, "2022": 6.71, "2023": 7.68 } },
+  {
+   "sector": "Construcción",
+   "actividad": "Construcción de obras para transporte eléctrico y ferroviario",
+   "tasas": { "2016": 2.45, "2017": 2.73, "2018": 3.17, "2019": 2.57, "2020": 2.33, "2021": 2.88, "2022": 4.16, "2023": 6.87 } },
+  {
+   "sector": "Construcción",
+   "actividad": "Construcción de obras relacionadas con la distribución de petróleo y gas",
+   "tasas": { "2016": 3.97, "2017": 2.71, "2018": 3.25, "2019": 3.06, "2020": 3.13, "2021": 2.67, "2022": 3.74, "2023": 6.16 } },
+  {
+   "sector": "Construcción",
+   "actividad": "Construcción de plantas de refinación de petróleo, de procesamiento de gas natural y de petroquímica",
+   "tasas": { "2016": 5.77, "2017": 5.39, "2018": 4.25, "2019": 5.09, "2020": 5.69, "2021": 4.65, "2022": 5.06, "2023": 8.35 } },
+  {
+   "sector": "Construcción",
+   "actividad": "Construcción de vivienda multifamiliar",
+   "tasas": { "2016": 2.26, "2017": 2.64, "2018": 3.02, "2019": 2.27, "2020": 3, "2021": 3.29, "2022": 3.32, "2023": 3.56 } },
+  {
+   "sector": "Construcción",
+   "actividad": "Construcción de vivienda unifamiliar",
+   "tasas": { "2016": 5.64, "2017": 5.56, "2018": 5.54, "2019": 4.38, "2020": 6.41, "2021": 6.22, "2022": 6.28, "2023": 6.73 } },
+  {
+   "sector": "Construcción",
+   "actividad": "Instalaciones de sistemas centrales de aire acondicionado y calefacción",
+   "tasas": { "2016": 1.92, "2017": 2.31, "2018": 3, "2019": 2.32, "2020": 1.75, "2021": 1.86, "2022": 2.33, "2023": 2.61 } },
+  {
+   "sector": "Construcción",
+   "actividad": "Instalaciones eléctricas en construcciones",
+   "tasas": { "2016": 2.78, "2017": 1.7, "2018": 2.01, "2019": 1.54, "2020": 1.75, "2021": 2.15, "2022": 3.28, "2023": 3.4 } },
+  {
+   "sector": "Construcción",
+   "actividad": "Instalaciones hidrosanitarias y de gas en construcciones",
+   "tasas": { "2016": 1.46, "2017": 1.06, "2018": 1.45, "2019": 1.1, "2020": 0.86, "2021": 1.1, "2022": 1.1, "2023": 1.32 } },
+  {
+   "sector": "Construcción",
+   "actividad": "Otras construcciones de ingeniería civil u obra pesada",
+   "tasas": { "2016": 5.25, "2017": 4.87, "2018": 3.87, "2019": 5.08, "2020": 4.52, "2021": 4.95, "2022": 5.39, "2023": 8.89 } },
+  {
+   "sector": "Construcción",
+   "actividad": "Otras instalaciones y equipamiento en construcciones",
+   "tasas": { "2016": 6.14, "2017": 5.79, "2018": 5.85, "2019": 6.67, "2020": 4.93, "2021": 6.31, "2022": 6.74, "2023": 6.88 } },
+  {
+   "sector": "Construcción",
+   "actividad": "Otros trabajos especializados para la construcción",
+   "tasas": { "2016": 3.9, "2017": 3.38, "2018": 3.94, "2019": 4.62, "2020": 4.55, "2021": 3.83, "2022": 4.16, "2023": 4.95 } },
+  {
+   "sector": "Dirección de corporativos y empresas",
+   "actividad": "Dirección de corporativos y empresas no financieras",
+   "tasas": { "2016": 8.42, "2017": 8.46, "2018": 7, "2019": 7.79, "2020": 7.31, "2021": 6.94, "2022": 7, "2023": 7.28 } },
+  {
+   "sector": "Electricidad, agua y suministro de gas por ductos al consumidor final",
+   "actividad": "Captación, tratamiento y suministro de agua para uso distinto al doméstico realizados por particulares",
+   "tasas": { "2016": 5.9, "2017": 3.6, "2018": 4.41, "2019": 5.93, "2020": 3.85, "2021": 4.95, "2022": 5.37, "2023": 5.41 } },
+  {
+   "sector": "Electricidad, agua y suministro de gas por ductos al consumidor final",
+   "actividad": "Captación, tratamiento y suministro de agua para uso doméstico realizados por particulares",
+   "tasas": { "2016": 3.47, "2017": 4.31, "2018": 4.58, "2019": 4.88, "2020": 6.02, "2021": 7.06, "2022": 7.06, "2023": 7.06 } },
+  {
+   "sector": "Electricidad, agua y suministro de gas por ductos al consumidor final",
+   "actividad": "Generación y transmisión de energía eléctrica",
+   "tasas": { "2016": 6.29, "2017": 5.9, "2018": 6.54, "2019": 6.63, "2020": 7.64, "2021": 7.09, "2022": 7.67, "2023": 7.67 } },
+  {
+   "sector": "Electricidad, agua y suministro de gas por ductos al consumidor final",
+   "actividad": "Suministro de gas por ductos al consumidor final",
+   "tasas": { "2016": 5.74, "2017": 5.96, "2018": 5.32, "2019": 5.29, "2020": 5.23, "2021": 6.34, "2022": 6.57, "2023": 6.57 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Acabado de fibras, hilados, hilos y telas",
+   "tasas": { "2016": 1.88, "2017": 2.14, "2018": 2.25, "2019": 2.25, "2020": 1.63, "2021": 1.81, "2022": 1.84, "2023": 1.85 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Complejos siderúrgicos",
+   "tasas": { "2016": 5.31, "2017": 5.66, "2018": 6.95, "2019": 5.97, "2020": 4.61, "2021": 6.95, "2022": 7.13, "2023": 7.28 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Confección de otra ropa de materiales textiles",
+   "tasas": { "2016": 3.21, "2017": 3.1, "2018": 3.02, "2019": 3.18, "2020": 3.04, "2021": 2.69, "2022": 2.81, "2023": 5.31 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Congelación de frutas y verduras",
+   "tasas": { "2016": 3.58, "2017": 3.61, "2018": 3.37, "2019": 3.32, "2020": 2.43, "2021": 3.96, "2022": 3.96, "2023": 4.01 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Conservación de frutas y verduras por procesos distintos a la congelación y la deshidratación. Incluye la elaboración de jugos",
+   "tasas": { "2016": 4.46, "2017": 4.32, "2018": 4.62, "2019": 3.88, "2020": 4.8, "2021": 3.95, "2022": 4.71, "2023": 6.22 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Conservación de guisos por procesos distintos a la congelación",
+   "tasas": { "2016": 3.86, "2017": 3.17, "2018": 4.1, "2019": 3.48, "2020": 4.31, "2021": 3.99, "2022": 4.58, "2023": 4.68 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Corte y empacado de carne de ganado y aves",
+   "tasas": { "2016": 1, "2017": 1.5, "2018": 1, "2019": 1, "2020": 1.45, "2021": 3.8, "2022": 3.8, "2023": 3.97 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Curtido y acabado de cuero y piel",
+   "tasas": { "2016": 1.67, "2017": 1.41, "2018": 1.67, "2019": 1.55, "2020": 2.24, "2021": 1.32, "2022": 2.16, "2023": 2.19 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Elaboración de aceites y grasas vegetales comestibles",
+   "tasas": { "2016": 2.76, "2017": 3.23, "2018": 2.8, "2019": 3.31, "2020": 2.68, "2021": 2.34, "2022": 2.92, "2023": 3.65 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Elaboración de alimentos para animales",
+   "tasas": { "2016": 2.59, "2017": 2.7, "2018": 2.44, "2019": 2.5, "2020": 2.75, "2021": 2.86, "2022": 2.91, "2023": 3.36 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Elaboración de botanas",
+   "tasas": { "2016": 2.79, "2017": 3.09, "2018": 3.35, "2019": 3.57, "2020": 3.31, "2021": 3.76, "2022": 3.99, "2023": 4.09 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Elaboración de cereales",
+   "tasas": { "2016": 3.12, "2017": 1.75, "2018": 1.68, "2019": 1, "2020": 1.25, "2021": 1.43, "2022": 1.58, "2023": 1.62 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Elaboración de chocolate y productos de chocolate a partir de cacao",
+   "tasas": { "2016": 2.49, "2017": 2.22, "2018": 2.4, "2019": 2.56, "2020": 1.74, "2021": 1.94, "2022": 2.7, "2023": 2.75 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Elaboración de colorantes y saborizantes naturales para alimentos, o cualquier producto distinto a refrescos",
+   "tasas": { "2016": 2.69, "2017": 2.61, "2018": 2.76, "2019": 2.7, "2020": 2.05, "2021": 3.17, "2022": 3.37, "2023": 3.45 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Elaboración de concentrados, polvos, jarabes y esencias de sabor para preparar refrescos, bebidas hidratantes o rehidratantes que no tienen azúcares añadidos",
+   "tasas": { "2016": 4.66, "2017": 4.86, "2018": 5.27, "2019": 5.46, "2020": 5.21, "2021": 5.42, "2022": 7.25, "2023": 9.55 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Elaboración de condimentos y aderezos",
+   "tasas": { "2016": 4.95, "2017": 4.5, "2018": 5.32, "2019": 5.67, "2020": 5.35, "2021": 4.74, "2022": 4.94, "2023": 4.95 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Elaboración de derivados y fermentos lácteos",
+   "tasas": { "2016": 1.37, "2017": 1.53, "2018": 1.76, "2019": 1.47, "2020": 2.01, "2021": 2.57, "2022": 2.7, "2023": 3.08 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Elaboración de dulces, chicles y productos de confitería que no sean de chocolate",
+   "tasas": { "2016": 3.68, "2017": 2.86, "2018": 3.2, "2019": 2.78, "2020": 2.92, "2021": 3.15, "2022": 4.3, "2023": 4.54 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Elaboración de galletas, pastas para sopa y harinas premezcladas",
+   "tasas": { "2016": 2.72, "2017": 3.05, "2018": 3.46, "2019": 2.95, "2020": 3.34, "2021": 3.02, "2022": 3.28, "2023": 3.34 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Elaboración de harina de maíz",
+   "tasas": { "2016": 1.17, "2017": 1, "2018": 1, "2019": 1, "2020": 0.8, "2021": 1.3, "2022": 1.3, "2023": 1.34 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Elaboración de harina de trigo",
+   "tasas": { "2016": 4.02, "2017": 3.22, "2018": 3.31, "2019": 3.35, "2020": 3.43, "2021": 3.44, "2022": 4.9, "2023": 5.62 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Elaboración de levadura",
+   "tasas": { "2016": 6.35, "2017": 6.64, "2018": 6.79, "2019": 5.61, "2020": 7.04, "2021": 4.84, "2022": 5.03, "2023": 5.08 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Elaboración y refinación de azúcar de caña",
+   "tasas": { "2016": 5.83, "2017": 4.82, "2018": 4.63, "2019": 4.64, "2020": 5.23, "2021": 4.36, "2022": 4.6, "2023": 4.66 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de aceites y grasas lubricantes",
+   "tasas": { "2016": 3.35, "2017": 2.94, "2018": 2.62, "2019": 2.84, "2020": 3.43, "2021": 3.37, "2022": 3.46, "2023": 3.8 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de adhesivos o pegamentos, selladores, impermeabilizantes, masillas, resanadores, gomas-cemento y similares",
+   "tasas": { "2016": 5.62, "2017": 4.24, "2018": 4.21, "2019": 4.69, "2020": 3.99, "2021": 3.74, "2022": 4.14, "2023": 4.15 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de alambre, productos de alambre y resortes",
+   "tasas": { "2016": 4.4, "2017": 3.85, "2018": 4.52, "2019": 3.72, "2020": 5.01, "2021": 3.93, "2022": 4.86, "2023": 5.35 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de alambres y cables de conducción eléctrica y de comunicación",
+   "tasas": { "2016": 3.76, "2017": 2.94, "2018": 2.39, "2019": 3.61, "2020": 2.92, "2021": 3.05, "2022": 3.12, "2023": 3.14 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de aparatos de línea blanca",
+   "tasas": { "2016": 3.03, "2017": 2.17, "2018": 2.26, "2019": 2.26, "2020": 1.95, "2021": 3, "2022": 3.01, "2023": 3.09 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de artículos y accesorios para escritura, pintura, dibujo y actividades de oficina",
+   "tasas": { "2016": 3.47, "2017": 2.61, "2018": 2.68, "2019": 2.28, "2020": 2.97, "2021": 3.14, "2022": 3.18, "2023": 3.78 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de asientos para vehículos automotores",
+   "tasas": { "2016": 2.26, "2017": 2.08, "2018": 2.05, "2019": 2.17, "2020": 1.5, "2021": 2.97, "2022": 3.18, "2023": 3.33 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de autopartes de plástico",
+   "tasas": { "2016": 5.48, "2017": 6.56, "2018": 5.87, "2019": 7.3, "2020": 5.6, "2021": 5.22, "2022": 5.6, "2023": 5.76 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de azulejos y losetas no refractarias y azulejos",
+   "tasas": { "2016": 2.79, "2017": 3.32, "2018": 2.71, "2019": 2.01, "2020": 2.4, "2021": 3.1, "2022": 4.87, "2023": 4.87 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de bolsas y películas de plástico flexible sin soporte para envase o empaque y tela plástica sin soporte",
+   "tasas": { "2016": 5.16, "2017": 3.88, "2018": 3.8, "2019": 3.72, "2020": 4.69, "2021": 3.87, "2022": 4.31, "2023": 4.54 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de carrocerías y remolques",
+   "tasas": { "2016": 4.06, "2017": 5.18, "2018": 4.47, "2019": 4.87, "2020": 4.24, "2021": 5.47, "2022": 5.79, "2023": 6.36 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de cartón y cartoncillo a partir de celulosa",
+   "tasas": { "2016": 1.86, "2017": 2.92, "2018": 1.84, "2019": 2.84, "2020": 2.51, "2021": 2.24, "2022": 2.62, "2023": 2.65 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de celulosa, papel y productos de papel en plantas integradas",
+   "tasas": { "2016": 4.27, "2017": 4.74, "2018": 4.77, "2019": 5.03, "2020": 5.46, "2021": 5.49, "2022": 5.49, "2023": 5.55 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de cemento para la construcción",
+   "tasas": { "2016": 3.91, "2017": 4.43, "2018": 3.94, "2019": 4.48, "2020": 4.67, "2021": 5.99, "2022": 8.92, "2023": 11.14 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de componentes electrónicos",
+   "tasas": { "2016": 2.6, "2017": 2.48, "2018": 2.68, "2019": 2.65, "2020": 3.22, "2021": 2.66, "2022": 3.45, "2023": 3.53 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de computadoras y equipo periférico",
+   "tasas": { "2016": 3.51, "2017": 3.72, "2018": 4.56, "2019": 3.1, "2020": 3.33, "2021": 3.1, "2022": 3.28, "2023": 3.77 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de cosméticos, perfumes y otras preparaciones de tocador",
+   "tasas": { "2016": 5.22, "2017": 4.99, "2018": 5.03, "2019": 4.72, "2020": 4.29, "2021": 4.06, "2022": 4.08, "2023": 4.09 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de envases de cartón",
+   "tasas": { "2016": 3.3, "2017": 2.29, "2018": 2.54, "2019": 2.54, "2020": 2.75, "2021": 2.88, "2022": 2.99, "2023": 3.06 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de envases metálicos de calibre ligero para embalaje, como latas para refrescos, toneles, tambores, cubetas, tinas",
+   "tasas": { "2016": 3.26, "2017": 3.63, "2018": 2.56, "2019": 3.57, "2020": 3.95, "2021": 3.9, "2022": 4.14, "2023": 6.95 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de envases y ampolletas de vidrio",
+   "tasas": { "2016": 5.31, "2017": 4.66, "2018": 5.12, "2019": 4.39, "2020": 4, "2021": 4.26, "2022": 4.27, "2023": 4.58 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de envases y contenedores de plástico. Incluye la fabricación de tapas y tarimas de plástico",
+   "tasas": { "2016": 3.77, "2017": 2.86, "2018": 2.69, "2019": 3.69, "2020": 4.2, "2021": 4.51, "2022": 4.69, "2023": 5.34 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de equipo de audio y de video",
+   "tasas": { "2016": 2.11, "2017": 1.98, "2018": 2.62, "2019": 1.72, "2020": 1.48, "2021": 2.62, "2022": 2.64, "2023": 3.12 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de equipo de transmisión y recepción de señales de radio, televisión y cable",
+   "tasas": { "2016": 2.14, "2017": 2.12, "2018": 1.76, "2019": 2.54, "2020": 1.95, "2021": 2.51, "2022": 3.43, "2023": 3.71 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de equipo eléctrico y electrónico para vehículos automotores",
+   "tasas": { "2016": 4.47, "2017": 3.95, "2018": 3.44, "2019": 3.95, "2020": 4.05, "2021": 4.11, "2022": 4.13, "2023": 4.32 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de equipo ferroviario",
+   "tasas": { "2016": 3.34, "2017": 3.17, "2018": 4.17, "2019": 3.26, "2020": 3.18, "2021": 3.32, "2022": 3.52, "2023": 4.27 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de equipo y aparatos de distribución de energía eléctrica",
+   "tasas": { "2016": 3.79, "2017": 3.15, "2018": 2.46, "2019": 3.37, "2020": 3.47, "2021": 3.35, "2022": 3.68, "2023": 5.11 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de equipo y aparatos para uso médico, dental, para laboratorio y de máxima seguridad",
+   "tasas": { "2016": 2.2, "2017": 3.44, "2018": 2.97, "2019": 3.29, "2020": 4.11, "2021": 3.42, "2022": 3.58, "2023": 4.33 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de espumas y productos de poliestireno, como vasos, platos, bloques aislantes, tableros y productos para embalaje",
+   "tasas": { "2016": 2.47, "2017": 1.44, "2018": 1.24, "2019": 1, "2020": 1.38, "2021": 1.68, "2022": 5.58, "2023": 6.95 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de fertilizantes destinados para ser utilizados en la agricultura o ganadería",
+   "tasas": { "2016": 2.85, "2017": 1.63, "2018": 1.77, "2019": 2.81, "2020": 3.81, "2021": 4.14, "2022": 5.3, "2023": 5.59 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de gases industriales",
+   "tasas": { "2016": 8.42, "2017": 7.74, "2018": 6.96, "2019": 7, "2020": 6.9, "2021": 6.61, "2022": 7, "2023": 8.13 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de hules sintéticos",
+   "tasas": { "2016": 5.58, "2017": 6.26, "2018": 5.12, "2019": 5.65, "2020": 4.61, "2021": 4.74, "2022": 4.94, "2023": 5.13 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de jabones, limpiadores y dentífricos",
+   "tasas": { "2016": 3.51, "2017": 2.2, "2018": 2.14, "2019": 2.62, "2020": 2.94, "2021": 1.75, "2022": 2.08, "2023": 5.06 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de llantas y cámaras",
+   "tasas": { "2016": 3.35, "2017": 3.98, "2018": 3.25, "2019": 2.83, "2020": 2.55, "2021": 2.56, "2022": 2.56, "2023": 2.68 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de maquinaria y equipo para levantar y trasladar",
+   "tasas": { "2016": 4.58, "2017": 3.7, "2018": 3.27, "2019": 3.24, "2020": 3.05, "2021": 2.85, "2022": 2.85, "2023": 2.92 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de maquinaria y equipo para otras industrias manufactureras",
+   "tasas": { "2016": 4.76, "2017": 3.66, "2018": 3.43, "2019": 4.35, "2020": 3.17, "2021": 3.62, "2022": 4.15, "2023": 4.24 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de material de curación",
+   "tasas": { "2016": 3.47, "2017": 3.47, "2018": 3.47, "2019": 2.68, "2020": 3.77, "2021": 3.86, "2022": 4.05, "2023": 4.09 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de motores de gasolina y sus partes para vehículos automotrices",
+   "tasas": { "2016": 5.36, "2017": 3.98, "2018": 4.49, "2019": 3.98, "2020": 3.97, "2021": 3.34, "2022": 3.89, "2023": 4.07 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de muebles de baño",
+   "tasas": { "2016": 3.03, "2017": 2.39, "2018": 2.45, "2019": 2.18, "2020": 2.15, "2021": 2.77, "2022": 2.78, "2023": 2.99 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de otra maquinaria y equipo para la industria en general",
+   "tasas": { "2016": 4.49, "2017": 3.99, "2018": 4.23, "2019": 5.24, "2020": 4.64, "2021": 4.2, "2022": 4.58, "2023": 4.85 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de otras partes para vehículos automotrices",
+   "tasas": { "2016": 6.24, "2017": 5.41, "2018": 4.89, "2019": 4.93, "2020": 5.28, "2021": 5.2, "2022": 5.58, "2023": 5.87 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de otros artículos de plástico reforzado",
+   "tasas": { "2016": 3.74, "2017": 4.11, "2018": 3.84, "2019": 3.29, "2020": 4.08, "2021": 4.44, "2022": 4.59, "2023": 4.67 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de otros equipos de comunicación",
+   "tasas": { "2016": 4.16, "2017": 4.02, "2018": 4.77, "2019": 4.25, "2020": 4.14, "2021": 4.08, "2022": 4.28, "2023": 4.29 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de otros productos de cemento y concreto",
+   "tasas": { "2016": 5.61, "2017": 4.5, "2018": 4.7, "2019": 5.02, "2020": 5.76, "2021": 6.04, "2022": 7.75, "2023": 8.43 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de otros productos de hierro y acero de material comprado",
+   "tasas": { "2016": 4.19, "2017": 3.13, "2018": 3.64, "2019": 4.25, "2020": 4.34, "2021": 4.8, "2022": 5.45, "2023": 5.57 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de otros productos de hule",
+   "tasas": { "2016": 4.65, "2017": 4.42, "2018": 5.03, "2019": 4.7, "2020": 5.18, "2021": 4.41, "2022": 5.07, "2023": 5.27 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de otros productos de papel y cartón",
+   "tasas": { "2016": 2.99, "2017": 3.03, "2018": 3.22, "2019": 3.64, "2020": 3.52, "2021": 3.29, "2022": 3.37, "2023": 4.56 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de otros productos de plástico",
+   "tasas": { "2016": 5.02, "2017": 4.78, "2018": 3.84, "2019": 4.59, "2020": 4.86, "2021": 3.75, "2022": 4.25, "2023": 5 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de otros productos eléctricos",
+   "tasas": { "2016": 5.48, "2017": 4.32, "2018": 4.36, "2019": 4.68, "2020": 4.05, "2021": 4.26, "2022": 4.26, "2023": 4.32 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de otros productos metálicos",
+   "tasas": { "2016": 5.06, "2017": 4.31, "2018": 4.18, "2019": 4.05, "2020": 3.75, "2021": 4.34, "2022": 4.34, "2023": 4.4 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de otros productos químicos",
+   "tasas": { "2016": 5.95, "2017": 5.01, "2018": 5.05, "2019": 4.93, "2020": 5.6, "2021": 5.8, "2022": 5.8, "2023": 5.83 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de otros productos químicos básicos inorgánicos",
+   "tasas": { "2016": 4.88, "2017": 4.28, "2018": 5.04, "2019": 5.1, "2020": 5.78, "2021": 4.77, "2022": 5.45, "2023": 6.68 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de otros productos químicos básicos orgánicos",
+   "tasas": { "2016": 4.34, "2017": 4.86, "2018": 4.61, "2019": 3.56, "2020": 4.34, "2021": 3.85, "2022": 4.28, "2023": 7.52 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de pañales desechables y productos sanitarios",
+   "tasas": { "2016": 1.72, "2017": 2.14, "2018": 1.75, "2019": 1.64, "2020": 3.07, "2021": 3.19, "2022": 4.6, "2023": 5.89 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de partes de sistemas de dirección y de suspensión para vehículos automotrices",
+   "tasas": { "2016": 3.96, "2017": 3.68, "2018": 3.55, "2019": 3.69, "2020": 3.77, "2021": 3.91, "2022": 3.93, "2023": 4.12 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de partes de sistemas de frenos para vehículos automotrices",
+   "tasas": { "2016": 3.16, "2017": 2.72, "2018": 2.67, "2019": 3.26, "2020": 2.14, "2021": 3.21, "2022": 4.11, "2023": 4.3 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de partes de sistemas de transmisión",
+   "tasas": { "2016": 3.14, "2017": 3.51, "2018": 3.41, "2019": 3.42, "2020": 3.69, "2021": 3.41, "2022": 3.77, "2023": 4.31 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de pesticidas y agroquímicos, excepto plaguicidas",
+   "tasas": { "2016": 4.87, "2017": 3.12, "2018": 3.29, "2019": 3.39, "2020": 3.66, "2021": 3.4, "2022": 3.94, "2023": 4.15 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de piezas metálicas troqueladas para vehículos automotrices",
+   "tasas": { "2016": 5.31, "2017": 4.07, "2018": 4.63, "2019": 4.67, "2020": 3.91, "2021": 3.42, "2022": 3.96, "2023": 4.01 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de pigmentos y colorantes sintéticos",
+   "tasas": { "2016": 4.91, "2017": 6.2, "2018": 5.43, "2019": 4.75, "2020": 4.51, "2021": 4.49, "2022": 4.74, "2023": 4.84 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de pinturas (excepto en aerosol) y recubrimientos",
+   "tasas": { "2016": 3.92, "2017": 4.01, "2018": 3.49, "2019": 4.25, "2020": 4.35, "2021": 3.93, "2022": 4.9, "2023": 5.37 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de preparaciones farmacéuticas",
+   "tasas": { "2016": 5.76, "2017": 5.17, "2018": 4.77, "2019": 4.4, "2020": 5.87, "2021": 5.94, "2022": 6.39, "2023": 6.61 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de productos de asfalto",
+   "tasas": { "2016": 2.2, "2017": 1, "2018": 1.57, "2019": 1.58, "2020": 2.53, "2021": 1.46, "2022": 1.99, "2023": 2.96 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de productos de plástico rígido con forma específica, sin soporte o sin reforzamiento, como tuberías, conexiones y perfiles",
+   "tasas": { "2016": 3.14, "2017": 4.71, "2018": 4.71, "2019": 4.71, "2020": 4.37, "2021": 4.23, "2022": 5.87, "2023": 5.96 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de productos metálicos forjados y troquelados",
+   "tasas": { "2016": 2.98, "2017": 3.82, "2018": 3.19, "2019": 2.81, "2020": 2.78, "2021": 3.03, "2022": 3.21, "2023": 3.3 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de productos petroquímicos",
+   "tasas": { "2016": 5.47, "2017": 4.41, "2018": 4.15, "2019": 4.68, "2020": 5.2, "2021": 4.83, "2022": 5.06, "2023": 5.17 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de resinas sintéticas",
+   "tasas": { "2016": 2.88, "2017": 2.54, "2018": 2.8, "2019": 3.32, "2020": 4.54, "2021": 5.19, "2022": 5.28, "2023": 6.49 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de sistemas de aire acondicionado y calefacción",
+   "tasas": { "2016": 3.24, "2017": 2.29, "2018": 2.31, "2019": 2.48, "2020": 2.22, "2021": 2.11, "2022": 2.43, "2023": 3.36 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de tanques metálicos de calibre grueso",
+   "tasas": { "2016": 2.71, "2017": 3.36, "2018": 4.71, "2019": 3.16, "2020": 2.96, "2021": 2.74, "2022": 2.94, "2023": 3.58 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de tubos y postes de hierro y acero de material comprado",
+   "tasas": { "2016": 2.73, "2017": 3.12, "2018": 2.92, "2019": 2.14, "2020": 3.36, "2021": 3.94, "2022": 4.41, "2023": 4.74 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de válvulas metálicas",
+   "tasas": { "2016": 4.58, "2017": 3.62, "2018": 3.01, "2019": 3.74, "2020": 3.03, "2021": 3.28, "2022": 3.51, "2023": 3.69 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación de vidrio",
+   "tasas": { "2016": 4.21, "2017": 5.05, "2018": 5.72, "2019": 5.22, "2020": 4.44, "2021": 5.34, "2022": 7.45, "2023": 8.07 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación o ensamble de automóviles y camionetas",
+   "tasas": { "2016": 1, "2017": 1, "2018": 1.32, "2019": 1.39, "2020": 1, "2021": 1.45, "2022": 1.75, "2023": 2.58 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación o ensamble de camiones y tractocamiones",
+   "tasas": { "2016": 2.16, "2017": 1.89, "2018": 1.87, "2019": 1.72, "2020": 1.58, "2021": 2.46, "2022": 2.46, "2023": 2.74 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación y ensamble de sistemas de refrigeración industrial y comercial",
+   "tasas": { "2016": 2.7, "2017": 2.67, "2018": 2.66, "2019": 2.76, "2020": 3.11, "2021": 3.06, "2022": 3.14, "2023": 3.2 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Fabricación, reconstrucción, ensamble y subensamble de equipo aeroespacial, incluso motores",
+   "tasas": { "2016": 3.51, "2017": 3.42, "2018": 3.46, "2019": 3.01, "2020": 3.23, "2021": 3.1, "2022": 4.1, "2023": 4.82 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Industria del aluminio",
+   "tasas": { "2016": 3.6, "2017": 2.76, "2018": 2.62, "2019": 3.2, "2020": 2.26, "2021": 2.56, "2022": 2.57, "2023": 2.97 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Laminación secundaria de cobre",
+   "tasas": { "2016": 1.08, "2017": 1.74, "2018": 1.06, "2019": 1, "2020": 1.45, "2021": 1.37, "2022": 1.4, "2023": 2.2 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Laminación secundaria de otros metales no ferrosos",
+   "tasas": { "2016": 2.9, "2017": 1.76, "2018": 2.61, "2019": 2.42, "2020": 3.24, "2021": 3.66, "2022": 5.92, "2023": 6.73 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Maquinado de piezas metálicas para maquinaria y equipo en general",
+   "tasas": { "2016": 2.66, "2017": 2.18, "2018": 3.04, "2019": 2.75, "2020": 1.73, "2021": 3.22, "2022": 3.48, "2023": 5.53 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Moldeo por fundición de piezas metálicas no ferrosas",
+   "tasas": { "2016": 3.33, "2017": 3.63, "2018": 3.32, "2019": 4.5, "2020": 4.4, "2021": 4.72, "2022": 5.13, "2023": 5.31 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Moldeo por fundición de todo tipo de piezas a partir de hierro y acero producidos en otro establecimiento",
+   "tasas": { "2016": 4.58, "2017": 4.58, "2018": 4.69, "2019": 4.47, "2020": 4.25, "2021": 4.39, "2022": 4.58, "2023": 4.64 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Otras industrias manufactureras",
+   "tasas": { "2016": 2.52, "2017": 2.6, "2018": 3.97, "2019": 2.9, "2020": 2.7, "2021": 2.73, "2022": 3.19, "2023": 3.26 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Panificación industrial",
+   "tasas": { "2016": 3.89, "2017": 3.64, "2018": 3.26, "2019": 3.09, "2020": 3.06, "2021": 3.56, "2022": 3.94, "2023": 3.98 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Preparación de embutidos y otras conservas de carne de ganado y aves",
+   "tasas": { "2016": 3.13, "2017": 4.37, "2018": 3.82, "2019": 4.08, "2020": 4.09, "2021": 3.5, "2022": 3.65, "2023": 5.05 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Preparación e hilado de fibras blandas",
+   "tasas": { "2016": 3.32, "2017": 3.05, "2018": 3.36, "2019": 3.54, "2020": 2.79, "2021": 2.68, "2022": 2.95, "2023": 3.04 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Producción, fabricación o envasado de cerveza",
+   "tasas": { "2016": 3.05, "2017": 4.21, "2018": 3.63, "2019": 3.61, "2020": 3.68, "2021": 4.07, "2022": 5.04, "2023": 5.16 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Producción, fabricación, o envasado de bebidas destiladas de agave",
+   "tasas": { "2016": 4.21, "2017": 5.13, "2018": 5.64, "2019": 6.3, "2020": 4.45, "2021": 4.49, "2022": 5.04, "2023": 5.16 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Productor, envasador o fabricante de refrescos que no utiliza en su elaboración como edulcorante únicamente la caña de azúcar",
+   "tasas": { "2016": 5.58, "2017": 5.29, "2018": 6.06, "2019": 5.39, "2020": 4.95, "2021": 4.81, "2022": 4.86, "2023": 4.89 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Refinación de otros metales no ferrosos",
+   "tasas": { "2016": 6.29, "2017": 5.62, "2018": 5.52, "2019": 5.07, "2020": 4.89, "2021": 5.84, "2022": 6.26, "2023": 6.39 } },
+  {
+   "sector": "Industrias manufactureras",
+   "actividad": "Venta en territorio nacional de gasolina y diésel",
+   "tasas": { "2016": 1, "2017": 1.22, "2018": 1.43, "2019": 1.38, "2020": 2.42, "2021": 2.1, "2022": 2.51, "2023": 2.61 } },
+  {
+   "sector": "Información en medios masivos",
+   "actividad": "Edición de libros integrada con la impresión",
+   "tasas": { "2016": 2.94, "2017": 2.32, "2018": 2.86, "2019": 3.32, "2020": 2.35, "2021": 2.4, "2022": 3.28, "2023": 7.29 } },
+  {
+   "sector": "Información en medios masivos",
+   "actividad": "Edición de periódicos integrada con la impresión",
+   "tasas": { "2016": 3.44, "2017": 2.17, "2018": 2.15, "2019": 2.46, "2020": 3.04, "2021": 2.68, "2022": 3.3, "2023": 3.31 } },
+  {
+   "sector": "Información en medios masivos",
+   "actividad": "Otros servicios de telecomunicaciones",
+   "tasas": { "2016": 3.73, "2017": 4.24, "2018": 3.82, "2019": 3.13, "2020": 4.36, "2021": 4.32, "2022": 4.6, "2023": 5.82 } },
+  {
+   "sector": "Información en medios masivos",
+   "actividad": "Reventa de servicios de telecomunicaciones",
+   "tasas": { "2016": 3.36, "2017": 2.7, "2018": 3.04, "2019": 2.02, "2020": 3.19, "2021": 2.76, "2022": 2.94, "2023": 3.99 } },
+  {
+   "sector": "Minería",
+   "actividad": "Extracción de petróleo crudo y a la extracción de hidrocarburos crudos en estado gaseoso (gas natural)",
+   "tasas": { "2016": 3.85, "2017": 5.05, "2018": 3.84, "2019": 5.03, "2020": 4.44, "2021": 4.31, "2022": 4.59, "2023": 5.04 } },
+  {
+   "sector": "Minería",
+   "actividad": "Extracción y explotación de sal",
+   "tasas": { "2016": 7.49, "2017": 6.98, "2018": 8.09, "2019": 6.16, "2020": 6.08, "2021": 6.15, "2022": 6.35, "2023": 6.85 } },
+  {
+   "sector": "Minería",
+   "actividad": "Minería de arena y grava para la construcción",
+   "tasas": { "2016": 7, "2017": 6.46, "2018": 7.99, "2019": 6.19, "2020": 4.53, "2021": 6.73, "2022": 6.95, "2023": 7.65 } },
+  {
+   "sector": "Minería",
+   "actividad": "Minería de carbón mineral",
+   "tasas": { "2016": 1, "2017": 1.17, "2018": 1.13, "2019": 1.03, "2020": 1.88, "2021": 2.41, "2022": 2.41, "2023": 2.41 } },
+  {
+   "sector": "Minería",
+   "actividad": "Minería de cobre y níquel",
+   "tasas": { "2016": 7.53, "2017": 7.77, "2018": 8.97, "2019": 7.98, "2020": 9.81, "2021": 10.54, "2022": 10.9, "2023": 11.19 } },
+  {
+   "sector": "Minería",
+   "actividad": "Minería de fluorita",
+   "tasas": { "2016": 8.06, "2017": 8.77, "2018": 9.29, "2019": 8.96, "2020": 8.28, "2021": 8.12, "2022": 8.62, "2023": 9.09 } },
+  {
+   "sector": "Minería",
+   "actividad": "Minería de hierro",
+   "tasas": { "2016": 6.27, "2017": 6.84, "2018": 6.13, "2019": 8.14, "2020": 5.77, "2021": 6.25, "2022": 7.42, "2023": 7.82 } },
+  {
+   "sector": "Minería",
+   "actividad": "Minería de oro",
+   "tasas": { "2016": 6.44, "2017": 6.4, "2018": 6.42, "2019": 5.51, "2020": 7.48, "2021": 9.12, "2022": 9.41, "2023": 10.37 } },
+  {
+   "sector": "Minería",
+   "actividad": "Minería de otros minerales metálicos",
+   "tasas": { "2016": 9.06, "2017": 9.02, "2018": 9.65, "2019": 8.5, "2020": 6.45, "2021": 8.12, "2022": 8.12, "2023": 8.12 } },
+  {
+   "sector": "Minería",
+   "actividad": "Minería de plata",
+   "tasas": { "2016": 6.23, "2017": 7.59, "2018": 6.86, "2019": 6.78, "2020": 6.33, "2021": 6.3, "2022": 6.5, "2023": 7.55 } },
+  {
+   "sector": "Minería",
+   "actividad": "Minería de plomo y zinc",
+   "tasas": { "2016": 5.73, "2017": 5.97, "2018": 5.2, "2019": 5.64, "2020": 6.51, "2021": 5.97, "2022": 6.16, "2023": 7.85 } },
+  {
+   "sector": "Minería",
+   "actividad": "Perforación de pozos petroleros y de gas",
+   "tasas": { "2016": 4.2, "2017": 4.1, "2018": 4.53, "2019": 5.38, "2020": 6.34, "2021": 6.04, "2022": 6.06, "2023": 6.06 } },
+  {
+   "sector": "Minería",
+   "actividad": "Servicios de explotación o prospección minera y desmantelamiento de torres de perforación",
+   "tasas": { "2016": 5.44, "2017": 4.48, "2018": 5.13, "2019": 5.02, "2020": 5.06, "2021": 6.1, "2022": 6.81, "2023": 6.85 } },
+  {
+   "sector": "Otros servicios excepto actividades del gobierno",
+   "actividad": "Otros servicios como máquinas fotográficas que funcionan con monedas, de casilleros que funcionan con monedas, de guarda paquetes",
+   "tasas": { "2016": 3.96, "2017": 2.75, "2018": 2.53, "2019": 3.08, "2020": 4.5, "2021": 3.51, "2022": 7.64, "2023": 7.64 } },
+  {
+   "sector": "Otros servicios excepto actividades del gobierno",
+   "actividad": "Reparación y mantenimiento de maquinaria y equipo industrial",
+   "tasas": { "2016": 3.44, "2017": 3.56, "2018": 3.48, "2019": 3.17, "2020": 4.96, "2021": 4.99, "2022": 5.1, "2023": 5.22 } },
+  {
+   "sector": "Otros servicios excepto actividades del gobierno",
+   "actividad": "Reparación y mantenimiento de otro equipo electrónico y de equipo de precisión",
+   "tasas": { "2016": 3.1, "2017": 3.45, "2018": 4.09, "2019": 4.73, "2020": 5.85, "2021": 4.83, "2022": 5.83, "2023": 6.96 } },
+  {
+   "sector": "Servicios de alojamiento temporal y de preparación de alimentos y bebidas",
+   "actividad": "Hoteles con otros servicios integrados",
+   "tasas": { "2016": 5.77, "2017": 5.52, "2018": 6.27, "2019": 5.81, "2020": 7.2, "2021": 7.81, "2022": 8.66, "2023": 9.04 } },
+  {
+   "sector": "Servicios de alojamiento temporal y de preparación de alimentos y bebidas",
+   "actividad": "Restaurantes de comida para llevar",
+   "tasas": { "2016": 3.61, "2017": 3.61, "2018": 3.45, "2019": 3.77, "2020": 3.13, "2021": 3.14, "2022": 3.35, "2023": 3.81 } },
+  {
+   "sector": "Servicios de alojamiento temporal y de preparación de alimentos y bebidas",
+   "actividad": "Restaurantes-bar con servicio de meseros",
+   "tasas": { "2016": 5.57, "2017": 5.53, "2018": 6.07, "2019": 5.06, "2020": 4.98, "2021": 4.79, "2022": 7.6, "2023": 7.68 } },
+  {
+   "sector": "Servicios de apoyo a los negocios y manejo de desechos y servicios de remediación",
+   "actividad": "Agencias de colocación",
+   "tasas": { "2016": 2.66, "2017": 1.85, "2018": 3.11, "2019": 3.02, "2020": 2.6, "2021": 3.5, "2022": 3.73, "2023": 5.27 } },
+  {
+   "sector": "Servicios de apoyo a los negocios y manejo de desechos y servicios de remediación",
+   "actividad": "Agencias de viajes",
+   "tasas": { "2016": 1.42, "2017": 1, "2018": 1.27, "2019": 1.35, "2020": 0.83, "2021": 2.83, "2022": 4.39, "2023": 6.81 } },
+  {
+   "sector": "Servicios de apoyo a los negocios y manejo de desechos y servicios de remediación",
+   "actividad": "Manejo de desechos no peligrosos y servicios de remediación a zonas dañadas por desechos no peligrosos",
+   "tasas": { "2016": 4.32, "2017": 2.83, "2018": 3.19, "2019": 3.45, "2020": 3.66, "2021": 3.61, "2022": 4.63, "2023": 5.39 } },
+  {
+   "sector": "Servicios de apoyo a los negocios y manejo de desechos y servicios de remediación",
+   "actividad": "Otros servicios de apoyo a los negocios",
+   "tasas": { "2016": 5.18, "2017": 4.77, "2018": 4.59, "2019": 5.12, "2020": 5.75, "2021": 5.91, "2022": 6.6, "2023": 7.1 } },
+  {
+   "sector": "Servicios de apoyo a los negocios y manejo de desechos y servicios de remediación",
+   "actividad": "Servicios de administración de negocios",
+   "tasas": { "2016": 6.87, "2017": 6.51, "2018": 5.66, "2019": 5.99, "2020": 6.49, "2021": 6.19, "2022": 6.87, "2023": 7.63 } },
+  {
+   "sector": "Servicios de apoyo a los negocios y manejo de desechos y servicios de remediación",
+   "actividad": "Servicios de protección y custodia mediante el monitoreo de sistemas de seguridad",
+   "tasas": { "2016": 3.16, "2017": 4.42, "2018": 4.6, "2019": 3.4, "2020": 3.65, "2021": 5.1, "2022": 5.91, "2023": 6.19 } },
+  {
+   "sector": "Servicios de apoyo a los negocios y manejo de desechos y servicios de remediación",
+   "actividad": "Servicios de recepción de llamadas telefónicas y promoción por teléfono",
+   "tasas": { "2016": 4.75, "2017": 5.84, "2018": 5.9, "2019": 4.7, "2020": 4.44, "2021": 4.42, "2022": 4.43, "2023": 4.44 } },
+  {
+   "sector": "Servicios de apoyo a los negocios y manejo de desechos y servicios de remediación",
+   "actividad": "Suministro de personal permanente",
+   "tasas": { "2016": 3.89, "2017": 3.89, "2018": 3.31, "2019": 3.83, "2020": 3.86, "2021": 3.57, "2022": 4.11, "2023": 4.52 } },
+  {
+   "sector": "Servicios de salud y de asistencia social",
+   "actividad": "Hospitales generales del sector privado que requieran de título de médico conforme a las leyes",
+   "tasas": { "2016": 4.1, "2017": 3.79, "2018": 3.77, "2019": 4.97, "2020": 4.93, "2021": 6.31, "2022": 6.46, "2023": 7.15 } },
+  {
+   "sector": "Servicios financieros y de seguros",
+   "actividad": "Agentes, ajustadores y gestores de seguros de vida",
+   "tasas": { "2016": 5.62, "2017": 6.26, "2018": 7.42, "2019": 6.71, "2020": 6.34, "2021": 6.19, "2022": 6.95, "2023": 7.12 } },
+  {
+   "sector": "Servicios financieros y de seguros",
+   "actividad": "Banca de desarrollo",
+   "tasas": { "2016": 4.13, "2017": 3.09, "2018": 2.6, "2019": 2.71, "2020": 2.27, "2021": 1.68, "2022": 7.06, "2023": 7.41 } },
+  {
+   "sector": "Servicios financieros y de seguros",
+   "actividad": "Banca múltiple o comercial",
+   "tasas": { "2016": 6.04, "2017": 5.12, "2018": 6.04, "2019": 5.33, "2020": 5.3, "2021": 4.89, "2022": 5.07, "2023": 6.29 } },
+  {
+   "sector": "Servicios financieros y de seguros",
+   "actividad": "Calificadora de valores",
+   "tasas": { "2016": 6.71, "2017": 6.01, "2018": 6.26, "2019": 7.29, "2020": 7.4, "2021": 7.58, "2022": 7.59, "2023": 11.48 } },
+  {
+   "sector": "Servicios financieros y de seguros",
+   "actividad": "Casas de bolsa",
+   "tasas": { "2016": 4.07, "2017": 4.66, "2018": 4.28, "2019": 4.34, "2020": 5.54, "2021": 5.05, "2022": 5.53, "2023": 5.81 } },
+  {
+   "sector": "Servicios financieros y de seguros",
+   "actividad": "Compañías afianzadoras",
+   "tasas": { "2016": 6.72, "2017": 5.5, "2018": 5.57, "2019": 6.28, "2020": 6.12, "2021": 5.23, "2022": 5.41, "2023": 6.76 } },
+  {
+   "sector": "Servicios financieros y de seguros",
+   "actividad": "Compañías de seguros no especializadas en seguros de vida",
+   "tasas": { "2016": 4.97, "2017": 4.96, "2018": 4.71, "2019": 5.23, "2020": 6.51, "2021": 5.74, "2022": 5.93, "2023": 6 } },
+  {
+   "sector": "Servicios financieros y de seguros",
+   "actividad": "Compañías especializadas en seguros de vida",
+   "tasas": { "2016": 5.14, "2017": 4.98, "2018": 5.69, "2019": 5.58, "2020": 5.31, "2021": 5.4, "2022": 5.97, "2023": 6.56 } },
+  {
+   "sector": "Servicios financieros y de seguros",
+   "actividad": "Operadora de sociedades de inversión",
+   "tasas": { "2016": 8.37, "2017": 6.91, "2018": 7.42, "2019": 6.99, "2020": 6.28, "2021": 6.04, "2022": 8.59, "2023": 9.02 } },
+  {
+   "sector": "Servicios financieros y de seguros",
+   "actividad": "Otras instituciones de intermediación crediticia y financiera no bursátil",
+   "tasas": { "2016": 3.89, "2017": 4.31, "2018": 5.13, "2019": 3.91, "2020": 4.96, "2021": 5.15, "2022": 6.08, "2023": 6.99 } },
+  {
+   "sector": "Servicios financieros y de seguros",
+   "actividad": "Servicios relacionados con la intermediación crediticia",
+   "tasas": { "2016": 4.26, "2017": 5.61, "2018": 5.4, "2019": 4.67, "2020": 5.06, "2021": 5.8, "2022": 8.16, "2023": 8.8 } },
+  {
+   "sector": "Servicios financieros y de seguros",
+   "actividad": "Sociedades de inversión de capitales",
+   "tasas": { "2016": 5.4, "2017": 5.5, "2018": 5.27, "2019": 5.75, "2020": 5.4, "2021": 5.11, "2022": 5.64, "2023": 5.92 } },
+  {
+   "sector": "Servicios financieros y de seguros",
+   "actividad": "Sociedades financieras de objeto múltiple",
+   "tasas": { "2016": 6.55, "2017": 6.01, "2018": 5.92, "2019": 5.2, "2020": 6.56, "2021": 6.93, "2022": 6.93, "2023": 6.93 } },
+  {
+   "sector": "Servicios financieros y de seguros",
+   "actividad": "Sociedades financieras populares",
+   "tasas": { "2016": 3.32, "2017": 1.88, "2018": 3.01, "2019": 2.19, "2020": 2.39, "2021": 3.32, "2022": 3.5, "2023": 3.82 } },
+  {
+   "sector": "Servicios inmobiliarios y de alquiler de bienes muebles e intangibles",
+   "actividad": "Alquiler de automóviles sin chofer",
+   "tasas": { "2016": 5.13, "2017": 4.38, "2018": 3.82, "2019": 4.44, "2020": 3.56, "2021": 4.09, "2022": 5.4, "2023": 5.84 } },
+  {
+   "sector": "Servicios inmobiliarios y de alquiler de bienes muebles e intangibles",
+   "actividad": "Alquiler de equipo de cómputo y de otras máquinas y mobiliario de oficina",
+   "tasas": { "2016": 2.7, "2017": 3.71, "2018": 4.8, "2019": 3.85, "2020": 3.36, "2021": 5.54, "2022": 5.74, "2023": 6.2 } },
+  {
+   "sector": "Servicios inmobiliarios y de alquiler de bienes muebles e intangibles",
+   "actividad": "Alquiler de equipo para el comercio y los servicios",
+   "tasas": { "2016": 8.11, "2017": 9.41, "2018": 9.07, "2019": 8.73, "2020": 8.01, "2021": 7.59, "2022": 7.86, "2023": 8.49 } },
+  {
+   "sector": "Servicios inmobiliarios y de alquiler de bienes muebles e intangibles",
+   "actividad": "Alquiler de maquinaria y equipo agropecuario, pesquero y para la industria de la transformación",
+   "tasas": { "2016": 7.83, "2017": 6.88, "2018": 6.35, "2019": 7.02, "2020": 4.66, "2021": 7.77, "2022": 8.05, "2023": 8.7 } },
+  {
+   "sector": "Servicios inmobiliarios y de alquiler de bienes muebles e intangibles",
+   "actividad": "Alquiler de oficinas y locales comerciales",
+   "tasas": { "2016": 11.44, "2017": 10.31, "2018": 11.09, "2019": 11.3, "2020": 11.69, "2021": 11.7, "2022": 11.72, "2023": 11.98 } },
+  {
+   "sector": "Servicios inmobiliarios y de alquiler de bienes muebles e intangibles",
+   "actividad": "Alquiler de otros inmuebles",
+   "tasas": { "2016": 10.62, "2017": 12.09, "2018": 11.21, "2019": 10.67, "2020": 11.32, "2021": 11.4, "2022": 11.73, "2023": 11.99 } },
+  {
+   "sector": "Servicios inmobiliarios y de alquiler de bienes muebles e intangibles",
+   "actividad": "Construcción y/o adquisición de otros inmuebles para ser rentados, como terrenos, bodegas, galerones, plantas industriales, naves industriales para ser rentados",
+   "tasas": { "2016": 8.11, "2017": 7.38, "2018": 7.48, "2019": 6.96, "2020": 6.15, "2021": 4.86, "2022": 4.91, "2023": 8.1 } },
+  {
+   "sector": "Servicios inmobiliarios y de alquiler de bienes muebles e intangibles",
+   "actividad": "Inmobiliarias y corredores de bienes raíces",
+   "tasas": { "2016": 6.8, "2017": 7.49, "2018": 7.14, "2019": 7.32, "2020": 8.73, "2021": 8.07, "2022": 8.3, "2023": 8.49 } },
+  {
+   "sector": "Servicios inmobiliarios y de alquiler de bienes muebles e intangibles",
+   "actividad": "Otros servicios relacionados con los servicios inmobiliarios",
+   "tasas": { "2016": 10.45, "2017": 10.23, "2018": 11.15, "2019": 10.03, "2020": 10.65, "2021": 10.49, "2022": 10.79, "2023": 11.03 } },
+  {
+   "sector": "Servicios inmobiliarios y de alquiler de bienes muebles e intangibles",
+   "actividad": "Servicios de administración de inmuebles",
+   "tasas": { "2016": 10.72, "2017": 8.87, "2018": 9.38, "2019": 9.59, "2020": 9.75, "2021": 9.95, "2022": 10.24, "2023": 10.46 } },
+  {
+   "sector": "Servicios profesionales, científicos y técnicos",
+   "actividad": "Agencias de publicidad",
+   "tasas": { "2016": 4.18, "2017": 4.8, "2018": 3.78, "2019": 4.92, "2020": 4.32, "2021": 4.03, "2022": 5.51, "2023": 5.82 } },
+  {
+   "sector": "Servicios profesionales, científicos y técnicos",
+   "actividad": "Otros servicios de consultoría científica y técnica",
+   "tasas": { "2016": 5.79, "2017": 6.2, "2018": 4.93, "2019": 6.23, "2020": 5.22, "2021": 4.75, "2022": 5.99, "2023": 6.32 } },
+  {
+   "sector": "Servicios profesionales, científicos y técnicos",
+   "actividad": "Otros servicios de publicidad",
+   "tasas": { "2016": 4.74, "2017": 4.69, "2018": 4.07, "2019": 4.17, "2020": 3.76, "2021": 3.05, "2022": 3.67, "2023": 5.43 } },
+  {
+   "sector": "Servicios profesionales, científicos y técnicos",
+   "actividad": "Otros servicios profesionales, científicos y técnicos",
+   "tasas": { "2016": 4.59, "2017": 4.32, "2018": 3.94, "2019": 4.74, "2020": 5.07, "2021": 5.17, "2022": 5.51, "2023": 5.55 } },
+  {
+   "sector": "Servicios profesionales, científicos y técnicos",
+   "actividad": "Otros servicios relacionados con la contabilidad",
+   "tasas": { "2016": 3.54, "2017": 3.87, "2018": 3.28, "2019": 4.8, "2020": 4.43, "2021": 4.67, "2022": 5.05, "2023": 5.61 } },
+  {
+   "sector": "Servicios profesionales, científicos y técnicos",
+   "actividad": "Servicios de consultoría en administración",
+   "tasas": { "2016": 4.87, "2017": 4.38, "2018": 4.56, "2019": 4.65, "2020": 4.99, "2021": 5.19, "2022": 5.27, "2023": 5.37 } },
+  {
+   "sector": "Servicios profesionales, científicos y técnicos",
+   "actividad": "Servicios de consultoría en computación",
+   "tasas": { "2016": 4.64, "2017": 3.93, "2018": 4.37, "2019": 3.87, "2020": 5.62, "2021": 5.63, "2022": 6.6, "2023": 7.21 } },
+  {
+   "sector": "Servicios profesionales, científicos y técnicos",
+   "actividad": "Servicios de consultoría en medio ambiente",
+   "tasas": { "2016": 2.82, "2017": 1.78, "2018": 2.9, "2019": 2.5, "2020": 3.1, "2021": 4.4, "2022": 5.41, "2023": 7.69 } },
+  {
+   "sector": "Servicios profesionales, científicos y técnicos",
+   "actividad": "Servicios de contabilidad y auditoría",
+   "tasas": { "2016": 3.85, "2017": 3.65, "2018": 3.97, "2019": 3.52, "2020": 3.83, "2021": 3.93, "2022": 4.33, "2023": 4.36 } },
+  {
+   "sector": "Servicios profesionales, científicos y técnicos",
+   "actividad": "Servicios de ingeniería",
+   "tasas": { "2016": 4.89, "2017": 6.01, "2018": 4.69, "2019": 5.22, "2020": 5.24, "2021": 4.91, "2022": 5.18, "2023": 5.37 } },
+  {
+   "sector": "Servicios profesionales, científicos y técnicos",
+   "actividad": "Servicios de investigación de mercados y encuestas de opinión pública",
+   "tasas": { "2016": 7.94, "2017": 7.12, "2018": 6.45, "2019": 6.88, "2020": 6.42, "2021": 6.01, "2022": 6.5, "2023": 6.99 } },
+  {
+   "sector": "Servicios profesionales, científicos y técnicos",
+   "actividad": "Servicios de levantamiento geofísico",
+   "tasas": { "2016": 8.41, "2017": 7.86, "2018": 8.69, "2019": 8.67, "2020": 7.09, "2021": 8.5, "2022": 8.82, "2023": 8.96 } },
+  {
+   "sector": "Transportes, correos y almacenamiento",
+   "actividad": "Administración de puertos y muelles",
+   "tasas": { "2016": 6.86, "2017": 6.98, "2018": 7.42, "2019": 7.08, "2020": 7.36, "2021": 7.81, "2022": 7.83, "2023": 8.07 } },
+  {
+   "sector": "Transportes, correos y almacenamiento",
+   "actividad": "Autotransporte foráneo de materiales y residuos peligrosos",
+   "tasas": { "2016": 4.62, "2017": 4.78, "2018": 4.93, "2019": 5.05, "2020": 5.42, "2021": 5.86, "2022": 6.25, "2023": 6.44 } },
+  {
+   "sector": "Transportes, correos y almacenamiento",
+   "actividad": "Otro autotransporte foráneo de carga especializado",
+   "tasas": { "2016": 4.44, "2017": 5.68, "2018": 5.16, "2019": 4.7, "2020": 5.78, "2021": 6, "2022": 6.47, "2023": 6.66 } },
+  {
+   "sector": "Transportes, correos y almacenamiento",
+   "actividad": "Otro autotransporte foráneo de carga general",
+   "tasas": { "2016": 4.6, "2017": 4.46, "2018": 3.72, "2019": 5.06, "2020": 5.88, "2021": 6.08, "2022": 6.55, "2023": 6.75 } },
+  {
+   "sector": "Transportes, correos y almacenamiento",
+   "actividad": "Otro autotransporte local de carga especializado",
+   "tasas": { "2016": 4.88, "2017": 5.1, "2018": 4.23, "2019": 5.31, "2020": 5.5, "2021": 5.73, "2022": 6.18, "2023": 6.94 } },
+  {
+   "sector": "Transportes, correos y almacenamiento",
+   "actividad": "Otro autotransporte local de carga general",
+   "tasas": { "2016": 3.91, "2017": 2.92, "2018": 3.04, "2019": 3.93, "2020": 4.84, "2021": 5.06, "2022": 5.3, "2023": 5.46 } },
+  {
+   "sector": "Transportes, correos y almacenamiento",
+   "actividad": "Otros servicios de almacenamiento con instalaciones especializadas",
+   "tasas": { "2016": 6.59, "2017": 6.29, "2018": 6.05, "2019": 7.43, "2020": 5.83, "2021": 6.58, "2022": 6.65, "2023": 6.79 } },
+  {
+   "sector": "Transportes, correos y almacenamiento",
+   "actividad": "Otros servicios de intermediación para el transporte de carga",
+   "tasas": { "2016": 2.19, "2017": 2.22, "2018": 2.41, "2019": 1.94, "2020": 2.01, "2021": 2.58, "2022": 2.81, "2023": 2.9 } },
+  {
+   "sector": "Transportes, correos y almacenamiento",
+   "actividad": "Otros servicios relacionados con el transporte",
+   "tasas": { "2016": 5.92, "2017": 5.41, "2018": 5.55, "2019": 5.73, "2020": 5.59, "2021": 6.67, "2022": 7.3, "2023": 7.53 } },
+  {
+   "sector": "Transportes, correos y almacenamiento",
+   "actividad": "Otros servicios relacionados con el transporte aéreo",
+   "tasas": { "2016": 5.64, "2017": 6.55, "2018": 5.76, "2019": 5.28, "2020": 4.58, "2021": 4.48, "2022": 7.51, "2023": 7.74 } },
+  {
+   "sector": "Transportes, correos y almacenamiento",
+   "actividad": "Otros servicios relacionados con el transporte por agua",
+   "tasas": { "2016": 6.84, "2017": 7.2, "2018": 6.94, "2019": 8.8, "2020": 7.16, "2021": 5.9, "2022": 7.51, "2023": 7.92 } },
+  {
+   "sector": "Transportes, correos y almacenamiento",
+   "actividad": "Servicios de administración de carreteras, puentes y servicios auxiliares",
+   "tasas": { "2016": 5.24, "2017": 3.75, "2018": 6.29, "2019": 3.63, "2020": 4.08, "2021": 5.09, "2022": 6.17, "2023": 6.22 } },
+  {
+   "sector": "Transportes, correos y almacenamiento",
+   "actividad": "Servicios de carga y descarga para el transporte por agua",
+   "tasas": { "2016": 6.08, "2017": 5.89, "2018": 5.24, "2019": 5.24, "2020": 6.36, "2021": 4.7, "2022": 5.76, "2023": 6.59 } },
+  {
+   "sector": "Transportes, correos y almacenamiento",
+   "actividad": "Servicios de mensajería y paquetería foránea",
+   "tasas": { "2016": 4.83, "2017": 4.3, "2018": 4.05, "2019": 4.39, "2020": 5.17, "2021": 4.79, "2022": 5.17, "2023": 5.18 } },
+  {
+   "sector": "Transportes, correos y almacenamiento",
+   "actividad": "Transporte aéreo no regular de pasajeros y de carga por vía aérea, sin rutas ni horarios fijos",
+   "tasas": { "2016": 3.83, "2017": 3.5, "2018": 3.6, "2019": 2.96, "2020": 3.45, "2021": 3.66, "2022": 4.66, "2023": 4.88 } },
+  {
+   "sector": "Transportes, correos y almacenamiento",
+   "actividad": "Transporte aéreo regular de pasajeros y de carga en aeronaves con matrícula extranjera con rutas y horarios establecidos",
+   "tasas": { "2016": 3.13, "2017": 4.46, "2018": 3.87, "2019": 4.02, "2020": 4.82, "2021": 3.41, "2022": 4.61, "2023": 5.43 } },
+  {
+   "sector": "Transportes, correos y almacenamiento",
+   "actividad": "Transporte aéreo regular de pasajeros y de carga en aeronaves con matrícula nacional con rutas y horarios establecidos",
+   "tasas": { "2016": 5.08, "2017": 5.49, "2018": 5.46, "2019": 7.89, "2020": 5.69, "2021": 4.76, "2022": 5.89, "2023": 6.2 } },
+  {
+   "sector": "Transportes, correos y almacenamiento",
+   "actividad": "Transporte de gas natural por ductos",
+   "tasas": { "2016": 6.12, "2017": 5.79, "2018": 5.82, "2019": 6.41, "2020": 7.3, "2021": 7.5, "2022": 8.41, "2023": 8.41 } },
+  {
+   "sector": "Transportes, correos y almacenamiento",
+   "actividad": "Transporte marítimo de altura",
+   "tasas": { "2016": 3.22, "2017": 3.87, "2018": 4.24, "2019": 4.16, "2020": 4.24, "2021": 4.68, "2022": 5.12, "2023": 5.41 } },
+  {
+   "sector": "Transportes, correos y almacenamiento",
+   "actividad": "Transporte marítimo de altura o de cabotaje de petróleo y gas natural por mar",
+   "tasas": { "2016": 2.22, "2017": 1.67, "2018": 2.06, "2019": 3.13, "2020": 2.53, "2021": 2.12, "2022": 2.69, "2023": 2.71 } },
+  {
+   "sector": "Transportes, correos y almacenamiento",
+   "actividad": "Transporte marítimo de cabotaje",
+   "tasas": { "2016": 6.59, "2017": 7.58, "2018": 6.18, "2019": 6.61, "2020": 6.49, "2021": 5.9, "2022": 8.67, "2023": 9.2 } },
+  {
+   "sector": "Transportes, correos y almacenamiento",
+   "actividad": "Transporte por ferrocarril de pasajeros y de carga",
+   "tasas": { "2016": 6.03, "2017": 5.67, "2018": 5.5, "2019": 5.8, "2020": 7.61, "2021": 7.02, "2022": 7.14, "2023": 7.23 } },
+  {
+   "sector": "Transportes, correos y almacenamiento",
+   "actividad": "Transporte terrestre foráneo de pasajeros",
+   "tasas": { "2016": 4.89, "2017": 4.13, "2018": 3.77, "2019": 4.5, "2020": 3.77, "2021": 5, "2022": 6.08, "2023": 6.37 } }
+ ]
+}

@@ -139,6 +139,10 @@ foreach (Type regla in typeof(CFDIManager.Web.Services.Riesgo.IReglaRiesgo).Asse
 builder.Services.AddSingleton<CFDIManager.Web.Services.Riesgo.EstadoEvaluacionRiesgo>();
 builder.Services.AddHostedService<CFDIManager.Web.Services.Riesgo.EvaluacionRiesgoHostedService>();
 
+// Indicadores económicos del Dashboard de riesgo fiscal (dólar DOF, y con token de Banxico: euro, dólar canadiense e INPC).
+builder.Services.AddSingleton<CFDIManager.Web.Services.Indicadores.IndicadoresEconomicosService>();
+builder.Services.AddHostedService<CFDIManager.Web.Services.Indicadores.IndicadoresEconomicosHostedService>();
+
 // La carpeta de XML de cada empresa (Storage) es la fuente de verdad; la base se
 // mantiene sincronizada sola al arrancar y cada SincronizacionStorage:Minutos.
 builder.Services.AddSingleton<EstadoSincronizacionStorage>();
@@ -171,6 +175,8 @@ builder.Services.AddSingleton<CFDIManager.Web.Services.Cif.ConstanciaFiscalServi
 
 // Opiniones de cumplimiento y acuses de declaraciones de cada empresa (Empresas → General / Declaraciones).
 builder.Services.AddSingleton<CFDIManager.Web.Services.Cif.ArchivosSatService>();
+// Tasas efectivas de ISR del SAT por actividad contra la de la empresa (Dashboard de riesgo fiscal).
+builder.Services.AddSingleton<CFDIManager.Web.Services.Indicadores.TasasEfectivasIsrService>();
 builder.Services.AddScoped<CFDIManager.Web.Services.Cif.DiotBovedaService>();
 // DIOT: catálogo de proveedores de SINUBE, cálculo y TXT.
 builder.Services.AddScoped<CFDIManager.Web.Services.Diot.DiotService>();

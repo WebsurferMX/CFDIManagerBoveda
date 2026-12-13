@@ -1,0 +1,817 @@
+@page "/riesgo-fiscal/dashboard"
+@attribute [Authorize(Policy = "Tarea:riesgo-fiscal")]
+@implements IDisposable
+
+@using System.Globalization
+@using CFDIParser.Models
+@using CFDIParser.Services
+@using CFDIManager.Web.Services
+@using CFDIManager.Web.Services.Cif
+@using CFDIManager.Web.Services.Sat
+@using CFDIManager.Web.Services.Sinube.ContabilidadElectronica
+@using CFDIManager.Web.Services.Indicadores
+
+@inject PostgreSqlRepository Repo
+@inject EmpresaContext EmpresaContext
+@inject PeriodoTrabajoService Periodo
+@inject ArchivosSatService Archivos
+@inject ConstanciaFiscalService Constancias
+@inject InicioOperacionesContabilidad InicioOperaciones
+@inject IndicadoresEconomicosService IndicadoresSvc
+@inject TasasEfectivasIsrService TasasIsr
+
+<PageTitle>Dashboard de riesgo fiscal</PageTitle>
+
+<div class="rd-page d-flex flex-column gap-3 pb-4">
+    <header class="encabezado mb-0">
+        <div>
+            <span class="eyebrow">Riesgo fiscal</span>
+            <h1>Dashboard</h1>
+        </div>
+        <div class="encabezado-derecha">
+            @if (EmpresaContext.TieneEmpresaActiva)
+            {
+                <span class="empresa-chip"><i class="bi bi-building"></i> @EmpresaContext.Rfc · @EmpresaContext.NombreEmpresa</span>
+            }
+        </div>
+    </header>
+
+    @if (!EmpresaContext.TieneEmpresaActiva)
+    {
+        <div class="alert alert-info mb-0">Elige una empresa arriba.</div>
+    }
+    else
+    {
+        <div class="rd-barra">
+            <label class="rd-filtro">
+                <span>Ejercicio</span>
+                <select class="form-select form-select-sm" value="@Anio" @onchange="e => CambiarPeriodo(int.Parse((string)e.Value!), Mes)" disabled="@Cargando">
+                    @for (int a = DateTime.Today.Year; a >= 2018; a--)
+                    {
+                        <option value="@a" selected="@(a == Anio)">@a</option>
+                    }
+                </select>
+            </label>
+            <div class="rd-meses" role="group" aria-label="Mes">
+                @for (int m = 1; m <= 12; m++)
+                {
+                    int mes = m;
+                    <button type="button" class="rd-mes @(mes == Mes ? "activo" : null)" disabled="@Cargando" @onclick="() => CambiarPeriodo(Anio, mes)">
+                        @Mx.DateTimeFormat.GetAbbreviatedMonthName(mes).TrimEnd('.')
+                    </button>
+                }
+            </div>
+            <a class="boton ms-auto" href="riesgo-fiscal/evaluacion"><i class="bi bi-clipboard2-pulse"></i> Evaluación</a>
+        </div>
+
+        @if (Cargando)
+        {
+            <BarraProgreso Texto="Reuniendo la información del periodo…" Icono="bi-database-fill" />
+        }
+        else if (Datos is not null)
+        {
+            @* ---------- Totales del periodo ---------- *@
+            <div class="rd-kpis">
+                @Kpi("Facturas emitidas vigentes", "bi-file-earmark-arrow-up-fill", "#7c3aed", Datos.TotalIngresosEmitidos, Datos.IngresosEmitidos,
+                     [("Notas de crédito emitidas", Datos.TotalEgresosEmitidos), ("Pagos de clientes", Datos.TotalPagosEmitidos)])
+                @Kpi("Facturas recibidas vigentes", "bi-file-earmark-arrow-down-fill", "#0284c7", Datos.TotalIngresosRecibidos, Datos.IngresosRecibidos,
+                     [("Notas de crédito recibidas", Datos.TotalEgresosRecibidos), ("Pagos a proveedores", Datos.TotalPagosRecibidos)])
+                @Kpi("Nóminas emitidas vigentes", "bi-cash-coin", "#d97706", Datos.TotalNominasEmitidas, Datos.NominasEmitidas,
+                     [("Facturación neta", Datos.FacturacionNeta), ("Compras netas", Datos.ComprasNetas)])
+                @Kpi("CFDI cancelados", "bi-x-octagon-fill", "#dc2626", Datos.TotalCanceladosEmitidos + Datos.TotalCanceladosRecibidos, Datos.CanceladosEmitidos + Datos.CanceladosRecibidos,
+                     [($"Emitidos ({Datos.CanceladosEmitidos:N0})", Datos.TotalCanceladosEmitidos), ($"Recibidos ({Datos.CanceladosRecibidos:N0})", Datos.TotalCanceladosRecibidos)])
+            </div>
+
+            <div class="rd-rejilla">
+                @PanelRiesgo()
+                @PanelCumplimiento()
+                @PanelRecomendaciones()
+                @PanelConciliacion()
+                @PanelListaNegra()
+                @PanelImpuestos()
+                @PanelIndicadores()
+            </div>
+        }
+    }
+</div>
+
+<Modal Visible="VerTasa" Titulo="Tasa efectiva de ISR" Icono="bi-percent" Tamano="lg" OnCerrar="() => VerTasa = false">
+    <ChildContent>
+    <div class="rd-info">
+        <h6><i class="bi bi-diagram-3"></i> Actividad económica</h6>
+        <p class="mb-1"><small>Preponderante en la Constancia de Situación Fiscal: <strong>@(string.IsNullOrEmpty(Tasa?.ActividadCsf) ? "sin CSF cargada" : Tasa.ActividadCsf)</strong>
+            @if (Tasa is not null && Tasa.ActividadCsf != "")
+            {
+                @(TasasEfectivasIsrService.Buscar(Tasa.ActividadCsf) is { } enTabla ? $" → con tasa publicada ({enTabla.Sector})" : " → el SAT no publica tasa para esta actividad")
+            }
+        </small></p>
+        <div class="row g-2">
+            <div class="col-md-5">
+                <label class="form-label small mb-0" for="tasa-sector">Sector</label>
+                <select id="tasa-sector" class="form-select form-select-sm" @bind="TasaSector" @bind:after="CambioSector">
+                    <option value="">La de la CSF</option>
+                    @foreach (string sector in TasasEfectivasIsrService.Sectores)
+                    {
+                        <option value="@sector">@sector</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-7">
+                <label class="form-label small mb-0" for="tasa-actividad">Actividad</label>
+                <select id="tasa-actividad" class="form-select form-select-sm" @bind="TasaActividad" disabled="@(TasaSector == "")">
+                    <option value="">Elige la actividad</option>
+                    @foreach (TasaEfectivaSat a in TasasEfectivasIsrService.Actividades.Where(a => a.Sector == TasaSector))
+                    {
+                        <option value="@a.Actividad">@a.Actividad</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <h6><i class="bi bi-calculator"></i> Declaración anual</h6>
+        <div class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label small mb-0" for="tasa-ejercicio">Ejercicio</label>
+                <input id="tasa-ejercicio" type="number" class="form-control form-control-sm" @bind="TasaEjercicio" @bind:after="CargarCaptura" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small mb-0" for="tasa-isr">ISR causado</label>
+                <input id="tasa-isr" type="number" step="0.01" min="0" class="form-control form-control-sm" @bind="TasaIsr" disabled="@TasaDeDeclaracion" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small mb-0" for="tasa-ingresos">Ingresos acumulables</label>
+                <input id="tasa-ingresos" type="number" step="0.01" min="0" class="form-control form-control-sm" @bind="TasaIngresos" disabled="@TasaDeDeclaracion" />
+            </div>
+            <div class="col-md-2 text-end">
+                <strong class="rd-tasa-calculada">@(TasaIngresos > 0 ? (TasaIsr / TasaIngresos * 100).ToString("N2", Mx) + " %" : "—")</strong>
+            </div>
+        </div>
+        <p class="mt-1 mb-0"><small>
+            @if (TasaDeDeclaracion)
+            {
+                <span>Tomado de la declaración anual del ejercicio cargada en Empresas → Declaraciones.</span>
+            }
+            else
+            {
+                <span>Tasa efectiva = ISR causado ÷ ingresos acumulables de la última declaración anual del ejercicio. Si en Empresas → Declaraciones se carga la declaración completa (no solo el acuse), se lee sola.</span>
+            }
+        </small></p>
+    </div>
+    </ChildContent>
+    <Pie>
+        <button type="button" class="boton" @onclick="() => VerTasa = false">Cancelar</button>
+        <button type="button" class="boton principal" disabled="@(TasaSector != "" && TasaActividad == "")" @onclick="GuardarTasa"><i class="bi bi-check-lg"></i> Guardar</button>
+    </Pie>
+</Modal>
+
+<Modal Visible="VerInfoIndicadores" Titulo="Indicadores Económicos" Icono="bi-bar-chart-line-fill" Tamano="lg" OnCerrar="() => VerInfoIndicadores = false">
+    <div class="rd-info">
+        <h6><i class="bi bi-percent"></i> Tasas Efectivas de ISR</h6>
+        <p>El SAT publica, por sector y subsector, las tasas efectivas mínimas de ISR que las empresas deberían declarar. Estar por debajo de estas tasas puede representar un alto riesgo de auditoría. Para que el cálculo de la tasa efectiva se realice adecuadamente, es importante tener configurado en CFDI Manager el sector y subsector de la empresa en los datos de registro.</p>
+
+        <h6><i class="bi bi-currency-exchange"></i> Tipo de Cambio DOF</h6>
+        <p>Diariamente se descarga el tipo de cambio DOF del dólar estadounidense, dólar canadiense y euro para detectar discrepancias en operaciones en moneda extranjera, ya que se debe utilizar el tipo de cambio publicado en el Diario Oficial de la Federación del día anterior a la fecha de emisión (CFF Art. 20, Párrafo 3).</p>
+
+        <h6><i class="bi bi-graph-up-arrow"></i> INPC e Inflación</h6>
+        <p>Bóveda con los datos del Índice Nacional de Precios al Consumidor (INPC) publicados por Banxico.</p>
+        <div class="rd-formula" aria-label="Inflación anual = (INPC del mes actual menos INPC del mismo mes del año anterior) entre INPC del mismo mes del año anterior, por 100">
+            <span>Inflación anual =</span>
+            <span class="rd-parentesis">(</span>
+            <span class="rd-fraccion">
+                <span>INPC<sub>mes actual</sub> − INPC<sub>mismo mes del año anterior</sub></span>
+                <span>INPC<sub>mismo mes del año anterior</sub></span>
+            </span>
+            <span class="rd-parentesis">)</span>
+            <span>× 100</span>
+        </div>
+
+        <h6><i class="bi bi-cash-stack"></i> Salarios Mínimos</h6>
+        <p>Información Historica de salarios mínimos de la Zona Libre de la Frontera Norte y del resto del país (General).</p>
+
+        <div class="rd-token">
+            <label for="token-banxico">Token del SIE de Banxico <small>(euro, dólar canadiense e INPC)</small></label>
+            <div class="d-flex gap-2">
+                <input id="token-banxico" type="password" class="form-control form-control-sm" autocomplete="off"
+                       placeholder="@(IndicadoresSvc.TieneToken ? "Guardado (escribe otro para cambiarlo)" : "Pega aquí el token")" @bind="TokenBanxico" />
+                <button type="button" class="boton principal" disabled="@ActualizandoIndicadores" @onclick="GuardarToken"><i class="bi bi-check-lg"></i> Guardar</button>
+            </div>
+            <a href="https://www.banxico.org.mx/SieAPIRest/service/v1/token" target="_blank" rel="noopener">Obtener un token de Banxico</a>
+        </div>
+    </div>
+</Modal>
+
+@code {
+    private static readonly CultureInfo Mx = new("es-MX");
+
+    private int Anio;
+    private int Mes;
+    private bool Cargando;
+
+    private DashboardDto? Datos;
+    private EvaluacionRiesgoDto? Evaluacion;
+    private OpinionCumplimientoDto? OpinionSat;
+    private OpinionCumplimientoDto? OpinionImss;
+    private ConstanciaFiscalDto? Constancia;
+    private List<DeclaracionSatDto> Declaraciones = [];
+    private List<AcuseContabilidadSat> AcusesCe = [];
+    private DateTime? CeConsultado;
+    private ObligacionContabilidad? ObligacionCe;
+    private BuzonTributarioSat? Buzon;
+    private EmpresaSatDto? AccesoSat;
+    private List<EfosCoincidenciaDto> Efos = [];
+    private List<Lista69CoincidenciaDto> Lista69 = [];
+    private List<(string Supuesto, DateTime? Fecha)> PropioLista69 = [];
+    private SatCierreDto? Cierre;
+    private IndicadoresGuardados Indicadores = new();
+    private bool VerInfoIndicadores;
+    private ComparacionTasaEfectiva? Tasa;
+    private bool VerTasa;
+    private string TasaSector = "";
+    private string TasaActividad = "";
+    private int TasaEjercicio;
+    private decimal TasaIsr;
+    private decimal TasaIngresos;
+    private bool TasaDeDeclaracion;
+    private bool ActualizandoIndicadores;
+    private string TokenBanxico = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        EmpresaContext.OnChange += EmpresaCambio;
+        PeriodoInicial();
+        await Cargar();
+    }
+
+    public void Dispose() => EmpresaContext.OnChange -= EmpresaCambio;
+
+    private void EmpresaCambio() => _ = InvokeAsync(async () =>
+    {
+        PeriodoInicial();
+        await Cargar();
+        StateHasChanged();
+    });
+
+    private void PeriodoInicial()
+    {
+        if (!EmpresaContext.TieneEmpresaActiva)
+            return;
+
+        PeriodoEmpresa p = Periodo.De(EmpresaContext.EmpresaId);
+        Anio = p.Anio;
+        Mes = p.Mes;
+    }
+
+    private async Task CambiarPeriodo(int anio, int mes)
+    {
+        Anio = anio;
+        Mes = mes;
+        await Cargar();
+    }
+
+    /// <summary>Todo lo guardado (base de datos y Storage): no entra al SAT ni a SINUBE.</summary>
+    private async Task Cargar()
+    {
+        if (!EmpresaContext.TieneEmpresaActiva)
+            return;
+
+        Cargando = true;
+        StateHasChanged();
+        long id = EmpresaContext.EmpresaId;
+        string rfc = EmpresaContext.Rfc;
+        DateTime inicio = new(Anio, Mes, 1);
+
+        try
+        {
+            await Task.Run(() =>
+            {
+                Datos = Repo.ObtenerDashboard(id, inicio, inicio.AddMonths(1).AddDays(-1));
+                Evaluacion = Repo.ObtenerUltimaEvaluacionRiesgo(id, Anio, Mes);
+                OpinionSat = Archivos.ObtenerOpinion(id, "SAT");
+                OpinionImss = Archivos.ObtenerOpinion(id, "IMSS");
+                Constancia = Constancias.Obtener(id);
+                Declaraciones = Archivos.ObtenerDeclaraciones(id);
+                (AcusesCe, CeConsultado) = InicioOperaciones.Acuses(rfc);
+                ObligacionCe = InicioOperaciones.Obligacion(id, rfc);
+                Buzon = BuzonTributarioSat.Leer(id);
+                AccesoSat = Repo.ObtenerEmpresaSat(id);
+                Efos = Repo.ObtenerCoincidenciasEfos(id);
+                Lista69 = Repo.ObtenerCoincidenciasLista69(id);
+                PropioLista69 = Repo.ObtenerLista69Rfc(rfc);
+                Cierre = Repo.ObtenerCierre(id, Anio * 100 + Mes);
+                Indicadores = IndicadoresSvc.Leer();
+                Tasa = TasasIsr.Comparar(id, Anio - 1);
+            });
+        }
+        finally
+        {
+            Cargando = false;
+        }
+    }
+
+    // ---------- Utilidades ----------
+
+    private static string M(decimal monto) => monto.ToString("C2", Mx);
+
+    private string NombrePeriodo => Mx.TextInfo.ToTitleCase(new DateTime(Anio, Mes, 1).ToString("MMMM yyyy", Mx));
+
+    private RenderFragment Kpi(string titulo, string icono, string color, decimal monto, long cantidad, (string Texto, decimal Monto)[] detalle) =>
+        @<div class="rd-kpi" style="--c: @color">
+            <div class="rd-kpi-cabeza">
+                <span class="rd-icono"><i class="bi @icono"></i></span>
+                <span class="rd-kpi-titulo">@titulo</span>
+            </div>
+            <div class="rd-kpi-monto">@M(monto)</div>
+            <div class="rd-kpi-cantidad">@cantidad.ToString("N0", Mx) CFDI · @NombrePeriodo</div>
+            @foreach ((string texto, decimal m) in detalle)
+            {
+                <div class="rd-kpi-linea"><span>@texto</span><span>@M(m)</span></div>
+            }
+        </div>;
+
+    private RenderFragment Panel(string titulo, string icono, string color, RenderFragment cuerpo, string? enlace = null, string? textoEnlace = null, RenderFragment? acciones = null) =>
+        @<section class="rd-panel" style="--c: @color">
+            <header class="rd-panel-titulo">
+                <span class="rd-icono chico"><i class="bi @icono"></i></span>
+                <span>@titulo</span>
+                @if (acciones is not null)
+                {
+                    <span class="ms-auto d-flex gap-1">@acciones</span>
+                }
+            </header>
+            <div class="rd-panel-cuerpo">@cuerpo</div>
+            @if (enlace is not null)
+            {
+                <a class="rd-panel-pie" href="@enlace">@textoEnlace <i class="bi bi-arrow-right"></i></a>
+            }
+        </section>;
+
+    /// <summary>Indicador: punto de color, texto y valor a la derecha.</summary>
+    private static RenderFragment Renglon(string tono, string texto, string valor, string? detalle = null) =>
+        @<div class="rd-renglon">
+            <span class="rd-punto @tono"></span>
+            <span class="rd-renglon-texto">@texto@if (detalle is not null) {<small>@detalle</small>}</span>
+            <span class="rd-renglon-valor @tono">@valor</span>
+        </div>;
+
+    // ---------- Riesgo fiscal (motor) ----------
+
+    private static string Nivel(HallazgoRiesgoDto h) => h.Critico || h.Penalizacion > 0 ? "urgente" : h.Puntos > 0 ? "relevante" : "informativo";
+
+    private RenderFragment PanelRiesgo() => Panel("Riesgo fiscal", "bi-speedometer2", "#dc2626", CuerpoRiesgo(), "riesgo-fiscal/evaluacion", "Ver evaluación");
+
+    private RenderFragment CuerpoRiesgo() => __builder =>
+    {
+        if (Evaluacion is not { } e)
+        {
+            <div class="rd-vacio"><i class="bi bi-hourglass"></i>Sin evaluación de @NombrePeriodo.ToLower(Mx)</div>
+            return;
+        }
+
+        string tono = e.Semaforo switch { "ROJO" => "rojo", "AMARILLO" => "amarillo", "VERDE" => "verde", _ => "gris" };
+        decimal observado = e.Hallazgos.Where(h => Nivel(h) != "informativo").Sum(h => h.Monto ?? 0);
+
+        <div class="rd-riesgo">
+            <div class="rd-medidor @tono" style="--p: @Math.Clamp(e.Puntaje, 0, 100).ToString("0.##", CultureInfo.InvariantCulture)">
+                <strong>@e.Puntaje.ToString("N2", Mx)</strong>
+                <small>@e.Semaforo</small>
+            </div>
+            <div class="rd-riesgo-datos">
+                <div class="rd-monto-observado">
+                    <span>Monto observado</span>
+                    <strong>@M(observado)</strong>
+                </div>
+                <small>Evaluado el @e.Fecha.ToString("dd/MM/yyyy HH:mm") · esquema @e.Esquema</small>
+            </div>
+        </div>
+
+        @foreach ((string nivel, string titulo, string icono) in new[] { ("urgente", "Urgente", "bi-exclamation-octagon-fill"), ("relevante", "Relevante", "bi-exclamation-triangle-fill"), ("informativo", "Informativo", "bi-info-circle-fill") })
+        {
+            List<HallazgoRiesgoDto> lista = e.Hallazgos.Where(h => Nivel(h) == nivel).OrderByDescending(h => h.Puntos + h.Penalizacion).ToList();
+            <details class="rd-nivel @nivel" open="@(nivel != "informativo" && lista.Count > 0)">
+                <summary>
+                    <i class="bi @icono"></i>@titulo
+                    <span class="rd-nivel-cuenta">@lista.Count</span>
+                    <span class="ms-auto">@M(lista.Sum(h => h.Monto ?? 0))</span>
+                </summary>
+                @foreach (HallazgoRiesgoDto h in lista)
+                {
+                    <div class="rd-hallazgo" data-tip="@h.Mensaje">
+                        <span class="rd-regla">@h.ReglaId</span>
+                        <span class="rd-hallazgo-nombre">@h.NombreRegla</span>
+                        <span class="rd-hallazgo-monto">@(h.Monto is decimal mo ? M(mo) : "")</span>
+                    </div>
+                }
+                @if (lista.Count == 0)
+                {
+                    <div class="rd-hallazgo text-body-secondary">Sin hallazgos</div>
+                }
+            </details>
+        }
+    };
+
+    // ---------- Cumplimiento: opiniones, obligaciones del periodo y Buzón ----------
+
+    private static (string Tono, string Texto) TonoOpinion(OpinionCumplimientoDto? o) => o?.Sentido switch
+    {
+        null => ("gris", "Sin consultar"),
+        "POSITIVO" => ("verde", "Positiva"),
+        "NEGATIVO" => ("rojo", "Negativa"),
+        "SIN OBLIGACIONES" => ("verde", "Sin obligaciones"),
+        string s => ("amarillo", Mx.TextInfo.ToTitleCase(s.ToLower(Mx)))
+    };
+
+    /// <summary>Acuse de una declaración del periodo, o si falta según su vencimiento.</summary>
+    private RenderFragment Obligacion(string nombre, string tipo, DateTime vence)
+    {
+        DeclaracionSatDto? acuse = Declaraciones
+            .Where(d => d.Tipo == tipo && d.Ejercicio == Anio && d.Periodo == Mes)
+            .OrderByDescending(d => d.FechaPresentacion).FirstOrDefault();
+
+        if (acuse is not null)
+            return Renglon("verde", nombre, "Presentada", $"{acuse.TipoDeclaracion} · {acuse.FechaPresentacion:dd/MM/yyyy}");
+
+        return vence < DateTime.Today
+            ? Renglon("rojo", nombre, "Sin acuse", $"Venció el {vence:dd/MM/yyyy}")
+            : Renglon("gris", nombre, "Por vencer", $"Vence el {vence:dd/MM/yyyy}");
+    }
+
+    private RenderFragment ContabilidadElectronica()
+    {
+        string rfc = EmpresaContext.Rfc;
+        DateTime vence = CalendarioContabilidad.Vencimiento(rfc, Anio, Mes);
+
+        if (ObligacionCe is { Obligada: false })
+            return Renglon("gris", "Contabilidad electrónica", "No obligada", ObligacionCe.Motivo);
+
+        if (CeConsultado is null)
+            return Renglon("gris", "Contabilidad electrónica", "Sin consultar", "Consulta los envíos en Contabilidad Electrónica");
+
+        AcuseContabilidadSat? balanza = AcusesCe
+            .Where(a => a.Anio == Anio && a.Mes == Mes && a.Tipo is "BN" or "BC")
+            .OrderByDescending(a => a.FechaRecepcion).FirstOrDefault();
+
+        string consultado = $"Consultado el {CeConsultado:dd/MM/yyyy}";
+        return balanza switch
+        {
+            { Aceptado: true } => Renglon("verde", "Contabilidad electrónica", "Aceptada", $"Balanza {balanza.Folio} · {consultado}"),
+            { Rechazado: true } => Renglon("rojo", "Contabilidad electrónica", "Rechazada", $"Balanza {balanza.Folio} · {consultado}"),
+            not null => Renglon("amarillo", "Contabilidad electrónica", "Recibida", $"Balanza {balanza.Folio} · {consultado}"),
+            null when vence < DateTime.Today => Renglon("rojo", "Contabilidad electrónica", "Falta", $"Venció el {vence:dd/MM/yyyy} · {consultado}"),
+            _ => Renglon("gris", "Contabilidad electrónica", "Por vencer", $"Vence el {vence:dd/MM/yyyy}")
+        };
+    }
+
+    private RenderFragment PanelCumplimiento() => Panel("Cumplimiento", "bi-shield-check", "#059669", CuerpoCumplimiento(), "buzon-tributario", "Ver Buzón tributario");
+
+    private RenderFragment CuerpoCumplimiento() => __builder =>
+    {
+        (string tSat, string xSat) = TonoOpinion(OpinionSat);
+        (string tImss, string xImss) = TonoOpinion(OpinionImss);
+        DateTime siguiente = new DateTime(Anio, Mes, 1).AddMonths(1);
+
+        <div class="rd-subtitulo">Opiniones de cumplimiento</div>
+        <div class="rd-opiniones">
+            <div class="rd-opinion @tSat">
+                <span class="rd-opinion-nombre"><i class="bi bi-bank2"></i> SAT</span>
+                <strong>@xSat</strong>
+                <small>@(OpinionSat?.FechaEmision?.ToString("dd/MM/yyyy") ?? "—")</small>
+            </div>
+            <div class="rd-opinion @tImss">
+                <span class="rd-opinion-nombre"><i class="bi bi-hospital"></i> IMSS</span>
+                <strong>@xImss</strong>
+                <small>@(OpinionImss?.FechaEmision?.ToString("dd/MM/yyyy") ?? "—")</small>
+            </div>
+            <div class="rd-opinion @(Constancia is null ? "gris" : Constancia.EstatusPadron.Contains("ACTIVO", StringComparison.OrdinalIgnoreCase) ? "verde" : "amarillo")">
+                <span class="rd-opinion-nombre"><i class="bi bi-person-vcard"></i> Padrón</span>
+                <strong>@(Constancia is null ? "Sin CSF" : Mx.TextInfo.ToTitleCase(Constancia.EstatusPadron.ToLower(Mx)))</strong>
+                <small>@(Constancia?.Cargada.ToString("dd/MM/yyyy") ?? "—")</small>
+            </div>
+        </div>
+
+        <div class="rd-subtitulo">Obligaciones de @NombrePeriodo.ToLower(Mx)</div>
+        @Obligacion("Declaración mensual", "MENSUAL", new DateTime(siguiente.Year, siguiente.Month, 17))
+        @Obligacion("DIOT", "DIOT", siguiente.AddMonths(1).AddDays(-1))
+        @ContabilidadElectronica()
+
+        <div class="rd-subtitulo">Buzón tributario</div>
+        @if (Buzon is null)
+        {
+            @Renglon("gris", "Sin consultar", "—")
+        }
+        else
+        {
+            int vigilancia = Buzon.Notificaciones.Count(n => n.Acto.Contains("vigilancia profunda", StringComparison.OrdinalIgnoreCase));
+            @Renglon("gris", "Comunicados", Buzon.Comunicados.Count.ToString("N0"), $"Consultado el {Buzon.Leido:dd/MM/yyyy}")
+            @Renglon("gris", "Notificaciones", Buzon.Notificaciones.Count.ToString("N0"))
+            @Renglon(Buzon.Invitaciones.Count > 0 ? "amarillo" : "verde", "Invitaciones", Buzon.Invitaciones.Count.ToString("N0"))
+            @Renglon(vigilancia > 0 ? "rojo" : "verde", "Vigilancia profunda", vigilancia.ToString("N0"))
+        }
+    };
+
+    // ---------- Recomendaciones ----------
+
+    private sealed record Recomendacion(string Tono, string Texto, string Detalle, string Enlace);
+
+    private List<Recomendacion> Recomendaciones()
+    {
+        List<Recomendacion> r = [];
+
+        if (Tasa is { PorDebajo: true })
+            r.Add(new("rojo", $"Tasa efectiva de ISR {Tasa.Ejercicio} por debajo del SAT", $"{Tasa.Empresa!.Tasa:N2} % contra {Tasa.TasaSat:N2} % de {Tasa.Actividad!.Actividad}", "riesgo-fiscal/dashboard"));
+        DateTime hoy = DateTime.Today;
+
+        if (AccesoSat is null || !AccesoSat.TieneEFirma)
+            r.Add(new("rojo", "Sin e.firma", "Necesaria para el Buzón, opiniones, Contabilidad Electrónica y descargas", "configuracion/empresas"));
+        else if (AccesoSat.FechaVencimiento is DateTime vence && vence < hoy.AddDays(45))
+            r.Add(new(vence < hoy ? "rojo" : "amarillo", vence < hoy ? "e.firma vencida" : "e.firma por vencer", $"Vence el {vence:dd/MM/yyyy}", "configuracion/empresas"));
+
+        if (AccesoSat is null || !AccesoSat.TieneCiec)
+            r.Add(new("amarillo", "Sin CIEC", "Para la descarga por CIEC y el visor de nómina", "configuracion/empresas"));
+
+        if (AccesoSat?.CsdVencimiento is DateTime csd && csd < hoy.AddDays(45))
+            r.Add(new(csd < hoy ? "rojo" : "amarillo", csd < hoy ? "CSD vencido" : "CSD por vencer", $"Vence el {csd:dd/MM/yyyy}", "configuracion/empresas"));
+
+        if (OpinionSat is null)
+            r.Add(new("amarillo", "Sin opinión de cumplimiento del SAT", "Descárgala en Empresas", "configuracion/empresas"));
+        else if (OpinionSat.Sentido == "NEGATIVO")
+            r.Add(new("rojo", "Opinión del SAT negativa", $"Emitida el {OpinionSat.FechaEmision:dd/MM/yyyy}", "configuracion/empresas"));
+        else if (OpinionSat.FechaEmision is DateTime f && f < hoy.AddDays(-30))
+            r.Add(new("gris", "Opinión del SAT con más de 30 días", $"Emitida el {f:dd/MM/yyyy}", "configuracion/empresas"));
+
+        if (OpinionImss is null)
+            r.Add(new("amarillo", "Sin opinión de cumplimiento del IMSS", "Descárgala en Empresas con la e.firma", "configuracion/empresas"));
+        else if (OpinionImss.Sentido == "NEGATIVO")
+            r.Add(new("rojo", "Opinión del IMSS negativa", $"Emitida el {OpinionImss.FechaEmision:dd/MM/yyyy}", "configuracion/empresas"));
+
+        if (Constancia is null)
+            r.Add(new("amarillo", "Sin Constancia de Situación Fiscal", "Necesaria para régimen, obligaciones e inicio de operaciones", "configuracion/empresas"));
+
+        if (Buzon is null)
+            r.Add(new("amarillo", "Buzón tributario sin consultar", "Revisa comunicados y notificaciones", "buzon-tributario"));
+        else if (Buzon.Leido < hoy.AddDays(-7))
+            r.Add(new("gris", "Buzón tributario sin consultar en 7 días", $"Última consulta {Buzon.Leido:dd/MM/yyyy}", "buzon-tributario"));
+
+        if (Buzon?.Invitaciones.Any(Buzon.SigueEnBuzon) == true)
+            r.Add(new("rojo", "Invitación del SAT en el buzón", Buzon.Invitaciones.First(Buzon.SigueEnBuzon).Texto, "buzon-tributario"));
+
+        if (Evaluacion is null)
+            r.Add(new("amarillo", "Riesgo fiscal sin evaluar", NombrePeriodo, "riesgo-fiscal/evaluacion"));
+
+        if (ObligacionCe is not { Obligada: false } && CeConsultado is null)
+            r.Add(new("amarillo", "Contabilidad electrónica sin consultar", "Consulta los envíos al SAT", "contabilidad-electronica/consulta"));
+
+        if (PropioLista69.Count > 0)
+            r.Add(new("rojo", "La empresa aparece en la lista del artículo 69", string.Join(", ", PropioLista69.Select(s => Lista69Supuestos.Nombre(s.Supuesto))), "efos"));
+
+        if (Efos.Any(e => e.Situacion.Contains("Definitivo", StringComparison.OrdinalIgnoreCase)))
+            r.Add(new("rojo", "Operaciones con EFOS definitivos", $"{Efos.Count(e => e.Situacion.Contains("Definitivo", StringComparison.OrdinalIgnoreCase))} contribuyentes", "efos"));
+
+        return [.. r.OrderBy(x => x.Tono switch { "rojo" => 0, "amarillo" => 1, _ => 2 })];
+    }
+
+    private RenderFragment PanelRecomendaciones() => Panel("Recomendaciones", "bi-lightbulb-fill", "#d97706", CuerpoRecomendaciones());
+
+    private RenderFragment CuerpoRecomendaciones() => __builder =>
+    {
+        List<Recomendacion> lista = Recomendaciones();
+
+        if (lista.Count == 0)
+        {
+            <div class="rd-vacio verde"><i class="bi bi-check-circle-fill"></i>Todo en orden</div>
+            return;
+        }
+
+        @foreach (Recomendacion r in lista)
+        {
+            <a class="rd-recomendacion @r.Tono" href="@r.Enlace">
+                <i class="bi @(r.Tono == "rojo" ? "bi-exclamation-octagon-fill" : r.Tono == "amarillo" ? "bi-exclamation-triangle-fill" : "bi-info-circle-fill")"></i>
+                <span>
+                    <strong>@r.Texto</strong>
+                    <small>@r.Detalle</small>
+                </span>
+                <i class="bi bi-chevron-right ms-auto"></i>
+            </a>
+        }
+    };
+
+    // ---------- Conciliación SAT vs bóveda (cierre de mes) ----------
+
+    private RenderFragment PanelConciliacion() => Panel("Conciliación SAT vs bóveda", "bi-arrow-left-right", "#0891b2", CuerpoConciliacion(), "administracion-xml/cierre-mes", "Ver cierre de mes");
+
+    private RenderFragment CuerpoConciliacion() => __builder =>
+    {
+        if (Cierre is not { } c)
+        {
+            <div class="rd-vacio"><i class="bi bi-calendar-x"></i>Sin cierre de @NombrePeriodo.ToLower(Mx)</div>
+            return;
+        }
+
+        int faltan = c.CanceladosSinXml + c.OtrosSinXml;
+        <div class="rd-cifras">
+            <div><span>Emitidos en el SAT</span><strong>@c.MetadatosEmitidos.ToString("N0")</strong></div>
+            <div><span>Recibidos en el SAT</span><strong>@c.MetadatosRecibidos.ToString("N0")</strong></div>
+            <div><span>XML importados</span><strong>@c.XmlImportados.ToString("N0")</strong></div>
+        </div>
+        @Renglon(c.OtrosSinXml > 0 ? "rojo" : "verde", "Vigentes sin XML", c.OtrosSinXml.ToString("N0"))
+        @Renglon("gris", "Cancelados sin XML", c.CanceladosSinXml.ToString("N0"))
+        @Renglon(faltan == 0 ? "verde" : "amarillo", "Estado del cierre", c.Estado, $"Del {c.Inicio:dd/MM/yyyy HH:mm}")
+    };
+
+    // ---------- Lista negra del SAT ----------
+
+    private RenderFragment PanelListaNegra() => Panel("Lista negra SAT", "bi-shield-exclamation", "#7c3aed", CuerpoListaNegra(), "efos", "Ver EFOS / EDOS");
+
+    private RenderFragment CuerpoListaNegra() => __builder =>
+    {
+        int definitivos = Efos.Count(e => e.Situacion.Contains("Definitivo", StringComparison.OrdinalIgnoreCase));
+        int presuntos = Efos.Count(e => e.Situacion.Contains("Presunto", StringComparison.OrdinalIgnoreCase));
+        List<Lista69CoincidenciaDto> riesgo69 = Lista69.Where(c => c.Supuestos.Any(s => !Lista69Supuestos.EsInformativo(s.Supuesto) && s.Supuesto != Lista69Supuestos.Art49Bis)).ToList();
+        List<Lista69CoincidenciaDto> art49 = Lista69.Where(c => c.Supuestos.Any(s => s.Supuesto == Lista69Supuestos.Art49Bis)).ToList();
+
+        @Renglon(definitivos > 0 ? "rojo" : "verde", "EFOS definitivos (69-B)", definitivos.ToString("N0"), "Operaciones simuladas confirmadas")
+        @Renglon(presuntos > 0 ? "amarillo" : "verde", "EFOS presuntos (69-B)", presuntos.ToString("N0"), "En proceso de aclaración")
+        @Renglon(riesgo69.Count > 0 ? "amarillo" : "verde", "Incumplidos y no localizados (69)", riesgo69.Count.ToString("N0"), $"{M(riesgo69.Sum(c => c.ImporteNeto))} en CFDI vigentes")
+        @Renglon(art49.Count > 0 ? "rojo" : "verde", "Art. 49 Bis CFF", art49.Count.ToString("N0"), "Facturas sin operaciones reales")
+        @Renglon(PropioLista69.Count > 0 ? "rojo" : "verde", "La empresa en el 69", PropioLista69.Count > 0 ? "Sí" : "No")
+    };
+
+    // ---------- Impuestos del periodo (flujo) ----------
+
+    private RenderFragment PanelImpuestos() => Panel("Impuestos", "bi-calculator-fill", "#2563eb", CuerpoImpuestos(), "", "Ver resumen");
+
+    private RenderFragment CuerpoImpuestos() => __builder =>
+    {
+        DashboardDto d = Datos!;
+        decimal ivaCobrado = d.IvaTrasladadoEmitidos.Total;
+        decimal ivaAcreditable = d.IvaTrasladadoRecibidos.Total;
+
+        <div class="rd-cifras">
+            <div><span>Ingreso neto</span><strong>@M(d.FacturacionNeta)</strong></div>
+            <div><span>IVA trasladado cobrado</span><strong>@M(ivaCobrado)</strong></div>
+            <div><span>IVA acreditable pagado</span><strong>@M(ivaAcreditable)</strong></div>
+            <div class="@(ivaCobrado - ivaAcreditable > 0 ? "a-pagar" : "a-favor")"><span>IVA @(ivaCobrado - ivaAcreditable > 0 ? "a cargo" : "a favor")</span><strong>@M(Math.Abs(ivaCobrado - ivaAcreditable))</strong></div>
+        </div>
+        @Renglon("gris", "IVA retenido a proveedores", M(d.IvaRetenidoRecibidos.Total), "Se entera con la declaración del mes")
+        @Renglon("gris", "ISR retenido a proveedores", M(d.IsrRetenidoRecibidos.Total))
+        @Renglon("gris", "IVA que nos retuvieron", M(d.IvaRetenidoEmitidos.Total))
+        @Renglon("gris", "ISR que nos retuvieron", M(d.IsrRetenidoEmitidos.Total))
+        <small class="rd-nota">Base flujo: facturas PUE menos notas de crédito más complementos de pago</small>
+    };
+
+    // ---------- Indicadores económicos ----------
+
+    private ValorIndicador? Ultimo(string serie, DateTime hasta) =>
+        Indicadores.Series.GetValueOrDefault(serie)?.Where(v => v.Fecha <= hasta).MaxBy(v => v.Fecha);
+
+    private RenderFragment PanelIndicadores() => Panel("Indicadores Económicos", "bi-bar-chart-line-fill", "#0f766e", CuerpoIndicadores(), acciones: AccionesIndicadores());
+
+    private RenderFragment AccionesIndicadores() => __builder =>
+    {
+        <button type="button" class="rd-boton-icono" data-tip="Descargar los indicadores ahora" disabled="@ActualizandoIndicadores" @onclick="ActualizarIndicadores">
+            <i class="bi bi-arrow-clockwise @(ActualizandoIndicadores ? "rd-girando" : null)"></i>
+        </button>
+        <button type="button" class="rd-boton-icono" data-tip="Qué es cada indicador" @onclick="() => VerInfoIndicadores = true"><i class="bi bi-info-circle"></i></button>
+    };
+
+    private RenderFragment CuerpoIndicadores() => __builder =>
+    {
+        // Al cierre del mes elegido (o hoy si es el mes en curso).
+        DateTime corte = new DateTime(Anio, Mes, 1).AddMonths(1).AddDays(-1);
+        if (corte > DateTime.Today)
+            corte = DateTime.Today;
+
+        string sinToken = IndicadoresSvc.TieneToken ? "Sin datos" : "Requiere token de Banxico";
+
+        <div class="rd-subtitulo d-flex align-items-center">
+            <span>Tasas Efectivas de ISR</span>
+            <button type="button" class="rd-boton-icono ms-auto" data-tip="Actividad y declaración anual" @onclick="AbrirTasa"><i class="bi bi-pencil-square"></i></button>
+        </div>
+        @if (Tasa?.Actividad is not { } actividadSat)
+        {
+            @Renglon("gris", "Actividad", Tasa?.ActividadCsf is "" or null ? "Sin CSF" : "Sin tasa publicada", Tasa?.ActividadCsf is "" or null ? "Carga la constancia o elige la actividad" : Tasa.ActividadCsf)
+        }
+        else
+        {
+            @Renglon("gris", Tasa.Origen == "CSF" ? "Actividad (CSF)" : "Actividad", "", $"{actividadSat.Actividad} · {actividadSat.Sector}")
+            @Renglon("gris", $"Parámetro SAT {Tasa.EjercicioSat}", $"{Tasa.TasaSat:N2} %", Tasa.EjercicioSat < Tasa.Ejercicio ? $"Último ejercicio publicado; se compara con {Tasa.Ejercicio}" : null)
+        }
+        @if (Tasa?.Empresa?.Tasa is decimal propia)
+        {
+            @Renglon(Tasa.TasaSat is null ? "gris" : Tasa.PorDebajo ? "rojo" : "verde", $"Tasa de la empresa {Tasa.Ejercicio}", $"{propia:N2} %",
+                     $"{Tasa.Empresa.Fuente} · ISR {M(Tasa.Empresa.IsrCausado)} / ingresos {M(Tasa.Empresa.Ingresos)}" + (Tasa.PorDebajo ? " · por debajo del parámetro" : ""))
+        }
+        else
+        {
+            @Renglon("amarillo", $"Tasa de la empresa {Anio - 1}", "Sin datos", "Falta el ISR causado y los ingresos de la declaración anual")
+        }
+        @if (Indicadores.TasasEfectivasNuevas.Count > 0)
+        {
+            @Renglon("amarillo", "El SAT publicó tasas nuevas", $"{Indicadores.TasasEfectivasNuevas.Count} documentos", "La tabla de la aplicación se actualiza con la siguiente versión")
+        }
+
+        <div class="rd-subtitulo">Tipo de Cambio DOF</div>
+        @foreach ((string serie, string nombre) in new[] { (IndicadoresEconomicosService.Usd, "Dólar estadounidense"), (IndicadoresEconomicosService.Cad, "Dólar canadiense"), (IndicadoresEconomicosService.Eur, "Euro") })
+        {
+            ValorIndicador? v = Ultimo(serie, corte);
+            @Renglon(v is null ? "gris" : "verde", nombre, v is null ? (serie == IndicadoresEconomicosService.Usd ? "Sin datos" : sinToken) : v.Valor.ToString("N4", Mx), v is null ? null : $"Publicado el {v.Fecha:dd/MM/yyyy}")
+        }
+
+        <div class="rd-subtitulo">INPC e Inflación</div>
+        @if (Ultimo(IndicadoresEconomicosService.Inpc, corte) is { } inpc)
+        {
+            ValorIndicador? anterior = Indicadores.Series[IndicadoresEconomicosService.Inpc].FirstOrDefault(v => v.Fecha == inpc.Fecha.AddYears(-1));
+            @Renglon("verde", "INPC", inpc.Valor.ToString("N3", Mx), Mx.TextInfo.ToTitleCase(inpc.Fecha.ToString("MMMM yyyy", Mx)))
+            @if (anterior is not null)
+            {
+                decimal inflacion = (inpc.Valor - anterior.Valor) / anterior.Valor * 100;
+                @Renglon(inflacion > 4 ? "amarillo" : "verde", "Inflación anual", $"{inflacion:N2} %", $"Contra {anterior.Fecha.ToString("MMMM yyyy", Mx)}")
+            }
+        }
+        else
+        {
+            @Renglon("gris", "INPC", sinToken)
+        }
+
+        <div class="rd-subtitulo">Salarios Mínimos @corte.Year</div>
+        SalarioMinimo sm = IndicadoresEconomicosService.SalarioVigente(corte);
+        @Renglon("gris", "Resto del país (General)", M(sm.General), "Diario")
+        @Renglon("gris", "Zona Libre de la Frontera Norte", M(sm.Frontera), "Diario")
+
+        <small class="rd-nota">
+            @(Indicadores.Actualizado is DateTime act ? $"Actualizado el {act:dd/MM/yyyy HH:mm}" : "Aún sin descargar")
+            @if (Indicadores.Error != "")
+            {
+                <span class="text-danger"> · @Indicadores.Error</span>
+            }
+        </small>
+    };
+
+    private async Task ActualizarIndicadores()
+    {
+        ActualizandoIndicadores = true;
+        StateHasChanged();
+
+        try
+        {
+            await IndicadoresSvc.ActualizarAsync();
+            Indicadores = IndicadoresSvc.Leer();
+        }
+        finally
+        {
+            ActualizandoIndicadores = false;
+        }
+    }
+
+    private async Task GuardarToken()
+    {
+        if (string.IsNullOrWhiteSpace(TokenBanxico))
+            return;
+
+        IndicadoresSvc.GuardarToken(TokenBanxico);
+        TokenBanxico = "";
+        VerInfoIndicadores = false;
+        await ActualizarIndicadores();
+    }
+
+    // ---------- Tasa efectiva de ISR ----------
+
+    private void AbrirTasa()
+    {
+        TasaEfectivaEmpresa guardado = TasasIsr.Leer(EmpresaContext.EmpresaId);
+        TasaEfectivaSat? elegida = guardado.Actividad == "" ? null : TasasEfectivasIsrService.PorNombre(guardado.Actividad);
+        TasaSector = elegida?.Sector ?? "";
+        TasaActividad = elegida?.Actividad ?? "";
+        TasaEjercicio = Anio - 1;
+        CargarCaptura();
+        VerTasa = true;
+    }
+
+    private void CambioSector() => TasaActividad = "";
+
+    private void CargarCaptura()
+    {
+        IsrEjercicio? datos = TasasIsr.DatosEjercicio(EmpresaContext.EmpresaId, TasaEjercicio);
+        TasaIsr = datos?.IsrCausado ?? 0;
+        TasaIngresos = datos?.Ingresos ?? 0;
+        TasaDeDeclaracion = datos?.Fuente == "Declaración anual";
+    }
+
+    private void GuardarTasa()
+    {
+        long id = EmpresaContext.EmpresaId;
+        TasaEfectivaEmpresa guardado = TasasIsr.Leer(id);
+        guardado.Actividad = TasaSector == "" ? "" : TasaActividad;
+
+        if (!TasaDeDeclaracion && TasaEjercicio is >= 2000 and <= 2100)
+        {
+            if (TasaIngresos > 0)
+                guardado.Ejercicios[TasaEjercicio] = new IsrEjercicio { IsrCausado = TasaIsr, Ingresos = TasaIngresos, Fuente = "Capturado", Fecha = DateTime.Now };
+            else
+                guardado.Ejercicios.Remove(TasaEjercicio);
+        }
+
+        TasasIsr.Guardar(id, guardado);
+        Tasa = TasasIsr.Comparar(id, Anio - 1);
+        VerTasa = false;
+    }
+}
