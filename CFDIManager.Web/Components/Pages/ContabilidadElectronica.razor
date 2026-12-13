@@ -508,8 +508,8 @@
                                                 }
                                             </td>
                                             <td class="text-end text-nowrap">
-                                                @if (p.Pendiente || p.EstadoBalanza == EstadoEnvio.PorVencer)
-                                                {
+                                                @* En todos los periodos: también para volver a mandar el catálogo o una balanza complementaria. *@
+                                                @{
                                                     bool deshabilitado = Procesando || FaltaConfiguracion is not null;
                                                     @if (p.Mes != 13)
                                                     {
@@ -523,7 +523,7 @@
                                                         </button>
                                                     }
                                                     bool bnListo = EnEnvio(p, TipoArchivoContabilidad.Balanza);
-                                                    <button type="button" class="btn btn-sm btn-dorado btn-generar" disabled="@deshabilitado" title="@(bnListo ? "Balanza ya en Envío: generar de nuevo" : "Generar la balanza y dejarla en Envío")" @onclick="() => Preparar(p, TipoArchivoContabilidad.Balanza)">
+                                                    <button type="button" class="btn btn-sm btn-dorado btn-generar" disabled="@deshabilitado" title="@(bnListo ? "Balanza ya en Envío: generar de nuevo" : p.SiguienteEsComplementaria ? "Generar la balanza complementaria y dejarla en Envío" : "Generar la balanza y dejarla en Envío")" @onclick="() => Preparar(p, TipoArchivoContabilidad.Balanza)">
                                                         <i class="bi bi-calculator-fill icono-balanza"></i>Balanza
                                                         @if (bnListo)
                                                         {

@@ -979,9 +979,10 @@ la empresa lleva en SINUBE (usa el mismo acceso a SINUBE que la Importación). C
    (`AR_folio.pdf`); verde, acuse de aceptación, o guinda si fue rechazo (`APA_folio.pdf`); morado, sello digital
    (`SelloDigital_folio.xml`). El detalle aparece al pasar el mouse. **PDF** y
    **Excel** bajan el reporte de acuses de lo que está en pantalla (No., período, motivo, tipo de documento, tipo de
-   envío, archivo, folio, fecha de recepción y estatus), como el **Ver en PDF** y **Exportar Excel** del SAT. En un
-   periodo pendiente, **Catálogo** y **Balanza** generan cada uno su archivo y lo dejan marcado en **Envío**; la palomita
-   verde indica que ya está ahí. El cierre solo tiene **Balanza**.
+   envío, archivo, folio, fecha de recepción y estatus), como el **Ver en PDF** y **Exportar Excel** del SAT. En cada
+   periodo, aunque ya esté aceptado, **Catálogo** y **Balanza** generan cada uno su archivo y lo dejan marcado en **Envío**; la palomita
+   verde indica que ya está ahí. Si la balanza normal ya está en el SAT, **Balanza** genera la complementaria (con fecha de modificación de hoy), y **Catálogo**
+   sirve para volver a mandarlo cuando cambia. El cierre solo tiene **Balanza**.
 
    ![Consulta de envíos al SAT](ayuda/img/contabilidad-consulta.png)
 
