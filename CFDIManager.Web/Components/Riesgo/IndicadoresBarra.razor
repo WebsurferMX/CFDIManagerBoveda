@@ -1,0 +1,75 @@
+@* Franja de indicadores económicos al cierre del periodo elegido (Matriz y Evaluación de riesgo). *@
+@using System.Globalization
+@using CFDIManager.Web.Services.Indicadores
+@inject IndicadoresEconomicosService IndicadoresSvc
+
+@if (Anio > 0 && Mes is >= 1 and <= 12)
+{
+    // Al cierre del mes elegido (o hoy si es el mes en curso), igual que el Dashboard.
+    DateTime corte = new DateTime(Anio, Mes, 1).AddMonths(1).AddDays(-1);
+    bool alDia = corte >= DateTime.Today;
+    if (alDia)
+        corte = DateTime.Today;
+    ValorIndicador? inpc = Ultimo(IndicadoresEconomicosService.Inpc, corte);
+    ValorIndicador? inpcAnterior = inpc is null ? null
+        : Datos.Series.GetValueOrDefault(IndicadoresEconomicosService.Inpc)?.FirstOrDefault(v => v.Fecha == inpc.Fecha.AddYears(-1));
+    SalarioMinimo sm = IndicadoresEconomicosService.SalarioVigente(corte);
+    string descarga = Datos.Actualizado is DateTime act ? "Descargados el " + act.ToString("dd/MM/yyyy HH:mm") : "Aún sin descargar";
+    if (Datos.Error != "")
+        descarga += " · " + Datos.Error;
+
+<div class="ind-barra" role="group" aria-label="Indicadores económicos">
+    <span class="ind-corte" data-tip="@descarga">
+        <i class="bi bi-bar-chart-line-fill"></i>@(alDia ? "Al " + corte.ToString("dd MMM yyyy", Mx) : "Al cierre de " + corte.ToString("MMM yyyy", Mx))
+    </span>
+    @foreach ((string serie, string nombre) in Monedas)
+    {
+        ValorIndicador? v = Ultimo(serie, corte);
+        <span class="ind-item" data-tip="@(v is null ? "Sin datos" : $"Tipo de cambio DOF publicado el {v.Fecha:dd/MM/yyyy}")">
+            <span class="ind-nombre">@nombre</span>
+            <span class="ind-valor">@(v is null ? "—" : v.Valor.ToString("N4", Mx))</span>
+        </span>
+    }
+    <span class="ind-item" data-tip="@(inpc is null ? "Sin datos" : "INPC de " + inpc.Fecha.ToString("MMMM yyyy", Mx))">
+        <span class="ind-nombre">INPC</span>
+        <span class="ind-valor">@(inpc is null ? "—" : inpc.Valor.ToString("N3", Mx))</span>
+    </span>
+    @if (inpc is not null && inpcAnterior is not null)
+    {
+        decimal inflacion = (inpc.Valor - inpcAnterior.Valor) / inpcAnterior.Valor * 100;
+        <span class="ind-item @(inflacion > 4 ? "alto" : null)" data-tip="@($"{inpc.Fecha.ToString("MMMM yyyy", Mx)} contra {inpcAnterior.Fecha.ToString("MMMM yyyy", Mx)}")">
+            <span class="ind-nombre">Inflación</span>
+            <span class="ind-valor">@inflacion.ToString("N2", Mx) %</span>
+        </span>
+    }
+    <span class="ind-item" data-tip="Salario mínimo diario, resto del país">
+        <span class="ind-nombre">S. M. general</span>
+        <span class="ind-valor">@sm.General.ToString("C2", Mx)</span>
+    </span>
+    <span class="ind-item" data-tip="Salario mínimo diario, Zona Libre de la Frontera Norte">
+        <span class="ind-nombre">S. M. frontera</span>
+        <span class="ind-valor">@sm.Frontera.ToString("C2", Mx)</span>
+    </span>
+</div>
+}
+
+@code {
+    [Parameter] public int Anio { get; set; }
+    [Parameter] public int Mes { get; set; }
+
+    private static readonly CultureInfo Mx = CultureInfo.GetCultureInfo("es-MX");
+
+    private static readonly (string Serie, string Nombre)[] Monedas =
+    [
+        (IndicadoresEconomicosService.Usd, "USD"),
+        (IndicadoresEconomicosService.Cad, "CAD"),
+        (IndicadoresEconomicosService.Eur, "EUR"),
+    ];
+
+    private IndicadoresGuardados Datos = new();
+
+    protected override void OnInitialized() => Datos = IndicadoresSvc.Leer();
+
+    private ValorIndicador? Ultimo(string serie, DateTime hasta) =>
+        Datos.Series.GetValueOrDefault(serie)?.Where(v => v.Fecha <= hasta).MaxBy(v => v.Fecha);
+}
