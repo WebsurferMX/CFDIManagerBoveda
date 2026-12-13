@@ -552,3 +552,9 @@ html[data-theme="dark"] .th-ic.c-archivos { color: #a78bfa; }
 html[data-theme="dark"] .th-ic.c-folio { color: #22d3ee; }
 html[data-theme="dark"] .th-ic.c-recepcion { color: #f472b6; }
 
+
+/* Periodo y Vence ordenan la tabla al dar clic. */
+.tabla-sat thead th.ordenable { cursor: pointer; user-select: none; }
+.tabla-sat thead th.ordenable:hover { filter: brightness(1.15); text-decoration: underline; }
+.tabla-sat thead .orden { margin-left: .3rem; font-size: .8rem; opacity: .4; }
+.tabla-sat thead .orden.activo { opacity: 1; color: var(--sat-dorado, #bc955c); }

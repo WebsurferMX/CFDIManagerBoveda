@@ -973,7 +973,7 @@ la empresa lleva en SINUBE (usa el mismo acceso a SINUBE que la Importación). C
    **Folio**, y das **Consultar SAT**. **Desde** trae lo que el SAT ya tiene de la empresa y lo cruza con el
    calendario: por mes, el **vencimiento**, el estado del **catálogo** y de la **balanza** (Aceptado, Recibido, Rechazado,
    **Falta** o Por vencer), el folio y la fecha de recepción. Arriba dice el **último periodo vencido** y cuántos faltan;
-   **Solo pendientes** deja los que faltan. El catálogo solo se envía cuando cambia: en un mes sin envío
+   **Solo pendientes** deja los que faltan; clic en **Periodo** o **Vence** ordena la tabla (otro clic invierte el orden). El catálogo solo se envía cuando cambia: en un mes sin envío
    propio dice **Vigente** con el periodo del último catálogo aceptado. El catálogo y la balanza tienen cada uno su columna
    **Archivos** con tres botones que bajan el archivo del SAT con el nombre que le da el SAT: rojo, acuse de recepción
    (`AR_folio.pdf`); verde, acuse de aceptación, o guinda si fue rechazo (`APA_folio.pdf`); morado, sello digital

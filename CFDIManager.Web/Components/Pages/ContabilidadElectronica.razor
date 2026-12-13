@@ -344,13 +344,13 @@
                         <div class="ms-auto d-flex align-items-center gap-2">
                             @if (Inicio is DateTime inicioOp)
                             {
-                                <span class="dato-inicio" title="Inicio de operaciones (@OrigenTexto): antes de ese mes no se espera ningún envío. @OrigenTitulo">
+                                <span class="dato-inicio tips-izquierda" data-tip="Inicio de operaciones (@OrigenTexto): antes de ese mes no se espera ningún envío. @OrigenTitulo">
                                     <i class="bi bi-calendar3"></i>Inicio @inicioOp.ToString("dd/MM/yyyy") · @OrigenTexto
                                 </span>
                             }
                             @if (Obligacion is not null && !CalendarioContabilidad.EsPersonaMoral(EmpresaContext.Rfc))
                             {
-                                <span class="badge rounded-pill @(Obligacion.Obligada ? "obligada-si" : "obligada-no")" title="@Obligacion.Motivo">
+                                <span class="badge rounded-pill @(Obligacion.Obligada ? "obligada-si" : "obligada-no")" data-tip="@Obligacion.Motivo">
                                     <i class="bi @(Obligacion.Obligada ? "bi-check2-circle" : "bi-slash-circle") me-1"></i>@(Obligacion.Obligada ? "Obligada" : "No obligada")
                                 </span>
                             }
@@ -361,8 +361,8 @@
                                 <input class="form-check-input" type="checkbox" id="solo-pendientes" @bind="SoloPendientes" />
                                 <label class="form-check-label small" for="solo-pendientes">Solo pendientes</label>
                             </div>
-                            <button type="button" class="btn btn-sm btn-outline-sat btn-reporte" disabled="@(Procesando || AcusesDelReporte().Count == 0)" title="Reporte de acuses en PDF" @onclick="() => ExportarConsulta(false)"><i class="bi bi-file-earmark-pdf-fill icono-pdf"></i> PDF</button>
-                            <button type="button" class="btn btn-sm btn-outline-sat btn-reporte" disabled="@(Procesando || AcusesDelReporte().Count == 0)" title="Reporte de acuses en Excel" @onclick="() => ExportarConsulta(true)"><i class="bi bi-file-earmark-excel-fill icono-excel"></i> Excel</button>
+                            <button type="button" class="btn btn-sm btn-outline-sat btn-reporte" disabled="@(Procesando || AcusesDelReporte().Count == 0)" data-tip="Reporte de acuses en PDF" @onclick="() => ExportarConsulta(false)"><i class="bi bi-file-earmark-pdf-fill icono-pdf"></i> PDF</button>
+                            <button type="button" class="btn btn-sm btn-outline-sat btn-reporte" disabled="@(Procesando || AcusesDelReporte().Count == 0)" data-tip="Reporte de acuses en Excel" @onclick="() => ExportarConsulta(true)"><i class="bi bi-file-earmark-excel-fill icono-excel"></i> Excel</button>
                         }
                     </div>
 
@@ -397,7 +397,7 @@
                             </div>
                             @if (Obligacion is { Obligada: false })
                             {
-                                <div class="sat-dato info" title="@Obligacion.Motivo">
+                                <div class="sat-dato info" data-tip="@Obligacion.Motivo">
                                     <span><i class="bi bi-slash-circle-fill kpi-ic"></i>Pendientes</span>
                                     <strong>No obligada</strong>
                                     <small class="text-truncate">@Obligacion.Motivo</small>
@@ -426,8 +426,8 @@
                             <table class="table table-sm table-hover align-middle mb-0 tabla-sat">
                                 <thead>
                                     <tr>
-                                        <th rowspan="2"><i class="bi bi-calendar3 th-ic c-periodo"></i>Periodo</th>
-                                        <th rowspan="2"><i class="bi bi-alarm-fill th-ic c-vence"></i>Vence</th>
+                                        <th rowspan="2" class="ordenable" @onclick="() => Ordenar(false)"><i class="bi bi-calendar3 th-ic c-periodo"></i>Periodo@(IndiceOrden(false))</th>
+                                        <th rowspan="2" class="ordenable" @onclick="() => Ordenar(true)"><i class="bi bi-alarm-fill th-ic c-vence"></i>Vence@(IndiceOrden(true))</th>
                                         <th colspan="4" class="grupo"><i class="bi bi-diagram-3-fill th-ic c-catalogo"></i>Catálogo</th>
                                         <th colspan="5" class="grupo"><i class="bi bi-calculator-fill th-ic c-balanza"></i>Balanza</th>
                                         <th rowspan="2"><i class="bi bi-upc-scan th-ic c-folio"></i>Folio</th>
@@ -443,7 +443,7 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    @foreach (PeriodoEnvio p in Consulta.Where(p => !SoloPendientes || p.Pendiente).Reverse())
+                                    @foreach (PeriodoEnvio p in Ordenados(Consulta.Where(p => !SoloPendientes || p.Pendiente)))
                                     {
                                         List<AcuseContabilidadSat> catalogo = p.Catalogo is { } c ? [c] : [];
                                         <tr class="@(p.Pendiente ? "pendiente" : null)">
@@ -456,7 +456,7 @@
                                                 }
                                                 else if (p.Catalogo is { } cat)
                                                 {
-                                                    <div class="linea-envio" title="@cat.NombreArchivo · folio @cat.Folio · @cat.FechaRecepcion?.ToString("dd/MM/yyyy HH:mm")">@EstadoAcuse(cat)</div>
+                                                    <div class="linea-envio" data-tip="@cat.NombreArchivo · folio @cat.Folio · @cat.FechaRecepcion?.ToString("dd/MM/yyyy HH:mm")">@EstadoAcuse(cat)</div>
                                                 }
                                                 else
                                                 {
@@ -514,7 +514,7 @@
                                                     @if (p.Mes != 13)
                                                     {
                                                         bool ctListo = EnEnvio(p, TipoArchivoContabilidad.Catalogo);
-                                                        <button type="button" class="btn btn-sm btn-dorado btn-generar" disabled="@deshabilitado" title="@(ctListo ? "Catálogo ya en Envío: generar de nuevo" : "Generar el catálogo y dejarlo en Envío")" @onclick="() => Preparar(p, TipoArchivoContabilidad.Catalogo)">
+                                                        <button type="button" class="btn btn-sm btn-dorado btn-generar tips-izquierda" disabled="@deshabilitado" data-tip="@(ctListo ? "Catálogo ya en Envío: generar de nuevo" : "Generar el catálogo y dejarlo en Envío")" @onclick="() => Preparar(p, TipoArchivoContabilidad.Catalogo)">
                                                             <i class="bi bi-diagram-3-fill icono-catalogo"></i>Catálogo
                                                             @if (ctListo)
                                                             {
@@ -523,7 +523,7 @@
                                                         </button>
                                                     }
                                                     bool bnListo = EnEnvio(p, TipoArchivoContabilidad.Balanza);
-                                                    <button type="button" class="btn btn-sm btn-dorado btn-generar" disabled="@deshabilitado" title="@(bnListo ? "Balanza ya en Envío: generar de nuevo" : p.SiguienteEsComplementaria ? "Generar la balanza complementaria y dejarla en Envío" : "Generar la balanza y dejarla en Envío")" @onclick="() => Preparar(p, TipoArchivoContabilidad.Balanza)">
+                                                    <button type="button" class="btn btn-sm btn-dorado btn-generar tips-izquierda" disabled="@deshabilitado" data-tip="@(bnListo ? "Balanza ya en Envío: generar de nuevo" : p.SiguienteEsComplementaria ? "Generar la balanza complementaria y dejarla en Envío" : "Generar la balanza y dejarla en Envío")" @onclick="() => Preparar(p, TipoArchivoContabilidad.Balanza)">
                                                         <i class="bi bi-calculator-fill icono-balanza"></i>Balanza
                                                         @if (bnListo)
                                                         {
@@ -870,6 +870,27 @@
 
     private List<PeriodoEnvio>? Consulta;
     private bool SoloPendientes;
+
+    /// <summary>Orden de la tabla de la consulta: por periodo o por vencimiento; por omisión el más reciente arriba.</summary>
+    private bool OrdenPorVence;
+    private bool OrdenAscendente;
+
+    private void Ordenar(bool porVence)
+    {
+        OrdenAscendente = OrdenPorVence == porVence && !OrdenAscendente;
+        OrdenPorVence = porVence;
+    }
+
+    private IEnumerable<PeriodoEnvio> Ordenados(IEnumerable<PeriodoEnvio> periodos)
+    {
+        Func<PeriodoEnvio, (DateTime, int, int)> clave = OrdenPorVence ? p => (p.Vence, p.Anio, p.Mes) : p => (DateTime.MinValue, p.Anio, p.Mes);
+        return OrdenAscendente ? periodos.OrderBy(clave) : periodos.OrderByDescending(clave);
+    }
+
+    /// <summary>Flecha del orden en el encabezado activo; en el otro, una tenue que invita a ordenar.</summary>
+    private RenderFragment IndiceOrden(bool porVence) => OrdenPorVence == porVence
+        ? @<i class="bi @(OrdenAscendente ? "bi-sort-up" : "bi-sort-down") orden activo"></i>
+        : @<i class="bi bi-arrow-down-up orden"></i>;
     private int DesdeAnio = DateTime.Today.Year - 1;
     private DateTime ConsultadoEl;
     private string UltimoVencidoNombre = "";
