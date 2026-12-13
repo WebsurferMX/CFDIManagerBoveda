@@ -61,7 +61,7 @@
                     </button>
                 }
             </div>
-            <a class="boton ms-auto" href="riesgo-fiscal/evaluacion"><i class="bi bi-clipboard2-pulse"></i> Evaluación</a>
+            <a class="btn btn-outline-primary btn-sm ms-auto" href="riesgo-fiscal/evaluacion"><i class="bi bi-clipboard2-pulse"></i> Evaluación</a>
         </div>
 
         @if (Cargando)
@@ -83,19 +83,26 @@
             </div>
 
             <div class="rd-rejilla">
-                @PanelRiesgo()
-                @PanelCumplimiento()
-                @PanelRecomendaciones()
-                @PanelConciliacion()
-                @PanelListaNegra()
-                @PanelImpuestos()
-                @PanelIndicadores()
+                @* Tres columnas que se llenan hacia abajo: los paneles cortos no dejan huecos. *@
+                <div class="rd-columna">
+                    @PanelRiesgo()
+                    @PanelConciliacion()
+                </div>
+                <div class="rd-columna">
+                    @PanelCumplimiento()
+                    @PanelListaNegra()
+                </div>
+                <div class="rd-columna">
+                    @PanelRecomendaciones()
+                    @PanelImpuestos()
+                    @PanelIndicadores()
+                </div>
             </div>
         }
     }
 </div>
 
-<Modal Visible="VerTasa" Titulo="Tasa efectiva de ISR" Icono="bi-percent" Tamano="lg" OnCerrar="() => VerTasa = false">
+<Modal Visible="VerTasa" Titulo="Tasa efectiva de ISR" Icono="bi-percent" Tamano="modal-lg" OnCerrar="() => VerTasa = false">
     <ChildContent>
     <div class="rd-info">
         <h6><i class="bi bi-diagram-3"></i> Actividad económica</h6>
@@ -159,12 +166,12 @@
     </div>
     </ChildContent>
     <Pie>
-        <button type="button" class="boton" @onclick="() => VerTasa = false">Cancelar</button>
-        <button type="button" class="boton principal" disabled="@(TasaSector != "" && TasaActividad == "")" @onclick="GuardarTasa"><i class="bi bi-check-lg"></i> Guardar</button>
+        <button type="button" class="btn btn-outline-secondary" @onclick="() => VerTasa = false">Cancelar</button>
+        <button type="button" class="btn btn-primary" disabled="@(TasaSector != "" && TasaActividad == "")" @onclick="GuardarTasa"><i class="bi bi-check-lg"></i> Guardar</button>
     </Pie>
 </Modal>
 
-<Modal Visible="VerInfoIndicadores" Titulo="Indicadores Económicos" Icono="bi-bar-chart-line-fill" Tamano="lg" OnCerrar="() => VerInfoIndicadores = false">
+<Modal Visible="VerInfoIndicadores" Titulo="Indicadores Económicos" Icono="bi-bar-chart-line-fill" Tamano="modal-lg" OnCerrar="() => VerInfoIndicadores = false">
     <div class="rd-info">
         <h6><i class="bi bi-percent"></i> Tasas Efectivas de ISR</h6>
         <p>El SAT publica, por sector y subsector, las tasas efectivas mínimas de ISR que las empresas deberían declarar. Estar por debajo de estas tasas puede representar un alto riesgo de auditoría. Para que el cálculo de la tasa efectiva se realice adecuadamente, es importante tener configurado en CFDI Manager el sector y subsector de la empresa en los datos de registro.</p>
@@ -176,13 +183,15 @@
         <p>Bóveda con los datos del Índice Nacional de Precios al Consumidor (INPC) publicados por Banxico.</p>
         <div class="rd-formula" aria-label="Inflación anual = (INPC del mes actual menos INPC del mismo mes del año anterior) entre INPC del mismo mes del año anterior, por 100">
             <span>Inflación anual =</span>
-            <span class="rd-parentesis">(</span>
-            <span class="rd-fraccion">
-                <span>INPC<sub>mes actual</sub> − INPC<sub>mismo mes del año anterior</sub></span>
-                <span>INPC<sub>mismo mes del año anterior</sub></span>
+            <span class="rd-formula-cuerpo">
+                <span class="rd-parentesis">(</span>
+                <span class="rd-fraccion">
+                    <span>INPC<sub>mes actual</sub> − INPC<sub>mismo mes del año anterior</sub></span>
+                    <span>INPC<sub>mismo mes del año anterior</sub></span>
+                </span>
+                <span class="rd-parentesis">)</span>
+                <span>× 100</span>
             </span>
-            <span class="rd-parentesis">)</span>
-            <span>× 100</span>
         </div>
 
         <h6><i class="bi bi-cash-stack"></i> Salarios Mínimos</h6>
@@ -193,7 +202,7 @@
             <div class="d-flex gap-2">
                 <input id="token-banxico" type="password" class="form-control form-control-sm" autocomplete="off"
                        placeholder="@(IndicadoresSvc.TieneToken ? "Guardado (escribe otro para cambiarlo)" : "Pega aquí el token")" @bind="TokenBanxico" />
-                <button type="button" class="boton principal" disabled="@ActualizandoIndicadores" @onclick="GuardarToken"><i class="bi bi-check-lg"></i> Guardar</button>
+                <button type="button" class="btn btn-primary btn-sm text-nowrap" disabled="@ActualizandoIndicadores" @onclick="GuardarToken"><i class="bi bi-check-lg"></i> Guardar</button>
             </div>
             <a href="https://www.banxico.org.mx/SieAPIRest/service/v1/token" target="_blank" rel="noopener">Obtener un token de Banxico</a>
         </div>
@@ -512,6 +521,10 @@
 
     private sealed record Recomendacion(string Tono, string Texto, string Detalle, string Enlace);
 
+    /// <summary>Cierre "En curso" desde hace más de un día sin metadatos ni XML: se quedó parado.</summary>
+    private bool CierreDetenido =>
+        Cierre is { Estado: "En curso", MetadatosEmitidos: 0, MetadatosRecibidos: 0, XmlImportados: 0 } c && c.Inicio < DateTime.Now.AddDays(-1);
+
     private List<Recomendacion> Recomendaciones()
     {
         List<Recomendacion> r = [];
@@ -550,6 +563,16 @@
             r.Add(new("amarillo", "Buzón tributario sin consultar", "Revisa comunicados y notificaciones", "buzon-tributario"));
         else if (Buzon.Leido < hoy.AddDays(-7))
             r.Add(new("gris", "Buzón tributario sin consultar en 7 días", $"Última consulta {Buzon.Leido:dd/MM/yyyy}", "buzon-tributario"));
+
+        int vigilancia = Buzon?.Notificaciones.Count(n => n.Acto.Contains("vigilancia profunda", StringComparison.OrdinalIgnoreCase)) ?? 0;
+        if (vigilancia > 0)
+            r.Add(new("rojo", "Vigilancia profunda en el buzón", vigilancia == 1 ? "1 oficio notificado" : $"{vigilancia} oficios notificados", "buzon-tributario"));
+
+        if (Tasa is { Actividad: not null, Empresa: null })
+            r.Add(new("amarillo", $"Tasa efectiva de ISR {Tasa.Ejercicio} sin calcular", "Falta el ISR causado y los ingresos de la declaración anual", "riesgo-fiscal/dashboard"));
+
+        if (CierreDetenido)
+            r.Add(new("amarillo", $"Cierre de {NombrePeriodo.ToLower(Mx)} detenido", $"En curso desde el {Cierre!.Inicio:dd/MM/yyyy} sin avance", "administracion-xml/cierre-mes"));
 
         if (Buzon?.Invitaciones.Any(Buzon.SigueEnBuzon) == true)
             r.Add(new("rojo", "Invitación del SAT en el buzón", Buzon.Invitaciones.First(Buzon.SigueEnBuzon).Texto, "buzon-tributario"));
@@ -614,7 +637,14 @@
         </div>
         @Renglon(c.OtrosSinXml > 0 ? "rojo" : "verde", "Vigentes sin XML", c.OtrosSinXml.ToString("N0"))
         @Renglon("gris", "Cancelados sin XML", c.CanceladosSinXml.ToString("N0"))
-        @Renglon(faltan == 0 ? "verde" : "amarillo", "Estado del cierre", c.Estado, $"Del {c.Inicio:dd/MM/yyyy HH:mm}")
+        @if (CierreDetenido)
+        {
+            @Renglon("amarillo", "Estado del cierre", "Detenido", $"En curso desde el {c.Inicio:dd/MM/yyyy HH:mm} sin avance")
+        }
+        else
+        {
+            @Renglon(faltan == 0 ? "verde" : "amarillo", "Estado del cierre", c.Estado, $"Del {c.Inicio:dd/MM/yyyy HH:mm}")
+        }
     };
 
     // ---------- Lista negra del SAT ----------

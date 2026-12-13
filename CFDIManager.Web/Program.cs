@@ -130,6 +130,8 @@ builder.Services.AddScoped<IEfosSatService, EfosSatService>();
 builder.Services.AddScoped<CFDIManager.Web.Services.Riesgo.Lista69Service>();
 // Motor de riesgo fiscal; cada regla se registra como IReglaRiesgo (entregables 5 a 7).
 builder.Services.AddScoped<CFDIManager.Web.Services.Riesgo.MotorRiesgoService>();
+// Riesgo en pesos (impuestos y multas estimados) de una evaluación, para la Matriz de riesgo.
+builder.Services.AddScoped<CFDIManager.Web.Services.Riesgo.RiesgoEconomicoService>();
 foreach (Type regla in typeof(CFDIManager.Web.Services.Riesgo.IReglaRiesgo).Assembly.GetTypes()
              .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(CFDIManager.Web.Services.Riesgo.IReglaRiesgo).IsAssignableFrom(t)))
 {

@@ -136,9 +136,20 @@ html[data-theme="dark"] .rd-kpi-monto { color: color-mix(in srgb, var(--c) 55%, 
 /* ---------- Paneles ---------- */
 .rd-rejilla {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: .75rem;
     align-items: start;
+}
+
+.rd-columna {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+    min-width: 0;
+}
+
+@media (max-width: 1100px) {
+    .rd-rejilla { grid-template-columns: 1fr; }
 }
 
 .rd-panel {
@@ -452,3 +463,6 @@ html[data-theme="dark"] .rd-boton-icono { color: color-mix(in srgb, var(--c) 55%
 
 .rd-tasa-calculada { font-size: 1.1rem; color: #0f766e; }
 html[data-theme="dark"] .rd-tasa-calculada { color: #5eead4; }
+
+/* Paréntesis, fracción y "× 100" nunca se separan; si no cabe, "Inflación anual =" pasa arriba. */
+.rd-formula-cuerpo { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }

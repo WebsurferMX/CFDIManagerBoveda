@@ -192,6 +192,7 @@ html[data-theme="dark"] .menu-lateral-encabezado.mud-drawer-header {
 .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-mailbox2-flag { color: #e6c27a; }              /*   Envío (dorado del SAT) */
 .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-speedometer2 { color: #f87171; }              /* Riesgo fiscal */
 .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-grid-1x2 { color: #fca5a5; }                  /*   Dashboard */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-grid-3x3-gap { color: #f9a8d4; }             /*   Matriz de riesgo */
 .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-clipboard2-pulse { color: #fdba74; }          /*   Evaluación */
 
 /* Menú SAT: el logo del SAT sobre placa blanca (como en el resto de la app) en lugar de un icono de fuente. */

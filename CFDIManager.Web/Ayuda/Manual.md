@@ -855,6 +855,25 @@ leen el ISR causado y los ingresos acumulables; si no, se capturan en la misma v
 parámetro del SAT (del mismo ejercicio o, si aún no se publica, del último publicado) sale en rojo y en
 **Recomendaciones**. Cuando el SAT publica tasas nuevas, el panel lo avisa.
 
+### Matriz de riesgo
+
+**Riesgo fiscal → Matriz de riesgo** convierte la última evaluación del mes en pesos. Arriba, el total **en riesgo**
+(impuestos más multas), los CFDI y los factores (reglas que encontraron algo), el semáforo, la fecha del último cálculo y
+la ventana de 12 meses; **Reporte en Excel** baja el detalle de la evaluación y **Recalcular** la vuelve a hacer.
+
+- **Riesgo de impuestos**: de los CFDI de proveedores en la 69-B, el 49 Bis o con CSD sin efectos, el 30 % de la base
+  como ISR, el 10 % como PTU y su IVA; el IVA de gastos PPD sin complemento de pago; el ISR de nómina no enterado y la
+  diferencia de ISN.
+- **Riesgo de multas** (mínimos del CFF con el Anexo 5 RMF 2026): 55 % del ISR e IVA omitidos (art. 76), $22,300 por
+  regla de CFDI sin requisitos (art. 84-IV), $2,050 por declaración o DIOT no presentada (art. 82-I) y 5 % del monto de
+  las cancelaciones fuera de plazo (art. 82-XLII).
+- **Riesgo de auditoría y cancelación de CSD**: factores de revisión profunda (listas del SAT, opinión, padrón,
+  factores urgentes, tasa efectiva por debajo del SAT, vigilancia profunda) y supuestos del art. 17-H Bis.
+
+La **Distribución** reparte el riesgo en Urgente, Relevante e Informativo, y la **Matriz** lo cruza con el flujo
+(emitidos, recibidos, pagos de clientes, pagos a proveedores, nómina y obligaciones). Al dar clic en una celda la tabla
+de **Factores** muestra solo esos, con el monto observado, los impuestos, la multa y su fundamento.
+
 ## DIOT
 
 Calcula la Declaración Informativa de Operaciones con Terceros del mes con los CFDI recibidos de CFDI Manager y genera

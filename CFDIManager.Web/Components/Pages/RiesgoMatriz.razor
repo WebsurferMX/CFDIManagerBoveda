@@ -1,0 +1,559 @@
+@page "/riesgo-fiscal/matriz"
+@attribute [Authorize(Policy = "Tarea:riesgo-fiscal")]
+@implements IDisposable
+
+@using System.Globalization
+@using CFDIParser.Models
+@using CFDIParser.Services
+@using CFDIManager.Web.Services
+@using CFDIManager.Web.Services.Sat
+@using CFDIManager.Web.Services.Riesgo
+@using CFDIManager.Web.Services.Indicadores
+
+@inject PostgreSqlRepository Repo
+@inject EmpresaContext EmpresaContext
+@inject PeriodoTrabajoService Periodo
+@inject MotorRiesgoService Motor
+@inject RiesgoEconomicoService Economico
+@inject TasasEfectivasIsrService TasasIsr
+@inject CFDIManager.Web.Services.Seguridad.AccesoEmpresasService Acceso
+@inject IJSRuntime JS
+
+<PageTitle>Riesgo fiscal</PageTitle>
+
+<div class="rm-page d-flex flex-column gap-3 pb-4">
+    <header class="encabezado mb-0">
+        <div>
+            <span class="eyebrow">Riesgo fiscal</span>
+            <h1>Matriz de riesgo</h1>
+        </div>
+        <div class="encabezado-derecha">
+            @if (EmpresaContext.TieneEmpresaActiva)
+            {
+                <span class="empresa-chip"><i class="bi bi-building"></i> @EmpresaContext.Rfc · @EmpresaContext.NombreEmpresa</span>
+            }
+        </div>
+    </header>
+
+    @if (!EmpresaContext.TieneEmpresaActiva)
+    {
+        <div class="alert alert-info mb-0">Elige una empresa arriba.</div>
+    }
+    else
+    {
+        <div class="rm-barra">
+            <label class="rm-filtro">
+                <span>Ejercicio</span>
+                <select class="form-select form-select-sm" value="@Anio" @onchange="e => CambiarPeriodo(int.Parse((string)e.Value!), Mes)" disabled="@Ocupado">
+                    @for (int a = DateTime.Today.Year; a >= 2018; a--)
+                    {
+                        <option value="@a" selected="@(a == Anio)">@a</option>
+                    }
+                </select>
+            </label>
+            <div class="rm-meses" role="group" aria-label="Mes">
+                @for (int m = 1; m <= 12; m++)
+                {
+                    int mes = m;
+                    <button type="button" class="rm-mes @(mes == Mes ? "activo" : null)" disabled="@Ocupado" @onclick="() => CambiarPeriodo(Anio, mes)">
+                        @Mx.DateTimeFormat.GetAbbreviatedMonthName(mes).TrimEnd('.')
+                    </button>
+                }
+            </div>
+            <div class="ms-auto d-flex gap-2">
+                <button type="button" class="btn btn-success btn-sm" disabled="@(Ocupado || Riesgo is null)" @onclick="Excel">
+                    <i class="bi bi-file-earmark-excel-fill"></i> Reporte en Excel
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" disabled="@Ocupado" @onclick="Recalcular">
+                    <i class="bi bi-arrow-repeat"></i> Recalcular
+                </button>
+            </div>
+        </div>
+
+        @if (Error is not null)
+        {
+            <div class="alert alert-danger mb-0">@Error</div>
+        }
+
+        @if (Ocupado)
+        {
+            <BarraProgreso Texto="@(Progreso ?? "Leyendo la evaluación…")" Icono="bi-shield-exclamation" />
+        }
+        else if (Riesgo is null)
+        {
+            <div class="rm-vacio">
+                <i class="bi bi-clipboard2-x"></i>
+                <span>@NombrePeriodo sin evaluar.</span>
+                <button type="button" class="btn btn-primary btn-sm" @onclick="Recalcular"><i class="bi bi-play-circle"></i> Evaluar</button>
+            </div>
+        }
+        else
+        {
+            @Resumen()
+
+            <div class="rm-tarjetas">
+                @TarjetaImpuestos()
+                @TarjetaMultas()
+                @TarjetaAuditoria()
+            </div>
+
+            @Distribucion()
+            @Matriz()
+            @Detalle()
+        }
+    }
+</div>
+
+@code {
+    private static readonly CultureInfo Mx = new("es-MX");
+
+    private int Anio;
+    private int Mes;
+    private bool Ocupado;
+    private string? Progreso;
+    private string? Error;
+    private RiesgoEconomico? Riesgo;
+    private RiesgoEconomico? Anterior;
+    private ComparacionTasaEfectiva? Tasa;
+    private int Vigilancia;
+    private string Vista = "todo";
+    private (FlujoRiesgo? Flujo, NivelRiesgo? Nivel)? Celda;
+    private readonly CancellationTokenSource Cancelacion = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        EmpresaContext.OnChange += EmpresaCambio;
+        PeriodoInicial();
+        await Cargar();
+    }
+
+    public void Dispose()
+    {
+        EmpresaContext.OnChange -= EmpresaCambio;
+        Cancelacion.Cancel();
+        Cancelacion.Dispose();
+    }
+
+    private void EmpresaCambio() => _ = InvokeAsync(async () =>
+    {
+        PeriodoInicial();
+        await Cargar();
+        StateHasChanged();
+    });
+
+    private void PeriodoInicial()
+    {
+        if (!EmpresaContext.TieneEmpresaActiva)
+            return;
+
+        PeriodoEmpresa p = Periodo.De(EmpresaContext.EmpresaId);
+        Anio = p.Anio;
+        Mes = p.Mes;
+    }
+
+    private async Task CambiarPeriodo(int anio, int mes)
+    {
+        Anio = anio;
+        Mes = mes;
+        await Cargar();
+    }
+
+    private string NombrePeriodo => Mx.TextInfo.ToTitleCase(new DateTime(Anio, Mes, 1).ToString("MMMM yyyy", Mx));
+
+    private async Task Cargar()
+    {
+        if (!EmpresaContext.TieneEmpresaActiva)
+            return;
+
+        Ocupado = true;
+        Error = null;
+        Celda = null;
+        StateHasChanged();
+        long id = EmpresaContext.EmpresaId;
+
+        try
+        {
+            await Task.Run(() =>
+            {
+                Riesgo = Repo.ObtenerUltimaEvaluacionRiesgo(id, Anio, Mes) is { } e ? Economico.Calcular(e) : null;
+                DateTime previo = new DateTime(Anio, Mes, 1).AddMonths(-1);
+                Anterior = Repo.ObtenerUltimaEvaluacionRiesgo(id, previo.Year, previo.Month) is { } a ? Economico.Calcular(a) : null;
+                Tasa = TasasIsr.Comparar(id, Anio - 1);
+                Vigilancia = BuzonTributarioSat.Leer(id)?.Notificaciones
+                    .Count(n => n.Acto.Contains("vigilancia profunda", StringComparison.OrdinalIgnoreCase)) ?? 0;
+            });
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+        finally
+        {
+            Ocupado = false;
+        }
+    }
+
+    private async Task Recalcular()
+    {
+        Ocupado = true;
+        Error = null;
+        Progreso = $"Evaluando {NombrePeriodo.ToLower(Mx)}…";
+        StateHasChanged();
+
+        try
+        {
+            string? usuario = (await Acceso.ObtenerUsuarioActualAsync()).Identity?.Name;
+            await Motor.EvaluarAsync(EmpresaContext.EmpresaId, Anio, Mes, "MANUAL", usuario, Cancelacion.Token);
+            Progreso = null;
+            await Cargar();
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+        finally
+        {
+            Ocupado = false;
+            Progreso = null;
+        }
+    }
+
+    private async Task Excel()
+    {
+        if (Riesgo?.Evaluacion is not { } e)
+            return;
+
+        try
+        {
+            byte[] contenido = await Task.Run(() =>
+            {
+                var cfdi = e.Hallazgos.Where(h => h.NumCfdi > 0).ToDictionary(h => h.HallazgoId, h => Repo.ObtenerCfdiHallazgoRiesgo(h.HallazgoId));
+                return ExcelRiesgo.Generar(e, EmpresaContext.Rfc, EmpresaContext.NombreEmpresa, cfdi);
+            });
+            await JS.InvokeVoidAsync("descargarArchivoBase64", $"{EmpresaContext.Rfc} Riesgo fiscal {e.Anio}-{e.Mes:00}.xlsx",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Convert.ToBase64String(contenido));
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+    }
+
+    // ---------- Ayudas ----------
+
+    private static string M(decimal monto) => monto.ToString("C0", Mx);
+
+    private static string Pct(decimal parte, decimal total) => total > 0 ? (parte / total).ToString("P0", Mx) : "0 %";
+
+    private static string NombreFlujo(FlujoRiesgo f) => f switch
+    {
+        FlujoRiesgo.Emitidos => "Emitidos",
+        FlujoRiesgo.Recibidos => "Recibidos",
+        FlujoRiesgo.PagosClientes => "Pagos de clientes",
+        FlujoRiesgo.PagosProveedores => "Pagos a proveedores",
+        FlujoRiesgo.Nomina => "Nómina",
+        _ => "Obligaciones"
+    };
+
+    private static string IconoFlujo(FlujoRiesgo f) => f switch
+    {
+        FlujoRiesgo.Emitidos => "bi-file-earmark-arrow-up-fill",
+        FlujoRiesgo.Recibidos => "bi-file-earmark-arrow-down-fill",
+        FlujoRiesgo.PagosClientes => "bi-cash-stack",
+        FlujoRiesgo.PagosProveedores => "bi-wallet2",
+        FlujoRiesgo.Nomina => "bi-people-fill",
+        _ => "bi-calendar2-check-fill"
+    };
+
+    private static string NombreNivel(NivelRiesgo n) => n switch
+    {
+        NivelRiesgo.Urgente => "Urgente",
+        NivelRiesgo.Relevante => "Relevante",
+        _ => "Informativo"
+    };
+
+    private static string ClaseNivel(NivelRiesgo? n) => n switch
+    {
+        NivelRiesgo.Urgente => "urgente",
+        NivelRiesgo.Relevante => "relevante",
+        NivelRiesgo.Informativo => "informativo",
+        _ => "total"
+    };
+
+    private IEnumerable<FlujoRiesgo> FlujosVista => Vista switch
+    {
+        "emitidas" => [FlujoRiesgo.Emitidos, FlujoRiesgo.PagosClientes],
+        "recibidas" => [FlujoRiesgo.Recibidos, FlujoRiesgo.PagosProveedores],
+        "obligaciones" => [FlujoRiesgo.Nomina, FlujoRiesgo.Obligaciones],
+        _ => Enum.GetValues<FlujoRiesgo>()
+    };
+
+    private IEnumerable<FactorRiesgo> FactoresVista => Riesgo!.Factores.Where(f => FlujosVista.Contains(f.Flujo));
+
+    /// <summary>Variación contra la evaluación del mes anterior.</summary>
+    private RenderFragment Variacion(decimal actual, decimal? anterior) => __builder =>
+    {
+        if (anterior is not decimal previo)
+        {
+            <span class="rm-variacion">Sin evaluación del mes anterior</span>
+            return;
+        }
+
+        decimal cambio = previo == 0 ? (actual == 0 ? 0 : 1) : (actual - previo) / previo;
+        string clase = cambio > 0 ? "sube" : cambio < 0 ? "baja" : null!;
+        <span class="rm-variacion @clase">
+            <i class="bi @(cambio > 0 ? "bi-arrow-up-right" : cambio < 0 ? "bi-arrow-down-right" : "bi-dash")"></i>
+            @cambio.ToString("P0", Mx) vs mes anterior
+        </span>
+    };
+
+    private static RenderFragment Linea(string texto, string valor, string? tip = null) => __builder =>
+    {
+        <div class="rm-linea" data-tip="@tip">
+            <span>@texto</span>
+            <strong>@valor</strong>
+        </div>
+    };
+
+    // ---------- Resumen ----------
+
+    private RenderFragment Resumen() => __builder =>
+    {
+        RiesgoEconomico r = Riesgo!;
+        EvaluacionRiesgoDto e = r.Evaluacion;
+        DateTime desde = new DateTime(e.Anio, e.Mes, 1).AddMonths(-11);
+        DateTime hasta = new DateTime(e.Anio, e.Mes, 1).AddMonths(1).AddDays(-1);
+        TimeSpan hace = DateTime.Now - e.Fecha;
+
+        <section class="rm-resumen">
+            <div class="rm-resumen-total">
+                <span class="rm-total @(r.Total > 0 ? "con" : null)">@M(r.Total)</span>
+                <span class="rm-total-texto">en riesgo</span>
+                <span class="rm-separador"></span>
+                <span><strong>@r.Cfdi.ToString("N0")</strong> CFDI</span>
+                <span class="rm-separador"></span>
+                <span><strong>@r.Factores.Count</strong> factores</span>
+            </div>
+            <div class="rm-chips">
+                <span class="rm-chip impuestos"><i class="bi bi-currency-dollar"></i> Impuestos: @M(r.Impuestos)</span>
+                <span class="rm-chip multas"><i class="bi bi-exclamation-triangle-fill"></i> Multas: @M(r.Multas)</span>
+            </div>
+            <div class="rm-estado">
+                <span class="rm-semaforo @e.Semaforo.ToLowerInvariant()"><i class="bi bi-circle-fill"></i> @e.Puntaje.ToString("N2") · @Mx.TextInfo.ToTitleCase(e.Semaforo.ToLowerInvariant())</span>
+                <span>Último cálculo: @e.Fecha.ToString("d MMM yyyy, HH:mm", Mx) <small>hace @(hace.TotalDays >= 1 ? $"{(int)hace.TotalDays} d" : hace.TotalHours >= 1 ? $"{(int)hace.TotalHours} h" : $"{Math.Max(1, (int)hace.TotalMinutes)} min")</small></span>
+                <span>Ventana: @desde.ToString("d MMM yyyy", Mx) – @hasta.ToString("d MMM yyyy", Mx)</span>
+            </div>
+        </section>
+    };
+
+    // ---------- Tarjetas ----------
+
+    private RenderFragment TarjetaImpuestos() => __builder =>
+    {
+        RiesgoEconomico r = Riesgo!;
+        <section class="rm-tarjeta" style="--c: #dc2626">
+            <header><span class="rm-icono"><i class="bi bi-currency-dollar"></i></span> Riesgo de impuestos</header>
+            <div class="rm-monto">@M(r.Impuestos)</div>
+            @Linea("Riesgo ISR", M(r.Isr), $"{RiesgoEconomicoService.TasaIsr:P0} de la base de los CFDI de proveedores sin efectos, más el ISR de nómina no enterado")
+            @Linea("Riesgo PTU", M(r.Ptu), $"{RiesgoEconomicoService.TasaPtu:P0} de la base de los CFDI de proveedores sin efectos")
+            @Linea("Riesgo trasladados (IVA)", M(r.Iva), "IVA acreditable de CFDI sin efectos y de gastos PPD sin complemento de pago")
+            @if (r.Isn > 0)
+            {
+                @Linea("Riesgo ISN (estatal)", M(r.Isn), "Diferencia entre el ISN calculado y el pagado")
+            }
+            @Variacion(r.Impuestos, Anterior?.Impuestos)
+        </section>
+    };
+
+    private RenderFragment TarjetaMultas() => __builder =>
+    {
+        RiesgoEconomico r = Riesgo!;
+        List<FactorRiesgo> conMulta = r.Factores.Where(f => f.Multa > 0).ToList();
+        <section class="rm-tarjeta" style="--c: #d97706">
+            <header><span class="rm-icono"><i class="bi bi-exclamation-triangle-fill"></i></span> Riesgo de multas</header>
+            <div class="rm-monto">@M(r.Multas)</div>
+            @Linea("Multas estimadas (mínimo)", M(r.Multas), "Mínimos del CFF actualizados por el Anexo 5 RMF 2026")
+            @Linea("Documentos", conMulta.Sum(f => f.Hallazgo.NumCfdi).ToString("N0"))
+            @Linea("Factores", conMulta.Count.ToString("N0"), string.Join(" · ", conMulta.Select(f => f.Hallazgo.ReglaId + " " + f.Hallazgo.NombreRegla)))
+            @Variacion(r.Multas, Anterior?.Multas)
+        </section>
+    };
+
+    private RenderFragment TarjetaAuditoria() => __builder =>
+    {
+        RiesgoEconomico r = Riesgo!;
+        List<string> auditoria = r.Factores.Where(f => f.Auditoria).Select(f => f.Hallazgo.ReglaId + " " + f.Hallazgo.NombreRegla).ToList();
+        if (r.Factores.Any(f => f.Nivel == NivelRiesgo.Urgente))
+            auditoria.Add("Factores urgentes en la evaluación");
+        if (Tasa is { PorDebajo: true })
+            auditoria.Add($"Tasa efectiva de ISR {Tasa.Ejercicio} ({Tasa.Empresa!.Tasa:N2} %) por debajo del SAT ({Tasa.TasaSat:N2} %)");
+        if (Vigilancia > 0)
+            auditoria.Add($"Vigilancia profunda en el buzón ({Vigilancia})");
+        List<string> csd = r.Factores.Where(f => f.CancelacionCsd).Select(f => f.Hallazgo.ReglaId + " " + f.Hallazgo.NombreRegla).ToList();
+
+        <section class="rm-tarjeta" style="--c: #7c3aed">
+            <header><span class="rm-icono"><i class="bi bi-shield-exclamation"></i></span> Riesgo de auditoría y cancelación de CSD</header>
+            <div class="rm-monto">@(auditoria.Count + csd.Count)</div>
+            @Linea("Riesgo de auditoría", auditoria.Count > 0 ? "Sí" : "No")
+            @Linea("Factores con riesgo de auditoría", auditoria.Count.ToString("N0"), auditoria.Count > 0 ? string.Join(" · ", auditoria) : null)
+            @Linea("Riesgo de cancelación del CSD", csd.Count > 0 ? "Sí" : "No", "Supuestos del CFF art. 17-H Bis")
+            @Linea("Factores con riesgo de cancelación del CSD", csd.Count.ToString("N0"), csd.Count > 0 ? string.Join(" · ", csd) : null)
+        </section>
+    };
+
+    // ---------- Distribución ----------
+
+    private RenderFragment Distribucion() => __builder =>
+    {
+        RiesgoEconomico r = Riesgo!;
+        decimal total = r.Total;
+        <section class="rm-caja">
+            <h2 class="rm-titulo">Distribución de riesgo</h2>
+            <div class="rm-distribucion">
+                @foreach (NivelRiesgo n in Enum.GetValues<NivelRiesgo>())
+                {
+                    decimal monto = r.Factores.Where(f => f.Nivel == n).Sum(f => f.Riesgo);
+                    if (total > 0 && monto > 0)
+                    {
+                        <span class="rm-segmento @ClaseNivel(n)" style="width: @((monto / total * 100).ToString("0.##", CultureInfo.InvariantCulture))%"></span>
+                    }
+                }
+            </div>
+            <div class="rm-leyenda">
+                @foreach (NivelRiesgo n in Enum.GetValues<NivelRiesgo>())
+                {
+                    decimal monto = r.Factores.Where(f => f.Nivel == n).Sum(f => f.Riesgo);
+                    int cuantos = r.Factores.Count(f => f.Nivel == n);
+                    <div class="rm-leyenda-renglon @ClaseNivel(n)">
+                        <span><i class="bi bi-circle-fill"></i> @NombreNivel(n) <small>@cuantos factores</small></span>
+                        <span><strong>@Pct(monto, total)</strong> @M(monto)</span>
+                    </div>
+                }
+            </div>
+        </section>
+    };
+
+    // ---------- Matriz ----------
+
+    private RenderFragment Matriz() => __builder =>
+    {
+        NivelRiesgo?[] columnas = [NivelRiesgo.Urgente, NivelRiesgo.Relevante, NivelRiesgo.Informativo, null];
+        List<FactorRiesgo> vista = FactoresVista.ToList();
+
+        <section class="rm-caja">
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <h2 class="rm-titulo mb-0">Matriz de riesgo</h2>
+                <div class="rm-pestanas ms-auto" role="tablist">
+                    @foreach ((string clave, string texto) in new[] { ("todo", "Todo"), ("emitidas", "Emitidas"), ("recibidas", "Recibidas"), ("obligaciones", "Obligaciones") })
+                    {
+                        <button type="button" role="tab" class="@(Vista == clave ? "activa" : null)" aria-selected="@(Vista == clave)"
+                                @onclick="() => { Vista = clave; Celda = null; }">@texto</button>
+                    }
+                </div>
+            </div>
+
+            <div class="rm-matriz">
+                <div></div>
+                @foreach (NivelRiesgo? n in columnas)
+                {
+                    List<FactorRiesgo> col = vista.Where(f => n is null || f.Nivel == n).ToList();
+                    <button type="button" class="rm-cabecera @ClaseNivel(n) @(Celda is { Flujo: null } c && c.Nivel == n ? "elegida" : null)"
+                            @onclick="() => Elegir(null, n)">
+                        <span class="rm-cabecera-nombre">@(n is NivelRiesgo nivel ? NombreNivel(nivel) : "Total")</span>
+                        <strong>@M(col.Sum(f => f.Riesgo))</strong>
+                        <small>@col.Sum(f => f.Hallazgo.NumCfdi).ToString("N0") CFDI · @col.Count factores</small>
+                    </button>
+                }
+
+                @foreach (FlujoRiesgo flujo in FlujosVista)
+                {
+                    <div class="rm-flujo"><i class="bi @IconoFlujo(flujo)"></i> @NombreFlujo(flujo)</div>
+                    @foreach (NivelRiesgo? n in columnas)
+                    {
+                        List<FactorRiesgo> celda = vista.Where(f => f.Flujo == flujo && (n is null || f.Nivel == n)).ToList();
+                        <button type="button" class="rm-celda @ClaseNivel(n) @(celda.Count == 0 ? "vacia" : null) @(Celda is { } c && c.Flujo == flujo && c.Nivel == n ? "elegida" : null)"
+                                data-tip="@(celda.Count == 0 ? null : string.Join(" · ", celda.Select(f => f.Hallazgo.ReglaId + " " + f.Hallazgo.NombreRegla)))"
+                                disabled="@(celda.Count == 0)" @onclick="() => Elegir(flujo, n)">
+                            <strong>@M(celda.Sum(f => f.Riesgo))</strong>
+                            @if (celda.Count > 0)
+                            {
+                                <small>@celda.Sum(f => f.Hallazgo.NumCfdi).ToString("N0") CFDI · @celda.Count factores</small>
+                            }
+                        </button>
+                    }
+                }
+            </div>
+        </section>
+    };
+
+    private void Elegir(FlujoRiesgo? flujo, NivelRiesgo? nivel) =>
+        Celda = Celda is { } c && c.Flujo == flujo && c.Nivel == nivel ? null : (flujo, nivel);
+
+    // ---------- Detalle de factores ----------
+
+    private RenderFragment Detalle() => __builder =>
+    {
+        List<FactorRiesgo> lista = FactoresVista
+            .Where(f => Celda is not { } c || ((c.Flujo is null || f.Flujo == c.Flujo) && (c.Nivel is null || f.Nivel == c.Nivel)))
+            .OrderBy(f => f.Nivel).ThenByDescending(f => f.Riesgo).ThenByDescending(f => f.Hallazgo.Puntos)
+            .ToList();
+
+        <section class="rm-caja">
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <h2 class="rm-titulo mb-0">Factores</h2>
+                @if (Celda is { } c)
+                {
+                    <span class="rm-filtro-celda">
+                        @(c.Flujo is FlujoRiesgo f ? NombreFlujo(f) : "Todos los flujos") · @(c.Nivel is NivelRiesgo n ? NombreNivel(n) : "Todos los niveles")
+                        <button type="button" class="btn-close btn-close-sm" aria-label="Quitar filtro" @onclick="() => Celda = null"></button>
+                    </span>
+                }
+                <a class="btn btn-outline-primary btn-sm ms-auto" href="riesgo-fiscal/evaluacion"><i class="bi bi-clipboard2-pulse"></i> Ver la evaluación</a>
+            </div>
+
+            @if (lista.Count == 0)
+            {
+                <div class="rm-vacio chico"><i class="bi bi-check-circle-fill"></i><span>Sin factores</span></div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle rm-tabla mb-0">
+                        <thead>
+                            <tr>
+                                <th>Regla</th>
+                                <th>Flujo</th>
+                                <th>Nivel</th>
+                                <th class="text-end">CFDI</th>
+                                <th class="text-end">Monto observado</th>
+                                <th class="text-end">Impuestos</th>
+                                <th class="text-end">Multa</th>
+                                <th class="text-end">Riesgo</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (FactorRiesgo f in lista)
+                            {
+                                <tr>
+                                    <td data-tip="@f.Hallazgo.Mensaje">
+                                        <span class="rm-regla">@f.Hallazgo.ReglaId</span> @f.Hallazgo.NombreRegla
+                                    </td>
+                                    <td>@NombreFlujo(f.Flujo)</td>
+                                    <td><span class="rm-nivel @ClaseNivel(f.Nivel)">@NombreNivel(f.Nivel)</span></td>
+                                    <td class="text-end">@(f.Hallazgo.NumCfdi > 0 ? f.Hallazgo.NumCfdi.ToString("N0") : "—")</td>
+                                    <td class="text-end">@(f.Hallazgo.Monto is decimal mo ? M(mo) : "—")</td>
+                                    <td class="text-end" data-tip="@(f.Impuestos > 0 ? $"ISR {M(f.Isr)} · PTU {M(f.Ptu)} · IVA {M(f.Iva)}" + (f.Isn > 0 ? $" · ISN {M(f.Isn)}" : "") : null)">@(f.Impuestos > 0 ? M(f.Impuestos) : "—")</td>
+                                    <td class="text-end" data-tip="@(f.Fundamento == "" ? null : f.Fundamento)">@(f.Multa > 0 ? M(f.Multa) : "—")</td>
+                                    <td class="text-end"><strong>@(f.Riesgo > 0 ? M(f.Riesgo) : "—")</strong></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    };
+}

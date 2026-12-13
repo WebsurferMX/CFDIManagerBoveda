@@ -125,6 +125,7 @@ public static class Tareas
             Opciones =
             [
                 new("Dashboard", "bi-grid-1x2", "riesgo-fiscal/dashboard"),
+                new("Matriz de riesgo", "bi-grid-3x3-gap", "riesgo-fiscal/matriz"),
                 new("Evaluación", "bi-clipboard2-pulse", "riesgo-fiscal/evaluacion")
             ]
         },

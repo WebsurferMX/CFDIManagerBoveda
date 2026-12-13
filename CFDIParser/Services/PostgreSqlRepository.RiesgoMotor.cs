@@ -301,6 +301,35 @@ public partial class PostgreSqlRepository
         return e;
     }
 
+    /// <summary>
+    /// Por hallazgo: monto observado de sus CFDI y la parte que es base (subtotal menos descuento, en proporción al monto
+    /// observado cuando es un saldo o un pago parcial). Sirve para estimar el ISR, la PTU y el IVA en riesgo.
+    /// </summary>
+    public Dictionary<long, (decimal Monto, decimal Base)> ObtenerBasesHallazgosRiesgo(IReadOnlyCollection<long> hallazgos)
+    {
+        var resultado = new Dictionary<long, (decimal Monto, decimal Base)>();
+        if (hallazgos.Count == 0)
+            return resultado;
+
+        using var conn = new NpgsqlConnection(_connectionString);
+        conn.Open();
+        using var cmd = new NpgsqlCommand(@"
+            SELECT hc.hallazgo_id,
+                   COALESCE(SUM(COALESCE(hc.monto, v.total_mxn)), 0),
+                   COALESCE(SUM(CASE WHEN v.total_mxn > 0 THEN COALESCE(hc.monto, v.total_mxn) * v.base_mxn / v.total_mxn
+                                     ELSE COALESCE(hc.monto, 0) / 1.16 END), 0)
+            FROM riesgo_hallazgo_cfdi hc
+            LEFT JOIN v_riesgo_cfdi v ON v.cfdi_id = hc.cfdi_id
+            WHERE hc.hallazgo_id = ANY(@ids)
+            GROUP BY hc.hallazgo_id;", conn) { CommandTimeout = 120 };
+        cmd.Parameters.AddWithValue("@ids", hallazgos.ToArray());
+        using var dr = cmd.ExecuteReader();
+        while (dr.Read())
+            resultado[dr.GetInt64(0)] = (dr.GetDecimal(1), dr.GetDecimal(2));
+
+        return resultado;
+    }
+
     /// <summary>CFDI de un hallazgo, de mayor a menor monto.</summary>
     public List<HallazgoCfdiDto> ObtenerCfdiHallazgoRiesgo(long hallazgoId)
     {
