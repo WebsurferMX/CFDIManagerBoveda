@@ -103,7 +103,7 @@ public sealed class RiesgoEconomicoService(PostgreSqlRepository repo)
     {
         List<HallazgoRiesgoDto> hallazgos = evaluacion.Hallazgos.Where(EsFactor).ToList();
 
-        Dictionary<long, (decimal Monto, decimal Base)> bases = repo.ObtenerBasesHallazgosRiesgo(
+        Dictionary<long, (decimal Monto, decimal Base, decimal Iva)> bases = repo.ObtenerBasesHallazgosRiesgo(
             hallazgos.Where(h => (DeduccionEnRiesgo.Contains(h.ReglaId) || h.ReglaId == "F11") && h.NumCfdi > 0).Select(h => h.HallazgoId).ToList());
 
         return new RiesgoEconomico
@@ -113,7 +113,9 @@ public sealed class RiesgoEconomicoService(PostgreSqlRepository repo)
         };
     }
 
-    private static FactorRiesgo Factor(HallazgoRiesgoDto h, (decimal Monto, decimal Base)? cfdi)
+    /// <param name="cfdi">Total, base e IVA trasladado de los CFDI del hallazgo; sin ellos se estima con el monto del hallazgo,
+    /// que en las reglas de terceros es la base y en F11 el total.</param>
+    private static FactorRiesgo Factor(HallazgoRiesgoDto h, (decimal Monto, decimal Base, decimal Iva)? cfdi)
     {
         decimal isr = 0, ptu = 0, iva = 0, isn = 0, multa = 0;
         List<string> fundamento = [];
@@ -121,17 +123,15 @@ public sealed class RiesgoEconomicoService(PostgreSqlRepository repo)
 
         if (DeduccionEnRiesgo.Contains(h.ReglaId))
         {
-            decimal baseCfdi = cfdi?.Base ?? monto / 1.16m;
-            decimal total = cfdi?.Monto ?? monto;
+            decimal baseCfdi = cfdi?.Base ?? monto;
             isr = Math.Round(baseCfdi * TasaIsr, 2);
             ptu = Math.Round(baseCfdi * TasaPtu, 2);
-            iva = Math.Round(Math.Max(0, total - baseCfdi), 2);
+            iva = Math.Round(Math.Max(0, cfdi?.Iva ?? monto * 0.16m), 2);
             fundamento.Add("Deducción e IVA acreditable sin efectos (CFF arts. 69-B, 49 Bis y 17-H)");
         }
         else if (h.ReglaId == "F11")
         {
-            decimal total = cfdi?.Monto ?? monto;
-            iva = Math.Round(Math.Max(0, total - (cfdi?.Base ?? total / 1.16m)), 2);
+            iva = Math.Round(Math.Max(0, cfdi?.Iva ?? monto - monto / 1.16m), 2);
             fundamento.Add("IVA no acreditable sin pago (LIVA art. 5, fr. III)");
         }
         else if (h.ReglaId == "C06")
