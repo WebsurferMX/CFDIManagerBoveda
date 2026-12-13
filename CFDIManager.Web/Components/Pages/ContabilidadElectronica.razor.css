@@ -45,10 +45,12 @@ html[data-theme="dark"] .eyebrow {
     white-space: nowrap;
 }
 
+/* Panel del periodo y tarjetas de los XML en el color de su opción del menú (--tab, el mismo tono que su icono). */
 .panel-periodo {
-    border: 1px solid var(--bs-border-color);
-    border-top: 3px solid #0891b2;
+    border: 1px solid color-mix(in srgb, var(--tab, #0891b2) 30%, var(--bs-border-color));
+    border-top: 3px solid var(--tab, #0891b2);
     border-radius: .6rem;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--tab, #0891b2) 14%, var(--bs-body-bg)) 0%, var(--bs-body-bg) 75%);
 }
 
 .panel-periodo .card-body { padding: .75rem 1rem; gap: .75rem !important; }
@@ -68,9 +70,11 @@ html[data-theme="dark"] .eyebrow {
 }
 
 .tarjeta-xml {
-    border: 1px solid var(--bs-border-color);
+    border: 1px solid color-mix(in srgb, var(--tab) 35%, var(--bs-border-color));
     border-top: 3px solid var(--tab);
     border-radius: .6rem;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--tab) 22%, var(--bs-body-bg)) 0%, color-mix(in srgb, var(--tab) 8%, var(--bs-body-bg)) 60%, var(--bs-body-bg) 100%);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 12%), 0 6px 12px -8px color-mix(in srgb, var(--tab) 60%, transparent);
 }
 
 .icono-xml {
@@ -80,8 +84,9 @@ html[data-theme="dark"] .eyebrow {
     width: 36px;
     height: 36px;
     border-radius: .6rem;
-    color: var(--tab);
-    background: color-mix(in srgb, var(--tab) 12%, transparent);
+    color: #fff;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--tab) 80%, #fff), var(--tab) 55%, color-mix(in srgb, var(--tab) 75%, #000));
+    box-shadow: 0 2px 5px color-mix(in srgb, var(--tab) 45%, transparent);
     font-size: 1.05rem;
 }
 
@@ -520,8 +525,8 @@ html[data-theme="dark"] .tipo-balanza.comp { color: #f3ddb0; }
 
 /* Generar catálogo o balanza: icono de la tarea con su color (como sus tarjetas) y palomita verde si ya está en Envío. */
 .btn-generar { display: inline-flex; align-items: center; gap: .3rem; }
-.btn-generar .icono-catalogo { color: #1d4ed8; }
-.btn-generar .icono-balanza { color: #0f766e; }
+.btn-generar .icono-catalogo { color: #4f46e5; }
+.btn-generar .icono-balanza { color: #047857; }
 .btn-generar .listo { color: #16a34a; filter: drop-shadow(0 0 1px #fff); }
 
 .btn-reporte { display: inline-flex; align-items: center; gap: .3rem; }
@@ -535,8 +540,8 @@ html[data-theme="dark"] .tipo-balanza.comp { color: #f3ddb0; }
 .tabla-sat thead .th-ic { margin-right: .3rem; font-size: .8rem; vertical-align: -.05em; }
 .th-ic.c-periodo { color: #2563eb; }
 .th-ic.c-vence { color: #ea580c; }
-.th-ic.c-catalogo { color: #1d4ed8; }
-.th-ic.c-balanza { color: #0f766e; }
+.th-ic.c-catalogo { color: #6366f1; }
+.th-ic.c-balanza { color: #059669; }
 .th-ic.c-estatus { color: #16a34a; }
 .th-ic.c-tipo { color: #b8862f; }
 .th-ic.c-archivos { color: #7c3aed; }
@@ -544,8 +549,8 @@ html[data-theme="dark"] .tipo-balanza.comp { color: #f3ddb0; }
 .th-ic.c-recepcion { color: #db2777; }
 html[data-theme="dark"] .th-ic.c-periodo { color: #60a5fa; }
 html[data-theme="dark"] .th-ic.c-vence { color: #fb923c; }
-html[data-theme="dark"] .th-ic.c-catalogo { color: #93c5fd; }
-html[data-theme="dark"] .th-ic.c-balanza { color: #2dd4bf; }
+html[data-theme="dark"] .th-ic.c-catalogo { color: #a5b4fc; }
+html[data-theme="dark"] .th-ic.c-balanza { color: #6ee7b7; }
 html[data-theme="dark"] .th-ic.c-estatus { color: #4ade80; }
 html[data-theme="dark"] .th-ic.c-tipo { color: #e6c27a; }
 html[data-theme="dark"] .th-ic.c-archivos { color: #a78bfa; }

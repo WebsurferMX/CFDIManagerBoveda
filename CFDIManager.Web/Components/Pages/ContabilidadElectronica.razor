@@ -79,7 +79,7 @@
         @if (!EsConsulta && !EsEnvio)
         {
         @* ---------- Periodo y opciones ---------- *@
-        <div class="card panel-periodo">
+        <div class="card panel-periodo" style="@(SeccionActual is { } sec ? $"--tab: {Reportes.First(r => r.Tipo == sec.Tipo).Color}" : null)">
             <div class="card-body d-flex flex-wrap align-items-end gap-3">
                 <div>
                     <label class="form-label small fw-semibold mb-1" for="ce-anio">Año</label>
@@ -275,7 +275,7 @@
                         @if (EsEnvio)
                         {
                             <span class="sat-pestana activa">
-                                <i class="bi bi-send-check"></i>Envío
+                                <i class="bi bi-mailbox2-flag"></i>Envío
                                 @if (PorEnviar.Count > 0)
                                 {
                                     <span class="sat-cantidad" title="Archivos marcados para enviar">@PorEnviar.Count</span>
@@ -428,8 +428,8 @@
                                     <tr>
                                         <th rowspan="2" class="ordenable" @onclick="() => Ordenar(false)"><i class="bi bi-calendar3 th-ic c-periodo"></i>Periodo@(IndiceOrden(false))</th>
                                         <th rowspan="2" class="ordenable" @onclick="() => Ordenar(true)"><i class="bi bi-alarm-fill th-ic c-vence"></i>Vence@(IndiceOrden(true))</th>
-                                        <th colspan="4" class="grupo"><i class="bi bi-diagram-3-fill th-ic c-catalogo"></i>Catálogo</th>
-                                        <th colspan="5" class="grupo"><i class="bi bi-calculator-fill th-ic c-balanza"></i>Balanza</th>
+                                        <th colspan="4" class="grupo"><i class="bi bi-list-nested th-ic c-catalogo"></i>Catálogo</th>
+                                        <th colspan="5" class="grupo"><i class="bi bi-clipboard-data-fill th-ic c-balanza"></i>Balanza</th>
                                         <th rowspan="2"><i class="bi bi-upc-scan th-ic c-folio"></i>Folio</th>
                                         <th rowspan="2"><i class="bi bi-inbox-fill th-ic c-recepcion"></i>Fecha de recepción</th>
                                         <th rowspan="2"></th>
@@ -515,7 +515,7 @@
                                                     {
                                                         bool ctListo = EnEnvio(p, TipoArchivoContabilidad.Catalogo);
                                                         <button type="button" class="btn btn-sm btn-dorado btn-generar tips-izquierda" disabled="@deshabilitado" data-tip="@(ctListo ? "Catálogo ya en Envío: generar de nuevo" : "Generar el catálogo y dejarlo en Envío")" @onclick="() => Preparar(p, TipoArchivoContabilidad.Catalogo)">
-                                                            <i class="bi bi-diagram-3-fill icono-catalogo"></i>Catálogo
+                                                            <i class="bi bi-list-nested icono-catalogo"></i>Catálogo
                                                             @if (ctListo)
                                                             {
                                                                 <i class="bi bi-check-circle-fill listo"></i>
@@ -524,7 +524,7 @@
                                                     }
                                                     bool bnListo = EnEnvio(p, TipoArchivoContabilidad.Balanza);
                                                     <button type="button" class="btn btn-sm btn-dorado btn-generar tips-izquierda" disabled="@deshabilitado" data-tip="@(bnListo ? "Balanza ya en Envío: generar de nuevo" : p.SiguienteEsComplementaria ? "Generar la balanza complementaria y dejarla en Envío" : "Generar la balanza y dejarla en Envío")" @onclick="() => Preparar(p, TipoArchivoContabilidad.Balanza)">
-                                                        <i class="bi bi-calculator-fill icono-balanza"></i>Balanza
+                                                        <i class="bi bi-clipboard-data-fill icono-balanza"></i>Balanza
                                                         @if (bnListo)
                                                         {
                                                             <i class="bi bi-check-circle-fill listo"></i>
@@ -691,10 +691,10 @@
 
     private IEnumerable<Reporte> Reportes =>
     [
-        new(TipoArchivoContabilidad.Catalogo, "Catálogo de cuentas", "CT", "bi-diagram-3", "#2563eb", "Cuentas"),
-        new(TipoArchivoContabilidad.Balanza, "Balanza de comprobación", Complementaria ? "BC" : "BN", "bi-calculator", "#0d9488", "Cuentas"),
-        new(TipoArchivoContabilidad.Polizas, "Pólizas del periodo", "PL", "bi-journal-text", "#7c3aed", "Pólizas"),
-        new(TipoArchivoContabilidad.Auxiliar, "Auxiliar de cuentas", "XC", "bi-list-columns-reverse", "#d97706", "Cuentas")
+        new(TipoArchivoContabilidad.Catalogo, "Catálogo de cuentas", "CT", "bi-list-nested", "#6366f1", "Cuentas"),
+        new(TipoArchivoContabilidad.Balanza, "Balanza de comprobación", Complementaria ? "BC" : "BN", "bi-clipboard-data", "#059669", "Cuentas"),
+        new(TipoArchivoContabilidad.Polizas, "Pólizas del periodo", "PL", "bi-receipt", "#e11d48", "Pólizas"),
+        new(TipoArchivoContabilidad.Auxiliar, "Auxiliar de cuentas", "XC", "bi-card-list", "#d97706", "Cuentas")
     ];
 
     /// <summary>Submenú SAT → Contabilidad Electrónica: cuentas, balanza, polizas o auxiliar (sin sección, los cuatro).</summary>

@@ -189,6 +189,7 @@ html[data-theme="dark"] .menu-lateral-encabezado.mud-drawer-header {
 .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-clipboard-data { color: #6ee7b7; }              /*   Balanza de Comprobación */
 .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-receipt { color: #fda4af; }                     /*   Pólizas */
 .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-card-list { color: #fcd34d; }                   /*   Auxiliar de cuentas */
+.menu-lateral .mud-nav-link .mud-nav-link-icon.bi-mailbox2-flag { color: #e6c27a; }              /*   Envío (dorado del SAT) */
 
 /* Menú SAT: el logo del SAT sobre placa blanca (como en el resto de la app) en lugar de un icono de fuente. */
 .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-sat {
@@ -234,4 +235,13 @@ html[data-theme="dark"] .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-sat::b
 .menu-lateral .mud-nav-link-text {
     white-space: pre-line;
     line-height: 1.2;
+}
+
+/* Submenú con nombre de dos líneas: cada línea sin partirse, un poco más chica para que quepa junto a la flecha
+   (Contabilidad Electrónica cabe en una línea a .78rem). */
+.menu-lateral .mud-nav-group.nombre-dos-lineas > .mud-nav-link .mud-nav-link-text {
+    white-space: pre;
+    font-size: .78rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }

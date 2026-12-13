@@ -102,7 +102,7 @@ public static class Tareas
                 new("Balanza de Comprobación", "bi-clipboard-data", "contabilidad-electronica/balanza"),
                 new("Pólizas", "bi-receipt", "contabilidad-electronica/polizas"),
                 new("Auxiliar de cuentas", "bi-card-list", "contabilidad-electronica/auxiliar"),
-                new("Envío", "bi-send-check", "contabilidad-electronica/envio")
+                new("Envío", "bi-mailbox2-flag", "contabilidad-electronica/envio")
             ]
         },
         // "bi-buzon" no es de Bootstrap Icons: layout.css dibuja ahí el logo del Buzón Tributario.

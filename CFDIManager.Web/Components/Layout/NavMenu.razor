@@ -50,7 +50,7 @@
     {
         if (tarea.Opciones.Count > 0)
         {
-            <MudNavGroup Title="@tarea.Nombre" Icon="@Icono(tarea.Icono)" Expanded="@EnRuta(tarea.Ruta)">
+            <MudNavGroup Title="@tarea.Nombre" Icon="@Icono(tarea.Icono)" Expanded="@EnRuta(tarea.Ruta)" Class="@(tarea.Nombre.Contains('\n') ? "nombre-dos-lineas" : null)">
                 @foreach (OpcionMenu opcion in tarea.Opciones)
                 {
                     @Opcion(tarea, opcion)
