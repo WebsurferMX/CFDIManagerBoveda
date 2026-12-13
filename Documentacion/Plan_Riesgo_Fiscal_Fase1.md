@@ -320,7 +320,7 @@ Denominador común:
 | T09 | La empresa tiene créditos firmes, exigibles, cancelados o condonados (Art. 69) | RFC de la empresa en `sat_lista69` con otro supuesto | ACTUAL | informativa (aviso) | 0 | — |
 | T10 | Proveedor señalado por el Art. 49 Bis (CFDI falsos) | Σ base_mxn recibidos I vigentes de emisores en `sat_lista49bis` / G. Mismo efecto que un 69-B definitivo: los CFDI no tienen efectos fiscales | CINCO_ANIOS | escalón (x > 0) | 100 | +40 con el mismo criterio que T01 (posteriores a los efectos o x ≥ 1%) |
 | T11 | La empresa está señalada por el Art. 49 Bis | RFC de la empresa en `sat_lista49bis` → x = 1 | ACTUAL | escalón | 100 | +50 |
-| T12 | Proveedor con CSD sin efectos | Σ base_mxn recibidos I vigentes de emisores con `supuesto='CSD_SIN_EFECTOS'` / G | DOCE_MESES | 0 → 0.05 | 30 | — |
+| T12 | Proveedor con CSD sin efectos | Σ base_mxn recibidos I vigentes de emisores con `supuesto='CSD_SIN_EFECTOS'`, emitidos después de la fecha del supuesto (los anteriores se timbraron con un CSD válido) / G | DOCE_MESES | 0 → 0.05 | 30 | — |
 | T13 | La empresa tiene su CSD sin efectos | RFC de la empresa con `CSD_SIN_EFECTOS` → x = 1 | ACTUAL | escalón | 100 | +40 |
 | T14 | La empresa está en la 69-B Bis (pérdidas fiscales) | RFC de la empresa con `supuesto='69B_BIS'` → x = 1. Proveedores en la 69-B Bis: solo se muestran (no afecta sus CFDI) | ACTUAL | escalón | 60 | +20 |
 

@@ -54,19 +54,22 @@ internal static class Terceros
 
     /// <summary>
     /// Supuestos del Art. 69 (o CSD sin efectos, 69-B Bis) publicados antes del corte. vigenciaAnios: solo los publicados
-    /// en esos años (créditos fiscales: prescriben en 5 años, Art. 146 CFF).
+    /// en esos años (créditos fiscales: prescriben en 5 años, Art. 146 CFF). soloPosteriores: solo los CFDI emitidos
+    /// después de la fecha del supuesto (CSD sin efectos: los anteriores se timbraron con un certificado válido).
     /// </summary>
-    public static CruceLista Lista69(string columnaRfc, string[] supuestos, int? vigenciaAnios = null) => new(
+    public static CruceLista Lista69(string columnaRfc, string[] supuestos, int? vigenciaAnios = null, bool soloPosteriores = false) => new(
         Join: $@"JOIN LATERAL (
                     SELECT STRING_AGG(s.supuesto || COALESCE(' ' || TO_CHAR(s.fecha_publicacion, 'DD/MM/YYYY'), ''), ', ' ORDER BY s.supuesto) AS sup,
                            MAX(s.razon_social) AS nombre
                     FROM sat_lista69 s
                     WHERE s.rfc = {columnaRfc} AND s.supuesto = ANY(@supuestos)
                       AND (s.fecha_publicacion IS NULL OR s.fecha_publicacion < @corte)
-                      {(vigenciaAnios is int a ? $"AND s.fecha_publicacion >= @corte::date - INTERVAL '{a} years'" : "")}) s69 ON s69.sup IS NOT NULL",
+                      {(vigenciaAnios is int a ? $"AND s.fecha_publicacion >= @corte::date - INTERVAL '{a} years'" : "")}
+                      {(soloPosteriores ? "AND v.fecha_emision::date > s.fecha_publicacion" : "")}) s69 ON s69.sup IS NOT NULL",
         Detalle: "s69.sup",
         Nombre: "COALESCE(s69.nombre, '')",
-        Parametros: cmd => cmd.Parameters.AddWithValue("@supuestos", supuestos));
+        Parametros: cmd => cmd.Parameters.AddWithValue("@supuestos", supuestos),
+        Posterior: soloPosteriores ? "TRUE" : null);
 
     public static CruceLista Lista69(string columnaRfc, params string[] supuestos) => Lista69(columnaRfc, supuestos, null);
 
@@ -294,12 +297,16 @@ public sealed class T10Proveedor49Bis : IReglaRiesgo
         await Terceros.ProporcionAsync(c, Id, true, Terceros.Lista49Bis(Terceros.RfcEmisor), ct, Terceros.PenalizacionSinEfectos);
 }
 
-/// <summary>T12: proveedores con certificado de sello digital sin efectos.</summary>
+/// <summary>
+/// T12: CFDI de proveedores emitidos después de que su certificado de sello digital quedó sin efectos. Los anteriores se
+/// timbraron con un certificado válido y conservan sus efectos.
+/// </summary>
 public sealed class T12ProveedorCsd : IReglaRiesgo
 {
     public string Id => "T12";
     public async Task<ResultadoRegla?> EvaluarAsync(ContextoRiesgo c, CancellationToken ct) =>
-        await Terceros.ProporcionAsync(c, Id, true, Terceros.Lista69(Terceros.RfcEmisor, Lista69Supuestos.CsdSinEfectos), ct);
+        await Terceros.ProporcionAsync(c, Id, true,
+            Terceros.Lista69(Terceros.RfcEmisor, [Lista69Supuestos.CsdSinEfectos], soloPosteriores: true), ct);
 }
 
 // ---- La empresa misma ------------------------------------------------------------------------------------------
