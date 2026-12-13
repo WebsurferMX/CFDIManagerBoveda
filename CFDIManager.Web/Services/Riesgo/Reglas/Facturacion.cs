@@ -378,18 +378,22 @@ public sealed class F13MesesSinCfdi : IReglaRiesgo
 
 /// <summary>
 /// F11: gastos PPD con más de 60 días sin complemento de pago del proveedor, o con saldo insoluto: el IVA no se puede
-/// acreditar sin el complemento.
+/// acreditar sin el complemento. Monto: el total sin complemento, o el saldo insoluto en MXN si ya hay pagos parciales
+/// (lo pagado sí es acreditable); el saldo viene en la moneda del documento y se convierte con total_mxn / total.
 /// </summary>
 public sealed class F11GastoPpdSinComplemento : IReglaRiesgo
 {
     public string Id => "F11";
 
     public async Task<ResultadoRegla?> EvaluarAsync(ContextoRiesgo c, CancellationToken ct) => await Facturacion.MedirAsync(c, Id, new MedidaFacturacion(
-        Numerador: $@"SELECT v.uuid, v.cfdi_id, v.total_mxn AS monto,
+        Numerador: $@"SELECT v.uuid, v.cfdi_id,
+                             CASE WHEN pg.saldo IS NULL THEN v.total_mxn
+                                  ELSE LEAST(v.total_mxn, pg.saldo * COALESCE(v.total_mxn / NULLIF(c.total, 0), 1)) END AS monto,
                              CASE WHEN pg.saldo IS NULL THEN 'Sin complemento de pago'
                                   ELSE 'Saldo insoluto ' || TO_CHAR(pg.saldo, 'FM999,999,999,990.00') END
                              || ' a ' || (@corte::date - 1 - v.fecha_emision::date) || ' días' AS detalle
                       FROM v_riesgo_cfdi v
+                      JOIN cfdi c ON c.cfdi_id = v.cfdi_id
                       LEFT JOIN (SELECT uuid, MIN(COALESCE(imp_saldo_insoluto, 0)) AS saldo
                                  FROM ({Facturacion.Pagos("RECIBIDO")}) x GROUP BY uuid) pg ON pg.uuid = v.uuid
                       WHERE {Facturacion.Recibidos} AND v.tipo_cfdi = 'I' AND {Facturacion.Ventana} AND {Facturacion.VigenteAlCorte}

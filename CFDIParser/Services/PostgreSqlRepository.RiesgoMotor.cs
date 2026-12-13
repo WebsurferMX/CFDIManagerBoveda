@@ -305,9 +305,11 @@ public partial class PostgreSqlRepository
     /// Por hallazgo: total, base (subtotal menos descuento) e IVA trasladado de sus CFDI completos, en MXN. Sirve para
     /// estimar el ISR, la PTU y el IVA en riesgo. No se usa riesgo_hallazgo_cfdi.monto: según la regla es la base (T01,
     /// T02, T10, T12) o el total (F11). El IVA es el trasladado 002 del XML (sin IEPS ni retenciones); un CFDI sin
-    /// impuestos globales guardados toma total menos base.
+    /// impuestos globales guardados toma total menos base. parciales: hallazgos cuyo monto por CFDI es la parte en riesgo
+    /// del total (F11: saldo insoluto); ahí todo se toma en proporción monto / total_mxn.
     /// </summary>
-    public Dictionary<long, (decimal Monto, decimal Base, decimal Iva)> ObtenerBasesHallazgosRiesgo(IReadOnlyCollection<long> hallazgos)
+    public Dictionary<long, (decimal Monto, decimal Base, decimal Iva)> ObtenerBasesHallazgosRiesgo(IReadOnlyCollection<long> hallazgos,
+        IReadOnlyCollection<long>? parciales = null)
     {
         var resultado = new Dictionary<long, (decimal Monto, decimal Base, decimal Iva)>();
         if (hallazgos.Count == 0)
@@ -317,10 +319,10 @@ public partial class PostgreSqlRepository
         conn.Open();
         using var cmd = new NpgsqlCommand(@"
             SELECT hc.hallazgo_id,
-                   COALESCE(SUM(v.total_mxn), 0),
-                   COALESCE(SUM(v.base_mxn), 0),
-                   COALESCE(SUM(CASE WHEN i.hay THEN i.iva * CASE WHEN COALESCE(c.moneda, 'MXN') IN ('MXN', '') THEN 1 ELSE COALESCE(c.tipo_cambio, 1) END
-                                     ELSE GREATEST(v.total_mxn - v.base_mxn, 0) END), 0)
+                   ROUND(COALESCE(SUM(v.total_mxn * p.f), 0), 2),
+                   ROUND(COALESCE(SUM(v.base_mxn * p.f), 0), 2),
+                   ROUND(COALESCE(SUM(p.f * CASE WHEN i.hay THEN i.iva * CASE WHEN COALESCE(c.moneda, 'MXN') IN ('MXN', '') THEN 1 ELSE COALESCE(c.tipo_cambio, 1) END
+                                           ELSE GREATEST(v.total_mxn - v.base_mxn, 0) END), 0), 2)
             FROM riesgo_hallazgo_cfdi hc
             JOIN v_riesgo_cfdi v ON v.cfdi_id = hc.cfdi_id
             JOIN cfdi c ON c.cfdi_id = hc.cfdi_id
@@ -329,9 +331,13 @@ public partial class PostgreSqlRepository
                        COALESCE(SUM(g.importe) FILTER (WHERE g.tipo = 'TRASLADO' AND g.impuesto = '002'), 0) AS iva
                 FROM cfdi_impuestos_globales g
                 WHERE g.cfdi_id = hc.cfdi_id) i ON TRUE
+            CROSS JOIN LATERAL (
+                SELECT CASE WHEN hc.hallazgo_id = ANY(@parciales) AND hc.monto IS NOT NULL AND v.total_mxn > 0
+                            THEN ROUND(LEAST(1, GREATEST(0, hc.monto / v.total_mxn)), 10) ELSE 1 END AS f) p
             WHERE hc.hallazgo_id = ANY(@ids)
             GROUP BY hc.hallazgo_id;", conn) { CommandTimeout = 120 };
         cmd.Parameters.AddWithValue("@ids", hallazgos.ToArray());
+        cmd.Parameters.AddWithValue("@parciales", (parciales ?? []).ToArray());
         using var dr = cmd.ExecuteReader();
         while (dr.Read())
             resultado[dr.GetInt64(0)] = (dr.GetDecimal(1), dr.GetDecimal(2), dr.GetDecimal(3));

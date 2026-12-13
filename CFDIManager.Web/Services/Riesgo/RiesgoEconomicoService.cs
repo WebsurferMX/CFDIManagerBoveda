@@ -61,7 +61,8 @@ public sealed class RiesgoEconomico
 /// <list type="bullet">
 /// <item>Deducción en riesgo (proveedores 69-B, 49 Bis o con CSD sin efectos): ISR 30 % y PTU 10 % de la base, y el IVA
 /// acreditable del CFDI.</item>
-/// <item>Gastos PPD sin complemento de pago: el IVA no es acreditable mientras no se pague (LIVA art. 5, fr. III).</item>
+/// <item>Gastos PPD sin complemento de pago o con saldo insoluto: el IVA de lo que falta pagar no es acreditable (LIVA
+/// art. 5, fr. III); lo ya pagado sí lo es.</item>
 /// <item>ISR de nómina no enterado y diferencia de ISN: el monto del hallazgo.</item>
 /// <item>Multa por contribuciones omitidas: 55 % del ISR y el IVA (CFF art. 76).</item>
 /// <item>Multas formales con el mínimo del Anexo 5 RMF 2026: CFDI sin requisitos (art. 83-VII, multa 84-IV a: $22,300 por
@@ -106,7 +107,8 @@ public sealed class RiesgoEconomicoService(PostgreSqlRepository repo)
         List<HallazgoRiesgoDto> hallazgos = evaluacion.Hallazgos.Where(EsFactor).ToList();
 
         Dictionary<long, (decimal Monto, decimal Base, decimal Iva)> bases = repo.ObtenerBasesHallazgosRiesgo(
-            hallazgos.Where(h => (DeduccionEnRiesgo.Contains(h.ReglaId) || h.ReglaId == "F11") && h.NumCfdi > 0).Select(h => h.HallazgoId).ToList());
+            hallazgos.Where(h => (DeduccionEnRiesgo.Contains(h.ReglaId) || h.ReglaId == "F11") && h.NumCfdi > 0).Select(h => h.HallazgoId).ToList(),
+            parciales: hallazgos.Where(h => h.ReglaId == "F11").Select(h => h.HallazgoId).ToList());
 
         return new RiesgoEconomico
         {

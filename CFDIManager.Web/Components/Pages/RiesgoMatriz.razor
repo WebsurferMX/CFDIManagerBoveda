@@ -320,6 +320,10 @@
         </div>
     };
 
+    /// <summary>"A", "A y B", "A, B y C".</summary>
+    private static string Enumerar(List<string> claves) =>
+        claves.Count <= 1 ? string.Join("", claves) : string.Join(", ", claves[..^1]) + " y " + claves[^1];
+
     /// <summary>Reglas por ventana del catálogo (las ACTUAL usan el último documento cargado).</summary>
     private string? TipVentanas()
     {
@@ -372,7 +376,7 @@
                 <span data-tip="@TipVentanas()">Ventana: @desde.ToString("d MMM yyyy", Mx) – @hasta.ToString("d MMM yyyy", Mx)
                     @if (cincoAnios.Count > 0)
                     {
-                        <small class="ms-1">· 5 años en @string.Join(" y ", cincoAnios) · 12 meses desde @mes.AddMonths(-11).ToString("d MMM yyyy", Mx)</small>
+                        <small class="ms-1">· 5 años en @Enumerar(cincoAnios) · 12 meses desde @mes.AddMonths(-11).ToString("d MMM yyyy", Mx)</small>
                     }
                 </span>
             </div>
@@ -389,7 +393,7 @@
             <div class="rm-monto">@M(r.Impuestos)</div>
             @Linea("Riesgo ISR", M(r.Isr), $"{RiesgoEconomicoService.TasaIsr:P0} de la base de los CFDI de proveedores sin efectos, más el ISR de nómina no enterado")
             @Linea("Riesgo PTU", M(r.Ptu), $"{RiesgoEconomicoService.TasaPtu:P0} de la base de los CFDI de proveedores sin efectos")
-            @Linea("Riesgo trasladados (IVA)", M(r.Iva), "IVA acreditable de CFDI sin efectos y de gastos PPD sin complemento de pago")
+            @Linea("Riesgo trasladados (IVA)", M(r.Iva), "IVA acreditable de CFDI sin efectos y del saldo pendiente de gastos PPD sin complemento de pago")
             @if (r.Isn > 0)
             {
                 @Linea("Riesgo ISN (estatal)", M(r.Isn), "Diferencia entre el ISN calculado y el pagado")

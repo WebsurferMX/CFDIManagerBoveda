@@ -863,7 +863,7 @@ la ventana: 5 años, porque T01 y T10 revisan los CFDI de los 5 años que el SAT
 (el detalle de cada regla sale al pasar el ratón); **Reporte en Excel** baja el detalle de la evaluación y **Recalcular** la vuelve a hacer.
 
 - **Riesgo de impuestos**: de los CFDI de proveedores en la 69-B, el 49 Bis o con CSD sin efectos, el 30 % de la base
-  como ISR, el 10 % como PTU y su IVA; el IVA de gastos PPD sin complemento de pago; el ISR de nómina no enterado y la
+  como ISR, el 10 % como PTU y su IVA; el IVA de lo que falta pagar de los gastos PPD (sin complemento de pago o con saldo insoluto); el ISR de nómina no enterado y la
   diferencia de ISN.
 - **Riesgo de multas** (mínimos del CFF con el Anexo 5 RMF 2026): 55 % del ISR e IVA omitidos (art. 76), $22,300 por
   regla de CFDI sin requisitos (art. 84-IV), $2,050 por declaración mensual o anual no presentada (art. 82-I),
