@@ -114,12 +114,7 @@
 
     @if (Cargando)
     {
-        <div class="card">
-            <div class="card-body">
-                <div class="text-secondary mb-2">Consultando @Titulo.ToLowerInvariant() en PostgreSQL…</div>
-                <div class="progress progress-sm"><div class="progress-bar progress-bar-indeterminate"></div></div>
-            </div>
-        </div>
+        <BarraProgreso Texto="@($"Consultando {Titulo.ToLowerInvariant()} en PostgreSQL…")" Icono="bi-database-fill" />
     }
     else
     {
@@ -128,18 +123,8 @@
         {
             <div class="card mb-3">
                 <div class="card-body">
-                    <div class="d-flex align-items-center mb-2">
-                        <div>
-                            <div class="subheader">Validación SAT por lote</div>
-                            <div class="text-secondary small font-monospace">@TextoProgresoSat</div>
-                        </div>
-                        <div class="ms-auto h2 mb-0">@PorcentajeSat.ToString("0")%</div>
-                    </div>
-
-                    <div class="progress progress-sm mb-3">
-                        <div class="progress-bar @(ValidandoLoteSat ? "progress-bar-striped progress-bar-animated" : "bg-green")"
-                             style="width: @PorcentajeSat.ToString("0.##", CultureInfo.InvariantCulture)%"></div>
-                    </div>
+                    <div class="subheader mb-2">Validación SAT por lote</div>
+                    <BarraProgreso Texto="@TextoProgresoSat" Actual="@ProcesadosSat" Total="@TotalSat" Icono="bi-shield-check" Activo="@ValidandoLoteSat" Clase="mb-3" />
 
                     <div class="datagrid">
                         <div class="datagrid-item"><div class="datagrid-title">Procesados</div><div class="datagrid-content">@ProcesadosSat</div></div>

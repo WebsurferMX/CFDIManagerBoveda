@@ -436,26 +436,18 @@ html[data-theme="dark"] .tarjeta-sat .form-check-input:focus { box-shadow: 0 0 0
     white-space: nowrap;
 }
 
-/* Normal / Complementaria en dorado, como Generar. */
+/* Normal / Complementaria: solo texto en dorado, con el relieve del botón Generar. */
 .tipo-balanza {
-    justify-self: start;
-    padding: .05rem .55rem;
-    border: 1px solid #a88346;
-    border-radius: 999px;
-    background: linear-gradient(180deg, #f3ddb0, #c9a26a);
-    color: #3f0a20;
+    color: #a0742a;
     font-size: .7rem;
     font-weight: 700;
     letter-spacing: .02em;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%), 0 1px 2px rgb(0 0 0 / 25%);
+    text-shadow: 0 1px 0 rgb(255 255 255 / 60%), 0 0 1px rgb(168 131 70 / 45%);
 }
 
-.tipo-balanza.comp {
-    border-color: #7c5a26;
-    background: linear-gradient(180deg, #d9b77e, #9c7740);
-    color: #fff;
-    text-shadow: 0 1px 1px rgb(0 0 0 / 30%);
-}
+.tipo-balanza.comp { color: #7c5a26; }
+html[data-theme="dark"] .tipo-balanza { color: #e6c27a; text-shadow: 0 1px 1px rgb(0 0 0 / 60%); }
+html[data-theme="dark"] .tipo-balanza.comp { color: #f3ddb0; }
 
 /* Vista compacta de la consulta. */
 .tabla-sat { font-size: .78rem; }
@@ -464,14 +456,14 @@ html[data-theme="dark"] .tarjeta-sat .form-check-input:focus { box-shadow: 0 0 0
 .tabla-sat .bi { font-size: .85em; }
 .tabla-sat tbody tr.enviado > td { color: var(--bs-secondary-color); }
 .linea-envio { min-height: 1.4rem; gap: .3rem; }
-.tipo-balanza { padding: 0 .45rem; font-size: .6rem; line-height: 1.45; }
+.tipo-balanza { font-size: .68rem; }
 .btn-generar { padding: .05rem .45rem; font-size: .7rem; }
 .btn-generar + .btn-generar { margin-left: .25rem; }
-.sat-resumen { padding: .45rem 1rem; gap: .5rem; }
-.sat-dato { padding: .3rem .65rem; }
-.sat-dato span { font-size: .62rem; }
-.sat-dato strong { font-size: .95rem; }
-.sat-dato small { font-size: .72rem; }
+.sat-resumen { grid-template-columns: repeat(4, minmax(0, 13rem)); padding: .4rem 1rem; gap: .45rem; }
+.sat-dato { min-width: 0; padding: .2rem .55rem; border-left-width: 3px; }
+.sat-dato span { font-size: .56rem; }
+.sat-dato strong { font-size: .82rem; line-height: 1.25; }
+.sat-dato small { font-size: .64rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sat-barra { padding: .4rem 1rem; }
 
 /* Inicio de operaciones: solo informativo. */
@@ -497,36 +489,34 @@ html[data-theme="dark"] .tarjeta-sat .form-check-input:focus { box-shadow: 0 0 0
 .tabla-sat :is(th, td).fin-grupo { border-right: 1px solid var(--bs-border-color); }
 .tabla-sat td.celda-icono .linea-envio { justify-content: center; }
 
-/* Archivos del SAT: solo icono, con color por tipo; el detalle en el tooltip. */
+/* Archivos del SAT: botón sólido de color con icono blanco y tooltip data-tip, como Acciones. */
 .btn-icono {
+    --c: #64748b;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1.55rem;
-    height: 1.35rem;
+    width: 1.6rem;
+    height: 1.4rem;
     padding: 0;
-    border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+    border: 1px solid color-mix(in srgb, var(--c) 70%, #000);
     border-radius: .35rem;
-    background: linear-gradient(180deg, color-mix(in srgb, currentColor 8%, transparent), color-mix(in srgb, currentColor 20%, transparent));
+    background: linear-gradient(180deg, color-mix(in srgb, var(--c) 80%, #fff) 0%, var(--c) 55%, color-mix(in srgb, var(--c) 82%, #000) 100%);
+    color: #fff;
     font-size: .85rem;
     line-height: 1;
-    box-shadow: 0 1px 2px rgb(0 0 0 / 18%), inset 0 1px 0 rgb(255 255 255 / 25%);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 25%), inset 0 1px 0 rgb(255 255 255 / 30%);
     transition: transform .12s ease, filter .12s ease, box-shadow .12s ease;
 }
 
-.btn-icono:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.15); box-shadow: 0 3px 6px rgb(0 0 0 / 25%); }
-.btn-icono:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 2px 3px rgb(0 0 0 / 25%); }
+.btn-icono .bi { font-size: .9rem; filter: drop-shadow(0 1px 0 rgb(0 0 0 / 30%)); }
+.btn-icono:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.12); box-shadow: 0 3px 6px rgb(0 0 0 / 28%); }
+.btn-icono:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 2px 3px rgb(0 0 0 / 30%); }
 .btn-icono:disabled { opacity: .45; }
 
-.ic-recepcion { color: #dc2626; }
-.ic-aceptacion { color: #16a34a; }
-.ic-rechazo { color: #b91c1c; }
-.ic-sello { color: #b8862f; }
-
-html[data-theme="dark"] .ic-recepcion { color: #f87171; }
-html[data-theme="dark"] .ic-aceptacion { color: #4ade80; }
-html[data-theme="dark"] .ic-rechazo { color: #fca5a5; }
-html[data-theme="dark"] .ic-sello { color: #e6c27a; }
+.ic-recepcion { --c: #dc2626; }
+.ic-aceptacion { --c: #16a34a; }
+.ic-rechazo { --c: #7f1d1d; }
+.ic-sello { --c: #7c3aed; }
 
 /* Generar catálogo o balanza: icono de la tarea con su color (como sus tarjetas) y palomita verde si ya está en Envío. */
 .btn-generar { display: inline-flex; align-items: center; gap: .3rem; }
@@ -535,3 +525,30 @@ html[data-theme="dark"] .ic-sello { color: #e6c27a; }
 .btn-generar .listo { color: #16a34a; filter: drop-shadow(0 0 1px #fff); }
 
 .btn-reporte { display: inline-flex; align-items: center; gap: .3rem; }
+
+/* Catálogo sin envío en el periodo: rige el último aceptado (no es un envío de ese mes). */
+.catalogo-vigente { color: var(--bs-secondary-color); font-style: italic; }
+
+/* Iconos de los KPIs (en el color de su tarjeta) y de los títulos de la tabla, cada uno con su color. */
+.sat-dato span .kpi-ic { margin-right: .3rem; color: var(--tono); font-size: .8rem; vertical-align: -.05em; }
+.sat-dato.alerta span .kpi-ic { color: #e11d48; }
+.tabla-sat thead .th-ic { margin-right: .3rem; font-size: .8rem; vertical-align: -.05em; }
+.th-ic.c-periodo { color: #2563eb; }
+.th-ic.c-vence { color: #ea580c; }
+.th-ic.c-catalogo { color: #1d4ed8; }
+.th-ic.c-balanza { color: #0f766e; }
+.th-ic.c-estatus { color: #16a34a; }
+.th-ic.c-tipo { color: #b8862f; }
+.th-ic.c-archivos { color: #7c3aed; }
+.th-ic.c-folio { color: #0891b2; }
+.th-ic.c-recepcion { color: #db2777; }
+html[data-theme="dark"] .th-ic.c-periodo { color: #60a5fa; }
+html[data-theme="dark"] .th-ic.c-vence { color: #fb923c; }
+html[data-theme="dark"] .th-ic.c-catalogo { color: #93c5fd; }
+html[data-theme="dark"] .th-ic.c-balanza { color: #2dd4bf; }
+html[data-theme="dark"] .th-ic.c-estatus { color: #4ade80; }
+html[data-theme="dark"] .th-ic.c-tipo { color: #e6c27a; }
+html[data-theme="dark"] .th-ic.c-archivos { color: #a78bfa; }
+html[data-theme="dark"] .th-ic.c-folio { color: #22d3ee; }
+html[data-theme="dark"] .th-ic.c-recepcion { color: #f472b6; }
+

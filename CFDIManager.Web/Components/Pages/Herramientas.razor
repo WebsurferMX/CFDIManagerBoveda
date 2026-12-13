@@ -238,12 +238,7 @@
 
                     @if (CopiandoStorage)
                     {
-                        int porcentaje = AvanceStorage.Total == 0 ? 0 : AvanceStorage.Hechos * 100 / AvanceStorage.Total;
-
-                        <div class="progress mb-1" role="progressbar" aria-valuenow="@porcentaje" aria-valuemin="0" aria-valuemax="100">
-                            <div class="progress-bar progress-bar-striped progress-bar-animated" style="width: @porcentaje%"></div>
-                        </div>
-                        <div class="small text-body-secondary mb-2">Copiando @AvanceStorage.Hechos.ToString("N0") de @AvanceStorage.Total.ToString("N0") archivos…</div>
+                        <BarraProgreso Texto="Copiando archivos a la nueva carpeta…" Actual="@AvanceStorage.Hechos" Total="@AvanceStorage.Total" Icono="bi-files" Clase="mb-2" />
                     }
 
                     <button class="boton principal" disabled="@(CopiandoStorage || string.IsNullOrWhiteSpace(CarpetaNueva))" @onclick="GuardarCarpeta">
@@ -758,15 +753,8 @@
 
                     @if (Resincronizacion.EnCurso)
                     {
-                        int porcentaje = Resincronizacion.Total == 0 ? 0 : Resincronizacion.Procesados * 100 / Resincronizacion.Total;
-
-                        <div class="progress mb-1" role="progressbar" aria-valuenow="@porcentaje" aria-valuemin="0" aria-valuemax="100">
-                            <div class="progress-bar progress-bar-striped progress-bar-animated" style="width: @porcentaje%"></div>
-                        </div>
-                        <div class="small text-body-secondary mb-3">
-                            @Resincronizacion.Procesados.ToString("N0") de @Resincronizacion.Total.ToString("N0") XML
-                            @(Resincronizacion.EmpresaActual != "" ? $"· {Resincronizacion.EmpresaActual}" : "")
-                        </div>
+                        <BarraProgreso Texto="@("Re-sincronizando XML" + (Resincronizacion.EmpresaActual != "" ? $" · {Resincronizacion.EmpresaActual}" : "") + "…")"
+                                       Actual="@Resincronizacion.Procesados" Total="@Resincronizacion.Total" Icono="bi-arrow-repeat" Clase="mb-3" />
                     }
                     else if (Resincronizacion.Fin is DateTime fin)
                     {

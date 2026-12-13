@@ -1,0 +1,34 @@
+@* Aviso de avance de una operación larga: icono animado en círculo, mensaje, "n de N · %" y barra que se va llenando.
+   Sin Total la barra va llena y en movimiento. Tono "sat" (guinda a dorado) o el azul de la aplicación por omisión.
+   Acciones: lo que va a la derecha (Cancelar, una nota). Activo=false: terminada, en verde y sin movimiento. *@
+
+<div class="barra-progreso tono-@(Tono ?? "app") @(Activo ? null : "terminada") @Clase" role="status">
+    <span class="icono-progreso"><i class="bi @(Activo ? Icono : "bi-check-lg")"></i></span>
+    <div class="cuerpo">
+        <div class="linea">
+            <span class="texto">@Texto</span>
+            @if (ConPasos)
+            {
+                <span class="cuenta">@Actual!.Value.ToString("N0") de @Total!.Value.ToString("N0") · @Porcentaje%</span>
+            }
+        </div>
+        <div class="progress" role="progressbar" aria-label="Avance" aria-valuenow="@(ConPasos ? Porcentaje : null)" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar @(Activo ? "progress-bar-striped progress-bar-animated" : null) @(ConPasos ? null : "sin-pasos")" style="width: @(Porcentaje)%"></div>
+        </div>
+    </div>
+    @Acciones
+</div>
+
+@code {
+    [Parameter] public string? Texto { get; set; }
+    [Parameter] public int? Actual { get; set; }
+    [Parameter] public int? Total { get; set; }
+    [Parameter] public string Icono { get; set; } = "bi-cloud-arrow-down-fill";
+    [Parameter] public string? Tono { get; set; }
+    [Parameter] public string? Clase { get; set; }
+    [Parameter] public RenderFragment? Acciones { get; set; }
+    [Parameter] public bool Activo { get; set; } = true;
+
+    private bool ConPasos => Total is > 0 && Actual is not null;
+    private int Porcentaje => ConPasos ? (int)Math.Round(100.0 * Math.Clamp(Actual!.Value, 0, Total!.Value) / Total.Value) : 100;
+}

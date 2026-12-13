@@ -954,7 +954,7 @@ la empresa lleva en SINUBE (usa el mismo acceso a SINUBE que la Importación). C
 
 | Opción | Archivo | Opciones |
 |---|---|---|
-| **Consulta** | Lo que el SAT ya recibió, contra el calendario | Consultar por **Desde**, **Periodo** o **Folio**; **Catálogo** y **Balanza** en los pendientes |
+| **Consulta** | Lo que el SAT ya recibió, contra el calendario | Consultar por **Desde**, **Periodo**, **Rango** o **Folio**; **Catálogo** y **Balanza** en los pendientes |
 | **Cuentas** | Catálogo de cuentas (`…CT`) | **Nivel máximo** de cuentas |
 | **Balanza de Comprobación** | Balanza (`…BN` normal o `…BC` complementaria) | **Nivel máximo**; **Complementaria** pide la **Fecha de modificación**. El mes **13** es la balanza de cierre |
 | **Pólizas** | Pólizas del periodo (`…PL`) | **Tipo de solicitud** con su **Número de orden** (AF, FC) o **Número de trámite** (DE, CO) |
@@ -969,13 +969,15 @@ la empresa lleva en SINUBE (usa el mismo acceso a SINUBE que la Importación). C
 
    ![Balanza de comprobación generada](ayuda/img/contabilidad-balanza.png)
 
-4. En **Consulta** (primera opción del submenú) eliges cómo consultar: **Desde** un año, un **Periodo** (mes y año) o un
+4. En **Consulta** (primera opción del submenú) eliges cómo consultar: **Desde** un año, un **Periodo** (mes y año), un **Rango** de periodos o un
    **Folio**, y das **Consultar SAT**. **Desde** trae lo que el SAT ya tiene de la empresa y lo cruza con el
    calendario: por mes, el **vencimiento**, el estado del **catálogo** y de la **balanza** (Aceptado, Recibido, Rechazado,
    **Falta** o Por vencer), el folio y la fecha de recepción. Arriba dice el **último periodo vencido** y cuántos faltan;
-   **Solo pendientes** deja los que faltan. Como en la consulta del SAT, el catálogo y la balanza tienen cada uno sus
-   columnas **Recepción** (acuse de recepción), **Resultados** (acuse de aceptación o de rechazo) y **Sello digital**
-   (XML con el sello del SAT): cada icono baja ese archivo del SAT y el detalle aparece al pasar el mouse. **PDF** y
+   **Solo pendientes** deja los que faltan. El catálogo solo se envía cuando cambia: en un mes sin envío
+   propio dice **Vigente** con el periodo del último catálogo aceptado. El catálogo y la balanza tienen cada uno su columna
+   **Archivos** con tres botones que bajan el archivo del SAT con el nombre que le da el SAT: rojo, acuse de recepción
+   (`AR_folio.pdf`); verde, acuse de aceptación, o guinda si fue rechazo (`APA_folio.pdf`); morado, sello digital
+   (`SelloDigital_folio.xml`). El detalle aparece al pasar el mouse. **PDF** y
    **Excel** bajan el reporte de acuses de lo que está en pantalla (No., período, motivo, tipo de documento, tipo de
    envío, archivo, folio, fecha de recepción y estatus), como el **Ver en PDF** y **Exportar Excel** del SAT. En un
    periodo pendiente, **Catálogo** y **Balanza** generan cada uno su archivo y lo dejan marcado en **Envío**; la palomita
@@ -995,7 +997,8 @@ la empresa lleva en SINUBE (usa el mismo acceso a SINUBE que la Importación). C
    régimen 612, 606 o 625; si solo tiene regímenes sin contabilidad (RESICO 626, sueldos, dividendos, intereses…), nada
    aparece como faltante. Las que usan Mis cuentas (ingresos hasta 4 millones) también están exentas.
    **Periodo** consulta solo ese mes (el 13 de cierre, con los folios de cierre ya encontrados) y la tabla muestra solo
-   ese renglón. **Folio** consulta en el SAT solo ese folio de 22 dígitos y lo muestra con sus botones AR y AP; si
+   ese renglón. **Rango** consulta del mes y año inicial al final (los cierres dentro del rango, con sus folios
+   guardados) y la tabla muestra solo esos periodos. **Folio** consulta en el SAT solo ese folio de 22 dígitos y lo muestra con sus botones AR y AP; si
    ya hay una consulta en pantalla, se acomoda en su periodo. Es la forma de ver la balanza de cierre (mes 13), que el SAT
    no deja buscar por mes: un folio de cierre encontrado queda guardado y entra en cada **Consultar SAT**, así el cierre
    deja de salir como faltante.

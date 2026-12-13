@@ -76,24 +76,18 @@ else
     @if (Mensaje != "")
     {
         <div>
-        <div class="alert @(MensajeError ? "alert-danger" : "alert-info") d-flex align-items-center gap-2 py-2 mb-0">
-            @if (Ocupado)
-            {
-                <span class="spinner-border spinner-border-sm"></span>
-            }
-            <span class="flex-grow-1">@Mensaje</span>
-            @if (Ocupado)
-            {
-                <button class="boton" @onclick="() => Cancelacion?.Cancel()">Cancelar</button>
-            }
-        </div>
-
-        @if (Ocupado && Avance is (int actual, int total))
+        @if (Ocupado)
         {
-            <div class="progress mt-2" role="progressbar" aria-valuenow="@actual" aria-valuemin="0" aria-valuemax="@total" style="height: 1.1rem">
-                <div class="progress-bar progress-bar-striped progress-bar-animated" style="width: @(actual * 100 / total)%">
-                    @actual de @total
-                </div>
+            <BarraProgreso Texto="@Mensaje" Actual="@Avance?.Actual" Total="@Avance?.Total">
+                <Acciones>
+                    <button class="boton" @onclick="() => Cancelacion?.Cancel()">Cancelar</button>
+                </Acciones>
+            </BarraProgreso>
+        }
+        else
+        {
+            <div class="alert @(MensajeError ? "alert-danger" : "alert-info") d-flex align-items-center gap-2 py-2 mb-0">
+                <span class="flex-grow-1">@Mensaje</span>
             </div>
         }
         </div>

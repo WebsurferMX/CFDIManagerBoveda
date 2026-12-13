@@ -325,13 +325,7 @@
 
                         @if (Subiendo)
                         {
-                            int porcentaje = Revision is { PorSubir.Count: > 0 } r ? Procesados * 100 / r.PorSubir.Count : 0;
-
-                            <div class="progress mb-3" role="progressbar" aria-valuenow="@porcentaje" aria-valuemin="0" aria-valuemax="100" style="height: 1.25rem">
-                                <div class="progress-bar progress-bar-striped progress-bar-animated" style="width: @porcentaje%">
-                                    @Procesados.ToString("N0") / @Revision!.PorSubir.Count.ToString("N0")
-                                </div>
-                            </div>
+                            <BarraProgreso Texto="Subiendo XML a SINUBE…" Actual="@Procesados" Total="@(Revision?.PorSubir.Count)" Icono="bi-cloud-arrow-up-fill" Clase="mb-3" />
                         }
 
                         @* Totales del envío y de SINUBE junto a la barra de progreso: no se mueven aunque la bitácora crezca. *@

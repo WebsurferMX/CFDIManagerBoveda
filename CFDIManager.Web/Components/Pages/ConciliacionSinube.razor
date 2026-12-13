@@ -122,11 +122,11 @@
         @* ---------- Fuente SAT: metadatos de la descarga masiva ---------- *@
         @if (ActualizandoSat)
         {
-            <div class="alert alert-info d-flex flex-wrap align-items-center gap-2 mb-0">
-                <span class="spinner-border spinner-border-sm"></span>
-                <span class="flex-grow-1">@ProgresoSat</span>
-                <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => CancelacionSat?.Cancel()">Dejar de esperar</button>
-            </div>
+            <BarraProgreso Texto="@ProgresoSat">
+                <Acciones>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => CancelacionSat?.Cancel()">Dejar de esperar</button>
+                </Acciones>
+            </BarraProgreso>
         }
         else if (Resultado is not null)
         {

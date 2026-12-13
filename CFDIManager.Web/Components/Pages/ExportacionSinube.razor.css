@@ -271,32 +271,6 @@ button:disabled {
     opacity: .55;
 }
 
-/* Progreso */
-
-.progress-row {
-    display: flex;
-    align-items: center;
-    gap: .75rem;
-    margin-top: 1rem;
-    color: #475569;
-    font-size: .8rem;
-}
-
-.progress-track {
-    height: 10px;
-    flex: 1;
-    overflow: hidden;
-    border-radius: 999px;
-    background: #e2e8f0;
-}
-
-.progress-fill {
-    height: 100%;
-    border-radius: inherit;
-    background: linear-gradient(90deg, #0891b2, #22c55e);
-    transition: width .2s ease;
-}
-
 /* Mensajes */
 
 .message {
@@ -519,14 +493,6 @@ html[data-theme="dark"] .secondary-button {
 
 html[data-theme="dark"] .secondary-button.danger {
     color: #f09999;
-}
-
-html[data-theme="dark"] .progress-row {
-    color: #c5cdd8;
-}
-
-html[data-theme="dark"] .progress-track {
-    background: #17253a;
 }
 
 html[data-theme="dark"] .error-message {

@@ -175,11 +175,11 @@
 
         @if (Procesando)
         {
-            <div class="alert alert-info d-flex align-items-center gap-2 mb-0">
-                <span class="spinner-border spinner-border-sm"></span>
-                <span class="flex-grow-1">@Progreso</span>
-                <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => Cancelacion?.Cancel()">Cancelar</button>
-            </div>
+            <BarraProgreso Texto="@Progreso" Actual="@(PasosTotal > 0 ? PasoActual : null)" Total="@(PasosTotal > 0 ? PasosTotal : null)" Tono="sat">
+                <Acciones>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => Cancelacion?.Cancel()">Cancelar</button>
+                </Acciones>
+            </BarraProgreso>
         }
 
         @* ---------- Los cuatro XML ---------- *@
@@ -329,6 +329,12 @@
                                 }
                             </select>
                         }
+                        else if (Modo == ModoConsulta.Rango)
+                        {
+                            @SelectorPeriodo("Del mes", RangoDeMes, v => RangoDeMes = v, "Del año", RangoDeAnio, v => RangoDeAnio = v)
+                            <span class="small text-body-secondary">al</span>
+                            @SelectorPeriodo("Al mes", RangoAMes, v => RangoAMes = v, "Al año", RangoAAnio, v => RangoAAnio = v)
+                        }
                         else
                         {
                             <input id="ce-folio" class="form-control form-control-sm font-monospace campo-folio" placeholder="0002251300000000092789" aria-label="Folio"
@@ -385,14 +391,14 @@
                         int pendientes = Consulta.Count(p => p.Pendiente);
                         <div class="sat-resumen">
                             <div class="sat-dato">
-                                <span>Último periodo vencido</span>
+                                <span><i class="bi bi-calendar-x-fill kpi-ic"></i>Último periodo vencido</span>
                                 <strong class="text-capitalize">@UltimoVencidoNombre</strong>
                                 <small>venció @UltimoVencidoFecha.ToString("dd/MM/yyyy")</small>
                             </div>
                             @if (Obligacion is { Obligada: false })
                             {
                                 <div class="sat-dato info" title="@Obligacion.Motivo">
-                                    <span>Pendientes</span>
+                                    <span><i class="bi bi-slash-circle-fill kpi-ic"></i>Pendientes</span>
                                     <strong>No obligada</strong>
                                     <small class="text-truncate">@Obligacion.Motivo</small>
                                 </div>
@@ -400,18 +406,18 @@
                             else
                             {
                                 <div class="sat-dato @(pendientes > 0 ? "alerta" : "ok")">
-                                    <span>Pendientes</span>
+                                    <span><i class="bi bi-exclamation-triangle-fill kpi-ic"></i>Pendientes</span>
                                     <strong>@(pendientes > 0 ? pendientes.ToString() : "Al corriente")</strong>
                                     <small>@(pendientes == 1 ? "periodo" : pendientes > 1 ? "periodos" : "sin faltantes")</small>
                                 </div>
                             }
                             <div class="sat-dato aceptados">
-                                <span>Aceptados</span>
+                                <span><i class="bi bi-check2-circle kpi-ic"></i>Aceptados</span>
                                 <strong>@Consulta.Count(p => p.EstadoBalanza == EstadoEnvio.Aceptado)</strong>
                                 <small>balanzas</small>
                             </div>
                             <div class="sat-dato info">
-                                <span>Consultado</span>
+                                <span><i class="bi bi-clock-history kpi-ic"></i>Consultado</span>
                                 <strong>@ConsultadoEl.ToString("dd/MM/yyyy")</strong>
                                 <small>@ConsultadoEl.ToString("HH:mm")</small>
                             </div>
@@ -420,24 +426,20 @@
                             <table class="table table-sm table-hover align-middle mb-0 tabla-sat">
                                 <thead>
                                     <tr>
-                                        <th rowspan="2">Periodo</th>
-                                        <th rowspan="2">Vence</th>
-                                        <th colspan="4" class="grupo">Catálogo</th>
-                                        <th colspan="5" class="grupo">Balanza</th>
-                                        <th rowspan="2">Folio</th>
-                                        <th rowspan="2">Fecha de recepción</th>
+                                        <th rowspan="2"><i class="bi bi-calendar3 th-ic c-periodo"></i>Periodo</th>
+                                        <th rowspan="2"><i class="bi bi-alarm-fill th-ic c-vence"></i>Vence</th>
+                                        <th colspan="4" class="grupo"><i class="bi bi-diagram-3-fill th-ic c-catalogo"></i>Catálogo</th>
+                                        <th colspan="5" class="grupo"><i class="bi bi-calculator-fill th-ic c-balanza"></i>Balanza</th>
+                                        <th rowspan="2"><i class="bi bi-upc-scan th-ic c-folio"></i>Folio</th>
+                                        <th rowspan="2"><i class="bi bi-inbox-fill th-ic c-recepcion"></i>Fecha de recepción</th>
                                         <th rowspan="2"></th>
                                     </tr>
                                     <tr class="subencabezado">
-                                        <th>Estatus</th>
-                                        <th class="icono" title="Acuse de recepción">Recepción</th>
-                                        <th class="icono" title="Acuse de aceptación o rechazo">Resultados</th>
-                                        <th class="icono fin-grupo">Sello digital</th>
-                                        <th>Estatus</th>
-                                        <th>Tipo</th>
-                                        <th class="icono" title="Acuse de recepción">Recepción</th>
-                                        <th class="icono" title="Acuse de aceptación o rechazo">Resultados</th>
-                                        <th class="icono fin-grupo">Sello digital</th>
+                                        <th><i class="bi bi-flag-fill th-ic c-estatus"></i>Estatus</th>
+                                        <th colspan="3" class="icono fin-grupo"><i class="bi bi-folder-fill th-ic c-archivos"></i>Archivos</th>
+                                        <th><i class="bi bi-flag-fill th-ic c-estatus"></i>Estatus</th>
+                                        <th><i class="bi bi-tag-fill th-ic c-tipo"></i>Tipo</th>
+                                        <th colspan="3" class="icono fin-grupo"><i class="bi bi-folder-fill th-ic c-archivos"></i>Archivos</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -458,10 +460,16 @@
                                                 }
                                                 else
                                                 {
-                                                    @Estado(p.EstadoCatalogo, p.Vence)
                                                     @if (p.CatalogoAnterior is { } anterior)
                                                     {
-                                                        <span class="small text-body-secondary ms-1" title="Último catálogo aceptado: @anterior.NombreArchivo · folio @anterior.Folio">(@anterior.Anio-@anterior.Mes.ToString("00"))</span>
+                                                        // No se envió en este periodo: rige el último aceptado.
+                                                        <span class="catalogo-vigente" data-tip="Sin envío en este periodo; rige el catálogo aceptado de @anterior.Anio-@anterior.Mes.ToString("00") (@anterior.NombreArchivo · folio @anterior.Folio)">
+                                                            <i class="bi bi-arrow-return-right me-1"></i>Vigente @anterior.Anio-@anterior.Mes.ToString("00")
+                                                        </span>
+                                                    }
+                                                    else
+                                                    {
+                                                        @Estado(p.EstadoCatalogo, p.Vence)
                                                     }
                                                 }
                                             </td>
@@ -732,6 +740,10 @@
 
     private bool Procesando;
     private string Progreso = "";
+
+    /// <summary>Avance de una consulta al SAT: un paso por mes y por folio. Sin pasos (0), la barra va llena y en movimiento.</summary>
+    private int PasoActual;
+    private int PasosTotal;
     private string? Error;
     private List<string> DetalleError = [];
     private string? FaltaConfiguracion;
@@ -886,13 +898,13 @@
 
         (string icono, string color, string texto) = tipo switch
         {
-            ArchivoAcuseSat.Recepcion => ("bi-file-earmark-pdf-fill", "ic-recepcion", "Acuse de recepción"),
-            ArchivoAcuseSat.Resultado when a.Rechazado => ("bi-file-earmark-x-fill", "ic-rechazo", "Acuse de rechazo"),
-            ArchivoAcuseSat.Resultado => ("bi-file-earmark-check-fill", "ic-aceptacion", "Acuse de aceptación"),
+            ArchivoAcuseSat.Recepcion => ("bi-file-pdf-fill", "ic-recepcion", "Acuse de recepción"),
+            ArchivoAcuseSat.Resultado when a.Rechazado => ("bi-file-pdf-fill", "ic-rechazo", "Acuse de rechazo"),
+            ArchivoAcuseSat.Resultado => ("bi-file-pdf-fill", "ic-aceptacion", "Acuse de aceptación"),
             _ => ("bi-patch-check-fill", "ic-sello", "Sello digital")
         };
 
-        <button type="button" class="btn-icono @color" disabled="@Procesando" title="@texto · @a.NombreArchivo · folio @a.Folio" @onclick="() => BajarAcuse(a, tipo)"><i class="bi @icono"></i></button>
+        <button type="button" class="btn-icono @color" disabled="@Procesando" aria-label="@texto" data-tip="@texto · @a.NombreArchivo · folio @a.Folio" @onclick="() => BajarAcuse(a, tipo)"><i class="bi @icono"></i></button>
     };
 
     private static RenderFragment Estado(EstadoEnvio estado, DateTime vence) => estado switch
@@ -996,12 +1008,13 @@
     private List<AcuseContabilidadSat> AcusesConsulta = [];
     private DateTime DesdeConsulta;
 
-    private enum ModoConsulta { Desde, Periodo, Folio }
+    private enum ModoConsulta { Desde, Periodo, Rango, Folio }
 
     private static readonly (ModoConsulta Modo, string Texto, string Icono)[] ModosConsulta =
     [
         (ModoConsulta.Desde, "Desde", "bi-calendar-range"),
         (ModoConsulta.Periodo, "Periodo", "bi-calendar-event"),
+        (ModoConsulta.Rango, "Rango", "bi-calendar2-week"),
         (ModoConsulta.Folio, "Folio", "bi-upc-scan")
     ];
 
@@ -1009,13 +1022,36 @@
     private int PeriodoAnio = CalendarioContabilidad.PeriodoQueSeEnvia(DateTime.Today).Anio;
     private int PeriodoMes = CalendarioContabilidad.PeriodoQueSeEnvia(DateTime.Today).Mes;
 
-    /// <summary>Periodo de la consulta en pantalla, si se consultó uno solo.</summary>
-    private (int Anio, int Mes)? PeriodoFiltro;
+    private int RangoDeAnio = DateTime.Today.Year;
+    private int RangoDeMes = 1;
+    private int RangoAAnio = CalendarioContabilidad.PeriodoQueSeEnvia(DateTime.Today).Anio;
+    private int RangoAMes = CalendarioContabilidad.PeriodoQueSeEnvia(DateTime.Today).Mes;
+
+    /// <summary>Periodos de la consulta en pantalla (claves año*100+mes, inclusive), si se consultó un periodo o un rango.</summary>
+    private (int De, int A)? PeriodoFiltro;
+
+    /// <summary>Mes (con el 13 de cierre) y año de un extremo del rango.</summary>
+    private RenderFragment SelectorPeriodo(string etiquetaMes, int mes, Action<int> fijarMes, string etiquetaAnio, int anio, Action<int> fijarAnio) =>
+        @<span class="d-inline-flex gap-1">
+            <select class="form-select form-select-sm w-auto" aria-label="@etiquetaMes" value="@mes" disabled="@Procesando" @onchange="e => fijarMes(int.Parse((string)e.Value!))">
+                @for (int m = 1; m <= 13; m++)
+                {
+                    <option value="@m" selected="@(m == mes)">@(m == 13 ? "13 - Cierre" : $"{m:00} - {Mx.TextInfo.ToTitleCase(Mx.DateTimeFormat.GetMonthName(m))}")</option>
+                }
+            </select>
+            <select class="form-select form-select-sm w-auto" aria-label="@etiquetaAnio" value="@anio" disabled="@Procesando" @onchange="e => fijarAnio(int.Parse((string)e.Value!))">
+                @for (int a = DateTime.Today.Year; a >= 2015; a--)
+                {
+                    <option value="@a" selected="@(a == anio)">@a</option>
+                }
+            </select>
+        </span>;
 
     private Task Consultar() => Modo switch
     {
         ModoConsulta.Desde => ConsultarSat(),
         ModoConsulta.Periodo => ConsultarPeriodo(),
+        ModoConsulta.Rango => ConsultarRango(),
         _ => BuscarFolio()
     };
 
@@ -1023,7 +1059,7 @@
     private void Recalcular(string rfc)
     {
         List<PeriodoEnvio> periodos = CalendarioContabilidad.Periodos(rfc, DesdeConsulta, DateTime.Today, AcusesConsulta, Obligacion?.Obligada ?? true);
-        Consulta = PeriodoFiltro is (int anio, int mes) ? periodos.Where(p => p.Anio == anio && p.Mes == mes).ToList() : periodos;
+        Consulta = PeriodoFiltro is (int de, int a) ? periodos.Where(p => p.Anio * 100 + p.Mes is var c && c >= de && c <= a).ToList() : periodos;
     }
 
     /// <summary>
@@ -1079,14 +1115,49 @@
         }
 
         List<(int, int)> periodos = mes == 13 ? [] : [(anio, mes)];
-        return EjecutarConsulta(periodos, folios, new DateTime(anio, Math.Min(mes, 12), 1), (anio, mes), reemplazar: false);
+        return EjecutarConsulta(periodos, folios, new DateTime(anio, Math.Min(mes, 12), 1), (anio * 100 + mes, anio * 100 + mes), reemplazar: false);
+    }
+
+    /// <summary>
+    /// Del mes y año inicial al final, mes por mes. Los cierres (13) dentro del rango salen de los folios de cierre guardados,
+    /// porque el SAT solo los deja buscar por folio.
+    /// </summary>
+    private Task ConsultarRango()
+    {
+        string rfc = EmpresaContext.Rfc;
+        int de = RangoDeAnio * 100 + RangoDeMes, a = RangoAAnio * 100 + RangoAMes;
+
+        if (de > a)
+        {
+            Error = "El periodo inicial es posterior al final.";
+            return Task.CompletedTask;
+        }
+
+        DateTime hoy = DateTime.Today;
+        List<(int, int)> periodos = [];
+        for (int anio = RangoDeAnio; anio <= RangoAAnio; anio++)
+            for (int mes = 1; mes <= 12; mes++)
+                if (anio * 100 + mes >= de && anio * 100 + mes <= a && new DateTime(anio, mes, 1) <= hoy)
+                    periodos.Add((anio, mes));
+
+        List<string> folios = InicioOperaciones.Folios(rfc)
+            .Where(f => PortalSatDocumentos.FolioDeCierre(f) && (2000 + int.Parse(f.Substring(4, 2))) * 100 + 13 is var c && c >= de && c <= a)
+            .ToList();
+
+        if (periodos.Count == 0 && folios.Count == 0)
+        {
+            Error = "No hay periodos que consultar en ese rango.";
+            return Task.CompletedTask;
+        }
+
+        return EjecutarConsulta(periodos, folios, new DateTime(RangoDeAnio, Math.Min(RangoDeMes, 12), 1), (de, a), reemplazar: false);
     }
 
     /// <summary>
     /// Consulta los acuses en el SAT y los acomoda en el calendario. Por periodo, lo nuevo se suma a lo ya consultado
     /// para conservar el último catálogo aceptado de meses anteriores.
     /// </summary>
-    private async Task EjecutarConsulta(List<(int, int)> periodos, List<string> folios, DateTime desde, (int, int)? filtro, bool reemplazar)
+    private async Task EjecutarConsulta(List<(int, int)> periodos, List<string> folios, DateTime desde, (int De, int A)? filtro, bool reemplazar)
     {
         Error = null;
         DetalleError = [];
@@ -1097,8 +1168,13 @@
         Cancelacion = new CancellationTokenSource();
         CancellationToken ct = Cancelacion.Token;
 
+        PasoActual = 0;
+        PasosTotal = periodos.Where(x => x.Item2 is >= 1 and <= 12).Distinct().Count() + folios.Count;
         var progreso = new Progress<string>(texto => InvokeAsync(() =>
         {
+            // Cada mes y cada folio empieza con "Consultando…".
+            if (texto.StartsWith("Consultando", StringComparison.Ordinal))
+                PasoActual++;
             Progreso = texto;
             StateHasChanged();
         }));
@@ -1136,6 +1212,7 @@
         finally
         {
             Procesando = false;
+            PasosTotal = 0;
         }
     }
 
@@ -1248,9 +1325,10 @@
                 await JS.InvokeVoidAsync("descargarArchivoBase64",
                     tipo switch
                     {
-                        // Como lo nombra el SAT.
-                        ArchivoAcuseSat.Sello => $"SelloDigital_{acuse.Folio}{archivo.Extension}",
-                        _ => $"{Path.GetFileNameWithoutExtension(acuse.NombreArchivo)}-{acuse.Folio}-{sufijo}{archivo.Extension}"
+                        // Como los nombra el SAT.
+                        ArchivoAcuseSat.Recepcion => $"AR_{acuse.Folio}{archivo.Extension}",
+                        ArchivoAcuseSat.Resultado => $"APA_{acuse.Folio}{archivo.Extension}",
+                        _ => $"SelloDigital_{acuse.Folio}{archivo.Extension}"
                     },
                     archivo.TipoMime, Convert.ToBase64String(archivo.Bytes));
         }

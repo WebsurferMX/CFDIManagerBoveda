@@ -52,11 +52,11 @@
 
     @if (EnCurso)
     {
-        <div class="alert alert-info d-flex align-items-center gap-2 py-2 mb-0 small">
-            <span class="spinner-border spinner-border-sm"></span>
-            <span>@Avance</span>
-            <span class="ms-auto text-body-secondary">Sigue aunque cierres esta pantalla.</span>
-        </div>
+        <BarraProgreso Texto="@Avance" Icono="bi-gear-fill">
+            <Acciones>
+                <span class="small text-body-secondary text-nowrap">Sigue aunque cierres esta pantalla.</span>
+            </Acciones>
+        </BarraProgreso>
     }
 
     @if (!string.IsNullOrEmpty(Mensaje))

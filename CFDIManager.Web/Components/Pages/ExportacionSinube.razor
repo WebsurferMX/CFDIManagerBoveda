@@ -223,12 +223,8 @@
 
                 @if (Total > 0)
                 {
-                    <div class="progress-row">
-                        <div class="progress-track">
-                            <div class="progress-fill" style="width:@(Procesados * 100 / Total)%"></div>
-                        </div>
-                        <span>Archivos procesados: @Procesados de @Total, insertados: @Contar("OK")</span>
-                    </div>
+                    <BarraProgreso Texto="@($"Archivos procesados, insertados: {Contar("OK")}")" Actual="@Procesados" Total="@Total"
+                                   Icono="bi-cloud-arrow-up-fill" Activo="@(Procesados < Total)" Clase="mt-3" />
                 }
 
                 @* Totales del envío y de SINUBE junto a la barra de progreso: no se mueven aunque la lista crezca. *@
