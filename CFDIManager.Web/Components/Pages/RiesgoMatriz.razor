@@ -115,6 +115,7 @@
     private RiesgoEconomico? Riesgo;
     private RiesgoEconomico? Anterior;
     private ComparacionTasaEfectiva? Tasa;
+    private CatalogoRiesgoDto? Catalogo;
     private int Vigilancia;
     private string Vista = "todo";
     private (FlujoRiesgo? Flujo, NivelRiesgo? Nivel)? Celda;
@@ -179,6 +180,7 @@
                 DateTime previo = new DateTime(Anio, Mes, 1).AddMonths(-1);
                 Anterior = Repo.ObtenerUltimaEvaluacionRiesgo(id, previo.Year, previo.Month) is { } a ? Economico.Calcular(a) : null;
                 Tasa = TasasIsr.Comparar(id, Anio - 1);
+                Catalogo ??= Repo.ObtenerCatalogoRiesgo();
                 Vigilancia = BuzonTributarioSat.Leer(id)?.Notificaciones
                     .Count(n => n.Acto.Contains("vigilancia profunda", StringComparison.OrdinalIgnoreCase)) ?? 0;
             });
@@ -318,14 +320,37 @@
         </div>
     };
 
+    /// <summary>Reglas por ventana del catálogo (las ACTUAL usan el último documento cargado).</summary>
+    private string? TipVentanas()
+    {
+        if (Catalogo is null)
+            return null;
+
+        static string Nombre(string v) => v switch
+        {
+            "CINCO_ANIOS" => "5 años",
+            "DOCE_MESES" => "12 meses",
+            "EJERCICIO" => "Ejercicio",
+            "MES" => "Mes",
+            _ => "Actual"
+        };
+
+        return string.Join(" · ", Catalogo.Reglas.Values
+            .GroupBy(x => Nombre(x.Ventana))
+            .Select(g => $"{g.Key}: {string.Join(", ", g.Select(x => x.ReglaId).Order())}"));
+    }
+
     // ---------- Resumen ----------
 
     private RenderFragment Resumen() => __builder =>
     {
         RiesgoEconomico r = Riesgo!;
         EvaluacionRiesgoDto e = r.Evaluacion;
-        DateTime desde = new DateTime(e.Anio, e.Mes, 1).AddMonths(-11);
-        DateTime hasta = new DateTime(e.Anio, e.Mes, 1).AddMonths(1).AddDays(-1);
+        DateTime mes = new(e.Anio, e.Mes, 1);
+        DateTime hasta = mes.AddMonths(1).AddDays(-1);
+        // Ventanas del catálogo, como ContextoRiesgo.Rango: 5 años = el mes y los 59 anteriores; 12 meses = el mes y los 11 anteriores.
+        List<string> cincoAnios = Catalogo?.Reglas.Values.Where(x => x.Ventana == "CINCO_ANIOS").Select(x => x.ReglaId).Order().ToList() ?? [];
+        DateTime desde = mes.AddMonths(cincoAnios.Count > 0 ? -59 : -11);
         TimeSpan hace = DateTime.Now - e.Fecha;
 
         <section class="rm-resumen">
@@ -344,7 +369,12 @@
             <div class="rm-estado">
                 <span class="rm-semaforo @e.Semaforo.ToLowerInvariant()"><i class="bi bi-circle-fill"></i> @e.Puntaje.ToString("N2") · @Mx.TextInfo.ToTitleCase(e.Semaforo.ToLowerInvariant())</span>
                 <span>Último cálculo: @e.Fecha.ToString("d MMM yyyy, HH:mm", Mx) <small>hace @(hace.TotalDays >= 1 ? $"{(int)hace.TotalDays} d" : hace.TotalHours >= 1 ? $"{(int)hace.TotalHours} h" : $"{Math.Max(1, (int)hace.TotalMinutes)} min")</small></span>
-                <span>Ventana: @desde.ToString("d MMM yyyy", Mx) – @hasta.ToString("d MMM yyyy", Mx)</span>
+                <span data-tip="@TipVentanas()">Ventana: @desde.ToString("d MMM yyyy", Mx) – @hasta.ToString("d MMM yyyy", Mx)
+                    @if (cincoAnios.Count > 0)
+                    {
+                        <small class="ms-1">· 5 años en @string.Join(" y ", cincoAnios) · 12 meses desde @mes.AddMonths(-11).ToString("d MMM yyyy", Mx)</small>
+                    }
+                </span>
             </div>
         </section>
     };

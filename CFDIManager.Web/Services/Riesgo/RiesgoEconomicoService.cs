@@ -179,7 +179,8 @@ public sealed class RiesgoEconomicoService(PostgreSqlRepository repo)
             Multa = multa,
             Fundamento = string.Join(" · ", fundamento),
             Auditoria = Auditoria.Contains(h.ReglaId) && (h.Puntos > 0 || h.Penalizacion > 0),
-            CancelacionCsd = Csd.Contains(h.ReglaId) || (h.ReglaId == "C04" && h.Valor >= 3)
+            CancelacionCsd = Csd.Contains(h.ReglaId) ||
+                             (h.ReglaId == "C04" && h.Clave?.StartsWith(Reglas.Cumplimiento.ClaveRestriccionCsd, StringComparison.Ordinal) == true)
         };
     }
 }

@@ -1,4 +1,5 @@
 using System.Globalization;
+using CFDIParser.Models;
 using CFDIManager.Web.Services.Cif;
 using CFDIManager.Web.Services.Sat;
 using Npgsql;
@@ -75,12 +76,24 @@ internal static class Cumplimiento
         return (bool)(await cmd.ExecuteScalarAsync(ct))!;
     }
 
+    /// <summary>Prefijo de la clave de C04 cuando se cumple el supuesto de restricción del CSD (CFF art. 17-H Bis, fr. I).</summary>
+    public const string ClaveRestriccionCsd = "17-H Bis";
+
+    /// <summary>
+    /// Declaraciones omitidas en un mismo año calendario que permiten restringir el CSD (CFF art. 17-H Bis, fr. I): dos o
+    /// más provisionales o definitivas, consecutivas o no; tres o más pagos mensuales en RESICO de personas físicas
+    /// (LISR Título IV, Capítulo II, Sección IV; segundo párrafo, reformado DOF 07/11/2025).
+    /// </summary>
+    public static int UmbralRestriccionCsd(PerfilFiscalRiesgoDto perfil) =>
+        perfil.TipoPersona == 'F' && perfil.Regimen == "626" ? 3 : 2;
+
     /// <summary>
     /// C04/C05: meses vencidos de la ventana sin acuse del tipo. Solo cuenta desde el primer acuse de ese tipo que se cargó:
     /// antes no se sabe si se presentó (no se ha cargado). Sin ningún acuse del tipo la regla no aplica.
+    /// umbralCsd: si en un año calendario faltan al menos esos meses, la clave es "17-H Bis AAAA" (restricción del CSD).
     /// </summary>
     public static ResultadoRegla? SinAcuse(ContextoRiesgo c, string reglaId, List<DeclaracionSatDto> acuses, string tipo, int dia,
-        Func<DateTime, bool>? aplica, string que)
+        Func<DateTime, bool>? aplica, string que, int? umbralCsd = null)
     {
         var delTipo = acuses.Where(a => a.Tipo == tipo && a.Periodo is >= 1 and <= 12).ToList();
         if (delTipo.Count == 0)
@@ -93,16 +106,26 @@ internal static class Cumplimiento
             .Where(m => m >= primero && !presentados.Contains((m.Year, m.Month)) && (aplica is null || aplica(m)))
             .ToList();
 
-        return faltan.Count == 0
-            ? ResultadoRegla.Cero()
-            : new ResultadoRegla
-            {
-                Valor = faltan.Count,
-                Mensaje = $"{faltan.Count} {(faltan.Count == 1 ? "mes vencido" : "meses vencidos")} sin acuse de {que}: " +
-                          string.Join(", ", faltan.Select(m => NombreMes(m.Year, m.Month))) +
-                          $". Se revisa desde {NombreMes(primero.Year, primero.Month)}, el primer acuse cargado.",
-                Clave = NombreMes(faltan[^1].Year, faltan[^1].Month)
-            };
+        if (faltan.Count == 0)
+            return ResultadoRegla.Cero();
+
+        // Años calendario con omisiones suficientes para restringir el CSD; el más reciente da la clave.
+        var anios = umbralCsd is int umbral
+            ? faltan.GroupBy(m => m.Year).Where(g => g.Count() >= umbral).OrderBy(g => g.Key).ToList()
+            : [];
+
+        string csd = anios.Count == 0 ? "" :
+            $" Supuesto de restricción del CSD (CFF art. 17-H Bis, fr. I: {umbralCsd} o más omitidas en un año): " +
+            string.Join(", ", anios.Select(g => $"{g.Count()} en {g.Key}")) + ".";
+
+        return new ResultadoRegla
+        {
+            Valor = faltan.Count,
+            Mensaje = $"{faltan.Count} {(faltan.Count == 1 ? "mes vencido" : "meses vencidos")} sin acuse de {que}: " +
+                      string.Join(", ", faltan.Select(m => NombreMes(m.Year, m.Month))) +
+                      $". Se revisa desde {NombreMes(primero.Year, primero.Month)}, el primer acuse cargado." + csd,
+            Clave = anios.Count > 0 ? $"{ClaveRestriccionCsd} {anios[^1].Key}" : NombreMes(faltan[^1].Year, faltan[^1].Month)
+        };
     }
 }
 
@@ -146,14 +169,17 @@ public sealed class C03EstatusPadron(ConstanciaFiscalService constancias) : IReg
     }
 }
 
-/// <summary>C04: declaraciones mensuales vencidas (día 17 del mes siguiente) sin acuse cargado.</summary>
+/// <summary>
+/// C04: declaraciones mensuales vencidas (día 17 del mes siguiente) sin acuse cargado. Marca el supuesto de restricción
+/// del CSD del art. 17-H Bis, fr. I, cuando faltan 2 o más en un mismo año (3 o más en RESICO de personas físicas).
+/// </summary>
 public sealed class C04DeclaracionesSinAcuse(ArchivosSatService archivos) : IReglaRiesgo
 {
     public string Id => "C04";
 
     public Task<ResultadoRegla?> EvaluarAsync(ContextoRiesgo c, CancellationToken ct) =>
         Task.FromResult(Cumplimiento.SinAcuse(c, Id, archivos.ObtenerDeclaraciones(c.EmpresaId), "MENSUAL", 17, null,
-            "la declaración mensual"));
+            "la declaración mensual", Cumplimiento.UmbralRestriccionCsd(c.Perfil)));
 }
 
 /// <summary>C05: DIOT vencida (último día del mes siguiente) sin acuse, en meses con CFDI recibidos con IVA trasladado.</summary>

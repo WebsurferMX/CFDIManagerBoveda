@@ -859,7 +859,8 @@ parámetro del SAT (del mismo ejercicio o, si aún no se publica, del último pu
 
 **Riesgo fiscal → Matriz de riesgo** convierte la última evaluación del mes en pesos. Arriba, el total **en riesgo**
 (impuestos más multas), los CFDI y los factores (reglas que encontraron algo), el semáforo, la fecha del último cálculo y
-la ventana de 12 meses; **Reporte en Excel** baja el detalle de la evaluación y **Recalcular** la vuelve a hacer.
+la ventana: 5 años, porque T01 y T10 revisan los CFDI de los 5 años que el SAT puede revisar, y 12 meses en las demás
+(el detalle de cada regla sale al pasar el ratón); **Reporte en Excel** baja el detalle de la evaluación y **Recalcular** la vuelve a hacer.
 
 - **Riesgo de impuestos**: de los CFDI de proveedores en la 69-B, el 49 Bis o con CSD sin efectos, el 30 % de la base
   como ISR, el 10 % como PTU y su IVA; el IVA de gastos PPD sin complemento de pago; el ISR de nómina no enterado y la
@@ -868,7 +869,8 @@ la ventana de 12 meses; **Reporte en Excel** baja el detalle de la evaluación y
   regla de CFDI sin requisitos (art. 84-IV), $2,050 por declaración o DIOT no presentada (art. 82-I) y 5 % del monto de
   las cancelaciones fuera de plazo (art. 82-XLII).
 - **Riesgo de auditoría y cancelación de CSD**: factores de revisión profunda (listas del SAT, opinión, padrón,
-  factores urgentes, tasa efectiva por debajo del SAT, vigilancia profunda) y supuestos del art. 17-H Bis.
+  factores urgentes, tasa efectiva por debajo del SAT, vigilancia profunda) y supuestos del art. 17-H Bis. Por declaraciones (C04): 2 o más mensuales sin acuse en un mismo
+  año, o 3 o más en RESICO de personas físicas.
 
 La **Distribución** reparte el riesgo en Urgente, Relevante e Informativo, y la **Matriz** lo cruza con el flujo
 (emitidos, recibidos, pagos de clientes, pagos a proveedores, nómina y obligaciones). Al dar clic en una celda la tabla
