@@ -134,6 +134,8 @@ public sealed class DescargaArchivosSatService : IDisposable
         // Diagnóstico por RFC: dos consultas no se mezclan.
         using var portal = new PortalSatDocumentos(CarpetaStorage.Ruta("Diagnostico", "SatBuzon", rfc.Trim().ToUpperInvariant()));
         BuzonTributarioSat buzon = await portal.LeerBuzonConFielAsync(fiel, BuzonTributarioSat.Carpeta(empresaId), progreso, ct);
+        // Las invitaciones desaparecen de Comunicados una vez leídas: se conservan las de consultas anteriores.
+        buzon.ConservarInvitaciones(BuzonTributarioSat.Leer(empresaId));
         buzon.Guardar(empresaId);
         return buzon;
     }

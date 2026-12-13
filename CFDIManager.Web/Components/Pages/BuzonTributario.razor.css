@@ -47,3 +47,16 @@ html[data-theme="dark"] .buzon-pie { color: #9aa6b8; }
 
 .buzon-progreso { color: #64748b; font-size: .74rem; margin-bottom: .4rem; }
 html[data-theme="dark"] .buzon-progreso { color: #9aa6b8; }
+
+/* Invitación en Comunicados: aviso de que queda guardada en su pestaña. */
+.marca-invitacion {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    margin-left: .5rem;
+    color: #7c3aed;
+    font-size: .72rem;
+    font-weight: 700;
+}
+
+html[data-theme="dark"] .marca-invitacion { color: #c4b5fd; }

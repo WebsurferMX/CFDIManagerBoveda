@@ -52,6 +52,14 @@
                             @onclick='() => Vista = "notificaciones"'>
                         <i class="bi bi-bell"></i> Notificaciones <small>@(Buzon?.Notificaciones.Count ?? 0)</small>
                     </button>
+                    <button type="button" role="tab" class="pestana-color @(Vista == "invitaciones" ? "activa" : "")" style="--tab: #7c3aed"
+                            @onclick='() => Vista = "invitaciones"'>
+                        <i class="bi bi-envelope-paper-fill"></i> Invitaciones <small>@Invitaciones.Count</small>
+                    </button>
+                    <button type="button" role="tab" class="pestana-color @(Vista == "vigilancia" ? "activa" : "")" style="--tab: #b91c1c"
+                            @onclick='() => Vista = "vigilancia"'>
+                        <i class="bi bi-binoculars-fill"></i> Vigilancia profunda <small>@Vigilancia.Count</small>
+                    </button>
                 </nav>
                 <div class="d-flex align-items-center gap-2">
                     @if (Leyendo)
@@ -99,6 +107,10 @@
                                             <td class="col-fecha text-nowrap">@(c.Fecha?.ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
                                             <td class="col-empresa">
                                                 <strong>@c.Texto</strong>
+                                                @if (c.EsInvitacion)
+                                                {
+                                                    <span class="marca-invitacion" data-tip="Se guarda en Invitaciones aunque el SAT la quite de Comunicados"><i class="bi bi-envelope-paper-fill"></i> Invitación guardada</span>
+                                                }
                                                 @if (c.Detalle != "")
                                                 {
                                                     <small>@c.Detalle</small>
@@ -117,11 +129,11 @@
                         </div>
                     }
                 }
-                else
+                else if (Vista == "invitaciones")
                 {
-                    @if (Notificaciones.Count == 0)
+                    @if (Invitaciones.Count == 0)
                     {
-                        @Vacio(Buzon is null ? "Sin consultar" : "Sin notificaciones")
+                        @Vacio(Buzon is null ? "Sin consultar" : "Sin invitaciones")
                     }
                     else
                     {
@@ -131,29 +143,32 @@
                                     <tr>
                                         <th class="col-num">#</th>
                                         <th>Fecha</th>
-                                        <th>Carpeta</th>
-                                        <th>Autoridad</th>
-                                        <th>Acto</th>
-                                        <th>Folio</th>
-                                        <th class="text-end">PDF</th>
+                                        <th>Mensaje</th>
+                                        <th>En el buzón</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    @foreach ((NotificacionBuzon n, int numero) in Notificaciones.Select((n, i) => (n, i + 1)))
+                                    @foreach ((ComunicadoBuzon c, int numero) in Invitaciones.Select((c, i) => (c, i + 1)))
                                     {
+                                        bool sigue = Buzon!.SigueEnBuzon(c);
                                         <tr>
                                             <td class="col-num">@numero</td>
-                                            <td class="col-fecha text-nowrap">@n.Fecha</td>
-                                            <td class="col-fecha">@n.Carpeta</td>
-                                            <td>@n.Autoridad</td>
-                                            <td><strong>@n.Acto</strong></td>
-                                            <td class="col-rfc">@n.Folio</td>
-                                            <td class="text-end text-nowrap">
-                                                @foreach (DocumentoBuzon d in n.Documentos)
+                                            <td class="col-fecha text-nowrap">@(c.Fecha?.ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
+                                            <td class="col-empresa">
+                                                <strong>@c.Texto</strong>
+                                                @if (c.Detalle != "")
                                                 {
-                                                    <a class="boton ms-1" href="@Url(d.Archivo)" target="_blank" title="@d.Nombre">
-                                                        <i class="bi bi-file-earmark-pdf-fill icono-pdf"></i> @d.Nombre
-                                                    </a>
+                                                    <small>@c.Detalle</small>
+                                                }
+                                            </td>
+                                            <td class="text-nowrap">
+                                                @if (sigue)
+                                                {
+                                                    <span class="text-success" data-tip="Sigue en Comunicados en la última consulta"><i class="bi bi-check-circle-fill me-1"></i>Sí</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-body-secondary" data-tip="El SAT ya no la muestra; guardada desde @(c.Guardada?.ToString("dd/MM/yyyy HH:mm"))"><i class="bi bi-archive-fill me-1"></i>Ya no</span>
                                                 }
                                             </td>
                                         </tr>
@@ -162,6 +177,14 @@
                             </table>
                         </div>
                     }
+                }
+                else if (Vista == "vigilancia")
+                {
+                    @TablaNotificaciones(Vigilancia, Buzon is null ? "Sin consultar" : "Sin oficios de vigilancia profunda")
+                }
+                else
+                {
+                    @TablaNotificaciones(Notificaciones, Buzon is null ? "Sin consultar" : "Sin notificaciones")
                 }
 
                 @if (Buzon is not null)
@@ -189,8 +212,72 @@
     private List<ComunicadoBuzon> Comunicados =>
         Buzon?.Comunicados.OrderByDescending(c => c.Fecha ?? DateTime.MinValue).ToList() ?? [];
 
+    /// <summary>Las guardadas más las de esta consulta (si aún no se había vuelto a consultar después de llegar).</summary>
+    private List<ComunicadoBuzon> Invitaciones
+    {
+        get
+        {
+            if (Buzon is null)
+                return [];
+
+            var copia = new BuzonTributarioSat { Leido = Buzon.Leido, Comunicados = Buzon.Comunicados, Invitaciones = [.. Buzon.Invitaciones] };
+            copia.ConservarInvitaciones(null);
+            return copia.Invitaciones;
+        }
+    }
+
     private List<NotificacionBuzon> Notificaciones =>
         Buzon?.Notificaciones.OrderByDescending(n => n.FechaValor ?? DateTime.MinValue).ToList() ?? [];
+
+    /// <summary>Oficios de invitación de vigilancia profunda: las notificaciones con ese acto (siguen también en Notificaciones).</summary>
+    private List<NotificacionBuzon> Vigilancia =>
+        Notificaciones.Where(n => n.Acto.Contains("vigilancia profunda", StringComparison.OrdinalIgnoreCase)).ToList();
+
+    private RenderFragment TablaNotificaciones(List<NotificacionBuzon> lista, string vacio) => __builder =>
+    {
+        if (lista.Count == 0)
+        {
+            @Vacio(vacio)
+            return;
+        }
+
+        <div class="lista-empresas-marco">
+            <table class="lista-empresas">
+                <thead>
+                    <tr>
+                        <th class="col-num">#</th>
+                        <th>Fecha</th>
+                        <th>Carpeta</th>
+                        <th>Autoridad</th>
+                        <th>Acto</th>
+                        <th>Folio</th>
+                        <th class="text-end">PDF</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ((NotificacionBuzon n, int numero) in lista.Select((n, i) => (n, i + 1)))
+                    {
+                        <tr>
+                            <td class="col-num">@numero</td>
+                            <td class="col-fecha text-nowrap">@n.Fecha</td>
+                            <td class="col-fecha">@n.Carpeta</td>
+                            <td>@n.Autoridad</td>
+                            <td><strong>@n.Acto</strong></td>
+                            <td class="col-rfc">@n.Folio</td>
+                            <td class="text-end text-nowrap">
+                                @foreach (DocumentoBuzon d in n.Documentos)
+                                {
+                                    <a class="boton ms-1" href="@Url(d.Archivo)" target="_blank" title="@d.Nombre">
+                                        <i class="bi bi-file-earmark-pdf-fill icono-pdf"></i> @d.Nombre
+                                    </a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    };
 
     private RenderFragment Vacio(string texto) => @<div class="buzon-vacio"><i class="bi bi-inbox"></i>@texto</div>;
 
