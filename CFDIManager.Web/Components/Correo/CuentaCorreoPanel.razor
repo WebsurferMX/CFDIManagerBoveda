@@ -1,5 +1,6 @@
 @* Cuenta de correo: la del sistema (UsuarioId null, Herramientas → Correo) o la de un usuario (Mi correo).
-   Servidor y prueba, mensaje/copia/firma y últimos envíos. *@
+   Servidor y prueba, mensaje/copia/firma y últimos envíos. Con SoloServidor (ficha del usuario en Usuarios): solo las
+   tarjetas del servidor y de la prueba, una debajo de otra. *@
 @using System.Globalization
 @using CFDIManager.Web.Services.Correo
 @using CFDIParser.Models
@@ -20,6 +21,8 @@
         <Aviso Tipo="TipoDialogo.Peligro" Texto="@Error" OnCerrar="() => Error = null" Clase="mb-0" />
     }
 
+    @if (!SoloServidor)
+    {
     <section class="kpis-mini">
         <KpiMini Titulo="@ModoTitulo" Valor="@ModoValor" Icono="bi-sliders" Tono="@ModoTono" Detalle="@ModoDetalle" IconoContenido="@ModoLogo" />
         <KpiMini Titulo="Servidor" Valor="@(string.IsNullOrWhiteSpace(Modelo.Servidor) ? "Sin capturar" : $"{Modelo.Servidor}:{Modelo.Puerto}")" Icono="bi-hdd-network" Tono="azul" />
@@ -41,13 +44,14 @@
             </button>
         }
     </nav>
+    }
 
     @* Las pestañas se ocultan (hidden) en lugar de quitarse: así los editores no pierden lo escrito al cambiar. *@
     <div class="row g-3" hidden="@(Pestana != "Servidor")">
-        <div class="col-xl-7">
+        <div class="@(SoloServidor ? "col-12" : "col-xl-7")">
             <div class="card tarjeta-tono h-100" style="--tono: #2563eb">
                 <div class="card-header d-flex align-items-center justify-content-between">
-                    <div class="titulo-tarjeta"><i class="bi bi-hdd-network"></i> @(EsSistema ? "Servidor SMTP del sistema" : "Mi servidor SMTP")</div>
+                    <div class="titulo-tarjeta"><i class="bi bi-hdd-network"></i> @(EsSistema ? "Servidor SMTP del sistema" : SoloServidor ? "Correo de envío" : "Mi servidor SMTP")</div>
 
                     <div class="form-check form-switch m-0">
                         <input class="form-check-input" type="checkbox" role="switch" id="habilitado" @bind="Modelo.Habilitado" />
@@ -150,7 +154,7 @@
             </div>
         </div>
 
-        <div class="col-xl-5 d-flex flex-column gap-3">
+        <div class="@(SoloServidor ? "col-12" : "col-xl-5") d-flex flex-column gap-3">
             <div class="card tarjeta-tono" style="--tono: #d97706">
                 <div class="card-header">
                     <div class="titulo-tarjeta">
@@ -180,6 +184,8 @@
         </div>
     </div>
 
+    @if (!SoloServidor)
+    {
     <div hidden="@(Pestana != "Mensaje")">
             <div class="card tarjeta-tono" style="--tono: #7c3aed">
                 <div class="card-header">
@@ -256,11 +262,15 @@
                 </div>
             </div>
     </div>
+    }
 </div>
 
 @code {
     /// <summary>Usuario dueño de la cuenta; null: la cuenta del sistema.</summary>
     [Parameter] public long? UsuarioId { get; set; }
+
+    /// <summary>Solo servidor y prueba (ficha del usuario en Usuarios); la prueba va de entrada al correo del usuario.</summary>
+    [Parameter] public bool SoloServidor { get; set; }
 
     private bool EsSistema => UsuarioId is null;
 
@@ -347,6 +357,9 @@
                 Modelo.RemitenteEmail = dueno?.Email ?? "";
                 Modelo.RemitenteNombre = dueno?.NombreCompleto ?? "";
             }
+
+            if (SoloServidor && UsuarioId is long duenoId && Repo.ObtenerUsuarioPorId(duenoId)?.Email is { Length: > 0 } correoDueno)
+                DestinoPrueba = correoDueno;
 
             // Del usuario: los suyos o, si no tiene, los del sistema para partir de ahí.
             MensajeHtml = Correo.ObtenerMensaje(UsuarioId);
@@ -448,9 +461,11 @@
             TienePassword |= !string.IsNullOrEmpty(PasswordNueva);
             PasswordNueva = "";
             Modelo = Correo.ObtenerConfiguracion(UsuarioId);
+            // En la ficha de Usuarios el Administrador guarda el correo de otro usuario.
+            (string cuenta, string envios) = SoloServidor ? ("El correo de envío", "sus envíos") : ("Tu correo", "tus envíos");
             Exito = EsSistema ? "La configuración de correo se guardó."
-                : Modelo.EstaConfigurado ? "Tu correo se guardó; tus envíos saldrán con esta cuenta."
-                : "Tu correo se guardó sin habilitar; tus envíos saldrán con el correo del sistema.";
+                : Modelo.EstaConfigurado ? $"{cuenta} se guardó; {envios} saldrán con esta cuenta."
+                : $"{cuenta} se guardó sin habilitar; {envios} saldrán con el correo del sistema.";
         }
         catch (Exception ex)
         {

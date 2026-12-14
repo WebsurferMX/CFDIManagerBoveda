@@ -41,19 +41,7 @@
 
             <div class="row g-3">
                 <div class="col-12">
-                    <div class="d-flex flex-wrap align-items-center gap-2 small">
-                        <span class="fw-semibold">De</span>
-                        <span>@RemitenteNombre &lt;@RemitenteEmail&gt;</span>
-                        @if (CuentaPropia)
-                        {
-                            <span class="badge text-bg-success"><i class="bi bi-person-check me-1"></i>Tu correo</span>
-                        }
-                        else
-                        {
-                            <span class="badge text-bg-secondary" title="No tienes cuenta propia: sale con el correo del sistema"><i class="bi bi-building me-1"></i>Correo del sistema</span>
-                            <a href="mi-correo">Configurar mi correo</a>
-                        }
-                    </div>
+                    <CFDIManager.Web.Components.Correo.RemitenteEnvio Remitente="@($"{RemitenteNombre} <{RemitenteEmail}>")" Propia="CuentaPropia" />
                 </div>
 
                 <div class="col-12">

@@ -1,0 +1,25 @@
+@* Línea "De" de las ventanas de envío: la cuenta con la que saldrá el correo (la del usuario o la del sistema). *@
+
+<div class="d-flex flex-wrap align-items-center gap-2 small @Clase">
+    <span class="fw-semibold">De</span>
+    <span>@Remitente</span>
+    @if (Propia)
+    {
+        <span class="badge text-bg-success"><i class="bi bi-person-check me-1"></i>Tu correo</span>
+    }
+    else
+    {
+        <span class="badge text-bg-secondary" title="No tienes cuenta propia: sale con el correo del sistema"><i class="bi bi-building me-1"></i>Correo del sistema</span>
+        <a href="mi-correo">Configurar mi correo</a>
+    }
+</div>
+
+@code {
+    /// <summary>"Nombre &lt;correo&gt;" de la cuenta.</summary>
+    [Parameter] public string Remitente { get; set; } = "";
+
+    /// <summary>Sale con la cuenta del usuario (Mi correo); false: con la del sistema.</summary>
+    [Parameter] public bool Propia { get; set; }
+
+    [Parameter] public string? Clase { get; set; }
+}

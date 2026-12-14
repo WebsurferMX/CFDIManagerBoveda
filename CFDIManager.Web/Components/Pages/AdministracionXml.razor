@@ -683,19 +683,7 @@
                     }
                     else
                     {
-                        <div class="d-flex flex-wrap align-items-center gap-2 small mb-2">
-                            <span class="fw-semibold">De</span>
-                            <span>@RemitenteEnvio</span>
-                            @if (CuentaPropiaEnvio)
-                            {
-                                <span class="badge text-bg-success"><i class="bi bi-person-check me-1"></i>Tu correo</span>
-                            }
-                            else
-                            {
-                                <span class="badge text-bg-secondary" title="No tienes cuenta propia: sale con el correo del sistema"><i class="bi bi-building me-1"></i>Correo del sistema</span>
-                                <a href="mi-correo">Configurar mi correo</a>
-                            }
-                        </div>
+                        <CFDIManager.Web.Components.Correo.RemitenteEnvio Remitente="@RemitenteEnvio" Propia="CuentaPropiaEnvio" Clase="mb-2" />
                         <MudSimpleTable Dense="true" Elevation="0" Outlined="true" Class="mb-3">
                             <thead>
                                 <tr>
