@@ -310,12 +310,6 @@
                                     }
                                 }
                             </div>
-
-                            @* Correo de envío: la misma tarjeta de Mi correo y de Herramientas → Correo del sistema. *@
-                            @if (Editando)
-                            {
-                                <CFDIManager.Web.Components.Correo.CuentaCorreoPanel @key="Modelo.UsuarioId" UsuarioId="Modelo.UsuarioId" SoloServidor="true" />
-                            }
                         </div>
 
                         @* Columna 2: rol y tareas *@
@@ -484,6 +478,15 @@
                             </div>
                         </div>
                     </div>
+
+                    @* Correo de envío: el mismo panel de Mi correo y de Herramientas → Correo del sistema, a todo lo ancho. *@
+                    @if (Editando)
+                    {
+                        <div class="panel mt-3" style="--tono: #2563eb">
+                            <div class="seccion-titulo"><i class="bi bi-envelope-at"></i> Correo de envío</div>
+                            <CFDIManager.Web.Components.Correo.CuentaCorreoPanel @key="Modelo.UsuarioId" UsuarioId="Modelo.UsuarioId" EnFichaUsuario="true" />
+                        </div>
+                    }
                 </div>
 
                 <div class="card-footer d-flex justify-content-between gap-2">
