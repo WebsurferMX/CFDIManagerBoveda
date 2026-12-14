@@ -210,7 +210,7 @@
 
                 <div class="card-body">
                     <div class="row g-3">
-                        @* Columna 1: datos y acceso *@
+                        @* Columna 1: datos, acceso, rol y reportes de XML *@
                         <div class="col-xxl-4 col-lg-6 d-flex flex-column gap-3">
                             @* Datos generales *@
                             <div class="panel" style="--tono: #2563eb">
@@ -310,10 +310,7 @@
                                     }
                                 }
                             </div>
-                        </div>
 
-                        @* Columna 2: rol y tareas *@
-                        <div class="col-xxl-4 col-lg-6 d-flex flex-column gap-3">
                             @* Rol *@
                             <div class="panel" style="--tono: #7c3aed">
                                 <div class="seccion-titulo"><i class="bi bi-shield-check"></i> Rol</div>
@@ -338,6 +335,11 @@
                                 </div>
                             </div>
 
+                            @GrupoXml(Tareas.GruposAdministracionXml[1])
+                        </div>
+
+                        @* Columna 2: tareas y herramientas de XML *@
+                        <div class="col-xxl-4 col-lg-6 d-flex flex-column gap-3">
                             @* Tareas: opciones del menú del rol; desmarcar una se la quita a este usuario. *@
                             <div class="panel" style="--tono: #0d9488">
                                 <div class="seccion-titulo d-flex justify-content-between align-items-center">
@@ -385,49 +387,14 @@
                                 }
                             </div>
 
-                            @* Botones de herramientas y reportes de Administración de XML, un bloque por grupo. Sin la tarea
-                               Administración de XML no aplican: quedan deshabilitados. *@
-                            @foreach (var (grupo, icono) in Tareas.GruposAdministracionXml)
-                            {
-                                List<Tarea> delGrupo = TareasDelRol.Where(t => t.Grupo == grupo).ToList();
-
-                                if (EsAdministradorSeleccionado || delGrupo.Count == 0)
-                                {
-                                    continue;
-                                }
-
-                                bool sinAdminXml = Modelo.TareasDenegadas.Contains("administracion-xml");
-
-                                <div class="panel" style="--tono: #6366f1">
-                                    <div class="seccion-titulo d-flex justify-content-between align-items-center">
-                                        <span><i class="bi @icono"></i> @grupo</span>
-                                        <span class="chip contador">@Asignadas(delGrupo) / @delGrupo.Count</span>
-                                    </div>
-
-                                    <div class="d-flex justify-content-end gap-1 mb-2">
-                                        <button type="button" class="boton chico" disabled="@sinAdminXml" @onclick="() => Asignar(delGrupo, true)">Todas</button>
-                                        <button type="button" class="boton chico" disabled="@sinAdminXml" @onclick="() => Asignar(delGrupo, false)">Ninguna</button>
-                                    </div>
-
-                                    <div class="tareas herramientas-xml @(sinAdminXml ? "deshabilitadas" : "")">
-                                        @foreach (Tarea t in delGrupo)
-                                        {
-                                            <label class="form-check tarea">
-                                                <input class="form-check-input" type="checkbox" disabled="@sinAdminXml"
-                                                       checked="@(!Modelo.TareasDenegadas.Contains(t.Clave))"
-                                                       @onchange="args => AlternarTarea(t.Clave, args)" />
-                                                <span class="form-check-label"><i class="bi @t.Icono me-1 text-body-secondary"></i>@t.Nombre</span>
-                                            </label>
-                                        }
-                                    </div>
-                                </div>
-                            }
+                            @* Herramientas de Administración de XML (Reportes va en la columna 1, para emparejar alturas). *@
+                            @GrupoXml(Tareas.GruposAdministracionXml[0])
                         </div>
 
                         @* Columna 3: empresas *@
                         <div class="col-xxl-4 col-12 d-flex flex-column">
                             @* Empresas *@
-                            <div class="panel" style="--tono: #16a34a">
+                            <div class="panel estirar" style="--tono: #16a34a">
                                 <div class="seccion-titulo d-flex justify-content-between align-items-center">
                                     <span><i class="bi bi-buildings"></i> Empresas asignadas</span>
                                     @if (!EsAdministradorSeleccionado)
@@ -1169,4 +1136,42 @@
         public HashSet<long> Empresas { get; set; } = new();
         public HashSet<string> TareasDenegadas { get; set; } = new();
     }
+
+    // Panel de un grupo de botones de Administración de XML (Herramientas o Reportes). Sin la tarea Administración de
+    // XML no aplican: quedan deshabilitados. El Administrador no los ve (tiene todo).
+    private RenderFragment GrupoXml((string Grupo, string Icono) g) => __builder =>
+    {
+        List<Tarea> delGrupo = TareasDelRol.Where(t => t.Grupo == g.Grupo).ToList();
+
+        if (EsAdministradorSeleccionado || delGrupo.Count == 0)
+            return;
+
+        bool sinAdminXml = Modelo.TareasDenegadas.Contains("administracion-xml");
+        string icono = g.Icono;
+        string grupo = g.Grupo;
+
+        <div class="panel" style="--tono: #6366f1">
+            <div class="seccion-titulo d-flex justify-content-between align-items-center">
+                <span><i class="bi @icono"></i> @grupo</span>
+                <span class="chip contador">@Asignadas(delGrupo) / @delGrupo.Count</span>
+            </div>
+
+            <div class="d-flex justify-content-end gap-1 mb-2">
+                <button type="button" class="boton chico" disabled="@sinAdminXml" @onclick="() => Asignar(delGrupo, true)">Todas</button>
+                <button type="button" class="boton chico" disabled="@sinAdminXml" @onclick="() => Asignar(delGrupo, false)">Ninguna</button>
+            </div>
+
+            <div class="tareas herramientas-xml @(sinAdminXml ? "deshabilitadas" : "")">
+                @foreach (Tarea t in delGrupo)
+                {
+                    <label class="form-check tarea">
+                        <input class="form-check-input" type="checkbox" disabled="@sinAdminXml"
+                               checked="@(!Modelo.TareasDenegadas.Contains(t.Clave))"
+                               @onchange="args => AlternarTarea(t.Clave, args)" />
+                        <span class="form-check-label"><i class="bi @t.Icono me-1 text-body-secondary"></i>@t.Nombre</span>
+                    </label>
+                }
+            </div>
+        </div>
+    };
 }
