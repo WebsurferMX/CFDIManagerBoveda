@@ -114,3 +114,16 @@ window.descargarUrl = (url) => {
 
 // Lleva la vista hasta un elemento (por ejemplo, la ficha de Usuarios al elegir un usuario de la lista).
 window.verElemento = (id) => document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "smooth" });
+
+// Página abierta con #sección: mientras termina de acomodarse (se vuelve interactiva y cambia de alto) la vista se
+// mantiene en la sección; deja de hacerlo en cuanto el usuario se mueve o a los 3 segundos.
+window.irASeccion = (id) => {
+    const ir = () => document.getElementById(id)?.scrollIntoView({ block: "start" });
+    const vigia = new ResizeObserver(ir);
+    const eventos = ["wheel", "keydown", "touchstart", "mousedown"];
+    const fin = () => { vigia.disconnect(); eventos.forEach(e => removeEventListener(e, fin)); };
+    eventos.forEach(e => addEventListener(e, fin));
+    vigia.observe(document.body);
+    ir();
+    setTimeout(fin, 3000);
+};

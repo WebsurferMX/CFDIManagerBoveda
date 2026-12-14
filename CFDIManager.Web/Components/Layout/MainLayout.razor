@@ -118,12 +118,13 @@
         }
 
         // Toda carga completa (F5, reconexión fallida, URL escrita) pasa por el prerender estático:
-        // ahí se manda siempre al Resumen. Las navegaciones dentro de la app ya son interactivas.
+        // ahí se manda siempre al Resumen. Las navegaciones dentro de la app ya son interactivas. El Manual y el
+        // Registro de cambios sí abren directo: las ligas de ayuda los abren en otra pestaña (con #sección).
         if (!RendererInfo.IsInteractive)
         {
             string ruta = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/');
 
-            if (ruta is not "" and not "resumen")
+            if (ruta is not "" and not "resumen" and not "ayuda" and not "novedades")
             {
                 Navigation.NavigateTo("/");
                 return;

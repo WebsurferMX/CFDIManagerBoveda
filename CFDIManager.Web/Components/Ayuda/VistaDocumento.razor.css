@@ -60,14 +60,14 @@
     border-top: 1px solid rgb(127 127 127 / 25%);
     font-size: 1.3rem;
     font-weight: 700;
-    scroll-margin-top: 1rem;
+    scroll-margin-top: calc(var(--mud-appbar-height, 64px) + 1rem); /* debajo de la barra superior fija */
 }
 
 .documento ::deep h3 {
     margin: 1.5rem 0 .5rem;
     font-size: 1.05rem;
     font-weight: 700;
-    scroll-margin-top: 1rem;
+    scroll-margin-top: calc(var(--mud-appbar-height, 64px) + 1rem); /* debajo de la barra superior fija */
 }
 
 .documento ::deep p,

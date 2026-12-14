@@ -5,6 +5,7 @@
 @using CFDIManager.Web.Components.Ayuda
 @using CFDIManager.Web.Services.Ayuda
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 @* Manual de usuario (/ayuda) y Registro de cambios (/novedades): Markdown de CFDIManager.Web\Ayuda. *@
 
@@ -20,6 +21,14 @@
         InvokeAsync(StateHasChanged);
 
     public void Dispose() => Navigation.LocationChanged -= Cambio;
+
+    // Abierta con #sección (ligas de ayuda en otra pestaña): al volverse interactiva la página cambia de alto,
+    // así que la vista se mantiene en la sección mientras se acomoda.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && new Uri(Navigation.Uri).Fragment is { Length: > 1 } fragmento)
+            await JS.InvokeVoidAsync("irASeccion", Uri.UnescapeDataString(fragmento[1..]));
+    }
 
     private string Ruta => Navigation.ToBaseRelativePath(Navigation.Uri).Split('#', '?')[0];
 
