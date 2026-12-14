@@ -250,7 +250,7 @@ html[data-theme="dark"] .menu-lateral .mud-nav-link .mud-nav-link-icon.bi-sat::b
     text-overflow: ellipsis;
 }
 
-/* ===== Periodo e indicadores fijos (Matriz y Evaluación de riesgo) ===== */
+/* ===== Periodo e indicadores fijos (Dashboard, Matriz y Evaluación de riesgo) ===== */
 
 /* overflow-x: auto de .content (MainLayout.razor.css) crea un contenedor de scroll y anula position: sticky; clip recorta sin crearlo. */
 .mud-main-content .content:has(.riesgo-fijo) {
@@ -275,44 +275,108 @@ html[data-theme="dark"] .riesgo-fijo {
 
 .ind-barra {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .35rem 1.1rem;
-    padding: .35rem .75rem;
-    border: 1px solid var(--bs-border-color);
+    align-items: stretch;
+    overflow: hidden;
+    border: 1px solid #0f766e;
     border-radius: .75rem;
-    background: var(--bs-body-bg);
-    font-size: .78rem;
+    background: linear-gradient(90deg, #ecfdf5 0%, #f0f9ff 100%);
+    box-shadow: 0 2px 8px rgb(15 118 110 / 15%);
+    font-size: .9rem;
+}
+
+html[data-theme="dark"] .ind-barra {
+    border-color: #14b8a6;
+    background: linear-gradient(90deg, #0b3b37 0%, #0c2a45 100%);
+    box-shadow: 0 2px 10px rgb(20 184 166 / 20%);
 }
 
 .ind-barra .ind-corte {
+    flex: none;
     display: inline-flex;
     align-items: center;
-    gap: .35rem;
-    color: #0f766e;
+    gap: .45rem;
+    padding: .5rem .9rem;
+    background: #0f766e;
+    color: #fff;
     font-weight: 700;
+    white-space: nowrap;
+}
+
+html[data-theme="dark"] .ind-barra .ind-corte {
+    background: #0d9488;
+}
+
+/* Cinta: dos copias de los valores; recorrer la mitad la deja igual que al inicio.
+   Sin excepción para prefers-reduced-motion: el usuario pidió movimiento y su Windows tiene las animaciones apagadas. */
+.ind-barra .ind-cinta {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    mask-image: linear-gradient(90deg, transparent 0, #000 2rem, #000 calc(100% - 2rem), transparent 100%);
+}
+
+.ind-barra .ind-pista {
+    display: flex;
+    width: max-content;
+    animation: ind-correr var(--ind-duracion, 40s) linear infinite;
+}
+
+.ind-barra .ind-cinta:hover .ind-pista {
+    animation-play-state: paused;
+}
+
+@keyframes ind-correr {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+}
+
+.ind-barra .ind-grupo {
+    display: flex;
+    align-items: center;
 }
 
 .ind-barra .ind-item {
     display: inline-flex;
     align-items: baseline;
-    gap: .35rem;
+    gap: .4rem;
+    padding: .45rem 1.4rem;
+    border-right: 1px solid rgb(15 118 110 / 25%);
     white-space: nowrap;
+    cursor: default;
+}
+
+.ind-barra .ind-item > .bi {
+    color: #0f766e;
+}
+
+html[data-theme="dark"] .ind-barra .ind-item > .bi {
+    color: #2dd4bf;
 }
 
 .ind-barra .ind-nombre {
     color: var(--bs-secondary-color);
-    font-size: .7rem;
+    font-size: .78rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: .03em;
 }
 
 .ind-barra .ind-valor {
-    font-weight: 600;
+    font-size: 1.02rem;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
 }
 
-.ind-barra .ind-item.alto .ind-valor {
-    color: #b45309;
+.ind-barra .ind-cambio {
+    font-size: .78rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
 }
+
+.ind-barra .ind-cambio.sube { color: #dc2626; }
+.ind-barra .ind-cambio.baja { color: #16a34a; }
+
+html[data-theme="dark"] .ind-barra .ind-cambio.sube { color: #f87171; }
+html[data-theme="dark"] .ind-barra .ind-cambio.baja { color: #4ade80; }

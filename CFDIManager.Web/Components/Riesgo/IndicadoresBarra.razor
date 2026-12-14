@@ -1,4 +1,5 @@
-@* Franja de indicadores económicos al cierre del periodo elegido (Matriz y Evaluación de riesgo). *@
+@* Franja de indicadores económicos al cierre del periodo elegido (Dashboard, Matriz y Evaluación de riesgo).
+   Los valores corren como cinta; se detiene con el ratón encima. *@
 @using System.Globalization
 @using CFDIManager.Web.Services.Indicadores
 @inject IndicadoresEconomicosService IndicadoresSvc
@@ -10,47 +11,38 @@
     bool alDia = corte >= DateTime.Today;
     if (alDia)
         corte = DateTime.Today;
-    ValorIndicador? inpc = Ultimo(IndicadoresEconomicosService.Inpc, corte);
-    ValorIndicador? inpcAnterior = inpc is null ? null
-        : Datos.Series.GetValueOrDefault(IndicadoresEconomicosService.Inpc)?.FirstOrDefault(v => v.Fecha == inpc.Fecha.AddYears(-1));
-    SalarioMinimo sm = IndicadoresEconomicosService.SalarioVigente(corte);
     string descarga = Datos.Actualizado is DateTime act ? "Descargados el " + act.ToString("dd/MM/yyyy HH:mm") : "Aún sin descargar";
     if (Datos.Error != "")
         descarga += " · " + Datos.Error;
+    List<Item> items = Items(corte);
 
-<div class="ind-barra" role="group" aria-label="Indicadores económicos">
-    <span class="ind-corte" data-tip="@descarga">
-        <i class="bi bi-bar-chart-line-fill"></i>@(alDia ? "Al " + corte.ToString("dd MMM yyyy", Mx) : "Al cierre de " + corte.ToString("MMM yyyy", Mx))
-    </span>
-    @foreach ((string serie, string nombre) in Monedas)
-    {
-        ValorIndicador? v = Ultimo(serie, corte);
-        <span class="ind-item" data-tip="@(v is null ? "Sin datos" : $"Tipo de cambio DOF publicado el {v.Fecha:dd/MM/yyyy}")">
-            <span class="ind-nombre">@nombre</span>
-            <span class="ind-valor">@(v is null ? "—" : v.Valor.ToString("N4", Mx))</span>
+    <div class="ind-barra" role="group" aria-label="Indicadores económicos">
+        <span class="ind-corte" data-tip="@descarga">
+            <i class="bi bi-graph-up-arrow"></i>@(alDia ? "Al " + corte.ToString("dd MMM yyyy", Mx) : "Al cierre de " + corte.ToString("MMM yyyy", Mx))
         </span>
-    }
-    <span class="ind-item" data-tip="@(inpc is null ? "Sin datos" : "INPC de " + inpc.Fecha.ToString("MMMM yyyy", Mx))">
-        <span class="ind-nombre">INPC</span>
-        <span class="ind-valor">@(inpc is null ? "—" : inpc.Valor.ToString("N3", Mx))</span>
-    </span>
-    @if (inpc is not null && inpcAnterior is not null)
-    {
-        decimal inflacion = (inpc.Valor - inpcAnterior.Valor) / inpcAnterior.Valor * 100;
-        <span class="ind-item @(inflacion > 4 ? "alto" : null)" data-tip="@($"{inpc.Fecha.ToString("MMMM yyyy", Mx)} contra {inpcAnterior.Fecha.ToString("MMMM yyyy", Mx)}")">
-            <span class="ind-nombre">Inflación</span>
-            <span class="ind-valor">@inflacion.ToString("N2", Mx) %</span>
-        </span>
-    }
-    <span class="ind-item" data-tip="Salario mínimo diario, resto del país">
-        <span class="ind-nombre">S. M. general</span>
-        <span class="ind-valor">@sm.General.ToString("C2", Mx)</span>
-    </span>
-    <span class="ind-item" data-tip="Salario mínimo diario, Zona Libre de la Frontera Norte">
-        <span class="ind-nombre">S. M. frontera</span>
-        <span class="ind-valor">@sm.Frontera.ToString("C2", Mx)</span>
-    </span>
-</div>
+        <div class="ind-cinta">
+            <div class="ind-pista" style="--ind-duracion: @(items.Count * 5)s">
+                @* Dos copias seguidas: la animación recorre la mitad y vuelve a empezar sin salto. *@
+                @for (int copia = 0; copia < 2; copia++)
+                {
+                    <div class="ind-grupo" aria-hidden="@(copia == 1 ? "true" : null)">
+                        @foreach (Item i in items)
+                        {
+                            <span class="ind-item" title="@i.Tip">
+                                <i class="bi @i.Icono"></i>
+                                <span class="ind-nombre">@i.Nombre</span>
+                                <span class="ind-valor">@i.Valor</span>
+                                @if (i.Cambio is decimal cambio && cambio != 0)
+                                {
+                                    <span class="ind-cambio @(cambio > 0 ? "sube" : "baja")"><i class="bi @(cambio > 0 ? "bi-caret-up-fill" : "bi-caret-down-fill")"></i>@Math.Abs(cambio).ToString(i.FormatoCambio, Mx)</span>
+                                }
+                            </span>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
 }
 
 @code {
@@ -59,17 +51,64 @@
 
     private static readonly CultureInfo Mx = CultureInfo.GetCultureInfo("es-MX");
 
-    private static readonly (string Serie, string Nombre)[] Monedas =
+    private static readonly (string Serie, string Nombre, string Icono)[] Monedas =
     [
-        (IndicadoresEconomicosService.Usd, "USD"),
-        (IndicadoresEconomicosService.Cad, "CAD"),
-        (IndicadoresEconomicosService.Eur, "EUR"),
+        (IndicadoresEconomicosService.Usd, "Dólar", "bi-currency-dollar"),
+        (IndicadoresEconomicosService.Cad, "Dólar canadiense", "bi-currency-dollar"),
+        (IndicadoresEconomicosService.Eur, "Euro", "bi-currency-euro"),
     ];
+
+    private sealed record Item(string Icono, string Nombre, string Valor, string Tip, decimal? Cambio = null, string FormatoCambio = "N4");
 
     private IndicadoresGuardados Datos = new();
 
     protected override void OnInitialized() => Datos = IndicadoresSvc.Leer();
 
+    private List<ValorIndicador> Serie(string serie) => Datos.Series.GetValueOrDefault(serie) ?? [];
+
     private ValorIndicador? Ultimo(string serie, DateTime hasta) =>
-        Datos.Series.GetValueOrDefault(serie)?.Where(v => v.Fecha <= hasta).MaxBy(v => v.Fecha);
+        Serie(serie).Where(v => v.Fecha <= hasta).MaxBy(v => v.Fecha);
+
+    private List<Item> Items(DateTime corte)
+    {
+        List<Item> items = [];
+
+        foreach ((string serie, string nombre, string icono) in Monedas)
+        {
+            ValorIndicador? v = Ultimo(serie, corte);
+            ValorIndicador? previo = v is null ? null : Ultimo(serie, v.Fecha.AddDays(-1));
+            items.Add(v is null
+                ? new Item(icono, nombre, "—", "Sin datos")
+                : new Item(icono, nombre, v.Valor.ToString("N4", Mx),
+                           "Tipo de cambio DOF publicado el " + v.Fecha.ToString("dd/MM/yyyy")
+                           + (previo is null ? "" : "; contra " + previo.Valor.ToString("N4", Mx) + " del " + previo.Fecha.ToString("dd/MM/yyyy")),
+                           previo is null ? null : v.Valor - previo.Valor));
+        }
+
+        ValorIndicador? inpc = Ultimo(IndicadoresEconomicosService.Inpc, corte);
+        if (inpc is null)
+        {
+            items.Add(new Item("bi-basket", "INPC", "—", "Sin datos"));
+        }
+        else
+        {
+            ValorIndicador? mesAnterior = Serie(IndicadoresEconomicosService.Inpc).FirstOrDefault(v => v.Fecha == inpc.Fecha.AddMonths(-1));
+            items.Add(new Item("bi-basket", "INPC", inpc.Valor.ToString("N3", Mx),
+                               "INPC de " + inpc.Fecha.ToString("MMMM yyyy", Mx) + (mesAnterior is null ? "" : " contra " + mesAnterior.Fecha.ToString("MMMM yyyy", Mx)),
+                               mesAnterior is null ? null : inpc.Valor - mesAnterior.Valor, "N3"));
+
+            ValorIndicador? anioAnterior = Serie(IndicadoresEconomicosService.Inpc).FirstOrDefault(v => v.Fecha == inpc.Fecha.AddYears(-1));
+            if (anioAnterior is not null)
+            {
+                decimal inflacion = (inpc.Valor - anioAnterior.Valor) / anioAnterior.Valor * 100;
+                items.Add(new Item("bi-fire", "Inflación anual", inflacion.ToString("N2", Mx) + " %",
+                                   inpc.Fecha.ToString("MMMM yyyy", Mx) + " contra " + anioAnterior.Fecha.ToString("MMMM yyyy", Mx)));
+            }
+        }
+
+        SalarioMinimo sm = IndicadoresEconomicosService.SalarioVigente(corte);
+        items.Add(new Item("bi-cash-stack", "Salario mínimo general", sm.General.ToString("C2", Mx), "Diario, resto del país, vigente desde el " + sm.Desde.ToString("dd/MM/yyyy")));
+        items.Add(new Item("bi-cash-stack", "Salario mínimo frontera", sm.Frontera.ToString("C2", Mx), "Diario, Zona Libre de la Frontera Norte, vigente desde el " + sm.Desde.ToString("dd/MM/yyyy")));
+        return items;
+    }
 }

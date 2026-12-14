@@ -862,11 +862,13 @@ parámetro del SAT (del mismo ejercicio o, si aún no se publica, del último pu
 la ventana: 5 años, porque T01 y T10 revisan los CFDI de los 5 años que el SAT puede revisar, y 12 meses en las demás
 (el detalle de cada regla sale al pasar el ratón); **Reporte en Excel** baja el detalle de la evaluación y **Recalcular** la vuelve a hacer.
 
-**Indicadores económicos.** En la Matriz y en la Evaluación, entre la empresa y el periodo, una franja con el tipo de
+**Indicadores económicos.** En el Dashboard, la Matriz y la Evaluación, entre la empresa y el periodo, una franja con el tipo de
 cambio DOF del dólar, el dólar canadiense y el euro, el INPC, la inflación anual y los salarios mínimos general y de la
 frontera norte. Son los valores al cierre del mes elegido (al día de hoy si es el mes en curso): con noviembre el tipo de
 cambio es el del 30/11 aunque ya haya publicaciones de diciembre. Al pasar el ratón sale la fecha de publicación de cada
-valor. La franja y el periodo se quedan fijos arriba al bajar por la página.
+valor. Los valores corren como cinta (se detiene con el ratón encima) y la flecha junto a cada uno es el cambio contra
+la publicación anterior: roja si subió, verde si bajó (el INPC contra el mes anterior). La franja y el periodo se quedan
+fijos arriba al bajar por la página.
 
 - **Riesgo de impuestos**: de los CFDI de proveedores en la 69-B, el 49 Bis o con CSD sin efectos, el 30 % de la base
   como ISR, el 10 % como PTU y su IVA; el IVA de lo que falta pagar de los gastos PPD (sin complemento de pago o con saldo insoluto); el ISR de nómina no enterado y la

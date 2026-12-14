@@ -42,6 +42,9 @@
     }
     else
     {
+        <div class="riesgo-fijo">
+        @* La clave la vuelve a leer cuando el panel descarga los indicadores. *@
+        <CFDIManager.Web.Components.Riesgo.IndicadoresBarra @key="Indicadores.Actualizado" Anio="Anio" Mes="Mes" />
         <div class="rd-barra">
             <label class="rd-filtro">
                 <span>Ejercicio</span>
@@ -62,6 +65,7 @@
                 }
             </div>
             <a class="btn btn-outline-primary btn-sm ms-auto" href="riesgo-fiscal/evaluacion"><i class="bi bi-clipboard2-pulse"></i> Evaluación</a>
+        </div>
         </div>
 
         @if (Cargando)
