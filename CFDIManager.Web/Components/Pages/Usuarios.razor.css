@@ -145,20 +145,6 @@ html[data-theme="dark"] .roles .active-rol {
     box-shadow: inset 0 0 0 1px #22b8d6;
 }
 
-/* Empresas se estira para terminar a la altura de las otras columnas; los demás paneles miden lo que su contenido. */
-.panel.estirar {
-    display: flex;
-    flex-direction: column;
-    flex-grow: 1;
-}
-
-/* La lista de empresas llena el alto del panel (mínimo 420px). */
-.panel.estirar .empresas-lista {
-    flex: 1 1 0;
-    min-height: 420px;
-    max-height: none;
-}
-
 /* ---------- Tareas ---------- */
 
 .tareas {
@@ -299,3 +285,77 @@ html[data-theme="dark"] .tabla-usuarios thead th { background: #14212e; color: #
 html[data-theme="dark"] .rol-chip,
 html[data-theme="dark"] .chip.contador { color: color-mix(in srgb, var(--k, var(--tono, var(--acento))) 55%, #fff); }
 html[data-theme="dark"] .roles .active-rol { border-color: var(--tono); background: color-mix(in srgb, var(--tono) 18%, transparent); box-shadow: inset 0 0 0 1px var(--tono); }
+
+/* ---------- Ficha con pestañas (MudTabs) ---------- */
+
+.ficha-pestanas {
+    border-bottom: 1px solid var(--bs-border-color);
+    padding: 0 .5rem;
+}
+
+.ficha-pestanas ::deep .mud-tabs-tabbar { background: transparent; }
+
+.ficha-pestanas ::deep .mud-tab {
+    min-height: 42px;
+    padding: 6px 12px;
+    font-size: .82rem;
+    font-weight: 600;
+    text-transform: none;
+}
+
+.tab-contador {
+    margin-left: .4rem;
+    padding: 0 .45rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--acento) 14%, transparent);
+    color: var(--acento);
+    font-size: .7rem;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+.ficha-cuerpo {
+    min-height: 260px;
+    padding: 1.1rem 1.25rem;
+}
+
+.subtitulo-ficha {
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+    margin: 1.1rem 0 .5rem;
+    padding-top: .9rem;
+    border-top: 1px solid var(--bs-border-color-translucent);
+    color: var(--bs-emphasis-color);
+    font-size: .85rem;
+    font-weight: 700;
+}
+
+.ficha-cuerpo ::deep .mud-button-root,
+.formulario ::deep .card-footer .mud-button-root { text-transform: none; }
+
+.ficha-cuerpo ::deep .mud-input-control.tarea,
+.ficha-cuerpo ::deep .mud-input-control.empresa,
+.ficha-cuerpo ::deep .mud-input-control.tarea .mud-checkbox,
+.ficha-cuerpo ::deep .mud-input-control.empresa .mud-checkbox { font-size: .84rem; }
+
+/* Casillas de tareas y empresas compactas. */
+.ficha-cuerpo ::deep .tarea,
+.ficha-cuerpo ::deep .empresa { margin: 0; }
+
+.ficha-cuerpo .tareas { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+
+.ficha-cuerpo .empresas-lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: 0 1rem;
+    max-height: 560px;
+    overflow-y: auto;
+    padding: .4rem .6rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+}
+
+.ficha-cuerpo ::deep .empresa { font-size: .82rem; white-space: nowrap; overflow: hidden; }
+
+.ficha-cuerpo ::deep .filtro-empresas { max-width: 360px; }

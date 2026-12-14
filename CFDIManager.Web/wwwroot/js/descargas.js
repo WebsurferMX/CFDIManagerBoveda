@@ -111,3 +111,6 @@ window.descargarUrl = (url) => {
     enlace.click();
     document.body.removeChild(enlace);
 };
+
+// Lleva la vista hasta un elemento (por ejemplo, la ficha de Usuarios al elegir un usuario de la lista).
+window.verElemento = (id) => document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "smooth" });

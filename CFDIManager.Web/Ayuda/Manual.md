@@ -285,13 +285,15 @@ conviene la descarga con e.firma.
 
 ## Usuarios y permisos
 
-Solo el **Administrador** entra a **Usuarios**. Da clic en **Nuevo usuario**.
+Solo el **Administrador** entra a **Usuarios**. Da clic en **Nuevo usuario**. La ficha está en pestañas; cada una
+muestra a la derecha cuántas tiene asignadas (por ejemplo, Tareas 12/14), y lo capturado no se pierde al cambiar de
+pestaña.
 
 1. **Datos generales**: **Usuario** (con el que entrará; no se puede cambiar después), **Nombre completo** y **Correo
-   electrónico**.
-2. **Acceso**: **Generar contraseña temporal** (recomendado: el usuario elige la suya al entrar) o **Escribir la
-   contraseña**. Con el correo configurado puedes marcar **Enviar correo de bienvenida**.
-3. **Rol**:
+   electrónico**, y abajo **Acceso**: **Generar contraseña temporal** (recomendado: el usuario elige la suya al entrar) o **Escribir la
+   contraseña**. Con el correo configurado puedes marcar **Enviar correo de bienvenida**. Al editar, ahí están
+   **Usuario activo** y **Restablecer contraseña**.
+2. **Rol**:
 
 | Rol | Qué puede hacer |
 |---|---|
@@ -300,12 +302,15 @@ Solo el **Administrador** entra a **Usuarios**. Da clic en **Nuevo usuario**.
 | **Contador** | Importa, descarga y exporta CFDI de sus empresas asignadas |
 | **Consulta** | Solo consulta y reportes de sus empresas asignadas |
 
-4. **Tareas**: las opciones del menú que verá. Las que desmarques no le aparecerán. **Resumen** siempre está.
+3. **Tareas**: las opciones del menú que verá. Las que desmarques no le aparecerán. **Resumen** siempre está.
    **Empresas** (grupo Configuración) se puede dar a cualquier rol: quien no es Administrador ve y edita sus empresas
    asignadas y puede dar de alta nuevas, que se le asignan solas. Al escribir el RFC se avisa si ya existe (en la
    app de escritorio conectada al servidor, se revisa en el servidor). A Contador y Consulta les llega desmarcada.
-5. **Empresas asignadas**: las empresas que podrá consultar. El Administrador tiene todas.
-6. Da clic en **Crear usuario**. Si generaste una contraseña temporal, se muestra una sola vez: compártela por un
+4. **Herramientas** y **Reportes**: los botones de Administración de XML que podrá usar (sin la tarea Administración
+   de XML no aplican). El Administrador no tiene estas pestañas: tiene todo.
+5. **Empresas**: las empresas que podrá consultar (filtra por RFC o nombre). El Administrador tiene todas.
+6. **Correo** (solo al editar): su correo de envío; ver [Correo](#correo).
+7. Da clic en **Crear usuario** (o **Guardar cambios**). Si generaste una contraseña temporal, se muestra una sola vez: compártela por un
    medio seguro.
 
 Desde la lista puedes **Editar**, **Restablecer contraseña** o desbloquear a un usuario que se equivocó varias veces.
@@ -319,8 +324,8 @@ Cada usuario envía con su propio correo. Hay dos cuentas:
 - **Correo del sistema** (**Herramientas** → **Correo del sistema**, solo Administrador): la de bienvenidas,
   contraseñas y cierre de mes, y la que usan los usuarios que todavía no configuran la suya.
 
-El Administrador también puede configurar el correo de cualquier usuario en **Usuarios**: al editarlo, la sección
-**Correo de envío** (abajo, a todo lo ancho) es el mismo Mi correo del usuario, con sus indicadores y las pestañas
+El Administrador también puede configurar el correo de cualquier usuario en **Usuarios**: al editarlo, la pestaña
+**Correo** es el mismo Mi correo del usuario, con sus indicadores y las pestañas
 **Servidor y prueba** (la prueba va de entrada al correo del usuario), **Mensaje, copia y firma** y **Últimos envíos**.
 Lo que se guarde ahí lo ve el usuario en su Mi correo, y al revés.
 

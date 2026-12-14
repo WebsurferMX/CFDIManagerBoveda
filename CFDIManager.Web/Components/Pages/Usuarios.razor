@@ -208,260 +208,217 @@
                     }
                 </div>
 
-                <div class="card-body">
-                    <div class="row g-3">
-                        @* Columna 1: datos, acceso, rol y reportes de XML *@
-                        <div class="col-xxl-4 col-lg-6 d-flex flex-column gap-3">
-                            @* Datos generales *@
-                            <div class="panel" style="--tono: #2563eb">
-                                <div class="seccion-titulo"><i class="bi bi-person-vcard"></i> Datos generales</div>
+                @* Pestañas de la ficha (solo eligen qué se ve abajo; el contenido se pinta fuera de MudTabs y las pestañas
+                   no visibles se ocultan, así lo capturado no se pierde al cambiar). *@
+                <div class="ficha-pestanas">
+                    @* MudTabs no vuelve a pintar los encabezados al cambiar un contador: @key lo recrea con cada cambio. *@
+                    <MudTabs @key="ClaveEncabezados" ActivePanelIndex="IndicePestana" ActivePanelIndexChanged="i => Pestana = PestanasFicha[i].Clave"
+                             Elevation="0" Color="Color.Transparent" SliderColor="Color.Primary" MinimumTabWidth="0px"
+                             TabPanelsClass="d-none">
+                        @foreach (var p in PestanasFicha)
+                        {
+                            <MudTabPanel>
+                                <TabContent>
+                                    <MudIcon Icon="@p.Icono" Size="Size.Small" Class="me-1" />
+                                    @p.Titulo
+                                    @if (p.Contador is not null)
+                                    {
+                                        <span class="tab-contador">@p.Contador</span>
+                                    }
+                                </TabContent>
+                            </MudTabPanel>
+                        }
+                    </MudTabs>
+                </div>
 
-                                <div class="row g-2">
-                                    <div class="col-sm-6">
-                                        <label class="form-label" for="nombre-usuario" title="El usuario inicia sesión con su nombre de usuario; no se puede cambiar después.">Usuario <i class="bi bi-info-circle"></i></label>
-                                        <div class="input-group">
-                                            <span class="input-group-text"><i class="bi bi-person"></i></span>
-                                            <input id="nombre-usuario" class="form-control" @bind="Modelo.NombreUsuario" disabled="@Editando" autocomplete="off" placeholder="jperez" />
-                                        </div>
-                                    </div>
+                <div class="card-body ficha-cuerpo">
+                    @* Datos generales y acceso *@
+                    <section hidden="@(Pestana != "datos")">
+                        <MudGrid Spacing="3">
+                            <MudItem xs="12" md="4">
+                                <MudTextField @bind-Value="Modelo.NombreUsuario" Label="Usuario" Disabled="Editando" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                              Placeholder="jperez" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Person"
+                                              HelperText="@(Editando ? "No se puede cambiar" : "Con este nombre inicia sesión")" />
+                            </MudItem>
+                            <MudItem xs="12" md="4">
+                                <MudTextField @ref="CampoNombre" @bind-Value="Modelo.NombreCompleto" Label="Nombre completo" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                              Placeholder="Juan Pérez" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Badge" />
+                            </MudItem>
+                            <MudItem xs="12" md="4">
+                                <MudTextField @bind-Value="Modelo.Email" @bind-Value:after="AjustarBienvenida" Label="Correo electrónico" InputType="InputType.Email"
+                                              Variant="Variant.Outlined" Margin="Margin.Dense" Placeholder="jperez@empresa.com"
+                                              Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Email" />
+                            </MudItem>
+                        </MudGrid>
 
-                                    <div class="col-sm-6">
-                                        <label class="form-label" for="nombre-completo">Nombre completo</label>
-                                        <input id="nombre-completo" class="form-control" @ref="CampoNombre" @bind="Modelo.NombreCompleto" placeholder="Juan Pérez" />
-                                    </div>
+                        <div class="subtitulo-ficha"><MudIcon Icon="@Icons.Material.Outlined.Key" Size="Size.Small" /> Acceso</div>
 
-                                    <div class="col-12">
-                                        <label class="form-label" for="email">Correo electrónico</label>
-                                        <div class="input-group">
-                                            <span class="input-group-text"><i class="bi bi-envelope"></i></span>
-                                            <input id="email" type="email" class="form-control" @bind="Modelo.Email" @bind:after="AjustarBienvenida" placeholder="jperez@empresa.com" />
-                                        </div>
-                                    </div>
-                                </div>
+                        @if (!Editando)
+                        {
+                            <MudRadioGroup T="bool" @bind-Value="Modelo.GenerarTemporal">
+                                <MudRadio T="bool" Value="true" Color="Color.Primary" Dense="true">
+                                    Generar contraseña temporal
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Text">Recomendado</MudChip>
+                                </MudRadio>
+                                <MudRadio T="bool" Value="false" Color="Color.Primary" Dense="true">Escribir la contraseña</MudRadio>
+                            </MudRadioGroup>
+
+                            @if (!Modelo.GenerarTemporal)
+                            {
+                                <MudGrid Spacing="3" Class="mt-1">
+                                    <MudItem xs="12" md="4">
+                                        <MudTextField @bind-Value="Modelo.Password" Label="Contraseña" InputType="InputType.Password" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                                      HelperText="Mínimo 8 caracteres con mayúscula, minúscula y número" />
+                                    </MudItem>
+                                    <MudItem xs="12" md="4">
+                                        <MudTextField @bind-Value="Modelo.ConfirmarPassword" Label="Confirmar" InputType="InputType.Password" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                                    </MudItem>
+                                </MudGrid>
+                            }
+
+                            <MudSwitch T="bool" @bind-Value="Modelo.EnviarBienvenida" Disabled="@(!PuedeEnviarBienvenida)" Color="Color.Primary" Class="mt-2">
+                                Enviar correo de bienvenida
+                            </MudSwitch>
+                            @if (!CorreoConfigurado)
+                            {
+                                <MudText Typo="Typo.caption" Class="d-block text-body-secondary">
+                                    Configura el envío en <a href="configuracion/herramientas?tab=correo">Herramientas → Correo del sistema</a>.
+                                </MudText>
+                            }
+                            else if (string.IsNullOrWhiteSpace(Modelo.Email))
+                            {
+                                <MudText Typo="Typo.caption" Class="d-block text-body-secondary">Captura el correo del usuario para enviarle la bienvenida.</MudText>
+                            }
+                        }
+                        else
+                        {
+                            <div class="d-flex flex-wrap align-items-center gap-3">
+                                <MudSwitch T="bool" @bind-Value="Modelo.Activo" Color="Color.Success">Usuario activo</MudSwitch>
+                                <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.LockReset"
+                                           OnClick="() => PedirRestablecer(UsuarioSeleccionado!)" Disabled="@Guardando">
+                                    Restablecer contraseña
+                                </MudButton>
                             </div>
 
-                            @* Acceso *@
-                            <div class="panel" style="--tono: #d97706">
-                                <div class="seccion-titulo"><i class="bi bi-key"></i> Acceso</div>
+                            @if (Modelo.Bloqueado)
+                            {
+                                <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2"
+                                          ContentAlignment="HorizontalAlignment.Start">
+                                    Bloqueado por intentos fallidos.
+                                    <MudButton Variant="Variant.Filled" Color="Color.Error" Size="Size.Small" Class="ms-2" OnClick="Desbloquear" Disabled="@Guardando">Desbloquear</MudButton>
+                                </MudAlert>
+                            }
+                        }
+                    </section>
 
-                                @if (!Editando)
-                                {
-                                    <div class="d-flex flex-column gap-1 mb-2">
-                                        <div class="form-check">
-                                            <input class="form-check-input" type="radio" id="pwd-temporal" name="tipo-password"
-                                                   checked="@Modelo.GenerarTemporal" @onchange="() => Modelo.GenerarTemporal = true" />
-                                            <label class="form-check-label small" for="pwd-temporal" title="Se genera al guardar; el usuario deberá cambiarla en su primer inicio de sesión.">
-                                                Generar contraseña temporal <span class="chip chip-success ms-1">Recomendado</span>
-                                            </label>
-                                        </div>
-                                        <div class="form-check">
-                                            <input class="form-check-input" type="radio" id="pwd-manual" name="tipo-password"
-                                                   checked="@(!Modelo.GenerarTemporal)" @onchange="() => Modelo.GenerarTemporal = false" />
-                                            <label class="form-check-label small" for="pwd-manual">Escribir la contraseña</label>
-                                        </div>
-                                    </div>
-
-                                    @if (!Modelo.GenerarTemporal)
-                                    {
-                                        <div class="row g-2 mb-2">
-                                            <div class="col-sm-6">
-                                                <input type="password" class="form-control" placeholder="Contraseña" autocomplete="new-password" @bind="Modelo.Password" />
-                                            </div>
-                                            <div class="col-sm-6">
-                                                <input type="password" class="form-control" placeholder="Confirmar" autocomplete="new-password" @bind="Modelo.ConfirmarPassword" />
-                                            </div>
-                                            <div class="col-12 form-text mt-1">Mínimo 8 caracteres con mayúscula, minúscula y número.</div>
-                                        </div>
-                                    }
-
-                                    <div class="form-check form-switch">
-                                        <input class="form-check-input" type="checkbox" role="switch" id="bienvenida"
-                                               @bind="Modelo.EnviarBienvenida" disabled="@(!PuedeEnviarBienvenida)" />
-                                        <label class="form-check-label small" for="bienvenida">Enviar correo de bienvenida</label>
-                                    </div>
-                                    @if (!CorreoConfigurado)
-                                    {
-                                        <div class="form-text"><i class="bi bi-info-circle"></i> Configura el envío en <a href="configuracion/herramientas?tab=correo">Herramientas → Correo del sistema</a>.</div>
-                                    }
-                                    else if (string.IsNullOrWhiteSpace(Modelo.Email))
-                                    {
-                                        <div class="form-text">Captura el correo del usuario para enviarle la bienvenida.</div>
-                                    }
-                                }
-                                else
-                                {
-                                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                                        <div class="form-check form-switch m-0">
-                                            <input class="form-check-input" type="checkbox" role="switch" id="activo" @bind="Modelo.Activo" />
-                                            <label class="form-check-label small fw-semibold" for="activo">Usuario activo</label>
-                                        </div>
-
-                                        <button type="button" class="boton chico" @onclick="() => PedirRestablecer(UsuarioSeleccionado!)" disabled="@Guardando">
-                                            <i class="bi bi-arrow-repeat me-1"></i>Restablecer contraseña
-                                        </button>
-                                    </div>
-
-                                    @if (Modelo.Bloqueado)
-                                    {
-                                        <div class="alert alert-danger d-flex align-items-center justify-content-between gap-2 py-2 mt-2 mb-0 small">
-                                            <span><i class="bi bi-lock-fill me-1"></i>Bloqueado por intentos fallidos.</span>
-                                            <button type="button" class="btn btn-sm btn-danger" @onclick="Desbloquear" disabled="@Guardando">Desbloquear</button>
-                                        </div>
-                                    }
-                                }
-                            </div>
-
-                            @* Rol *@
-                            <div class="panel" style="--tono: #7c3aed">
-                                <div class="seccion-titulo"><i class="bi bi-shield-check"></i> Rol</div>
-
-                                <div class="row row-cols-sm-2 g-2 roles">
-                                    @foreach (RolDto rol in ListaRoles)
-                                    {
-                                        <div class="col">
-                                            <label class="rol h-100 d-flex gap-2 @(Modelo.Rol == rol.Nombre ? "active-rol" : "")">
-                                                <input class="form-check-input flex-shrink-0 mt-1"
-                                                       type="radio"
-                                                       name="rol"
-                                                       checked="@(Modelo.Rol == rol.Nombre)"
-                                                       @onchange="() => CambiarRol(rol.Nombre)" />
-                                                <span>
-                                                    <span class="fw-semibold d-block">@rol.Nombre</span>
-                                                    <small class="text-body-secondary">@rol.Descripcion</small>
-                                                </span>
-                                            </label>
-                                        </div>
-                                    }
-                                </div>
-                            </div>
-
-                            @GrupoXml(Tareas.GruposAdministracionXml[1])
-                        </div>
-
-                        @* Columna 2: tareas y herramientas de XML *@
-                        <div class="col-xxl-4 col-lg-6 d-flex flex-column gap-3">
-                            @* Tareas: opciones del menú del rol; desmarcar una se la quita a este usuario. *@
-                            <div class="panel" style="--tono: #0d9488">
-                                <div class="seccion-titulo d-flex justify-content-between align-items-center">
-                                    <span><i class="bi bi-ui-checks-grid"></i> Tareas</span>
-                                    @if (!EsAdministradorSeleccionado)
-                                    {
-                                        <span class="chip contador">@Asignadas(MenuDelRol) / @MenuDelRol.Count</span>
-                                    }
-                                </div>
-
-                                @if (EsAdministradorSeleccionado)
-                                {
-                                    <div class="alert alert-info d-flex gap-2 py-2 mb-0 small">
-                                        <i class="bi bi-info-circle-fill"></i>
-                                        El Administrador tiene todas las tareas.
-                                    </div>
-                                }
-                                else
-                                {
-                                    <div class="d-flex justify-content-between align-items-center mb-2">
-                                        <i class="bi bi-info-circle text-body-secondary" title="Las que desmarques no le aparecerán en el menú. Resumen siempre está."></i>
-                                        <span class="d-flex gap-1">
-                                            <button type="button" class="boton chico" @onclick="() => Asignar(MenuDelRol, true)">Todas</button>
-                                            <button type="button" class="boton chico" @onclick="() => Asignar(MenuDelRol, false)">Ninguna</button>
+                    @* Rol *@
+                    <section hidden="@(Pestana != "rol")">
+                        <div class="row row-cols-md-2 row-cols-xl-4 g-2 roles">
+                            @foreach (RolDto rol in ListaRoles)
+                            {
+                                <div class="col">
+                                    <label class="rol h-100 d-flex gap-2 @(Modelo.Rol == rol.Nombre ? "active-rol" : "")">
+                                        <input class="form-check-input flex-shrink-0 mt-1"
+                                               type="radio"
+                                               name="rol"
+                                               checked="@(Modelo.Rol == rol.Nombre)"
+                                               @onchange="() => CambiarRol(rol.Nombre)" />
+                                        <span>
+                                            <span class="fw-semibold d-block">@rol.Nombre</span>
+                                            <small class="text-body-secondary">@rol.Descripcion</small>
                                         </span>
-                                    </div>
-
-                                    <div class="tareas">
-                                        @foreach (var grupo in MenuDelRol.GroupBy(t => t.Grupo))
-                                        {
-                                            <div class="tareas-grupo">
-                                                <div class="tareas-grupo-titulo">@grupo.Key</div>
-                                                @foreach (Tarea t in grupo)
-                                                {
-                                                    <label class="form-check tarea">
-                                                        <input class="form-check-input" type="checkbox"
-                                                               checked="@(!Modelo.TareasDenegadas.Contains(t.Clave))"
-                                                               @onchange="args => AlternarTarea(t.Clave, args)" />
-                                                        <span class="form-check-label"><i class="bi @t.Icono me-1 text-body-secondary"></i>@t.Nombre</span>
-                                                    </label>
-                                                }
-                                            </div>
-                                        }
-                                    </div>
-                                }
-                            </div>
-
-                            @* Herramientas de Administración de XML (Reportes va en la columna 1, para emparejar alturas). *@
-                            @GrupoXml(Tareas.GruposAdministracionXml[0])
-                        </div>
-
-                        @* Columna 3: empresas *@
-                        <div class="col-xxl-4 col-12 d-flex flex-column">
-                            @* Empresas *@
-                            <div class="panel estirar" style="--tono: #16a34a">
-                                <div class="seccion-titulo d-flex justify-content-between align-items-center">
-                                    <span><i class="bi bi-buildings"></i> Empresas asignadas</span>
-                                    @if (!EsAdministradorSeleccionado)
-                                    {
-                                        <span class="chip contador">@Modelo.Empresas.Count / @ListaEmpresas.Count</span>
-                                    }
+                                    </label>
                                 </div>
+                            }
+                        </div>
+                    </section>
 
-                                @if (EsAdministradorSeleccionado)
+                    @* Tareas: opciones del menú del rol; desmarcar una se la quita a este usuario. *@
+                    <section hidden="@(Pestana != "tareas")">
+                        @if (EsAdministradorSeleccionado)
+                        {
+                            <MudAlert Severity="Severity.Info" Dense="true">El Administrador tiene todas las tareas.</MudAlert>
+                        }
+                        else
+                        {
+                            @BarraTodasNinguna(MenuDelRol, false, "Las que desmarques no le aparecerán en el menú. Resumen siempre está.")
+
+                            <div class="tareas">
+                                @foreach (var grupo in MenuDelRol.GroupBy(t => t.Grupo))
                                 {
-                                    <div class="alert alert-info d-flex gap-2 py-2 mb-0 small">
-                                        <i class="bi bi-info-circle-fill"></i>
-                                        El Administrador tiene acceso a todas las empresas; no necesita asignación.
-                                    </div>
-                                }
-                                else
-                                {
-                                    <div class="input-group input-group-sm mb-2">
-                                        <span class="input-group-text"><i class="bi bi-funnel"></i></span>
-                                        <input class="form-control" placeholder="Filtrar por RFC o nombre" @bind="FiltroEmpresas" @bind:event="oninput" />
-                                        <button type="button" class="btn btn-outline-secondary" @onclick="SeleccionarTodas">Todas</button>
-                                        <button type="button" class="btn btn-outline-secondary" @onclick="() => Modelo.Empresas.Clear()">Ninguna</button>
-                                    </div>
-
-                                    <div class="list-group empresas-lista">
-                                        @foreach (EmpresaDto e in EmpresasFiltradas)
+                                    <div class="tareas-grupo">
+                                        <div class="tareas-grupo-titulo">@grupo.Key</div>
+                                        @foreach (Tarea t in grupo)
                                         {
-                                            <label class="list-group-item list-group-item-action d-flex align-items-center gap-2 py-2 small">
-                                                <input class="form-check-input flex-shrink-0 m-0"
-                                                       type="checkbox"
-                                                       checked="@Modelo.Empresas.Contains(e.EmpresaId)"
-                                                       @onchange="args => AlternarEmpresa(e.EmpresaId, args)" />
-                                                <span class="font-monospace fw-semibold">@e.Rfc</span>
-                                                <span class="text-truncate text-body-secondary flex-grow-1">@e.NombreParaMostrar</span>
-                                                @if (!e.Activa)
-                                                {
-                                                    <span class="badge text-bg-secondary">Inactiva</span>
-                                                }
-                                            </label>
-                                        }
-
-                                        @if (EmpresasFiltradas.Count == 0)
-                                        {
-                                            <div class="list-group-item small text-body-secondary text-center py-3">No hay empresas que coincidan.</div>
+                                            @CasillaTarea(t, false)
                                         }
                                     </div>
                                 }
                             </div>
-                        </div>
-                    </div>
+                        }
+                    </section>
 
-                    @* Correo de envío: el mismo panel de Mi correo y de Herramientas → Correo del sistema, a todo lo ancho. *@
+                    @* Herramientas y reportes de Administración de XML *@
+                    @foreach (var (grupo, _) in Tareas.GruposAdministracionXml)
+                    {
+                        <section hidden="@(Pestana != grupo)">
+                            @GrupoXml(grupo)
+                        </section>
+                    }
+
+                    @* Empresas *@
+                    <section hidden="@(Pestana != "empresas")">
+                        @if (EsAdministradorSeleccionado)
+                        {
+                            <MudAlert Severity="Severity.Info" Dense="true">El Administrador tiene acceso a todas las empresas; no necesita asignación.</MudAlert>
+                        }
+                        else
+                        {
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                                <MudTextField @bind-Value="FiltroEmpresas" Immediate="true" Placeholder="Filtrar por RFC o nombre" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                              Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.FilterList" Class="filtro-empresas" />
+                                <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Primary" OnClick="SeleccionarTodas">Todas</MudButton>
+                                <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="() => Modelo.Empresas.Clear()">Ninguna</MudButton>
+                            </div>
+
+                            <div class="empresas-lista">
+                                @foreach (EmpresaDto e in EmpresasFiltradas)
+                                {
+                                    <MudCheckBox T="bool" Value="@Modelo.Empresas.Contains(e.EmpresaId)" ValueChanged="v => MarcarEmpresa(e.EmpresaId, v)"
+                                                 Color="Color.Primary" Dense="true" Size="Size.Small" Class="empresa">
+                                        <span class="font-monospace fw-semibold">@e.Rfc</span>
+                                        <span class="text-body-secondary ms-2">@e.NombreParaMostrar</span>
+                                        @if (!e.Activa)
+                                        {
+                                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Class="ms-1">Inactiva</MudChip>
+                                        }
+                                    </MudCheckBox>
+                                }
+
+                                @if (EmpresasFiltradas.Count == 0)
+                                {
+                                    <MudText Typo="Typo.body2" Class="text-body-secondary text-center py-3">No hay empresas que coincidan.</MudText>
+                                }
+                            </div>
+                        }
+                    </section>
+
+                    @* Correo de envío: el mismo panel de Mi correo y de Herramientas → Correo del sistema. *@
                     @if (Editando)
                     {
-                        <div class="panel mt-3" style="--tono: #2563eb">
-                            <div class="seccion-titulo"><i class="bi bi-envelope-at"></i> Correo de envío</div>
+                        <section hidden="@(Pestana != "correo")">
                             <CFDIManager.Web.Components.Correo.CuentaCorreoPanel @key="Modelo.UsuarioId" UsuarioId="Modelo.UsuarioId" EnFichaUsuario="true" />
-                        </div>
+                        </section>
                     }
                 </div>
 
-                <div class="card-footer d-flex justify-content-between gap-2">
+                <div class="card-footer d-flex justify-content-between align-items-center gap-2">
                     @if (Editando)
                     {
-                        <button type="button" class="boton peligro" @onclick="() => PorEliminar = UsuarioSeleccionado" disabled="@(Guardando || Modelo.UsuarioId == UsuarioActualId)">
-                            <i class="bi bi-trash3 me-1"></i>Eliminar
-                        </button>
+                        <MudButton Variant="Variant.Text" Color="Color.Error" StartIcon="@Icons.Material.Outlined.Delete"
+                                   OnClick="() => PorEliminar = UsuarioSeleccionado" Disabled="@(Guardando || Modelo.UsuarioId == UsuarioActualId)">
+                            Eliminar
+                        </MudButton>
                     }
                     else
                     {
@@ -469,14 +426,15 @@
                     }
 
                     <div class="d-flex gap-2">
-                        <button type="button" class="boton" @onclick="NuevoUsuario" disabled="@Guardando">Cancelar</button>
-                        <button type="button" class="boton principal px-4" @onclick="Guardar" disabled="@Guardando">
+                        <MudButton Variant="Variant.Outlined" OnClick="NuevoUsuario" Disabled="@Guardando">Cancelar</MudButton>
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Guardar" Disabled="@Guardando"
+                                   StartIcon="@(Guardando ? null : Icons.Material.Outlined.Save)">
                             @if (Guardando)
                             {
-                                <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
                             }
                             @(Editando ? "Guardar cambios" : "Crear usuario")
-                        </button>
+                        </MudButton>
                     </div>
                 </div>
             </div>
@@ -766,7 +724,7 @@
 
     // El formulario va debajo del catálogo: al elegir un usuario o "Nuevo usuario" se enfoca su primer campo,
     // lo que además desplaza la vista hasta él.
-    private ElementReference CampoNombre;
+    private MudTextField<string>? CampoNombre;
     private bool IrAlFormulario;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -775,7 +733,10 @@
             return;
 
         IrAlFormulario = false;
-        await CampoNombre.FocusAsync();
+        await JS.InvokeVoidAsync("verElemento", "editor-usuario");
+
+        if (!Editando && CampoNombre is not null)
+            await CampoNombre.FocusAsync();
     }
 
     private void NuevoUsuario()
@@ -783,6 +744,7 @@
         LimpiarMensajes();
         UsuarioSeleccionado = null;
         Modelo = CrearModeloVacio();
+        Pestana = "datos";
         IrAlFormulario = true;
     }
 
@@ -1137,41 +1099,98 @@
         public HashSet<string> TareasDenegadas { get; set; } = new();
     }
 
-    // Panel de un grupo de botones de Administración de XML (Herramientas o Reportes). Sin la tarea Administración de
-    // XML no aplican: quedan deshabilitados. El Administrador no los ve (tiene todo).
-    private RenderFragment GrupoXml((string Grupo, string Icono) g) => __builder =>
+    // ---------- Pestañas de la ficha ----------
+
+    private string Pestana = "datos";
+
+    private sealed record PestanaFicha(string Clave, string Titulo, string Icono, string? Contador);
+
+    private List<PestanaFicha> PestanasFicha
     {
-        List<Tarea> delGrupo = TareasDelRol.Where(t => t.Grupo == g.Grupo).ToList();
+        get
+        {
+            List<PestanaFicha> lista =
+            [
+                new("datos", "Datos generales", Icons.Material.Outlined.Badge, null),
+                new("rol", "Rol", Icons.Material.Outlined.AdminPanelSettings, string.IsNullOrEmpty(Modelo.Rol) ? null : Modelo.Rol),
+                new("tareas", "Tareas", Icons.Material.Outlined.Checklist, EsAdministradorSeleccionado ? "Todas" : $"{Asignadas(MenuDelRol)}/{MenuDelRol.Count}")
+            ];
+
+            // Herramientas y reportes de Administración de XML: el Administrador los tiene todos.
+            if (!EsAdministradorSeleccionado)
+            {
+                foreach (var (grupo, _) in Tareas.GruposAdministracionXml)
+                {
+                    List<Tarea> delGrupo = TareasDelRol.Where(t => t.Grupo == grupo).ToList();
+
+                    if (delGrupo.Count > 0)
+                        lista.Add(new(grupo, grupo.Replace(" de XML", ""), grupo == Tareas.GruposAdministracionXml[0].Grupo ? Icons.Material.Outlined.Build : Icons.Material.Outlined.Assessment,
+                            $"{Asignadas(delGrupo)}/{delGrupo.Count}"));
+                }
+            }
+
+            lista.Add(new("empresas", "Empresas", Icons.Material.Outlined.Business, EsAdministradorSeleccionado ? "Todas" : $"{Modelo.Empresas.Count}/{ListaEmpresas.Count}"));
+
+            if (Editando)
+                lista.Add(new("correo", "Correo", Icons.Material.Outlined.Email, null));
+
+            return lista;
+        }
+    }
+
+    private string ClaveEncabezados => string.Join("|", PestanasFicha.Select(p => p.Clave + p.Contador));
+
+    // La pestaña elegida, o la primera si ya no aplica (por ejemplo, Herramientas al cambiar a Administrador).
+    private int IndicePestana => Math.Max(0, PestanasFicha.FindIndex(p => p.Clave == Pestana));
+
+    private void MarcarTarea(string clave, bool asignada) => AlternarTarea(clave, new ChangeEventArgs { Value = asignada });
+
+    private void MarcarEmpresa(long empresaId, bool asignada) => AlternarEmpresa(empresaId, new ChangeEventArgs { Value = asignada });
+
+    // Casilla de una tarea (menú, herramienta o reporte).
+    private RenderFragment CasillaTarea(Tarea t, bool deshabilitada) => __builder =>
+    {
+        <MudCheckBox T="bool" Value="@(!Modelo.TareasDenegadas.Contains(t.Clave))" ValueChanged="v => MarcarTarea(t.Clave, v)"
+                     Disabled="deshabilitada" Color="Color.Primary" Dense="true" Size="Size.Small" Class="tarea">
+            <i class="bi @t.Icono me-1 text-body-secondary"></i>@t.Nombre
+        </MudCheckBox>
+    };
+
+    // Todas / Ninguna de una lista de tareas, con una ayuda opcional.
+    private RenderFragment BarraTodasNinguna(List<Tarea> tareas, bool deshabilitada, string? ayuda = null) => __builder =>
+    {
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <span>
+                @if (ayuda is not null)
+                {
+                    <MudTooltip Text="@ayuda"><MudIcon Icon="@Icons.Material.Outlined.Info" Size="Size.Small" Class="text-body-secondary" /></MudTooltip>
+                }
+            </span>
+            <span class="d-flex gap-1">
+                <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Primary" Disabled="deshabilitada" OnClick="() => Asignar(tareas, true)">Todas</MudButton>
+                <MudButton Variant="Variant.Text" Size="Size.Small" Disabled="deshabilitada" OnClick="() => Asignar(tareas, false)">Ninguna</MudButton>
+            </span>
+        </div>
+    };
+
+    // Botones de un grupo de Administración de XML (Herramientas o Reportes). Sin la tarea Administración de XML no
+    // aplican: quedan deshabilitados.
+    private RenderFragment GrupoXml(string grupo) => __builder =>
+    {
+        List<Tarea> delGrupo = TareasDelRol.Where(t => t.Grupo == grupo).ToList();
 
         if (EsAdministradorSeleccionado || delGrupo.Count == 0)
             return;
 
         bool sinAdminXml = Modelo.TareasDenegadas.Contains("administracion-xml");
-        string icono = g.Icono;
-        string grupo = g.Grupo;
 
-        <div class="panel" style="--tono: #6366f1">
-            <div class="seccion-titulo d-flex justify-content-between align-items-center">
-                <span><i class="bi @icono"></i> @grupo</span>
-                <span class="chip contador">@Asignadas(delGrupo) / @delGrupo.Count</span>
-            </div>
+        @BarraTodasNinguna(delGrupo, sinAdminXml, sinAdminXml ? "Sin la tarea Administración de XML no aplican." : null)
 
-            <div class="d-flex justify-content-end gap-1 mb-2">
-                <button type="button" class="boton chico" disabled="@sinAdminXml" @onclick="() => Asignar(delGrupo, true)">Todas</button>
-                <button type="button" class="boton chico" disabled="@sinAdminXml" @onclick="() => Asignar(delGrupo, false)">Ninguna</button>
-            </div>
-
-            <div class="tareas herramientas-xml @(sinAdminXml ? "deshabilitadas" : "")">
-                @foreach (Tarea t in delGrupo)
-                {
-                    <label class="form-check tarea">
-                        <input class="form-check-input" type="checkbox" disabled="@sinAdminXml"
-                               checked="@(!Modelo.TareasDenegadas.Contains(t.Clave))"
-                               @onchange="args => AlternarTarea(t.Clave, args)" />
-                        <span class="form-check-label"><i class="bi @t.Icono me-1 text-body-secondary"></i>@t.Nombre</span>
-                    </label>
-                }
-            </div>
+        <div class="tareas herramientas-xml @(sinAdminXml ? "deshabilitadas" : "")">
+            @foreach (Tarea t in delGrupo)
+            {
+                @CasillaTarea(t, sinAdminXml)
+            }
         </div>
     };
 }
