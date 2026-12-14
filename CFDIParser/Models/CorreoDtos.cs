@@ -1,6 +1,6 @@
 namespace CFDIParser.Models;
 
-// Servidor SMTP de la aplicación (un solo registro, Configuración → Correo).
+// Servidor SMTP del sistema (un solo registro, Herramientas → Correo del sistema); la base de la cuenta de cada usuario.
 public class ConfiguracionCorreoDto
 {
     public string Servidor { get; set; } = "";
@@ -54,4 +54,22 @@ public class CorreoEnviadoDto
     public string EnviadoPor { get; set; } = "";
 
     public long? EmpresaId { get; set; }
+
+    /// <summary>Usuario que lo mandó desde la aplicación (null: envío del sistema).</summary>
+    public long? UsuarioId { get; set; }
+
+    /// <summary>Correo con el que salió.</summary>
+    public string Remitente { get; set; } = "";
+}
+
+// Cuenta de correo de un usuario: servidor y remitente propios, más su mensaje, copia y firma.
+public class ConfiguracionCorreoUsuarioDto : ConfiguracionCorreoDto
+{
+    public long UsuarioId { get; set; }
+
+    public string MensajeHtml { get; set; } = "";
+
+    public string Copia { get; set; } = "";
+
+    public string FirmaHtml { get; set; } = "";
 }

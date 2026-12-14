@@ -338,7 +338,8 @@ builder.Services.AddScoped<AccesoEmpresasService>();
 
 builder.Services.AddScoped<CuentasUsuarioService>();
 
-// Correo SMTP (Configuración → Correo): bienvenidas, contraseñas temporales y envío de reportes.
+// Correo SMTP: el del sistema (Herramientas → Correo del sistema) para bienvenidas, contraseñas y cierre de mes, y el de
+// cada usuario (Mi correo) para lo que envía; sin cuenta propia, el del sistema.
 builder.Services.AddScoped<CFDIManager.Web.Services.Correo.CorreoService>();
 
 // MudBlazor (layout, menú lateral y componentes nuevos) y el modo claro/oscuro compartido con su tema.
@@ -358,7 +359,7 @@ builder.Services
 
 var app = builder.Build();
 
-// Pie de todos los correos: configurable en Configuración → Correo.
+// Pie de todos los correos: configurable en Herramientas → Correo del sistema.
 {
     var repoPie = new PostgreSqlRepository(CadenaPostgres(builder.Configuration));
     CFDIManager.Web.Services.Correo.PlantillaCorreo.LeerPie =

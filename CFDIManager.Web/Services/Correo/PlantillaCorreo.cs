@@ -44,9 +44,12 @@ public static class PlantillaCorreo
 
         /// <summary>Ancho máximo de la tarjeta del correo en px; en pantallas angostas se ajusta.</summary>
         public int AnchoMaximo { get; init; } = 760;
+
+        /// <summary>Firma del usuario que envía (HTML); vacía: la del sistema (Herramientas → Correo).</summary>
+        public string? Firma { get; init; }
     }
 
-    /// <summary>Pie de todos los correos si no se ha configurado otro (Configuración → Correo).</summary>
+    /// <summary>Pie de todos los correos si no se ha configurado otro (Herramientas → Correo).</summary>
     public const string PieOmision =
         "Este correo lo envió automáticamente CFDI Manager. Si no esperabas este mensaje, avisa al administrador de tu empresa.\n" +
         "Ernesto Hernandez enha@cga.bar";
@@ -54,7 +57,7 @@ public static class PlantillaCorreo
     /// <summary>Lee el pie configurado; lo asigna Program al arrancar.</summary>
     public static Func<string?>? LeerPie { get; set; }
 
-    /// <summary>Lee la firma con formato (HTML) de Configuración → Correo; la asigna Program al arrancar.</summary>
+    /// <summary>Lee la firma con formato (HTML) de Herramientas → Correo; la asigna Program al arrancar.</summary>
     public static Func<string?>? LeerFirma { get; set; }
 
     /// <summary>La firma con formato saneada, o "" si no hay (se usa el pie en texto).</summary>
@@ -161,7 +164,7 @@ public static class PlantillaCorreo
         if (!string.IsNullOrWhiteSpace(c.Nota))
             html.Append($"""<p style="margin:0 0 14px;padding:12px 14px;border-left:3px solid {ColorAcento};background:#f0f9fb;font-size:13px;line-height:1.5;color:#334155;">{E(c.Nota)}</p>""");
 
-        string firma = FirmaHtml;
+        string firma = c.Firma is { Length: > 0 } propia ? HtmlCorreo.Sanitizar(propia) : FirmaHtml;
         string pie = firma != ""
             ? $"""<div style="font-size:13px;line-height:1.5;color:#334155;">{firma}</div>"""
             : string.Join("<br>", Pie.Split('\n').Select(l => E(l.TrimEnd('\r'))));

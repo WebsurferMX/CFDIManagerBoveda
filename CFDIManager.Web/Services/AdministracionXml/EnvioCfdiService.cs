@@ -167,10 +167,14 @@ public class EnvioCfdiService(
         return grupos;
     }
 
-    /// <summary>Envía el PDF y el XML de cada CFDI del grupo y recuerda los correos adicionales.</summary>
+    /// <summary>
+    /// Envía el PDF y el XML de cada CFDI del grupo y recuerda los correos adicionales. Sale con la cuenta del usuario
+    /// (Mi correo) o, si no tiene, con la del sistema.
+    /// </summary>
     public async Task EnviarAsync(
         EmpresaDto empresa, GrupoEnvioCfdi grupo, IReadOnlyList<string> cc, string mensaje, string enviadoPor,
-        FormatoImpresionSinube? formatoCfdi = null, FormatoImpresionSinube? formatoPago = null, CancellationToken ct = default)
+        FormatoImpresionSinube? formatoCfdi = null, FormatoImpresionSinube? formatoPago = null, long? usuarioId = null,
+        CancellationToken ct = default)
     {
         List<string> adicionales = CorreoService.SepararCorreos(grupo.Adicionales);
         List<string> para = CorreoService.SepararCorreos(grupo.Para)
@@ -218,7 +222,8 @@ public class EnvioCfdiService(
         {
             Titulo = asunto,
             Parrafos = parrafos,
-            Datos = datos
+            Datos = datos,
+            Firma = correo.ObtenerFirma(usuarioId)
         });
 
         await correo.EnviarAsync(new MensajeCorreo
@@ -231,7 +236,8 @@ public class EnvioCfdiService(
             CuerpoTexto = texto,
             Adjuntos = adjuntos,
             EnviadoPor = enviadoPor,
-            EmpresaId = empresa.EmpresaId
+            EmpresaId = empresa.EmpresaId,
+            UsuarioId = usuarioId
         }, cancelacion: ct);
 
         // Los adicionales se recuerdan tal como quedaron (vacío los borra).

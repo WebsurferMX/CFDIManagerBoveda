@@ -1,0 +1,32 @@
+@page "/mi-correo"
+@attribute [Authorize]
+
+@using CFDIManager.Web.Components.Correo
+
+@inject AccesoEmpresasService Acceso
+
+<PageTitle>Mi correo</PageTitle>
+
+<div class="pagina-fichas d-flex flex-column gap-3 pb-4" style="--acento: #2563eb">
+    <header class="encabezado mb-0">
+        <div>
+            <span class="eyebrow">Mi cuenta</span>
+            <h1>
+                Mi correo
+                <i class="bi bi-info-circle ayuda" title="Cuenta con la que salen los correos que envías desde CFDI Manager. Sin cuenta propia se usa el correo del sistema."></i>
+            </h1>
+        </div>
+    </header>
+
+    @if (UsuarioId is long id)
+    {
+        <CuentaCorreoPanel UsuarioId="id" />
+    }
+</div>
+
+@code {
+    private long? UsuarioId;
+
+    protected override async Task OnInitializedAsync() =>
+        UsuarioId = AccesoEmpresasService.ObtenerUsuarioId(await Acceso.ObtenerUsuarioActualAsync());
+}

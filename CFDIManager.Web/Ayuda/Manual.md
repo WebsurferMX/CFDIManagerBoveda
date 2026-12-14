@@ -312,23 +312,36 @@ Desde la lista puedes **Editar**, **Restablecer contraseña** o desbloquear a un
 
 ## Correo
 
-Para enviar CFDI por correo, bienvenidas y contraseñas. Entra a **Correo** (solo Administrador):
+Cada usuario envía con su propio correo. Hay dos cuentas:
+
+- **Mi correo** (menú de tu usuario, arriba a la derecha): la cuenta con la que salen los correos que tú envías
+  (Enviar por correo, Enviar CFDI, reportes, documentos SAT). Cada usuario configura la suya.
+- **Correo del sistema** (**Herramientas** → **Correo del sistema**, solo Administrador): la de bienvenidas,
+  contraseñas y cierre de mes, y la que usan los usuarios que todavía no configuran la suya.
+
+Al enviar, la ventana muestra **De** con la cuenta que se usará: **Tu correo** o **Correo del sistema** (con la liga
+**Configurar mi correo**).
+
+Para configurar cualquiera de las dos:
 
 1. Activa **Habilitado**.
 2. Usa un botón de **Valores comunes** (**Microsoft 365**, **Gmail / Workspace** o **SSL 465**) o captura
-   **Servidor**, **Puerto** y **Seguridad**. El botón que coincide con lo capturado se ve encendido, y el primer
-   indicador de arriba muestra el modo de conexión.
-3. **Usuario** y **Contraseña** de la cuenta de correo. En Microsoft 365 y Gmail con verificación en dos pasos usa una
-   *contraseña de aplicación*.
-4. **Correo remitente** y **Nombre del remitente**.
-5. Da clic en **Guardar** y después, en **Enviar correo de prueba**, escribe un correo y da clic en **Probar**. Revisa
-   la bandeja de entrada (y la de spam).
+   **Servidor**, **Puerto** y **Seguridad** de cualquier otro proveedor. El botón que coincide con lo capturado se ve
+   encendido, y el primer indicador de arriba muestra el modo de conexión.
+3. **Usuario** y **Contraseña** de la cuenta de correo. En Gmail, y en Microsoft 365 con verificación en dos pasos,
+   usa una *contraseña de aplicación*. La contraseña se guarda cifrada.
+4. **Correo remitente** y **Nombre del remitente**. En Mi correo vienen de entrada tu correo y tu nombre de Usuarios.
+5. Da clic en **Guardar** y después, en **Correo de prueba**, escribe un correo y da clic en **Probar**. Revisa la
+   bandeja de entrada (y la de spam).
 
 **Mensaje, copia y firma**: el **Mensaje del correo** y la **Copia (CC)** llenan la ventana de envío (reportes,
-documentos SAT…); ahí se pueden cambiar en cada envío. La **Firma** va al final de todos los correos. El mensaje y la
-firma se escriben con formato: negritas, tamaño y color de letra, alineación, viñetas e imágenes (pégalas con Ctrl+V o
-con el botón de imagen). En la firma, el logotipo queda a la izquierda y lo escrito, en renglones a su derecha. Da
-clic en **Guardar mensaje, copia y firma**.
+documentos SAT…); ahí se pueden cambiar en cada envío. La **Firma** va al final de los correos. En Mi correo son los
+tuyos; si los dejas vacíos se usan los del sistema. El mensaje y la firma se escriben con formato: negritas, tamaño y
+color de letra, alineación, viñetas e imágenes (pégalas con Ctrl+V o con el botón de imagen). En la firma, el
+logotipo queda a la izquierda y lo escrito, en renglones a su derecha. Da clic en **Guardar mensaje, copia y firma**.
+
+**Últimos envíos**: en Mi correo, los tuyos; en el correo del sistema, los de todos, con quién envió y desde qué
+correo.
 
 ## Periodo de trabajo
 

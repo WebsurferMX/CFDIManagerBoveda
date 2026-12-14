@@ -1,4 +1,4 @@
-@* Usuario con sesión: menú con Ayuda, Contraseña, Idioma, Registro de cambios, Acerca de y Cerrar sesión
+@* Usuario con sesión: menú con Ayuda, Contraseña, Mi correo, Idioma, Registro de cambios, Acerca de y Cerrar sesión
    (POST a /cuenta/logout con token antiforgery). *@
 @using System.Reflection
 @using System.Security.Claims
@@ -40,6 +40,10 @@
 
                     <a class="dropdown-item" href="cuenta/cambiar-password" @onclick="() => Abierto = false">
                         <i class="bi bi-three-dots icono naranja"></i>Contraseña
+                    </a>
+
+                    <a class="dropdown-item" href="mi-correo" @onclick="() => Abierto = false">
+                        <i class="bi bi-envelope-at icono azul"></i>Mi correo
                     </a>
 
                     <span class="dropdown-item disabled" aria-disabled="true">

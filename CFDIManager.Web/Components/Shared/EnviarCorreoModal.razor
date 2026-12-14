@@ -19,11 +19,11 @@
             <div class="alert alert-warning d-flex gap-2 mb-0">
                 <i class="bi bi-exclamation-triangle-fill"></i>
                 <div>
-                    <strong>El envío de correos no está configurado.</strong>
+                    <strong>No tienes correo para enviar.</strong>
                     <div class="small">
-                        <AuthorizeView Policy="@Permisos.AdministrarUsuarios">
-                            <Authorized>Configúralo en <a href="configuracion/correo" class="alert-link">Configuración → Correo</a>.</Authorized>
-                            <NotAuthorized>Pide al administrador que configure el servidor de correo.</NotAuthorized>
+                        Configura tu cuenta en <a href="mi-correo" class="alert-link">Mi correo</a>.
+                        <AuthorizeView Policy="Tarea:herramientas">
+                            <Authorized>O el correo del sistema en <a href="configuracion/herramientas?tab=correo" class="alert-link">Herramientas → Correo del sistema</a>.</Authorized>
                         </AuthorizeView>
                     </div>
                 </div>
@@ -40,6 +40,22 @@
             }
 
             <div class="row g-3">
+                <div class="col-12">
+                    <div class="d-flex flex-wrap align-items-center gap-2 small">
+                        <span class="fw-semibold">De</span>
+                        <span>@RemitenteNombre &lt;@RemitenteEmail&gt;</span>
+                        @if (CuentaPropia)
+                        {
+                            <span class="badge text-bg-success"><i class="bi bi-person-check me-1"></i>Tu correo</span>
+                        }
+                        else
+                        {
+                            <span class="badge text-bg-secondary" title="No tienes cuenta propia: sale con el correo del sistema"><i class="bi bi-building me-1"></i>Correo del sistema</span>
+                            <a href="mi-correo">Configurar mi correo</a>
+                        }
+                    </div>
+                </div>
+
                 <div class="col-12">
                     <label class="form-label small fw-semibold" for="correo-para">Para</label>
                     <input id="correo-para"
@@ -150,15 +166,15 @@
 
     [Parameter] public string Titulo { get; set; } = "Enviar reporte por correo";
 
-    /// <summary>Mensaje propio de la pantalla (texto). Null: el mensaje de Configuración → Correo o, si no hay, el de omisión.</summary>
+    /// <summary>Mensaje propio de la pantalla (texto). Null: el mensaje de Mi correo o del sistema o, si no hay, el de omisión.</summary>
     [Parameter] public string? MensajeSugerido { get; set; }
 
     private const string MensajeOmision = "Buen día:\nTe comparto el reporte adjunto generado en CFDI Manager.\nSaludos.";
 
     private EditorCorreo? EditorMensaje;
 
-    /// <summary>Firma de Configuración → Correo debajo del mensaje, como llegará (o el pie en texto si no hay firma).</summary>
-    private RenderFragment PieFirma => PlantillaCorreo.FirmaHtml is { Length: > 0 } firma
+    /// <summary>Firma (la del usuario o la del sistema) debajo del mensaje, como llegará (o el pie en texto si no hay firma).</summary>
+    private RenderFragment PieFirma => Firma is { Length: > 0 } firma
         ? @<text>@((MarkupString)firma)</text>
         : @<div style="white-space:pre-line">@PlantillaCorreo.Pie</div>;
 
@@ -199,6 +215,13 @@
     private string MiCorreo = "";
     private string MiNombre = "";
 
+    // Cuenta con la que sale: la del usuario (Mi correo) o la del sistema.
+    private long? UsuarioId;
+    private bool CuentaPropia;
+    private string RemitenteEmail = "";
+    private string RemitenteNombre = "";
+    private string Firma = "";
+
     /// <summary>Adjuntos que se enviarán: los recibidos al abrir, menos los que el usuario quite.</summary>
     private List<AdjuntoCorreo> Lista = [];
 
@@ -211,21 +234,27 @@
         // Al abrir se reinicia el formulario.
         if (Visible && !_visibleAnterior)
         {
-            Configurado = Correo.EstaConfigurado();
+            var usuario = await Acceso.ObtenerUsuarioActualAsync();
+            UsuarioId = AccesoEmpresasService.ObtenerUsuarioId(usuario);
+            (CFDIParser.Models.ConfiguracionCorreoDto cuenta, CuentaPropia) = Correo.CuentaDeEnvio(UsuarioId);
+            Configurado = cuenta.EstaConfigurado;
+            RemitenteEmail = cuenta.RemitenteEmail;
+            RemitenteNombre = cuenta.RemitenteNombre;
+            Firma = HtmlCorreo.Sanitizar(Correo.ObtenerFirma(UsuarioId));
+
             Error = null;
             Para = ClaveDestinatarios is null ? "" : Repo.ObtenerConfiguracionApp(ClaveDestinatarios) ?? "";
-            Cc = Correo.ObtenerCopia();
+            Cc = Correo.ObtenerCopia(UsuarioId);
             Asunto = AsuntoSugerido;
             Lista = Adjuntos.ToList();
             IncluirImagen = true;
             Mensaje = MensajeSugerido is not null ? HtmlCorreo.DesdeTexto(MensajeSugerido)
-                : Correo.ObtenerMensaje() is { Length: > 0 } guardado ? guardado
+                : Correo.ObtenerMensaje(UsuarioId) is { Length: > 0 } guardado ? guardado
                 : HtmlCorreo.DesdeTexto(MensajeOmision);
 
-            var usuario = await Acceso.ObtenerUsuarioActualAsync();
             MiNombre = usuario.FindFirst(UsuarioClaimsFactory.NombreCompleto)?.Value ?? usuario.Identity?.Name ?? "";
 
-            MiCorreo = AccesoEmpresasService.ObtenerUsuarioId(usuario) is long id
+            MiCorreo = UsuarioId is long id
                 ? Repo.ObtenerUsuarioPorId(id)?.Email ?? ""
                 : "";
             CopiaParaMi = !string.IsNullOrEmpty(MiCorreo);
@@ -270,7 +299,8 @@
                 ImagenCid = conImagen ? "resumen" : null,
                 ImagenAnchoMaximo = conImagen ? anchoImagen : 696,
                 AnchoMaximo = conImagen ? Math.Max(760, anchoImagen + 64) : 760,
-                Datos = [.. Datos, ("Enviado por", MiNombre), ("Fecha", DateTime.Now.ToString("dd/MM/yyyy HH:mm"))]
+                Datos = [.. Datos, ("Enviado por", MiNombre), ("Fecha", DateTime.Now.ToString("dd/MM/yyyy HH:mm"))],
+                Firma = Firma
             });
 
             await Correo.EnviarAsync(new MensajeCorreo
@@ -284,7 +314,8 @@
                 Adjuntos = Lista,
                 Imagenes = conImagen ? [new ImagenEnLinea("resumen", "resumen.png", Imagen!)] : [],
                 EnviadoPor = MiNombre,
-                EmpresaId = EmpresaId
+                EmpresaId = EmpresaId,
+                UsuarioId = UsuarioId
             });
 
             if (ClaveDestinatarios is not null)

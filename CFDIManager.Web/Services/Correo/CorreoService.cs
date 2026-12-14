@@ -33,11 +33,18 @@ public sealed class MensajeCorreo
     /// <summary>Usuario que envía (bitácora).</summary>
     public string EnviadoPor { get; init; } = "";
 
+    /// <summary>
+    /// Usuario de la aplicación que envía: sale con su cuenta (Mi correo) si la tiene configurada, si no con la del
+    /// sistema. null: envío del sistema (bienvenidas, contraseñas, cierre de mes).
+    /// </summary>
+    public long? UsuarioId { get; init; }
+
     public long? EmpresaId { get; init; }
 }
 
-// Envío de correos por el servidor SMTP de Configuración → Correo. Todo envío, exitoso o no,
-// queda en la tabla correos_enviados.
+// Envío de correos. Cada usuario envía con su propia cuenta (Mi correo); los envíos del sistema y los de usuarios sin
+// cuenta propia salen por la cuenta del sistema (Herramientas → Correo). Todo envío, exitoso o no, queda en la tabla
+// correos_enviados.
 public sealed class CorreoService(PostgreSqlRepository repo, IDataProtectionProvider proteccion)
 {
     private const string Prefijo = "dp:";
@@ -47,7 +54,25 @@ public sealed class CorreoService(PostgreSqlRepository repo, IDataProtectionProv
 
     private readonly IDataProtector _protector = proteccion.CreateProtector("CFDIManager.Smtp");
 
-    public ConfiguracionCorreoDto ObtenerConfiguracion() => repo.ObtenerConfiguracionCorreo();
+    /// <summary>Cuenta del sistema (usuarioId null) o la del usuario.</summary>
+    public ConfiguracionCorreoDto ObtenerConfiguracion(long? usuarioId = null) =>
+        usuarioId is long id ? repo.ObtenerCorreoUsuario(id) : repo.ObtenerConfiguracionCorreo();
+
+    public ConfiguracionCorreoUsuarioDto ObtenerCorreoUsuario(long usuarioId) => repo.ObtenerCorreoUsuario(usuarioId);
+
+    /// <summary>Cuenta con la que saldría un envío del usuario: la suya si está lista, si no la del sistema.</summary>
+    public (ConfiguracionCorreoDto Cuenta, bool Propia) CuentaDeEnvio(long? usuarioId)
+    {
+        if (usuarioId is long id)
+        {
+            ConfiguracionCorreoUsuarioDto propia = repo.ObtenerCorreoUsuario(id);
+
+            if (propia.EstaConfigurado)
+                return (propia, true);
+        }
+
+        return (repo.ObtenerConfiguracionCorreo(), false);
+    }
 
     public const string ClavePie = "correo_pie";
 
@@ -56,33 +81,52 @@ public sealed class CorreoService(PostgreSqlRepository repo, IDataProtectionProv
 
     public void GuardarPie(string pie) => repo.GuardarConfiguracionApp(ClavePie, (pie ?? "").Trim());
 
-    // Mensaje, copia y firma (Configuración → Correo), con formato como en CFDISender.
+    // Mensaje, copia y firma del sistema (Herramientas → Correo), con formato como en CFDISender; cada usuario puede
+    // poner los suyos en Mi correo (vacíos: se usan los del sistema).
     public const string ClaveMensaje = "correo_mensaje_html";
     public const string ClaveCopia = "correo_cc";
     public const string ClaveFirma = "correo_firma_html";
 
     /// <summary>Mensaje con que abre la ventana de envío (HTML saneado; vacío: el de cada pantalla).</summary>
-    public string ObtenerMensaje() => repo.ObtenerConfiguracionApp(ClaveMensaje) ?? "";
+    public string ObtenerMensaje(long? usuarioId = null) =>
+        DelUsuario(usuarioId, u => u.MensajeHtml) ?? repo.ObtenerConfiguracionApp(ClaveMensaje) ?? "";
 
     /// <summary>Copia (CC) que se pone en cada envío desde la ventana de envío.</summary>
-    public string ObtenerCopia() => repo.ObtenerConfiguracionApp(ClaveCopia) ?? "";
+    public string ObtenerCopia(long? usuarioId = null) =>
+        DelUsuario(usuarioId, u => u.Copia) ?? repo.ObtenerConfiguracionApp(ClaveCopia) ?? "";
 
-    /// <summary>Firma de todos los correos (HTML saneado; vacío: el pie en texto).</summary>
-    public string ObtenerFirma() => repo.ObtenerConfiguracionApp(ClaveFirma) ?? "";
+    /// <summary>Firma de los correos (HTML saneado; vacío: el pie en texto).</summary>
+    public string ObtenerFirma(long? usuarioId = null) =>
+        DelUsuario(usuarioId, u => u.FirmaHtml) ?? repo.ObtenerConfiguracionApp(ClaveFirma) ?? "";
 
-    public void GuardarMensajeCopiaFirma(string mensajeHtml, string copia, string firmaHtml)
+    /// <summary>Valor propio del usuario, o null si no tiene (se usa el del sistema).</summary>
+    private string? DelUsuario(long? usuarioId, Func<ConfiguracionCorreoUsuarioDto, string> campo) =>
+        usuarioId is long id && campo(repo.ObtenerCorreoUsuario(id)) is { Length: > 0 } valor ? valor : null;
+
+    /// <summary>Guarda el mensaje, la copia y la firma del sistema (usuarioId null) o los del usuario.</summary>
+    public void GuardarMensajeCopiaFirma(string mensajeHtml, string copia, string firmaHtml, long? usuarioId = null)
     {
         string cc = string.Join(", ", SepararCorreos(copia));
-        repo.GuardarConfiguracionApp(ClaveMensaje, HtmlCorreo.Sanitizar(mensajeHtml));
+        string mensaje = HtmlCorreo.Sanitizar(mensajeHtml);
+        string firma = HtmlCorreo.Sanitizar(firmaHtml);
+
+        if (usuarioId is long id)
+        {
+            repo.GuardarMensajeCorreoUsuario(id, mensaje, cc, firma);
+            return;
+        }
+
+        repo.GuardarConfiguracionApp(ClaveMensaje, mensaje);
         repo.GuardarConfiguracionApp(ClaveCopia, cc);
-        repo.GuardarConfiguracionApp(ClaveFirma, HtmlCorreo.Sanitizar(firmaHtml));
+        repo.GuardarConfiguracionApp(ClaveFirma, firma);
     }
 
-    public bool EstaConfigurado()
+    /// <summary>La cuenta del sistema (o, con usuarioId, la del usuario o la del sistema) está lista para enviar.</summary>
+    public bool EstaConfigurado(long? usuarioId = null)
     {
         try
         {
-            return repo.ObtenerConfiguracionCorreo().EstaConfigurado;
+            return CuentaDeEnvio(usuarioId).Cuenta.EstaConfigurado;
         }
         catch (Exception)
         {
@@ -90,15 +134,21 @@ public sealed class CorreoService(PostgreSqlRepository repo, IDataProtectionProv
         }
     }
 
-    /// <summary>Guarda la configuración; con passwordNueva vacía se conserva la contraseña guardada.</summary>
-    public void GuardarConfiguracion(ConfiguracionCorreoDto configuracion, string? passwordNueva)
+    /// <summary>
+    /// Guarda la cuenta del sistema (usuarioId null) o la del usuario; con passwordNueva vacía se conserva la
+    /// contraseña guardada.
+    /// </summary>
+    public void GuardarConfiguracion(ConfiguracionCorreoDto configuracion, string? passwordNueva, long? usuarioId = null)
     {
         if (!string.IsNullOrEmpty(passwordNueva))
             configuracion.Password = Prefijo + _protector.Protect(passwordNueva);
         else
-            configuracion.Password = repo.ObtenerConfiguracionCorreo().Password;
+            configuracion.Password = ObtenerConfiguracion(usuarioId).Password;
 
-        repo.GuardarConfiguracionCorreo(configuracion);
+        if (usuarioId is long id)
+            repo.GuardarCorreoUsuario(id, configuracion);
+        else
+            repo.GuardarConfiguracionCorreo(configuracion);
     }
 
     public static bool EsCorreoValido(string? correo) =>
@@ -129,13 +179,15 @@ public sealed class CorreoService(PostgreSqlRepository repo, IDataProtectionProv
         string? passwordPrueba = null,
         CancellationToken cancelacion = default)
     {
-        ConfiguracionCorreoDto configuracion = configuracionPrueba ?? repo.ObtenerConfiguracionCorreo();
+        ConfiguracionCorreoDto configuracion = configuracionPrueba ?? CuentaDeEnvio(mensaje.UsuarioId).Cuenta;
         string? error = null;
 
         try
         {
             if (configuracionPrueba is null && !configuracion.EstaConfigurado)
-                throw new InvalidOperationException("El envío de correos no está configurado. Configúralo en Configuración → Correo.");
+                throw new InvalidOperationException(mensaje.UsuarioId is null
+                    ? "El envío de correos no está configurado. Configúralo en Herramientas → Correo."
+                    : "No tienes correo para enviar: configúralo en Mi correo (menú de tu usuario).");
 
             if (mensaje.Para.Count == 0)
                 throw new InvalidOperationException("Indica al menos un destinatario.");
@@ -175,7 +227,7 @@ public sealed class CorreoService(PostgreSqlRepository repo, IDataProtectionProv
         }
         finally
         {
-            Registrar(mensaje, error);
+            Registrar(mensaje, configuracion.RemitenteEmail, error);
         }
     }
 
@@ -246,11 +298,11 @@ public sealed class CorreoService(PostgreSqlRepository repo, IDataProtectionProv
         catch (System.Security.Cryptography.CryptographicException)
         {
             throw new InvalidOperationException(
-                "No se pudo leer la contraseña del correo (cambiaron las llaves de cifrado). Captúrala de nuevo en Configuración → Correo.");
+                "No se pudo leer la contraseña del correo (cambiaron las llaves de cifrado). Captúrala de nuevo en Mi correo o en Herramientas → Correo del sistema.");
         }
     }
 
-    private void Registrar(MensajeCorreo mensaje, string? error)
+    private void Registrar(MensajeCorreo mensaje, string remitente, string? error)
     {
         try
         {
@@ -263,7 +315,9 @@ public sealed class CorreoService(PostgreSqlRepository repo, IDataProtectionProv
                 Enviado = error is null,
                 Error = error ?? "",
                 EnviadoPor = mensaje.EnviadoPor,
-                EmpresaId = mensaje.EmpresaId
+                EmpresaId = mensaje.EmpresaId,
+                UsuarioId = mensaje.UsuarioId,
+                Remitente = remitente ?? ""
             });
         }
         catch (Exception)

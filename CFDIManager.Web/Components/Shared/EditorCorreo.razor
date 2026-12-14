@@ -1,5 +1,5 @@
 @* Componente reutilizable: editor de correos con formato e imágenes (pegadas con Ctrl+V o insertadas). Se usa para el
-   mensaje y la firma de Configuración → Correo y en la ventana de envío; sirve en cualquier pantalla que arme un correo.
+   mensaje y la firma de Mi correo y Herramientas → Correo del sistema y en la ventana de envío; sirve en cualquier pantalla que arme un correo.
    El contenido lo maneja el navegador (wwwroot/js/editor-correo.js); se lee con ObtenerHtmlAsync y se sanea con HtmlCorreo.
    Tomado de CFDISender (EditorCorreo), con íconos de Bootstrap. *@
 @implements IAsyncDisposable
@@ -12,7 +12,7 @@
     @if (Pie is not null)
     {
         @* Firma que se agrega al enviar: se ve como en el correo, pero no se edita aquí. *@
-        <div class="editor-pie" title="Firma de los correos (se cambia en Configuración → Correo)">@Pie</div>
+        <div class="editor-pie" title="Firma de los correos (se cambia en Mi correo)">@Pie</div>
     }
 
     <div class="editor-barra" @ref="_barra">
