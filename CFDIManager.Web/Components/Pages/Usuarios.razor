@@ -49,7 +49,7 @@
     }
 
     @* ---------- Indicadores ---------- *@
-    <section class="kpis-mini">
+    <section class="kpis-mini kpis-medianos kpis-iguales">
         @foreach ((string titulo, int valor, string icono, string tono) in Indicadores)
         {
             <KpiMini Titulo="@titulo" Valor="@valor.ToString("N0")" Icono="@icono" Tono="@tono" />
@@ -59,7 +59,7 @@
     <div class="row g-3 align-items-start">
         @* ---------- Catálogo ---------- *@
         <div class="col-12">
-            <div class="card catalogo">
+            <div class="card tarjeta-color con-relieve catalogo" style="--tono: #0891b2">
                 <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <div class="titulo-tarjeta"><i class="bi bi-people"></i> Usuarios registrados</div>
 
@@ -99,10 +99,8 @@
                                     <td>
                                         <div class="d-flex align-items-center gap-2">
                                             <span class="avatar avatar-@ColorRol(u.Rol)">@Iniciales(u.NombreParaMostrar)</span>
-                                            <div class="lh-sm">
-                                                <div class="fw-semibold">@u.NombreParaMostrar</div>
-                                                <div class="small text-body-secondary font-monospace">@u.NombreUsuario</div>
-                                            </div>
+                                            <span class="fw-semibold text-truncate">@u.NombreParaMostrar</span>
+                                            <span class="usuario-clave">@u.NombreUsuario</span>
                                         </div>
                                     </td>
                                     <td>
@@ -191,7 +189,7 @@
 
         @* ---------- Formulario ---------- *@
         <div class="col-12">
-            <div class="card formulario" id="editor-usuario">
+            <div class="card tarjeta-color con-relieve formulario" id="editor-usuario" style="--tono: #7c3aed">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <div class="titulo-tarjeta">
                         <i class="bi @(Editando ? "bi-pencil-square" : "bi-person-plus")"></i>
@@ -219,12 +217,14 @@
                         {
                             <MudTabPanel>
                                 <TabContent>
-                                    <MudIcon Icon="@p.Icono" Size="Size.Small" Class="me-1" />
-                                    @p.Titulo
-                                    @if (p.Contador is not null)
-                                    {
-                                        <span class="tab-contador">@p.Contador</span>
-                                    }
+                                    <span class="pestana-ficha k-@p.Tono">
+                                        <MudIcon Icon="@p.Icono" Size="Size.Small" Class="icono-pestana me-1" />
+                                        @p.Titulo
+                                        @if (p.Contador is not null)
+                                        {
+                                            <span class="tab-contador">@p.Contador</span>
+                                        }
+                                    </span>
                                 </TabContent>
                             </MudTabPanel>
                         }
@@ -1069,7 +1069,8 @@
 
     private string Pestana = "datos";
 
-    private sealed record PestanaFicha(string Clave, string Titulo, string Icono, string? Contador);
+    // Tono: clase k-* (tarjetas.css) del ícono y del contador de la pestaña.
+    private sealed record PestanaFicha(string Clave, string Titulo, string Icono, string Tono, string? Contador);
 
     private List<PestanaFicha> PestanasFicha
     {
@@ -1077,9 +1078,9 @@
         {
             List<PestanaFicha> lista =
             [
-                new("datos", "Datos generales", Icons.Material.Outlined.Badge, null),
-                new("rol", "Rol", Icons.Material.Outlined.AdminPanelSettings, string.IsNullOrEmpty(Modelo.Rol) ? null : Modelo.Rol),
-                new("tareas", "Tareas", Icons.Material.Outlined.Checklist, EsAdministradorSeleccionado ? "Todas" : $"{Asignadas(MenuDelRol)}/{MenuDelRol.Count}")
+                new("datos", "Datos generales", Icons.Material.Outlined.Badge, "azul", null),
+                new("rol", "Rol", Icons.Material.Outlined.AdminPanelSettings, "violeta", string.IsNullOrEmpty(Modelo.Rol) ? null : Modelo.Rol),
+                new("tareas", "Tareas", Icons.Material.Outlined.Checklist, "verde", EsAdministradorSeleccionado ? "Todas" : $"{Asignadas(MenuDelRol)}/{MenuDelRol.Count}")
             ];
 
             // Herramientas y reportes de Administración de XML: el Administrador los tiene todos.
@@ -1091,14 +1092,15 @@
 
                     if (delGrupo.Count > 0)
                         lista.Add(new(grupo, grupo.Replace(" de XML", ""), grupo == Tareas.GruposAdministracionXml[0].Grupo ? Icons.Material.Outlined.Build : Icons.Material.Outlined.Assessment,
+                            grupo == Tareas.GruposAdministracionXml[0].Grupo ? "ambar" : "cian",
                             $"{Asignadas(delGrupo)}/{delGrupo.Count}"));
                 }
             }
 
-            lista.Add(new("empresas", "Empresas", Icons.Material.Outlined.Business, EsAdministradorSeleccionado ? "Todas" : $"{Modelo.Empresas.Count}/{ListaEmpresas.Count}"));
+            lista.Add(new("empresas", "Empresas", Icons.Material.Outlined.Business, "teal", EsAdministradorSeleccionado ? "Todas" : $"{Modelo.Empresas.Count}/{ListaEmpresas.Count}"));
 
             if (Editando)
-                lista.Add(new("correo", "Correo", Icons.Material.Outlined.Email, null));
+                lista.Add(new("correo", "Correo", Icons.Material.Outlined.Email, "rojo", null));
 
             return lista;
         }

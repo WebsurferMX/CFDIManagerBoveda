@@ -24,9 +24,9 @@
     font-size: .9rem;
 }
 
-/* Con muchos usuarios la tabla se desplaza sola y el formulario sigue a la vista. */
+/* Lista de usuarios de alto fijo: con muchos usuarios se desplaza sola y la ficha sigue en su lugar. */
 .tabla-contenedor {
-    max-height: 42vh;
+    max-height: 330px; /* unos 10 usuarios; con más, la lista se desplaza y la ficha no baja */
 }
 
 .tabla-contenedor thead th {
@@ -173,11 +173,10 @@ html[data-theme="dark"] .roles .active-rol {
 
 /* ---------- Estilo compacto y colores (5 dic 2026) ---------- */
 
-/* Tarjetas: borde fino, esquinas de .6rem y sin sombra */
+/* Tarjetas: borde fino y esquinas de .6rem; color y relieve con .tarjeta-color.con-relieve (tarjetas.css) */
 .usuarios-page .card {
     border: 1px solid #d6e0ea;
     border-radius: .6rem;
-    box-shadow: none !important;
 }
 
 .usuarios-page .card-header {
@@ -188,8 +187,6 @@ html[data-theme="dark"] .roles .active-rol {
 }
 
 .usuarios-page .card-footer { padding: .4rem .85rem; border-top-color: #e4ebf2; background: transparent; }
-.usuarios-page .catalogo,
-.usuarios-page .formulario { border-top: 3px solid var(--acento) !important; }
 
 .titulo-tarjeta {
     display: flex;
@@ -200,7 +197,7 @@ html[data-theme="dark"] .roles .active-rol {
     font-weight: 700;
 }
 
-.titulo-tarjeta > .bi { color: var(--acento); }
+.titulo-tarjeta > .bi { color: var(--tono, var(--acento)); }
 
 .buscador .form-control,
 .buscador .input-group-text { height: 32px; font-size: .82rem; }
@@ -208,7 +205,8 @@ html[data-theme="dark"] .roles .active-rol {
 /* Tabla compacta */
 .tabla-usuarios td { padding: .3rem .55rem; font-size: .82rem; border-bottom-color: #edf1f6; }
 .tabla-usuarios thead th { padding: .4rem .55rem; background: #f4f7fb; color: #5b6b7f; font-size: .66rem; letter-spacing: .04em; }
-.avatar { width: 28px; height: 28px; font-size: .66rem; }
+.avatar { width: 22px; height: 22px; font-size: .58rem; }
+.usuario-clave { color: var(--bs-secondary-color); font-family: var(--bs-font-monospace); font-size: .72rem; white-space: nowrap; }
 .avatar-primary { background: #7c3aed; }
 .tabla-usuarios tr.seleccionado td:first-child { box-shadow: inset 3px 0 0 var(--acento), inset 0 0 0 9999px var(--bs-table-active-bg); }
 
@@ -296,8 +294,8 @@ html[data-theme="dark"] .roles .active-rol { border-color: var(--tono); backgrou
     margin-left: .4rem;
     padding: 0 .45rem;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--acento) 14%, transparent);
-    color: var(--acento);
+    background: color-mix(in srgb, var(--k, var(--acento)) 16%, transparent);
+    color: var(--k, var(--acento));
     font-size: .7rem;
     font-weight: 700;
     line-height: 1.5;
@@ -330,3 +328,7 @@ html[data-theme="dark"] .roles .active-rol { border-color: var(--tono); backgrou
 .ficha-cuerpo ::deep .tarea { margin: 0; }
 
 .ficha-cuerpo .tareas { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+
+/* Ícono y contador de cada pestaña con su tono (.k-* de tarjetas.css). */
+.pestana-ficha { display: inline-flex; align-items: center; }
+.pestana-ficha ::deep .icono-pestana { color: var(--k); }

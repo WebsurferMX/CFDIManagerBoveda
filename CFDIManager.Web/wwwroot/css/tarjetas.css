@@ -911,6 +911,26 @@ html[data-theme="dark"] .card.tarjeta-color > .card-header {
     color: color-mix(in srgb, var(--tono) 35%, #fff);
 }
 
+/* Variante con relieve: <div class="card tarjeta-color con-relieve" style="--tono: #…">. Cuerpo con un tinte del tono
+   y sombra en capas (la de abajo, del tono); no se levanta al pasar el mouse porque suelen ser tarjetas grandes. */
+.card.tarjeta-color.con-relieve {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--tono) 7%, var(--bs-body-bg)) 0%, var(--bs-body-bg) 40%);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 70%),
+        0 1px 2px rgb(15 23 42 / 10%),
+        0 8px 18px -6px rgb(15 23 42 / 18%),
+        0 18px 32px -14px color-mix(in srgb, var(--tono) 55%, transparent) !important;
+}
+
+html[data-theme="dark"] .card.tarjeta-color.con-relieve {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--tono) 14%, #121c2b) 0%, #121c2b 40%);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 7%),
+        0 1px 2px rgb(0 0 0 / 40%),
+        0 10px 22px -6px rgb(0 0 0 / 55%),
+        0 18px 34px -14px color-mix(in srgb, var(--tono) 60%, transparent) !important;
+}
+
 /* Ficha con degradado de su color (--ficha): pestaña General de Empresas, en tonos del verde de la pestaña. */
 :is(.empresas-page, .pagina-fichas) .ficha.ficha-degradado {
     border-color: color-mix(in srgb, var(--ficha) 28%, #d6e0ea);
@@ -971,10 +991,12 @@ html[data-theme="dark"] .icono-correo { color: #22d3ee; }
 /* ==========================================================================
    KPI mediano: el mismo KpiMini (tonos k-*, relieve, ícono en círculo) en tamaño mediano.
    - Contenedor: <section class="kpis-mini kpis-medianos"> hace medianos a todos y los reparte en la fila.
+   - Con kpis-iguales además todos miden lo mismo (15rem) en lugar de repartir la fila.
    - Suelto: <KpiMini … Tamano="mediano" /> o la clase .kpi-mediano junto a .kpi-mini.
    ========================================================================== */
 .kpis-medianos { gap: .6rem; }
 .kpis-medianos .kpi-mini { flex: 1 1 170px; }
+.kpis-medianos.kpis-iguales .kpi-mini { flex: 0 1 15rem; }
 
 :is(.kpis-medianos .kpi-mini, .kpi-mini.kpi-mediano) {
     gap: .65rem;
