@@ -1,0 +1,129 @@
+@using CFDIManager.Web.Services
+@using CFDIParser.Models
+
+@* Lista compacta de empresas con casillas (tarjetas.css: lista-empresas lista-compacta): búsqueda, conteo, # / RFC /
+   Empresa ordenables y columnas propias de cada pantalla. La usan Periodo de trabajo, Descarga SAT y Usuarios →
+   Empresas. Las marcadas viven en el HashSet de la pantalla (Elegidas), que se modifica aquí mismo. *@
+<div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+    <div class="input-group input-group-sm" style="max-width: 360px">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input type="search" class="form-control" placeholder="Buscar por número, RFC o empresa"
+               @bind="Vista.Busqueda" @bind:event="oninput" />
+    </div>
+    <span class="small text-body-secondary">@Visibles.Count de @Empresas.Count empresas@(MostrarMarcadas ? $" · {Empresas.Count(e => Elegidas.Contains(e.EmpresaId))} marcadas" : "")</span>
+    @if (Acciones is not null)
+    {
+        <div class="ms-auto d-flex gap-2">@Acciones</div>
+    }
+</div>
+
+<div class="lista-empresas-marco @(AltoVentana ? "alto-ventana" : "")">
+    <table class="lista-empresas lista-compacta">
+        <thead>
+            <tr>
+                <th class="col-check">
+                    <input class="form-check-input" type="checkbox" title="Marcar o desmarcar las que se ven"
+                           disabled="@Deshabilitada"
+                           checked="@(VisiblesSeleccionables.Any() && VisiblesSeleccionables.All(e => Elegidas.Contains(e.EmpresaId)))"
+                           @onchange="ev => MarcarVisibles(ev.Value is true)" />
+                </th>
+                <th class="col-num" style="width: 3.5rem">
+                    <button type="button" class="@Vista.ClaseBoton(VistaEmpresas.PorNumero)" @onclick="() => Vista.Ordenar(VistaEmpresas.PorNumero)">
+                        # <i class="ti @Vista.Icono(VistaEmpresas.PorNumero)"></i>
+                    </button>
+                </th>
+                <th>
+                    <button type="button" class="@Vista.ClaseBoton(VistaEmpresas.PorRfc)" @onclick="() => Vista.Ordenar(VistaEmpresas.PorRfc)">
+                        RFC <i class="ti @Vista.Icono(VistaEmpresas.PorRfc)"></i>
+                    </button>
+                </th>
+                <th>
+                    <button type="button" class="@Vista.ClaseBoton(VistaEmpresas.PorEmpresa)" @onclick="() => Vista.Ordenar(VistaEmpresas.PorEmpresa)">
+                        Empresa <i class="ti @Vista.Icono(VistaEmpresas.PorEmpresa)"></i>
+                    </button>
+                </th>
+                @Encabezados
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (EmpresaDto e in Visibles)
+            {
+                bool seleccionable = Seleccionable?.Invoke(e) ?? true;
+
+                <tr class="@(ClaseFila?.Invoke(e) ?? (Elegidas.Contains(e.EmpresaId) ? "marcada" : ""))">
+                    <td class="col-check">
+                        <input class="form-check-input" type="checkbox"
+                               disabled="@(Deshabilitada || !seleccionable)"
+                               title="@(seleccionable ? "" : MotivoNoSeleccionable)"
+                               checked="@Elegidas.Contains(e.EmpresaId)"
+                               @onchange="ev => Marcar(e.EmpresaId, ev.Value is true)" />
+                    </td>
+                    <td class="col-num">@e.EmpresaId</td>
+                    <td class="col-rfc">@e.Rfc</td>
+                    <td class="col-empresa"><strong>@Vista.Nombre(e)</strong></td>
+                    @Celdas?.Invoke(e)
+                </tr>
+            }
+
+            @if (Visibles.Count == 0)
+            {
+                <tr><td colspan="20" class="text-center text-body-secondary py-3">No hay empresas que coincidan.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public List<EmpresaDto> Empresas { get; set; } = [];
+
+    /// <summary>Las marcadas (de la pantalla; se modifica aquí).</summary>
+    [Parameter, EditorRequired] public HashSet<long> Elegidas { get; set; } = [];
+
+    /// <summary>Se avisa al marcar o desmarcar, para que la pantalla actualice sus contadores.</summary>
+    [Parameter] public EventCallback ElegidasChanged { get; set; }
+
+    /// <summary>Búsqueda y orden; la pantalla pasa la suya si la necesita (por ejemplo, para exportar lo que se ve).</summary>
+    [Parameter] public VistaEmpresas Vista { get; set; } = new();
+
+    /// <summary>Empresas que se pueden marcar (null: todas).</summary>
+    [Parameter] public Func<EmpresaDto, bool>? Seleccionable { get; set; }
+
+    [Parameter] public string MotivoNoSeleccionable { get; set; } = "";
+
+    /// <summary>Casillas apagadas (por ejemplo, mientras se descarga).</summary>
+    [Parameter] public bool Deshabilitada { get; set; }
+
+    /// <summary>La lista llena el alto de la ventana (listas.js) en vez del 70% fijo.</summary>
+    [Parameter] public bool AltoVentana { get; set; }
+
+    /// <summary>Muestra cuántas hay marcadas junto al conteo.</summary>
+    [Parameter] public bool MostrarMarcadas { get; set; }
+
+    /// <summary>Clase del renglón (null: "marcada" si está marcada).</summary>
+    [Parameter] public Func<EmpresaDto, string?>? ClaseFila { get; set; }
+
+    /// <summary>Columnas propias de la pantalla: sus &lt;th&gt; y sus &lt;td&gt; por empresa.</summary>
+    [Parameter] public RenderFragment? Encabezados { get; set; }
+
+    [Parameter] public RenderFragment<EmpresaDto>? Celdas { get; set; }
+
+    /// <summary>Botones a la derecha de la búsqueda (PDF, Excel…).</summary>
+    [Parameter] public RenderFragment? Acciones { get; set; }
+
+    private List<EmpresaDto> Visibles => Vista.Aplicar(Empresas);
+
+    private IEnumerable<EmpresaDto> VisiblesSeleccionables => Visibles.Where(e => Seleccionable?.Invoke(e) ?? true);
+
+    private async Task Marcar(long empresaId, bool marcada)
+    {
+        if (marcada) Elegidas.Add(empresaId); else Elegidas.Remove(empresaId);
+        await ElegidasChanged.InvokeAsync();
+    }
+
+    private async Task MarcarVisibles(bool marcar)
+    {
+        if (marcar) Elegidas.UnionWith(VisiblesSeleccionables.Select(e => e.EmpresaId));
+        else Elegidas.ExceptWith(Visibles.Select(e => e.EmpresaId));
+        await ElegidasChanged.InvokeAsync();
+    }
+}

@@ -374,32 +374,16 @@
                         }
                         else
                         {
-                            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                                <MudTextField @bind-Value="FiltroEmpresas" Immediate="true" Placeholder="Filtrar por RFC o nombre" Variant="Variant.Outlined" Margin="Margin.Dense"
-                                              Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.FilterList" Class="filtro-empresas" />
-                                <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Primary" OnClick="SeleccionarTodas">Todas</MudButton>
-                                <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="() => Modelo.Empresas.Clear()">Ninguna</MudButton>
-                            </div>
-
-                            <div class="empresas-lista">
-                                @foreach (EmpresaDto e in EmpresasFiltradas)
-                                {
-                                    <MudCheckBox T="bool" Value="@Modelo.Empresas.Contains(e.EmpresaId)" ValueChanged="v => MarcarEmpresa(e.EmpresaId, v)"
-                                                 Color="Color.Primary" Dense="true" Size="Size.Small" Class="empresa">
-                                        <span class="font-monospace fw-semibold">@e.Rfc</span>
-                                        <span class="text-body-secondary ms-2">@e.NombreParaMostrar</span>
-                                        @if (!e.Activa)
-                                        {
-                                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Class="ms-1">Inactiva</MudChip>
-                                        }
-                                    </MudCheckBox>
-                                }
-
-                                @if (EmpresasFiltradas.Count == 0)
-                                {
-                                    <MudText Typo="Typo.body2" Class="text-body-secondary text-center py-3">No hay empresas que coincidan.</MudText>
-                                }
-                            </div>
+                            @* La misma lista de Empresas → Periodo de trabajo y Descarga SAT. *@
+                            <ListaEmpresasSeleccion @key="Modelo.UsuarioId" Empresas="ListaEmpresas" Elegidas="Modelo.Empresas" ElegidasChanged="StateHasChanged"
+                                                    MostrarMarcadas="true">
+                                <Encabezados>
+                                    <th>Estado</th>
+                                </Encabezados>
+                                <Celdas Context="e">
+                                    <td class="col-fecha">@(e.Activa ? "" : "Inactiva")</td>
+                                </Celdas>
+                            </ListaEmpresasSeleccion>
                         }
                     </section>
 
@@ -566,7 +550,6 @@
     private bool CorreoConfigurado;
 
     private string Busqueda = "";
-    private string FiltroEmpresas = "";
     private bool Guardando;
     private string? MensajeError;
     private string? MensajeExito;
@@ -665,9 +648,6 @@
                 u.NombreCompleto.Contains(Busqueda.Trim(), StringComparison.OrdinalIgnoreCase) ||
                 u.Email.Contains(Busqueda.Trim(), StringComparison.OrdinalIgnoreCase))
             .ToList();
-
-    private List<EmpresaDto> EmpresasFiltradas =>
-        VistaEmpresas.Buscar(ListaEmpresas, FiltroEmpresas).ToList();
 
     protected override async Task OnInitializedAsync()
     {
@@ -768,20 +748,6 @@
             TareasDenegadas = Repo.ObtenerTareasDenegadas(u.UsuarioId).ToHashSet()
         };
 
-    }
-
-    private void AlternarEmpresa(long empresaId, ChangeEventArgs args)
-    {
-        if (args.Value is true)
-            Modelo.Empresas.Add(empresaId);
-        else
-            Modelo.Empresas.Remove(empresaId);
-    }
-
-    private void SeleccionarTodas()
-    {
-        foreach (EmpresaDto e in EmpresasFiltradas)
-            Modelo.Empresas.Add(e.EmpresaId);
     }
 
     // ---------- Guardar ----------
@@ -1145,7 +1111,6 @@
 
     private void MarcarTarea(string clave, bool asignada) => AlternarTarea(clave, new ChangeEventArgs { Value = asignada });
 
-    private void MarcarEmpresa(long empresaId, bool asignada) => AlternarEmpresa(empresaId, new ChangeEventArgs { Value = asignada });
 
     // Casilla de una tarea (menú, herramienta o reporte).
     private RenderFragment CasillaTarea(Tarea t, bool deshabilitada) => __builder =>

@@ -59,14 +59,10 @@
         }
     </div>
 
-    <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
-        <div class="input-group input-group-sm" style="max-width: 360px">
-            <span class="input-group-text"><i class="bi bi-search"></i></span>
-            <input type="search" class="form-control" placeholder="Buscar por número, RFC o empresa"
-                   @bind="Vista.Busqueda" @bind:event="oninput" />
-        </div>
-        <span class="small text-body-secondary">@Visibles.Count() de @Empresas.Count empresas</span>
-        <div class="ms-auto d-flex gap-2">
+    <ListaEmpresasSeleccion Empresas="Empresas" Elegidas="Elegidas" ElegidasChanged="StateHasChanged" Vista="Vista" AltoVentana="true" Deshabilitada="Trabajando"
+                            Seleccionable="ConAcceso" MotivoNoSeleccionable="Sin e.firma ni CIEC en Accesos SAT"
+                            ClaseFila="ClaseFila">
+        <Acciones>
             <button type="button" class="boton" disabled="@(Exportando || !Visibles.Any())" @onclick="() => Exportar(false)"
                     title="Bajar en PDF la lista como se ve (con la búsqueda)">
                 <i class="bi bi-file-earmark-pdf icono-pdf"></i> PDF
@@ -75,140 +71,98 @@
                     title="Bajar en Excel la lista como se ve (con la búsqueda)">
                 <i class="bi bi-file-earmark-excel icono-excel"></i> Excel
             </button>
-        </div>
-    </div>
-
-    <div class="lista-empresas-marco alto-ventana">
-        <table class="lista-empresas lista-compacta">
-            <thead>
-                <tr>
-                    <th class="col-check">
-                        <input class="form-check-input" type="checkbox" title="Marcar o desmarcar las que se ven"
-                               disabled="@Trabajando"
-                               checked="@(VisiblesConAcceso.Any() && VisiblesConAcceso.All(e => Elegidas.Contains(e.EmpresaId)))"
-                               @onchange="ev => MarcarVisibles(ev.Value is true)" />
-                    </th>
-                    <th class="col-num" style="width: 3.5rem">
-                        <button type="button" class="@Vista.ClaseBoton(VistaEmpresas.PorNumero)" @onclick="() => Vista.Ordenar(VistaEmpresas.PorNumero)">
-                            # <i class="ti @Vista.Icono(VistaEmpresas.PorNumero)"></i>
-                        </button>
-                    </th>
-                    <th>
-                        <button type="button" class="@Vista.ClaseBoton(VistaEmpresas.PorRfc)" @onclick="() => Vista.Ordenar(VistaEmpresas.PorRfc)">
-                            RFC <i class="ti @Vista.Icono(VistaEmpresas.PorRfc)"></i>
-                        </button>
-                    </th>
-                    <th>
-                        <button type="button" class="@Vista.ClaseBoton(VistaEmpresas.PorEmpresa)" @onclick="() => Vista.Ordenar(VistaEmpresas.PorEmpresa)">
-                            Empresa <i class="ti @Vista.Icono(VistaEmpresas.PorEmpresa)"></i>
-                        </button>
-                    </th>
-                    <th>Acceso</th>
-                    <th><img src="img/logo-sat-chico.png" alt="" class="logo-boton me-1" />Opinión SAT</th>
-                    <th><i class="bi bi-file-earmark-person me-1"></i>Constancia</th>
-                    <th><img src="img/logo-imss.png" alt="" class="logo-imss-boton me-1" />Opinión IMSS</th>
-                    <th>Resultado</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (EmpresaDto e in Visibles)
+        </Acciones>
+        <Encabezados>
+            <th>Acceso</th>
+            <th><img src="img/logo-sat-chico.png" alt="" class="logo-boton me-1" />Opinión SAT</th>
+            <th><i class="bi bi-file-earmark-person me-1"></i>Constancia</th>
+            <th><img src="img/logo-imss.png" alt="" class="logo-imss-boton me-1" />Opinión IMSS</th>
+            <th>Resultado</th>
+        </Encabezados>
+        <Celdas Context="e">
+            @{
+                Fila f = Filas[e.EmpresaId];
+                EstadoDescargaMasiva r = Masiva.Estado(e.EmpresaId);
+            }
+            <td>
+                @switch (f.Acceso)
                 {
-                    Fila f = Filas[e.EmpresaId];
-                    EstadoDescargaMasiva r = Masiva.Estado(e.EmpresaId);
-
-                    <tr class="@(r.Estado == "trabajando" ? "ds-actual" : Elegidas.Contains(e.EmpresaId) ? "marcada" : "")">
-                        <td class="col-check">
-                            <input class="form-check-input" type="checkbox"
-                                   disabled="@(Trabajando || f.Acceso == "")"
-                                   title="@(f.Acceso == "" ? "Sin e.firma ni CIEC en Accesos SAT" : "")"
-                                   checked="@Elegidas.Contains(e.EmpresaId)"
-                                   @onchange="ev => Marcar(e.EmpresaId, ev.Value is true)" />
-                        </td>
-                        <td class="col-num">@e.EmpresaId</td>
-                        <td class="col-rfc">@e.Rfc</td>
-                        <td class="col-empresa"><strong>@VistaEmpresas.RazonSocial(e)</strong></td>
-                        <td>
-                            @switch (f.Acceso)
-                            {
-                                case "FIEL":
-                                    <span class="ds-chip ok" title="Entra con la e.firma, sin captcha">e.firma</span>
-                                    break;
-                                case "CIEC":
-                                    <span class="ds-chip neutro" title="Entra con la CIEC por SAT Móvil">CIEC</span>
-                                    break;
-                                default:
-                                    <span class="ds-chip ninguno">Sin acceso</span>
-                                    break;
-                            }
-                        </td>
-                        <td class="text-nowrap">
-                            @if (f.Opinion is OpinionCumplimientoDto o)
-                            {
-                                <a class="ds-chip @ArchivosSatPanel.ClaseSentido(o.Sentido)" href="@($"api/empresa/{e.EmpresaId}/archivos-sat/opinion-sat?v={o.Cargada.Ticks}")" target="_blank"
-                                   title="Ver opinión SAT">
-                                    <i class="bi @IconoSentido(o.Sentido)"></i>@o.Sentido <i class="bi bi-box-arrow-up-right"></i>
-                                </a>
-                                <span class="ds-fecha ms-1">@((o.FechaEmision ?? o.Cargada).ToString("dd/MM/yyyy"))</span>
-                            }
-                            else
-                            {
-                                <span class="text-body-secondary">—</span>
-                            }
-                        </td>
-                        <td class="text-nowrap">
-                            @if (f.Constancia is DateTime cargada)
-                            {
-                                @* Como las opiniones: primero el estatus en el padrón y luego la fecha. *@
-                                @if (f.EstatusPadron is { Length: > 0 } estatus)
-                                {
-                                    <span class="ds-chip @(estatus.Equals("ACTIVO", StringComparison.OrdinalIgnoreCase) ? "ok" : "aviso") me-1"
-                                          title="Estatus en el padrón">@estatus</span>
-                                }
-                                <a class="ds-chip neutro" href="@($"api/empresa/{e.EmpresaId}/archivos-sat/cif?v={cargada.Ticks}")" target="_blank" title="Ver constancia">
-                                    <i class="bi bi-file-earmark-text"></i>@(f.EmisionConstancia ?? cargada.ToString("dd/MM/yyyy")) <i class="bi bi-box-arrow-up-right"></i>
-                                </a>
-                            }
-                            else
-                            {
-                                <span class="text-body-secondary">—</span>
-                            }
-                        </td>
-                        <td class="text-nowrap">
-                            @if (f.OpinionImss is OpinionCumplimientoDto oi)
-                            {
-                                <a class="ds-chip @ArchivosSatPanel.ClaseSentido(oi.Sentido)" href="@($"api/empresa/{e.EmpresaId}/archivos-sat/opinion-imss?v={oi.Cargada.Ticks}")" target="_blank"
-                                   title="Ver opinión IMSS">
-                                    <i class="bi @IconoSentido(oi.Sentido)"></i>@oi.Sentido <i class="bi bi-box-arrow-up-right"></i>
-                                </a>
-                                <span class="ds-fecha ms-1">@((oi.FechaEmision ?? oi.Cargada).ToString("dd/MM/yyyy"))</span>
-                            }
-                            else
-                            {
-                                <span class="text-body-secondary">—</span>
-                            }
-                        </td>
-                        <td class="ds-resultado">
-                            @switch (r.Estado)
-                            {
-                                case "pendiente":
-                                    <span class="text-body-secondary"><i class="bi bi-hourglass"></i> En espera</span>
-                                    break;
-                                case "trabajando":
-                                    <span><span class="spinner-border spinner-border-sm me-1"></span>@r.Mensaje</span>
-                                    break;
-                                case "ok":
-                                    <span class="text-success"><i class="bi bi-check-circle-fill"></i> @r.Mensaje</span>
-                                    break;
-                                case "error":
-                                    <span class="text-danger"><i class="bi bi-exclamation-triangle-fill"></i> @r.Mensaje</span>
-                                    break;
-                            }
-                        </td>
-                    </tr>
+                    case "FIEL":
+                        <span class="ds-chip ok" title="Entra con la e.firma, sin captcha">e.firma</span>
+                        break;
+                    case "CIEC":
+                        <span class="ds-chip neutro" title="Entra con la CIEC por SAT Móvil">CIEC</span>
+                        break;
+                    default:
+                        <span class="ds-chip ninguno">Sin acceso</span>
+                        break;
                 }
-            </tbody>
-        </table>
-    </div>
+            </td>
+            <td class="text-nowrap">
+                @if (f.Opinion is OpinionCumplimientoDto o)
+                {
+                    <a class="ds-chip @ArchivosSatPanel.ClaseSentido(o.Sentido)" href="@($"api/empresa/{e.EmpresaId}/archivos-sat/opinion-sat?v={o.Cargada.Ticks}")" target="_blank"
+                       title="Ver opinión SAT">
+                        <i class="bi @IconoSentido(o.Sentido)"></i>@o.Sentido <i class="bi bi-box-arrow-up-right"></i>
+                    </a>
+                    <span class="ds-fecha ms-1">@((o.FechaEmision ?? o.Cargada).ToString("dd/MM/yyyy"))</span>
+                }
+                else
+                {
+                    <span class="text-body-secondary">—</span>
+                }
+            </td>
+            <td class="text-nowrap">
+                @if (f.Constancia is DateTime cargada)
+                {
+                    @* Como las opiniones: primero el estatus en el padrón y luego la fecha. *@
+                    @if (f.EstatusPadron is { Length: > 0 } estatus)
+                    {
+                        <span class="ds-chip @(estatus.Equals("ACTIVO", StringComparison.OrdinalIgnoreCase) ? "ok" : "aviso") me-1"
+                              title="Estatus en el padrón">@estatus</span>
+                    }
+                    <a class="ds-chip neutro" href="@($"api/empresa/{e.EmpresaId}/archivos-sat/cif?v={cargada.Ticks}")" target="_blank" title="Ver constancia">
+                        <i class="bi bi-file-earmark-text"></i>@(f.EmisionConstancia ?? cargada.ToString("dd/MM/yyyy")) <i class="bi bi-box-arrow-up-right"></i>
+                    </a>
+                }
+                else
+                {
+                    <span class="text-body-secondary">—</span>
+                }
+            </td>
+            <td class="text-nowrap">
+                @if (f.OpinionImss is OpinionCumplimientoDto oi)
+                {
+                    <a class="ds-chip @ArchivosSatPanel.ClaseSentido(oi.Sentido)" href="@($"api/empresa/{e.EmpresaId}/archivos-sat/opinion-imss?v={oi.Cargada.Ticks}")" target="_blank"
+                       title="Ver opinión IMSS">
+                        <i class="bi @IconoSentido(oi.Sentido)"></i>@oi.Sentido <i class="bi bi-box-arrow-up-right"></i>
+                    </a>
+                    <span class="ds-fecha ms-1">@((oi.FechaEmision ?? oi.Cargada).ToString("dd/MM/yyyy"))</span>
+                }
+                else
+                {
+                    <span class="text-body-secondary">—</span>
+                }
+            </td>
+            <td class="ds-resultado">
+                @switch (r.Estado)
+                {
+                    case "pendiente":
+                        <span class="text-body-secondary"><i class="bi bi-hourglass"></i> En espera</span>
+                        break;
+                    case "trabajando":
+                        <span><span class="spinner-border spinner-border-sm me-1"></span>@r.Mensaje</span>
+                        break;
+                    case "ok":
+                        <span class="text-success"><i class="bi bi-check-circle-fill"></i> @r.Mensaje</span>
+                        break;
+                    case "error":
+                        <span class="text-danger"><i class="bi bi-exclamation-triangle-fill"></i> @r.Mensaje</span>
+                        break;
+                }
+            </td>
+        </Celdas>
+    </ListaEmpresasSeleccion>
 </div>
 
 @code {
@@ -266,8 +220,6 @@
     private readonly VistaEmpresas Vista = new();
 
     private List<EmpresaDto> Visibles => Vista.Aplicar(Empresas);
-
-    private IEnumerable<EmpresaDto> VisiblesConAcceso => Visibles.Where(e => Filas[e.EmpresaId].Acceso != "");
 
     private List<long> ElegidasValidas =>
         Empresas.Where(e => Elegidas.Contains(e.EmpresaId) && Filas[e.EmpresaId].Acceso != "").Select(e => e.EmpresaId).ToList();
@@ -347,16 +299,12 @@
             ? f.ToString("dd/MM/yyyy")
             : null;
 
-    private void Marcar(long empresaId, bool marcada)
-    {
-        if (marcada) Elegidas.Add(empresaId); else Elegidas.Remove(empresaId);
-    }
+    /// <summary>Solo se marcan las que tienen e.firma o CIEC.</summary>
+    private bool ConAcceso(EmpresaDto e) => Filas[e.EmpresaId].Acceso != "";
 
-    private void MarcarVisibles(bool marcar)
-    {
-        if (marcar) Elegidas.UnionWith(VisiblesConAcceso.Select(e => e.EmpresaId));
-        else Elegidas.ExceptWith(Visibles.Select(e => e.EmpresaId));
-    }
+    // La empresa que se está descargando se resalta; las demás, marcadas o no.
+    private string ClaseFila(EmpresaDto e) =>
+        Masiva.Estado(e.EmpresaId).Estado == "trabajando" ? "ds-actual" : Elegidas.Contains(e.EmpresaId) ? "marcada" : "";
 
     protected override void OnInitialized()
     {

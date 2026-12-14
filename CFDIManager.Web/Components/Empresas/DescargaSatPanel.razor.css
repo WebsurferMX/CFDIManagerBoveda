@@ -18,14 +18,12 @@
 .ds-chip.neutro { background: #e0e7ff; color: #3730a3; }
 .ds-chip.ninguno { background: #f1f5f9; color: #64748b; }
 
-.ds-actual > td { background: #eff6ff; }
 
 html[data-theme="dark"] .ds-chip.ok { background: #143b21; color: #c7f3d8; }
 html[data-theme="dark"] .ds-chip.mal { background: #381313; color: #f09999; }
 html[data-theme="dark"] .ds-chip.aviso { background: #2e2410; color: #f5d68a; }
 html[data-theme="dark"] .ds-chip.neutro { background: #1c1f4a; color: #b4bcf5; }
 html[data-theme="dark"] .ds-chip.ninguno { background: #1e293b; color: #94a3b8; }
-html[data-theme="dark"] .ds-actual > td { background: #172554; }
 
 .ds-fecha { color: #64748b; font-size: .72rem; font-variant-numeric: tabular-nums; }
 .ds-resultado { font-size: .74rem; }
