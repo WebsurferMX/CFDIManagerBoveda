@@ -319,6 +319,10 @@ Cada usuario envía con su propio correo. Hay dos cuentas:
 - **Correo del sistema** (**Herramientas** → **Correo del sistema**, solo Administrador): la de bienvenidas,
   contraseñas y cierre de mes, y la que usan los usuarios que todavía no configuran la suya.
 
+El Administrador también puede configurar el correo de cualquier usuario en **Usuarios**: al editarlo, la tarjeta
+**Correo de envío** (debajo de Acceso) tiene los mismos datos que Mi correo, con **Probar** (envía la prueba al correo
+del usuario) y **Guardar correo**. Lo que se guarde ahí lo ve el usuario en su Mi correo, y al revés.
+
 Al enviar, la ventana muestra **De** con la cuenta que se usará: **Tu correo** o **Correo del sistema** (con la liga
 **Configurar mi correo**).
 

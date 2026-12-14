@@ -310,6 +310,84 @@
                                     }
                                 }
                             </div>
+
+                            @* Correo de envío: la cuenta con la que salen los correos que manda este usuario (Mi correo). *@
+                            @if (Editando)
+                            {
+                                <div class="panel" style="--tono: #0d9488">
+                                    <div class="seccion-titulo d-flex align-items-center justify-content-between gap-2">
+                                        <span title="Cuenta con la que salen los correos que envía este usuario; él también la ve en Mi correo. Sin habilitar, sus envíos salen con el correo del sistema.">
+                                            <i class="bi bi-envelope-at"></i> Correo de envío <i class="bi bi-info-circle"></i>
+                                        </span>
+                                        <div class="form-check form-switch m-0">
+                                            <input class="form-check-input" type="checkbox" role="switch" id="correo-habilitado" @bind="CorreoUsuario.Habilitado" />
+                                            <label class="form-check-label small fw-semibold" for="correo-habilitado">Habilitado</label>
+                                        </div>
+                                    </div>
+
+                                    <div class="d-flex flex-wrap gap-1 mb-2">
+                                        <button type="button" class="boton chico" @onclick='() => PresetCorreo("smtp.office365.com", 587, "STARTTLS")'>Microsoft 365</button>
+                                        <button type="button" class="boton chico" @onclick='() => PresetCorreo("smtp.gmail.com", 587, "STARTTLS")'>Gmail</button>
+                                        <button type="button" class="boton chico" @onclick='() => PresetCorreo(CorreoUsuario.Servidor, 465, "SSL")'>SSL 465</button>
+                                    </div>
+
+                                    <div class="row g-2">
+                                        <div class="col-8">
+                                            <label class="form-label" for="correo-servidor">Servidor</label>
+                                            <input id="correo-servidor" class="form-control" placeholder="smtp.empresa.com" @bind="CorreoUsuario.Servidor" />
+                                        </div>
+                                        <div class="col-4">
+                                            <label class="form-label" for="correo-puerto">Puerto</label>
+                                            <input id="correo-puerto" type="number" class="form-control" @bind="CorreoUsuario.Puerto" />
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <label class="form-label" for="correo-seguridad">Seguridad</label>
+                                            <select id="correo-seguridad" class="form-select" @bind="CorreoUsuario.Seguridad">
+                                                <option value="AUTO">Automática</option>
+                                                <option value="STARTTLS">STARTTLS (587)</option>
+                                                <option value="SSL">SSL/TLS (465)</option>
+                                                <option value="NINGUNA">Sin cifrado</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <label class="form-label" for="correo-usuario">Usuario</label>
+                                            <input id="correo-usuario" class="form-control" autocomplete="off" @bind="CorreoUsuario.Usuario" />
+                                        </div>
+                                        <div class="col-12">
+                                            <label class="form-label" for="correo-password" title="Se guarda cifrada. En Gmail, y en Microsoft 365 con verificación en dos pasos, usa una contraseña de aplicación.">Contraseña <i class="bi bi-info-circle"></i></label>
+                                            <input id="correo-password" type="password" class="form-control" autocomplete="new-password"
+                                                   placeholder="@(CorreoTienePassword ? "•••••••• (guardada; escribe para cambiarla)" : "Contraseña o contraseña de aplicación")"
+                                                   @bind="CorreoPasswordNueva" />
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <label class="form-label" for="correo-remitente">Correo remitente</label>
+                                            <input id="correo-remitente" type="email" class="form-control" @bind="CorreoUsuario.RemitenteEmail" />
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <label class="form-label" for="correo-remitente-nombre">Nombre del remitente</label>
+                                            <input id="correo-remitente-nombre" class="form-control" @bind="CorreoUsuario.RemitenteNombre" />
+                                        </div>
+                                    </div>
+
+                                    <div class="d-flex flex-wrap align-items-center justify-content-end gap-2 mt-2">
+                                        <span class="small text-body-secondary me-auto">@(CorreoUsuarioListo ? "Sus envíos salen con esta cuenta" : "Sus envíos salen con el correo del sistema")</span>
+                                        <button type="button" class="boton chico" @onclick="ProbarCorreoUsuario" disabled="@(GuardandoCorreo || Guardando)" title="Envía un correo de prueba con estos datos al correo del usuario">
+                                            @if (ProbandoCorreo)
+                                            {
+                                                <span class="spinner-border spinner-border-sm me-1"></span>
+                                            }
+                                            else
+                                            {
+                                                <i class="bi bi-send me-1"></i>
+                                            }
+                                            Probar
+                                        </button>
+                                        <button type="button" class="boton principal chico" @onclick="GuardarCorreoUsuario" disabled="@(GuardandoCorreo || Guardando)">
+                                            <i class="bi bi-save me-1"></i>Guardar correo
+                                        </button>
+                                    </div>
+                                </div>
+                            }
                         </div>
 
                         @* Columna 2: rol y tareas *@
@@ -829,6 +907,136 @@
             Empresas = Repo.ObtenerEmpresasIdsDeUsuario(u.UsuarioId).ToHashSet(),
             TareasDenegadas = Repo.ObtenerTareasDenegadas(u.UsuarioId).ToHashSet()
         };
+
+        CargarCorreoUsuario(u);
+    }
+
+    // ---------- Correo de envío del usuario (el mismo de Mi correo) ----------
+
+    private ConfiguracionCorreoDto CorreoUsuario = new();
+    private string CorreoPasswordNueva = "";
+    private bool CorreoTienePassword;
+    private bool CorreoUsuarioListo;
+    private bool GuardandoCorreo;
+    private bool ProbandoCorreo;
+
+    private void CargarCorreoUsuario(UsuarioDto u)
+    {
+        CorreoUsuario = Correo.ObtenerConfiguracion(u.UsuarioId);
+        CorreoTienePassword = !string.IsNullOrEmpty(CorreoUsuario.Password);
+        CorreoUsuarioListo = CorreoUsuario.EstaConfigurado;
+        CorreoPasswordNueva = "";
+
+        // Sin cuenta todavía: de entrada su correo y su nombre.
+        if (CorreoUsuario.FechaActualizacion is null || string.IsNullOrWhiteSpace(CorreoUsuario.RemitenteEmail))
+        {
+            CorreoUsuario.Habilitado = CorreoUsuario.FechaActualizacion is null || CorreoUsuario.Habilitado;
+            if (string.IsNullOrWhiteSpace(CorreoUsuario.Usuario)) CorreoUsuario.Usuario = u.Email;
+            if (string.IsNullOrWhiteSpace(CorreoUsuario.RemitenteEmail)) CorreoUsuario.RemitenteEmail = u.Email;
+            if (string.IsNullOrWhiteSpace(CorreoUsuario.RemitenteNombre)) CorreoUsuario.RemitenteNombre = u.NombreCompleto;
+        }
+    }
+
+    private void PresetCorreo(string servidor, int puerto, string seguridad)
+    {
+        CorreoUsuario.Servidor = servidor;
+        CorreoUsuario.Puerto = puerto;
+        CorreoUsuario.Seguridad = seguridad;
+    }
+
+    private void ValidarCorreoUsuario()
+    {
+        if (string.IsNullOrWhiteSpace(CorreoUsuario.Servidor))
+            throw new InvalidOperationException("Escribe el servidor SMTP del correo de envío.");
+
+        if (CorreoUsuario.Puerto is <= 0 or > 65535)
+            throw new InvalidOperationException("El puerto del correo de envío no es válido.");
+
+        if (!CorreoService.EsCorreoValido(CorreoUsuario.RemitenteEmail))
+            throw new InvalidOperationException("Escribe un correo remitente válido.");
+
+        CorreoUsuario.Servidor = CorreoUsuario.Servidor.Trim();
+        CorreoUsuario.Usuario = (CorreoUsuario.Usuario ?? "").Trim();
+        CorreoUsuario.RemitenteEmail = CorreoUsuario.RemitenteEmail.Trim();
+    }
+
+    private void GuardarCorreoUsuario()
+    {
+        if (UsuarioSeleccionado is null)
+            return;
+
+        LimpiarMensajes();
+        GuardandoCorreo = true;
+
+        try
+        {
+            ValidarCorreoUsuario();
+            Correo.GuardarConfiguracion(CorreoUsuario, CorreoPasswordNueva, UsuarioSeleccionado.UsuarioId);
+            CargarCorreoUsuario(UsuarioSeleccionado);
+            MensajeExito = CorreoUsuarioListo
+                ? $"Se guardó el correo de envío de {UsuarioSeleccionado.NombreUsuario}; sus envíos saldrán con {CorreoUsuario.RemitenteEmail}."
+                : $"Se guardó el correo de envío de {UsuarioSeleccionado.NombreUsuario} sin habilitar; sus envíos saldrán con el correo del sistema.";
+        }
+        catch (Exception ex)
+        {
+            MensajeError = ex.Message;
+        }
+        finally
+        {
+            GuardandoCorreo = false;
+        }
+    }
+
+    private async Task ProbarCorreoUsuario()
+    {
+        if (UsuarioSeleccionado is null)
+            return;
+
+        LimpiarMensajes();
+        ProbandoCorreo = true;
+
+        try
+        {
+            ValidarCorreoUsuario();
+            string destino = string.IsNullOrWhiteSpace(Modelo.Email) ? CorreoUsuario.RemitenteEmail : Modelo.Email.Trim();
+
+            // Con los datos capturados (sin guardar); sin contraseña nueva se usa la guardada.
+            ConfiguracionCorreoDto prueba = Correo.ObtenerConfiguracion(UsuarioSeleccionado.UsuarioId);
+            prueba.Servidor = CorreoUsuario.Servidor;
+            prueba.Puerto = CorreoUsuario.Puerto;
+            prueba.Seguridad = CorreoUsuario.Seguridad;
+            prueba.Usuario = CorreoUsuario.Usuario;
+            prueba.RemitenteEmail = CorreoUsuario.RemitenteEmail;
+            prueba.RemitenteNombre = CorreoUsuario.RemitenteNombre;
+
+            (string html, string texto) = PlantillaCorreo.Construir(new PlantillaCorreo.Contenido
+            {
+                Titulo = "Correo de prueba",
+                Parrafos = [$"Si recibiste este mensaje, {UsuarioSeleccionado.NombreUsuario} ya puede enviar correos desde CFDI Manager con esta cuenta."],
+                Datos = [("Servidor", $"{CorreoUsuario.Servidor}:{CorreoUsuario.Puerto}"), ("Remitente", CorreoUsuario.RemitenteEmail), ("Fecha", DateTime.Now.ToString("dd/MM/yyyy HH:mm"))]
+            });
+
+            await Correo.EnviarAsync(new MensajeCorreo
+            {
+                Tipo = "Prueba",
+                Para = [destino],
+                Asunto = "Prueba de correo · CFDI Manager",
+                CuerpoHtml = html,
+                CuerpoTexto = texto,
+                EnviadoPor = (await Acceso.ObtenerUsuarioActualAsync()).Identity?.Name ?? "",
+                UsuarioId = UsuarioSeleccionado.UsuarioId
+            }, prueba, CorreoPasswordNueva);
+
+            MensajeExito = $"Se envió el correo de prueba a {destino} con la cuenta {CorreoUsuario.RemitenteEmail}.";
+        }
+        catch (Exception ex)
+        {
+            MensajeError = ex.Message;
+        }
+        finally
+        {
+            ProbandoCorreo = false;
+        }
     }
 
     private void AlternarEmpresa(long empresaId, ChangeEventArgs args)
