@@ -340,6 +340,7 @@ builder.Services.AddScoped<CuentasUsuarioService>();
 
 // Correo SMTP: el del sistema (Herramientas → Correo del sistema) para bienvenidas, contraseñas y cierre de mes, y el de
 // cada usuario (Mi correo) para lo que envía; sin cuenta propia, el del sistema.
+builder.Services.AddScoped<CFDIManager.Web.Services.Correo.Microsoft365OAuthService>();
 builder.Services.AddScoped<CFDIManager.Web.Services.Correo.CorreoService>();
 
 // MudBlazor (layout, menú lateral y componentes nuevos) y el modo claro/oscuro compartido con su tema.

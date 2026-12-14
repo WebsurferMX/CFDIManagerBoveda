@@ -62,7 +62,13 @@ public partial class PostgreSqlRepository
 
             ALTER TABLE correos_enviados ADD COLUMN IF NOT EXISTS usuario_id BIGINT;
             ALTER TABLE correos_enviados ADD COLUMN IF NOT EXISTS remitente TEXT NOT NULL DEFAULT '';
-            CREATE INDEX IF NOT EXISTS ix_correos_enviados_usuario ON correos_enviados (usuario_id, fecha DESC);", cn);
+            CREATE INDEX IF NOT EXISTS ix_correos_enviados_usuario ON correos_enviados (usuario_id, fecha DESC);
+
+            -- Microsoft 365 sin contraseña (OAuth): autenticacion = 'M365' y el refresh token cifrado.
+            ALTER TABLE configuracion_correo ADD COLUMN IF NOT EXISTS autenticacion TEXT NOT NULL DEFAULT 'PASSWORD';
+            ALTER TABLE configuracion_correo ADD COLUMN IF NOT EXISTS oauth_token TEXT;
+            ALTER TABLE usuario_correo ADD COLUMN IF NOT EXISTS autenticacion TEXT NOT NULL DEFAULT 'PASSWORD';
+            ALTER TABLE usuario_correo ADD COLUMN IF NOT EXISTS oauth_token TEXT;", cn);
 
         cmd.ExecuteNonQuery();
     }
@@ -89,6 +95,8 @@ public partial class PostgreSqlRepository
             RemitenteNombre = dr["remitente_nombre"].ToString() ?? "",
             UrlAplicacion = dr["url_aplicacion"].ToString() ?? "",
             Habilitado = Convert.ToBoolean(dr["habilitado"]),
+            Autenticacion = dr["autenticacion"].ToString() ?? "PASSWORD",
+            OAuthToken = dr["oauth_token"] as string,
             FechaActualizacion = Convert.ToDateTime(dr["fecha_actualizacion"])
         };
     }
@@ -209,6 +217,8 @@ public partial class PostgreSqlRepository
             RemitenteEmail = dr["remitente_email"].ToString() ?? "",
             RemitenteNombre = dr["remitente_nombre"].ToString() ?? "",
             Habilitado = Convert.ToBoolean(dr["habilitado"]),
+            Autenticacion = dr["autenticacion"].ToString() ?? "PASSWORD",
+            OAuthToken = dr["oauth_token"] as string,
             MensajeHtml = dr["mensaje_html"].ToString() ?? "",
             Copia = dr["copia"].ToString() ?? "",
             FirmaHtml = dr["firma_html"].ToString() ?? "",
@@ -269,6 +279,48 @@ public partial class PostgreSqlRepository
         cmd.Parameters.AddWithValue("mensaje_html", mensajeHtml ?? "");
         cmd.Parameters.AddWithValue("copia", copia ?? "");
         cmd.Parameters.AddWithValue("firma_html", firmaHtml ?? "");
+        cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>
+    /// Conecta (autenticacion "M365" con su refresh token cifrado) o desconecta ("PASSWORD", sin token) la cuenta del
+    /// sistema (usuarioId null) o la del usuario. Guardar el resto de la cuenta no toca estos campos.
+    /// </summary>
+    public void GuardarAutenticacionCorreo(long? usuarioId, string autenticacion, string? token)
+    {
+        using var cn = new NpgsqlConnection(_connectionString);
+        cn.Open();
+
+        using var cmd = new NpgsqlCommand(usuarioId is null
+            ? @"INSERT INTO configuracion_correo (configuracion_id, autenticacion, oauth_token) VALUES (1, @autenticacion, @token)
+                ON CONFLICT (configuracion_id) DO UPDATE SET autenticacion = EXCLUDED.autenticacion,
+                    oauth_token = EXCLUDED.oauth_token, fecha_actualizacion = NOW()"
+            : @"INSERT INTO usuario_correo (usuario_id, autenticacion, oauth_token) VALUES (@usuario_id, @autenticacion, @token)
+                ON CONFLICT (usuario_id) DO UPDATE SET autenticacion = EXCLUDED.autenticacion,
+                    oauth_token = EXCLUDED.oauth_token, fecha_actualizacion = NOW()", cn);
+
+        cmd.Parameters.AddWithValue("usuario_id", (object?)usuarioId ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("autenticacion", autenticacion);
+        cmd.Parameters.AddWithValue("token", (object?)token ?? DBNull.Value);
+        cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>
+    /// Reemplaza el refresh token renovado al enviar, solo si sigue guardado el anterior (si entretanto se desconectó
+    /// o se volvió a conectar, no se toca).
+    /// </summary>
+    public void RenovarTokenCorreo(long? usuarioId, string anterior, string nuevo)
+    {
+        using var cn = new NpgsqlConnection(_connectionString);
+        cn.Open();
+
+        using var cmd = new NpgsqlCommand(usuarioId is null
+            ? "UPDATE configuracion_correo SET oauth_token = @nuevo WHERE configuracion_id = 1 AND oauth_token = @anterior"
+            : "UPDATE usuario_correo SET oauth_token = @nuevo WHERE usuario_id = @usuario_id AND oauth_token = @anterior", cn);
+
+        cmd.Parameters.AddWithValue("usuario_id", (object?)usuarioId ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("anterior", anterior);
+        cmd.Parameters.AddWithValue("nuevo", nuevo);
         cmd.ExecuteNonQuery();
     }
 

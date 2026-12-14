@@ -151,3 +151,38 @@ html[data-theme="dark"] .preset-ssl { --marca: #e5e7eb; }
 html[data-theme="dark"] .preset-ssl .bi { color: #e5e7eb; }
 html[data-theme="dark"] .preset.activo { border-color: var(--marca); background: color-mix(in srgb, var(--marca) 22%, #17253a); color: #fff; }
 html[data-theme="dark"] .preset-ssl.activo { border-color: #e5e7eb; background: #000; color: #fff; box-shadow: 0 0 0 2px rgb(229 231 235 / 35%), 0 0 10px rgb(229 231 235 / 30%); }
+
+/* Conectar con Microsoft 365: conectado o esperando el código. */
+.conexion-m365 {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding: .5rem .75rem;
+    border: 1px solid color-mix(in srgb, #0078d4 35%, transparent);
+    border-radius: .5rem;
+    background: color-mix(in srgb, #0078d4 7%, transparent);
+    font-size: .875rem;
+}
+
+.conexion-m365.conectado {
+    border-color: color-mix(in srgb, #16a34a 40%, transparent);
+    background: color-mix(in srgb, #16a34a 8%, transparent);
+}
+
+.conexion-m365 .logo {
+    width: 18px;
+    height: 18px;
+    flex: none;
+}
+
+.codigo-m365 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    padding: .1rem .4rem;
+    border-radius: .3rem;
+    background: var(--bs-body-bg);
+    color: var(--bs-body-color);
+}
+
+.titulo-tarjeta .logo { width: 15px; height: 15px; margin-right: .25rem; vertical-align: -2px; }

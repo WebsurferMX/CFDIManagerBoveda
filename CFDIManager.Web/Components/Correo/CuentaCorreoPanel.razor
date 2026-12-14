@@ -9,6 +9,9 @@
 @inject CorreoService Correo
 @inject PostgreSqlRepository Repo
 @inject AccesoEmpresasService Acceso
+@inject Microsoft365OAuthService M365
+@inject IJSRuntime JS
+@implements IDisposable
 
 <div class="config-page correo-panel d-flex flex-column gap-3">
     @if (!string.IsNullOrEmpty(Exito))
@@ -101,26 +104,69 @@
 
                         <div class="col-md-6">
                             <label class="form-label" for="usuario-smtp">Usuario</label>
-                            <input id="usuario-smtp" class="form-control" autocomplete="off" placeholder="@(EsSistema ? "facturacion@empresa.com" : "tu.correo@empresa.com")" @bind="Modelo.Usuario" />
+                            <input id="usuario-smtp" class="form-control" autocomplete="off" disabled="@Modelo.UsaMicrosoft365" placeholder="@(EsSistema ? "facturacion@empresa.com" : "tu.correo@empresa.com")" @bind="Modelo.Usuario" />
                         </div>
 
-                        <div class="col-12">
-                            <label class="form-label" for="password-smtp"
-                                   title="Se guarda cifrada. En Gmail y en Microsoft 365 con verificación en dos pasos usa una contraseña de aplicación.">
-                                Contraseña <i class="bi bi-info-circle"></i>
-                            </label>
-                            <div class="input-group">
-                                <input id="password-smtp"
-                                       type="@(VerPassword ? "text" : "password")"
-                                       class="form-control"
-                                       autocomplete="new-password"
-                                       placeholder="@(TienePassword ? "•••••••• (guardada; escribe para cambiarla)" : "Contraseña o contraseña de aplicación")"
-                                       @bind="PasswordNueva" />
-                                <button type="button" class="btn btn-outline-secondary" title="Mostrar" @onclick="() => VerPassword = !VerPassword">
-                                    <i class="bi @(VerPassword ? "bi-eye-slash" : "bi-eye")"></i>
-                                </button>
+                        @if (Modelo.UsaMicrosoft365)
+                        {
+                            <div class="col-12">
+                                <label class="form-label">Contraseña</label>
+                                <div class="conexion-m365 conectado">
+                                    @LogoMicrosoft
+                                    <span class="flex-grow-1">Conectado con Microsoft 365 como <strong>@Modelo.Usuario</strong></span>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="DesconectarM365" disabled="@Ocupado">
+                                        <i class="bi bi-plug"></i> Desconectar
+                                    </button>
+                                </div>
                             </div>
-                        </div>
+                        }
+                        else
+                        {
+                            <div class="col-12">
+                                <label class="form-label" for="password-smtp"
+                                       title="Se guarda cifrada. En Gmail y en Microsoft 365 con verificación en dos pasos usa una contraseña de aplicación.">
+                                    Contraseña <i class="bi bi-info-circle"></i>
+                                </label>
+                                <div class="input-group">
+                                    <input id="password-smtp"
+                                           type="@(VerPassword ? "text" : "password")"
+                                           class="form-control"
+                                           autocomplete="new-password"
+                                           placeholder="@(TienePassword ? "•••••••• (guardada; escribe para cambiarla)" : "Contraseña o contraseña de aplicación")"
+                                           @bind="PasswordNueva" />
+                                    <button type="button" class="btn btn-outline-secondary" title="Mostrar" @onclick="() => VerPassword = !VerPassword">
+                                        <i class="bi @(VerPassword ? "bi-eye-slash" : "bi-eye")"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                @if (CodigoM365 is { } codigo)
+                                {
+                                    <div class="conexion-m365 esperando">
+                                        @LogoMicrosoft
+                                        <span class="flex-grow-1">
+                                            Abre <a href="@codigo.Liga" target="_blank" rel="noopener">@codigo.Liga.Replace("https://", "")</a>
+                                            y escribe el código <code class="codigo-m365">@codigo.CodigoUsuario</code>
+                                            <button type="button" class="btn btn-sm btn-link p-0 align-baseline" title="Copiar el código" @onclick="CopiarCodigoM365">
+                                                <i class="bi bi-copy"></i>
+                                            </button>
+                                        </span>
+                                        <span class="spinner-border spinner-border-sm text-primary" title="Esperando la autorización"></span>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="CancelarM365">Cancelar</button>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <button type="button" class="preset preset-ms" disabled="@(!M365Disponible || Ocupado)" @onclick="ConectarM365"
+                                            title="@(M365Disponible ? "Sin contraseña: inicia sesión en Microsoft (con MFA) y autoriza el envío" : "Falta registrar la aplicación de Microsoft 365 en Herramientas → Correo del sistema")">
+                                        @LogoMicrosoft
+                                        Conectar con Microsoft 365
+                                    </button>
+                                    <a class="small ms-2" href="ayuda#cuentas-con-mfa" target="_blank"><i class="bi bi-question-circle"></i> Guía de contraseña de aplicación</a>
+                                }
+                            </div>
+                        }
 
                         <div class="col-12"><div class="separador"><span>Remitente</span></div></div>
 
@@ -181,6 +227,34 @@
                 </div>
             </div>
 
+            @if (EsSistema && !SoloServidor)
+            {
+                <div class="card tarjeta-tono" style="--tono: #0078d4">
+                    <div class="card-header d-flex align-items-center justify-content-between">
+                        <div class="titulo-tarjeta">@LogoMicrosoft Microsoft 365 sin contraseña</div>
+                        <a class="small" href="ayuda#registrar-la-aplicacion-en-microsoft-entra" target="_blank" title="Cómo registrar la aplicación en Microsoft Entra">
+                            <i class="bi bi-question-circle"></i> Guía
+                        </a>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-2">
+                            <div class="col-12">
+                                <label class="form-label" for="m365-tenant">Tenant ID (Id. de directorio)</label>
+                                <input id="m365-tenant" class="form-control" autocomplete="off" placeholder="GUID o empresa.onmicrosoft.com" @bind="M365Tenant" />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="m365-cliente">Client ID (Id. de aplicación)</label>
+                                <input id="m365-cliente" class="form-control" autocomplete="off" placeholder="00000000-0000-0000-0000-000000000000" @bind="M365Cliente" />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer d-flex justify-content-end">
+                        <button type="button" class="boton chico" @onclick="GuardarAplicacionM365" disabled="@Ocupado">
+                            <i class="bi bi-save"></i> Guardar
+                        </button>
+                    </div>
+                </div>
+            }
         </div>
     </div>
 
@@ -369,6 +443,10 @@
             FirmaHtml = Correo.ObtenerFirma(UsuarioId) is { Length: > 0 } firma
                 ? firma
                 : HtmlCorreo.DesdeTexto(Correo.ObtenerPie() is { Length: > 0 } pie ? pie : PlantillaCorreo.PieOmision);
+            M365Disponible = M365.EstaDisponible;
+            M365Tenant = M365.Tenant;
+            M365Cliente = M365.Cliente;
+
             Cargado = true;
             CargarBitacora();
 
@@ -476,6 +554,123 @@
             Guardando = false;
         }
     }
+
+    // Conectar con Microsoft 365 (código de dispositivo): se muestra el código y se espera en segundo plano a que el
+    // usuario lo autorice en la página de Microsoft.
+    private bool M365Disponible;
+    private string M365Tenant = "";
+    private string M365Cliente = "";
+    private CodigoDispositivoM365? CodigoM365;
+    private CancellationTokenSource? EsperaM365;
+
+    private async Task ConectarM365()
+    {
+        Exito = Error = null;
+
+        try
+        {
+            CodigoM365 = await M365.IniciarAsync();
+            EsperaM365?.Cancel();
+            EsperaM365 = new CancellationTokenSource();
+            _ = EsperarM365Async(CodigoM365, EsperaM365.Token);
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+    }
+
+    private async Task EsperarM365Async(CodigoDispositivoM365 codigo, CancellationToken ct)
+    {
+        ConexionM365? conexion = null;
+        string? error = null;
+
+        try
+        {
+            conexion = await M365.EsperarAsync(codigo, ct);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+
+        await InvokeAsync(() =>
+        {
+            if (ct.IsCancellationRequested)
+                return;
+
+            CodigoM365 = null;
+
+            try
+            {
+                if (conexion is null)
+                    throw new InvalidOperationException(error);
+
+                Correo.ConectarMicrosoft365(Modelo, conexion, UsuarioId);
+                Modelo = Correo.ObtenerConfiguracion(UsuarioId);
+                Exito = $"Conectado con Microsoft 365 como {conexion.Cuenta}. Envía un correo de prueba para confirmarlo.";
+            }
+            catch (Exception ex)
+            {
+                Error = ex.Message;
+            }
+
+            StateHasChanged();
+        });
+    }
+
+    private void CancelarM365()
+    {
+        EsperaM365?.Cancel();
+        CodigoM365 = null;
+    }
+
+    private async Task CopiarCodigoM365()
+    {
+        if (CodigoM365 is { } codigo)
+            await JS.InvokeVoidAsync("copiarTexto", codigo.CodigoUsuario);
+    }
+
+    private void DesconectarM365()
+    {
+        Exito = Error = null;
+
+        try
+        {
+            Correo.DesconectarMicrosoft365(UsuarioId);
+            Modelo = Correo.ObtenerConfiguracion(UsuarioId);
+            TienePassword = !string.IsNullOrEmpty(Modelo.Password);
+            Exito = "Se quitó la conexión con Microsoft 365; captura la contraseña o vuelve a conectar.";
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+    }
+
+    private void GuardarAplicacionM365()
+    {
+        Exito = Error = null;
+
+        try
+        {
+            M365.GuardarAplicacion(M365Tenant, M365Cliente);
+            M365Disponible = M365.EstaDisponible;
+            Exito = M365Disponible
+                ? "Se guardó la aplicación de Microsoft 365; ya aparece Conectar con Microsoft 365 en el correo de cada usuario."
+                : "Se quitó la aplicación de Microsoft 365.";
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+    }
+
+    public void Dispose() => EsperaM365?.Cancel();
 
     private async Task EnviarPrueba()
     {

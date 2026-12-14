@@ -333,7 +333,8 @@ Para configurar cualquiera de las dos:
    **Servidor**, **Puerto** y **Seguridad** de cualquier otro proveedor. El botón que coincide con lo capturado se ve
    encendido, y el primer indicador de arriba muestra el modo de conexión.
 3. **Usuario** y **Contraseña** de la cuenta de correo. En Gmail, y en Microsoft 365 con verificación en dos pasos,
-   usa una *contraseña de aplicación*. La contraseña se guarda cifrada.
+   usa una *contraseña de aplicación* o, en Microsoft 365, **Conectar con Microsoft 365** (ver
+   [Cuentas con MFA](#cuentas-con-mfa)). La contraseña se guarda cifrada.
 4. **Correo remitente** y **Nombre del remitente**. En Mi correo vienen de entrada tu correo y tu nombre de Usuarios.
 5. Da clic en **Guardar** y después, en **Correo de prueba**, escribe un correo y da clic en **Probar**. Revisa la
    bandeja de entrada (y la de spam).
@@ -346,6 +347,81 @@ logotipo queda a la izquierda y lo escrito, en renglones a su derecha. Da clic e
 
 **Últimos envíos**: en Mi correo, los tuyos; en el correo del sistema, los de todos, con quién envió y desde qué
 correo.
+
+### Cuentas con MFA
+
+Si tu cuenta pide verificación en dos pasos (MFA: código, app Authenticator o SMS), la contraseña normal no sirve
+para enviar desde CFDI Manager. Hay tres opciones:
+
+**Gmail o Google Workspace: contraseña de aplicación**
+
+1. Entra a [myaccount.google.com/security](https://myaccount.google.com/security) y activa la **Verificación en
+   dos pasos** (si ya está activa, sigue al paso 2).
+2. Abre [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords), escribe un nombre (por
+   ejemplo *CFDI Manager*) y da clic en **Crear**.
+3. Copia la contraseña de 16 letras que aparece (solo se muestra una vez; los espacios no importan).
+4. En Mi correo: botón **Gmail / Workspace**, **Usuario** = tu correo de Gmail, **Contraseña** = la de 16 letras,
+   **Guardar** y **Probar**.
+
+Si la página dice que la opción no está disponible: en Google Workspace el administrador puede haberla bloqueado, y
+no existe en cuentas con Protección avanzada o con verificación solo por llave de seguridad.
+
+**Microsoft 365: Conectar con Microsoft 365 (recomendado)**
+
+No usa contraseña: inicias sesión en Microsoft, con tu MFA de siempre, y autorizas a CFDI Manager a enviar correo.
+
+1. En Mi correo da clic en **Conectar con Microsoft 365**.
+2. Aparece un código. Da clic en la liga **microsoft.com/devicelogin** (se abre en otra pestaña), escribe el código
+   (el botón junto a él lo copia), inicia sesión con tu cuenta de trabajo y acepta.
+3. Al volver, la tarjeta dice **Conectado con Microsoft 365 como** tu cuenta; el servidor queda en
+   smtp.office365.com, puerto 587, STARTTLS. Da clic en **Probar**.
+
+Para dejar de usarlo, **Desconectar**. Si cambias la contraseña de Microsoft o el administrador revoca el acceso, los
+envíos marcarán error y basta con conectar de nuevo. El botón está apagado mientras el Administrador no registre la
+aplicación (ver [Registrar la aplicación en Microsoft Entra](#registrar-la-aplicacion-en-microsoft-entra)). El correo
+remitente debe ser el de la cuenta conectada, o uno sobre el que tenga permiso **Enviar como**.
+
+**Microsoft 365: contraseña de aplicación**
+
+Solo existe si la empresa usa la MFA *por usuario* (la clásica) y el administrador permite contraseñas de aplicación
+(Centro de administración de Microsoft Entra → **Multifactor authentication** → configuración del servicio →
+**Permitir a los usuarios crear contraseñas de aplicación**). Con los *valores predeterminados de seguridad* o con
+acceso condicional no está disponible: usa **Conectar con Microsoft 365**.
+
+1. Entra a [mysignins.microsoft.com/security-info](https://mysignins.microsoft.com/security-info).
+2. **Agregar método de inicio de sesión** → **Contraseña de aplicación**, ponle nombre (*CFDI Manager*) y da clic
+   en **Siguiente**.
+3. Copia la contraseña (solo se muestra una vez).
+4. En Mi correo: botón **Microsoft 365**, **Usuario** = tu correo, **Contraseña** = la de aplicación, **Guardar** y
+   **Probar**.
+
+Microsoft anunció que dejará de aceptar usuario y contraseña (incluida la de aplicación) en el envío por SMTP; cuando
+eso pase en tu empresa, cambia a **Conectar con Microsoft 365**.
+
+**En los dos casos de Microsoft 365**, el buzón debe tener activado el envío por SMTP: Centro de administración de
+Exchange → **Destinatarios** → **Buzones** → el buzón → **Administrar aplicaciones de correo electrónico** →
+**SMTP autenticado** encendido (y que no esté apagado para toda la organización). Si no, la prueba dice que Microsoft
+rechazó el envío.
+
+### Registrar la aplicación en Microsoft Entra
+
+Lo hace una sola vez un administrador de Microsoft 365 de la empresa, para que aparezca **Conectar con Microsoft 365**:
+
+1. Entra a [entra.microsoft.com](https://entra.microsoft.com) → **Aplicaciones** → **Registros de aplicaciones** →
+   **Nuevo registro**.
+2. Nombre: *CFDI Manager*. Tipos de cuenta: **Solo las cuentas de este directorio organizativo**. URI de
+   redirección: vacío. Da clic en **Registrar**.
+3. En **Información general** copia el **Id. de aplicación (cliente)** y el **Id. de directorio (inquilino)**.
+4. **Autenticación** → **Configuración avanzada** → **Permitir flujos de clientes públicos**: **Sí** → **Guardar**.
+5. **Permisos de API** → **Agregar un permiso** → **API que usa mi organización** → busca **Office 365 Exchange
+   Online** → **Permisos delegados** → marca **SMTP.Send** → **Agregar permisos**. Agrega también, de **Microsoft
+   Graph** → **Permisos delegados**: **offline_access**, **openid**, **email** y **profile**.
+6. Da clic en **Conceder consentimiento de administrador para** *tu empresa* y confirma.
+7. En CFDI Manager: **Herramientas** → **Correo del sistema** → tarjeta **Microsoft 365 sin contraseña**: pega el
+   **Tenant ID** (Id. de directorio) y el **Client ID** (Id. de aplicación) y da clic en **Guardar**.
+
+No se crea ningún secreto ni certificado: cada usuario autoriza con su propia cuenta. Si la empresa tiene acceso
+condicional que bloquea el *flujo de código de dispositivo*, el administrador debe permitirlo para esta aplicación.
 
 ## Periodo de trabajo
 

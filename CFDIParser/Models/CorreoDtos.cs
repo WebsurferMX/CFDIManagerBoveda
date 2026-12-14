@@ -26,6 +26,14 @@ public class ConfiguracionCorreoDto
 
     public DateTime? FechaActualizacion { get; set; }
 
+    /// <summary>PASSWORD (usuario y contraseña) o M365 (Conectar con Microsoft 365, sin contraseña).</summary>
+    public string Autenticacion { get; set; } = "PASSWORD";
+
+    /// <summary>Con M365: refresh token de Microsoft, cifrado con Data Protection (prefijo "dp:").</summary>
+    public string? OAuthToken { get; set; }
+
+    public bool UsaMicrosoft365 => Autenticacion == "M365" && !string.IsNullOrEmpty(OAuthToken);
+
     public bool EstaConfigurado =>
         Habilitado &&
         !string.IsNullOrWhiteSpace(Servidor) &&

@@ -45,7 +45,7 @@ public sealed class MensajeCorreo
 // Envío de correos. Cada usuario envía con su propia cuenta (Mi correo); los envíos del sistema y los de usuarios sin
 // cuenta propia salen por la cuenta del sistema (Herramientas → Correo). Todo envío, exitoso o no, queda en la tabla
 // correos_enviados.
-public sealed class CorreoService(PostgreSqlRepository repo, IDataProtectionProvider proteccion)
+public sealed class CorreoService(PostgreSqlRepository repo, IDataProtectionProvider proteccion, Microsoft365OAuthService m365)
 {
     private const string Prefijo = "dp:";
 
@@ -151,6 +151,35 @@ public sealed class CorreoService(PostgreSqlRepository repo, IDataProtectionProv
             repo.GuardarConfiguracionCorreo(configuracion);
     }
 
+    /// <summary>
+    /// Conecta la cuenta con Microsoft 365 (sin contraseña): Office 365 por STARTTLS 587 con la cuenta autorizada como
+    /// usuario y, si no hay, como remitente; guarda la cuenta y el permiso cifrado.
+    /// </summary>
+    public void ConectarMicrosoft365(ConfiguracionCorreoDto configuracion, ConexionM365 conexion, long? usuarioId = null)
+    {
+        if (string.IsNullOrWhiteSpace(conexion.Cuenta))
+            throw new InvalidOperationException("Microsoft no devolvió la cuenta autorizada (falta el permiso email/openid en el registro de la aplicación).");
+
+        configuracion.Servidor = "smtp.office365.com";
+        configuracion.Puerto = 587;
+        configuracion.Seguridad = "STARTTLS";
+        configuracion.Usuario = conexion.Cuenta;
+        configuracion.Habilitado = true;
+
+        if (string.IsNullOrWhiteSpace(configuracion.RemitenteEmail))
+            configuracion.RemitenteEmail = conexion.Cuenta;
+
+        if (string.IsNullOrWhiteSpace(configuracion.RemitenteNombre))
+            configuracion.RemitenteNombre = conexion.Nombre;
+
+        GuardarConfiguracion(configuracion, null, usuarioId);
+        repo.GuardarAutenticacionCorreo(usuarioId, "M365", Prefijo + _protector.Protect(conexion.RefreshToken));
+    }
+
+    /// <summary>Quita la conexión con Microsoft 365; la cuenta vuelve a usuario y contraseña.</summary>
+    public void DesconectarMicrosoft365(long? usuarioId = null) =>
+        repo.GuardarAutenticacionCorreo(usuarioId, "PASSWORD", null);
+
     public static bool EsCorreoValido(string? correo) =>
         !string.IsNullOrWhiteSpace(correo) &&
         MailboxAddress.TryParse(correo.Trim(), out MailboxAddress? direccion) &&
@@ -204,7 +233,9 @@ public sealed class CorreoService(PostgreSqlRepository repo, IDataProtectionProv
 
             await cliente.ConnectAsync(configuracion.Servidor, configuracion.Puerto, OpcionSeguridad(configuracion.Seguridad), cancelacion);
 
-            if (!string.IsNullOrWhiteSpace(configuracion.Usuario))
+            if (configuracion.UsaMicrosoft365)
+                await cliente.AuthenticateAsync(new SaslMechanismOAuth2(configuracion.Usuario, await TokenMicrosoft365Async(configuracion, cancelacion)), cancelacion);
+            else if (!string.IsNullOrWhiteSpace(configuracion.Usuario))
                 await cliente.AuthenticateAsync(configuracion.Usuario, password ?? "", cancelacion);
 
             await cliente.SendAsync(correo, cancelacion);
@@ -212,7 +243,9 @@ public sealed class CorreoService(PostgreSqlRepository repo, IDataProtectionProv
         }
         catch (AuthenticationException)
         {
-            error = "El servidor rechazó el usuario o la contraseña del correo.";
+            error = configuracion.UsaMicrosoft365
+                ? "Microsoft 365 rechazó el envío con la cuenta conectada: el buzón debe tener activado SMTP autenticado (Centro de administración de Exchange → buzón → Administrar aplicaciones de correo)."
+                : "El servidor rechazó el usuario o la contraseña del correo.";
             throw new InvalidOperationException(error);
         }
         catch (Exception ex) when (ex is SmtpCommandException or SmtpProtocolException or System.Net.Sockets.SocketException or SslHandshakeException)
@@ -285,6 +318,36 @@ public sealed class CorreoService(PostgreSqlRepository repo, IDataProtectionProv
         "NINGUNA" => SecureSocketOptions.None,
         _ => SecureSocketOptions.Auto
     };
+
+    /// <summary>
+    /// Token de acceso de la cuenta conectada con Microsoft 365. Microsoft rota el refresh token en cada uso: el nuevo
+    /// se guarda en la cuenta de donde salió (la del usuario o la del sistema).
+    /// </summary>
+    private async Task<string> TokenMicrosoft365Async(ConfiguracionCorreoDto configuracion, CancellationToken cancelacion)
+    {
+        string guardado = configuracion.OAuthToken!;
+        string refresh;
+
+        try
+        {
+            refresh = DescifrarPassword(guardado) ?? "";
+        }
+        catch (InvalidOperationException)
+        {
+            throw new InvalidOperationException("No se pudo leer la conexión con Microsoft 365 (cambiaron las llaves de cifrado). Vuelve a dar clic en Conectar con Microsoft 365.");
+        }
+        (string acceso, string nuevo) = await m365.RenovarAsync(refresh, cancelacion);
+
+        if (nuevo != refresh)
+        {
+            long? dueno = configuracion is ConfiguracionCorreoUsuarioDto u ? u.UsuarioId : null;
+            string cifrado = Prefijo + _protector.Protect(nuevo);
+            repo.RenovarTokenCorreo(dueno, guardado, cifrado);
+            configuracion.OAuthToken = cifrado;
+        }
+
+        return acceso;
+    }
 
     private string? DescifrarPassword(string? guardada)
     {
