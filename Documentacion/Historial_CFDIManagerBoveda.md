@@ -786,27 +786,27 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 
 | Tema | Qué se hizo | Commit |
 |---|---|---|
-| "Falta el archivo .cer" sin tener e.firma | Reporte del usuario (BELR990113AUA, solo con CIEC): al guardar en Accesos SAT pedía el `.cer`. Causa: Contraseña de la llave traía texto, probablemente del autollenado del navegador, y `ValidarFiel` lo tomaba como una e.firma nueva. El campo lleva `autocomplete="new-password"` y `form` propio, como CIEC y CSD, y sin `.cer` ni `.key` (subidos o guardados) la contraseña se ignora. Con un solo archivo sigue avisando cuál falta. | *sin commit* |
+| "Falta el archivo .cer" sin tener e.firma | Reporte del usuario (BELR990113AUA, solo con CIEC): al guardar en Accesos SAT pedía el `.cer`. Causa: Contraseña de la llave traía texto, probablemente del autollenado del navegador, y `ValidarFiel` lo tomaba como una e.firma nueva. El campo lleva `autocomplete="new-password"` y `form` propio, como CIEC y CSD, y sin `.cer` ni `.key` (subidos o guardados) la contraseña se ignora. Con un solo archivo sigue avisando cuál falta. | 2fb93d0 |
 
 ### 15/12: emitidas de AFL061215QN6 en proveedores de SINUBE
 
 | Tema | Qué se hizo | Commit |
 |---|---|---|
 | Revisión: 5 facturas emitidas registradas como de proveedor | Reporte del usuario. AA 3977, 3979, 3990, 3991 y 3993 (a extranjeros, $105,505.00) están en `DbFactura` y también en `DbFacturaProveedorDeXML`, todas con póliza PRO de noviembre (12, 13, 14, 9 y 8). Alta en SINUBE: 04/12 de 13:28:59 a 13:29:10, en un lote de 9 CFDI que no está en `sinube_envios`; el envío de la app a proveedores terminó a las 13:27:34. Se subieron por otra vía, sin identificar (`usuarioAlta` es el RFC en todos los registros y no distingue el origen). Falta corregirlas en SINUBE. | — |
-| Bloqueo del emisor en proveedores | Pedido del usuario. `ValidarProveedor` recibe el RFC de la empresa y marca INVALIDO el CFDI cuyo emisor es ella, salvo los traslados propios (T con emisor = receptor). | *sin commit* |
+| Bloqueo del emisor en proveedores | Pedido del usuario. `ValidarProveedor` recibe el RFC de la empresa y marca INVALIDO el CFDI cuyo emisor es ella, salvo los traslados propios (T con emisor = receptor). | 2fb93d0 |
 
 ### 15/12: listas de empresas en la empresa activa
 
 | Tema | Qué se hizo | Commit |
 |---|---|---|
-| Empresas, Periodo de trabajo y Descarga SAT se colocan en la empresa activa | Reporte del usuario: al seleccionar una empresa la lista seguía al principio. Solo lo hacía el selector de la barra (cf03427). Nuevo `Components/Shared/SeguirEmpresaActiva.razor` + `mostrarEmpresaLista` (`listas.js`): centra el renglón `data-empresa` al mostrar la lista, al volver a la pestaña y al cambiar la empresa activa; nombre en amarillo (`tr.empresa-activa`, `tarjetas.css`). Lo usan la tabla de Empresas y `ListaEmpresasSeleccion` con `SeguirActiva` (Usuarios no lo activa: ahí se asignan empresas). | *sin commit* |
+| Empresas, Periodo de trabajo y Descarga SAT se colocan en la empresa activa | Reporte del usuario: al seleccionar una empresa la lista seguía al principio. Solo lo hacía el selector de la barra (cf03427). Nuevo `Components/Shared/SeguirEmpresaActiva.razor` + `mostrarEmpresaLista` (`listas.js`): centra el renglón `data-empresa` al mostrar la lista, al volver a la pestaña y al cambiar la empresa activa; nombre en amarillo (`tr.empresa-activa`, `tarjetas.css`). Lo usan la tabla de Empresas y `ListaEmpresasSeleccion` con `SeguirActiva` (Usuarios no lo activa: ahí se asignan empresas). | 2fb93d0 |
 
 ### 15/12: bitácora de movimientos por usuario
 
 | Tema | Qué se hizo | Commit |
 |---|---|---|
-| Quién hizo cada movimiento | Pedido del usuario, a raíz de las emitidas de AFL061215QN6 en proveedores: no había registro general (`sinube_envios` no guarda el usuario y solo conserva el último resultado). Nueva tabla `bitacora_movimientos` (solo se agrega) con fecha, usuario, equipo, empresa, tipo, módulo, acción, detalle y error. Registra SINUBE por CFDI, SAT, IMSS, NominaX, correo, archivos descargados y abiertos, respaldos, importaciones, cambios de empresas, accesos, usuarios y ajustes, y sesiones (también fallidas). `CFDIParser/Services/Bitacora.cs`, `PostgreSqlRepository.Bitacora.cs`, `Services/Seguridad/BitacoraWeb.cs`. | *sin commit* |
-| Pantalla Configuración → Bitácora | Solo Administrador (tarea `bitacora`): indicadores, filtros por fecha, usuario, tipo, texto y errores, y Excel. | *sin commit* |
+| Quién hizo cada movimiento | Pedido del usuario, a raíz de las emitidas de AFL061215QN6 en proveedores: no había registro general (`sinube_envios` no guarda el usuario y solo conserva el último resultado). Nueva tabla `bitacora_movimientos` (solo se agrega) con fecha, usuario, equipo, empresa, tipo, módulo, acción, detalle y error. Registra SINUBE por CFDI, SAT, IMSS, NominaX, correo, archivos descargados y abiertos, respaldos, importaciones, cambios de empresas, accesos, usuarios y ajustes, y sesiones (también fallidas). `CFDIParser/Services/Bitacora.cs`, `PostgreSqlRepository.Bitacora.cs`, `Services/Seguridad/BitacoraWeb.cs`. | 2fb93d0 |
+| Pantalla Configuración → Bitácora | Solo Administrador (tarea `bitacora`): indicadores, filtros por fecha, usuario, tipo, texto y errores, y Excel. | 2fb93d0 |
 | Prueba | En una base y un Storage aparte, ya borrados: sesión correcta y fallida, alta y cambio de usuario, empresa, importación, XML y PDF, Excel, filtros, paginación, rol Consulta sin acceso, falla de la operación y de la propia bitácora. SINUBE, solo el registro (sin envío real); SAT, correo y ZIP, sin probar en vivo. | — |
 | Fuera de la bitácora | Lo hecho antes de publicarla, lo que se haga directo en los portales de SINUBE o del SAT, y la carga manual de PDF de constancia, opinión y declaraciones. | — |
 
