@@ -20,8 +20,8 @@ del usuario → **Acerca de**.
 
 ### Importación a SINUBE
 
-- En proveedores ya no se sube un CFDI cuyo emisor es la propia empresa: queda como inválido con el motivo. Los traslados
-  propios se siguen subiendo.
+- En proveedores ya no se sube un CFDI que la empresa emitió a otro RFC: queda como inválido con el motivo. Las facturas,
+  notas, pagos y traslados que la empresa se emite a sí misma se suben en clientes y en proveedores.
 
 ### Bitácora de movimientos
 

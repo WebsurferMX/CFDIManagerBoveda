@@ -290,15 +290,15 @@ public class SinubeService
     }
 
     /// <summary>
-    /// Lo que se sube a SINUBE de ese lado: la carpeta del periodo más los traslados propios (emisor = receptor = la
-    /// empresa) guardados del otro lado. Esos traslados se registran en SINUBE como cliente y como proveedor.
+    /// Lo que se sube a SINUBE de ese lado: la carpeta del periodo más los CFDI propios (emisor = receptor = la
+    /// empresa) guardados del otro lado: facturas, notas, pagos y traslados que se registran como cliente y como proveedor.
     /// </summary>
     public List<string> ArchivosSinube(EmpresaDto empresa, bool clientes, DateTime periodo)
     {
         List<string> archivos = Archivos(empresa, clientes, periodo);
         var nombres = archivos.Select(Path.GetFileName).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        foreach (string ruta in _repo.ObtenerRutasTrasladosPropios(empresa.EmpresaId, guardadosComoEmitidos: !clientes, periodo, periodo.AddMonths(1)))
+        foreach (string ruta in _repo.ObtenerRutasCfdiPropios(empresa.EmpresaId, guardadosComoEmitidos: !clientes, periodo, periodo.AddMonths(1)))
         {
             if (File.Exists(ruta) && nombres.Add(Path.GetFileName(ruta)))
                 archivos.Add(ruta);
@@ -653,7 +653,7 @@ public class SinubeService
 
     /// <summary>
     /// Validaciones de frmFacturasProveedorXMLV2.comunica, y que la empresa no sea el emisor: un CFDI emitido registrado
-    /// como de proveedor duplica gasto e IVA. Los traslados propios (emisor = receptor) sí van en ambos lados.
+    /// como de proveedor duplica gasto e IVA. Los CFDI propios (emisor = receptor) sí van en ambos lados.
     /// </summary>
     private static SinubeEnvioDto ValidarProveedor(XmlDocument documento, string rfcEmpresa)
     {
@@ -674,11 +674,8 @@ public class SinubeService
 
         bool MismoRfc(string rfc) => rfc.Trim().Equals(rfcEmpresa.Trim(), StringComparison.OrdinalIgnoreCase);
 
-        bool trasladoPropio = Atributo(comprobante, "TipoDeComprobante") is "T" or "traslado" &&
-                              MismoRfc(Atributo(Hijo(comprobante, "Receptor"), "Rfc"));
-
-        if (MismoRfc(rfcEmisor) && !trasladoPropio)
-            throw new CfdiInvalidoException($"El emisor es la propia empresa ({rfcEmisor}): es un CFDI emitido y no se sube en proveedores.");
+        if (MismoRfc(rfcEmisor) && !MismoRfc(Atributo(Hijo(comprobante, "Receptor"), "Rfc")))
+            throw new CfdiInvalidoException($"El emisor es la propia empresa ({rfcEmisor}): es un CFDI emitido a otro RFC y no se sube en proveedores.");
 
         if (version != "3.2" && Hijo(Hijo(comprobante, "Complemento"), "TimbreFiscalDigital") is null)
             throw new CfdiInvalidoException("El CFDI no está timbrado.");
