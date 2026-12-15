@@ -310,7 +310,7 @@ public partial class PostgreSqlRepository
             {
                 CfdiId = dr.GetInt64(dr.GetOrdinal("cfdi_id")),
                 Uuid = Texto(dr, "uuid"),
-                // Un traslado propio guardado del otro lado se muestra con el lado consultado.
+                // Un CFDI propio guardado del otro lado se muestra con el lado consultado.
                 Clasificacion = filtro.Ids.Count == 0 && filtro.Clasificacion != "" ? filtro.Clasificacion : Texto(dr, "clasificacion"),
                 TipoCfdi = Texto(dr, "tipo_cfdi"),
                 Version = Texto(dr, "version_cfdi"),
@@ -787,13 +787,11 @@ public partial class PostgreSqlRepository
     }
 
     /// <summary>
-    /// Del lado elegido (emitidos o recibidos), más los traslados propios (emisor = receptor = la empresa) guardados del
-    /// otro lado: se emiten a sí mismos, así que se ven en los dos, igual que se suben a SINUBE como cliente y proveedor.
+    /// Del lado elegido (emitidos o recibidos), más los CFDI propios (emisor = receptor = la empresa), salvo nómina,
+    /// guardados del otro lado: se ven en los dos. A SINUBE solo los traslados van en ambos lados.
     /// </summary>
     private static string ClasificacionAdminXml(string alias) =>
-        $"({alias}.clasificacion = @clasificacion OR ({alias}.tipo_cfdi = 'T' AND EXISTS (" +
-        $"SELECT 1 FROM personas_fiscales em_p, personas_fiscales re_p WHERE em_p.persona_id = {alias}.emisor_id " +
-        $"AND re_p.persona_id = {alias}.receptor_id AND UPPER(em_p.rfc) = UPPER(re_p.rfc))))";
+        $"({alias}.clasificacion = @clasificacion OR ({alias}.tipo_cfdi <> 'N' AND {alias}.emisor_id = {alias}.receptor_id))";
 
     private static string CondicionesAdminXml(
         NpgsqlCommand cmd,

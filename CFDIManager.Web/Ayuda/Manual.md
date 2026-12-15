@@ -1105,6 +1105,8 @@ El administrador captura primero el acceso en **Empresas** → **Herramientas SI
 Si un folio ya existe en SINUBE con otra factura, en **Empresas** → **Herramientas SINUBE** → **Series alternas cuando el folio ya existe**
 se indica qué serie usar en su lugar.
 
+**Facturas que la empresa se emite a sí misma.** No se suben en **Facturas de proveedores**; solo los traslados propios.
+
 **Recibos de nómina.** En **Facturas de proveedores** se suben: en **Tipos de comprobante** está la casilla
 **Nómina** (marcada de inicio). En **Facturas de clientes** no se suben; la tarjeta **Nómina (no se sube)** dice
 cuántos hay en el periodo.

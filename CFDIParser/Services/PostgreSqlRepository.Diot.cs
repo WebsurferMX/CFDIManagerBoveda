@@ -288,7 +288,7 @@ public partial class PostgreSqlRepository
 
         using var cmd = new NpgsqlCommand(@"
             SELECT UPPER(TRIM(COALESCE(tipo_cfdi, ''))), COUNT(*) FROM cfdi
-            WHERE empresa_id = @empresa AND clasificacion = @clasificacion
+            WHERE empresa_id = @empresa AND (clasificacion = @clasificacion OR (tipo_cfdi = 'T' AND emisor_id = receptor_id))
               AND fecha_emision >= @desde AND fecha_emision < @hasta
             GROUP BY 1;", conn);
         cmd.Parameters.AddWithValue("empresa", empresaId);

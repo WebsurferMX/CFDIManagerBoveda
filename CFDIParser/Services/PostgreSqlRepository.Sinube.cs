@@ -320,7 +320,7 @@ public partial class PostgreSqlRepository
         using var cn = new NpgsqlConnection(_connectionString);
         cn.Open();
 
-        // Los CFDI propios (emisor = receptor), salvo nómina, se suben como cliente y como proveedor, estén donde estén.
+        // Los traslados propios (emisor = receptor) se suben como cliente y como proveedor, estén donde estén.
         // La nómina no se sube en clientes; en proveedores sí.
         using var cmd = new NpgsqlCommand(@"
             SELECT UPPER(c.uuid), TRIM(c.tipo_cfdi) FROM cfdi c
@@ -329,7 +329,7 @@ public partial class PostgreSqlRepository
             WHERE c.empresa_id = @empresa_id AND (c.tipo_cfdi <> 'N' OR NOT @emitidos)
               AND c.fecha_emision >= @desde AND c.fecha_emision < @hasta
               AND (c.clasificacion = @clasificacion
-                   OR (c.tipo_cfdi <> 'N' AND UPPER(em.rfc) = UPPER(re.rfc)));", cn);
+                   OR (c.tipo_cfdi = 'T' AND UPPER(em.rfc) = UPPER(re.rfc)));", cn);
 
         cmd.Parameters.AddWithValue("empresa_id", empresaId);
         cmd.Parameters.AddWithValue("clasificacion", emitidos ? "EMITIDO" : "RECIBIDO");
@@ -348,10 +348,10 @@ public partial class PostgreSqlRepository
     }
 
     /// <summary>
-    /// Rutas de los CFDI propios (emisor = receptor = la empresa), salvo nómina, del periodo guardados del otro lado:
+    /// Rutas de los traslados propios (emisor = receptor = la empresa) del periodo guardados del otro lado:
     /// <paramref name="guardadosComoEmitidos"/> true = en Emitidos (le faltan a proveedores); false = en Recibidos.
     /// </summary>
-    public List<string> ObtenerRutasCfdiPropios(long empresaId, bool guardadosComoEmitidos, DateTime desde, DateTime hasta)
+    public List<string> ObtenerRutasTrasladosPropios(long empresaId, bool guardadosComoEmitidos, DateTime desde, DateTime hasta)
     {
         using var cn = new NpgsqlConnection(_connectionString);
         cn.Open();
@@ -360,7 +360,7 @@ public partial class PostgreSqlRepository
             SELECT c.ruta_xml FROM cfdi c
             JOIN personas_fiscales em ON em.persona_id = c.emisor_id
             JOIN personas_fiscales re ON re.persona_id = c.receptor_id
-            WHERE c.empresa_id = @empresa_id AND c.clasificacion = @clasificacion AND c.tipo_cfdi <> 'N'
+            WHERE c.empresa_id = @empresa_id AND c.clasificacion = @clasificacion AND c.tipo_cfdi = 'T'
               AND UPPER(em.rfc) = UPPER(re.rfc)
               AND c.fecha_emision >= @desde AND c.fecha_emision < @hasta
               AND COALESCE(c.ruta_xml, '') <> '';", cn);
