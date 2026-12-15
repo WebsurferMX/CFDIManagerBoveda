@@ -377,6 +377,15 @@ catch (Exception ex)
 Bitacora.Configurar(CadenaPostgres(builder.Configuration),
     ex => app.Logger.LogError(ex, "No se pudo registrar un movimiento en la bitácora."));
 
+try
+{
+    new PostgreSqlRepository(CadenaPostgres(builder.Configuration)).AsegurarCfdiPropios();
+}
+catch (Exception ex)
+{
+    app.Logger.LogError(ex, "No se pudo preparar el aviso de facturas emitidas a la propia empresa.");
+}
+
 // Pie de todos los correos: configurable en Herramientas → Correo del sistema.
 {
     var repoPie = new PostgreSqlRepository(CadenaPostgres(builder.Configuration));

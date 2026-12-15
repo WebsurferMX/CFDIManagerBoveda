@@ -104,6 +104,8 @@ cambiados de la carpeta de la empresa; clasifica emitido o recibido por el RFC d
   Un **menú contenedor** (`MenuContenedor`, `Tarea.Menu`; hoy solo `Tareas.MenuSat`) agrupa varias tareas, cada una con su
   permiso: se pinta en el lugar de su primera tarea y se ve con la política `Menu:<clave>` (`MenuHandler`: al menos una de sus
   tareas). El logo del SAT es la clase falsa `bi-sat` de `layout.css` (como `bi-buzon`).
+- **Facturas a la propia empresa**: `AlertaCfdiPropios` (Resumen) lista los CFDI con `emisor_id = receptor_id`, sin
+  traslados ni cancelados, de las empresas del usuario. `cfdi.propio_revisado_por` guarda quién lo revisó (null = se avisa).
 - **Bitácora de movimientos**: tabla `bitacora_movimientos`, que la app solo agrega y consulta (sin purga). Todo pasa por
   `Bitacora.Registrar` o `Bitacora.RegistrarAsync` (`CFDIParser\Services\Bitacora.cs`; la segunda envuelve la operación y
   anota también si falla o se cancela). El usuario sale de `Bitacora.Actual` (`AsyncLocal`): lo pone `CircuitoBitacora` en

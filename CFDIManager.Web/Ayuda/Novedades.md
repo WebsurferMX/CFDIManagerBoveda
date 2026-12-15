@@ -25,6 +25,11 @@ del usuario → **Acerca de**.
 - **Administrar XML** → **Recibidos** incluye las facturas, notas y pagos que la empresa se emitió a sí misma.
 - La columna **Bóveda** de la revisión cuenta los traslados propios, igual que la columna **XML**.
 
+### Aviso de facturas a la propia empresa
+
+- **Resumen** avisa cuando una de tus empresas se emitió una factura, nota o pago a sí misma. El aviso se quita al
+  cancelarse el CFDI o con **Revisada**.
+
 ### Bitácora de movimientos
 
 - Nueva opción **Bitácora** (solo Administrador): qué usuario hizo cada movimiento, cuándo, desde qué equipo y con qué

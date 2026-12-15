@@ -588,6 +588,11 @@ clic en **Consultar**.
 - La barra de colores muestra cuántos CFDI hay de cada tipo, y las tarjetas su importe: **Facturas**, **Nómina**,
   **Notas de crédito**, **Traslados** y **Pagos**.
 
+**Facturas emitidas a la propia empresa.** Si alguna de tus empresas se facturó a sí misma, arriba aparece un aviso con
+RFC, folio, fecha, importe y estado en el SAT. Incluye todas tus empresas, no solo la activa. Deja de salir cuando el
+CFDI queda como cancelado (en **Administrar XML**, **Valida Estado SAT**) o cuando alguien da clic en **Revisada**, que lo
+quita para todos los usuarios. Los traslados no se avisan. El rol Consulta ve el aviso, pero no puede marcarlo.
+
 ### Proyección de IVA
 
 En la pestaña **Proyección de IVA** ves un cálculo estimado del IVA del periodo:

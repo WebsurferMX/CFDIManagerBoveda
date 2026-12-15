@@ -1,0 +1,22 @@
+.propios {
+    flex: 1;
+    min-width: 0;
+}
+
+/* Con muchas facturas la lista se desplaza y no empuja los totales del Resumen. */
+.propios-lista {
+    max-height: 11rem;
+    margin-top: .35rem;
+    overflow: auto;
+    font-size: .85rem;
+}
+
+.propios-lista td {
+    padding: .2rem 1.25rem .2rem 0;
+    white-space: nowrap;
+}
+
+.propios-lista .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}

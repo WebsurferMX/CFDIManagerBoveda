@@ -1,0 +1,97 @@
+@using CFDIParser.Services
+
+@inject PostgreSqlRepository Repo
+@inject AccesoEmpresasService Acceso
+@inject Dialogos Dialogos
+@inject ILogger<AlertaCfdiPropios> Logger
+
+@* CFDI que una empresa se emitió a sí misma, de todas las empresas del usuario. Sin pendientes no se pinta. *@
+@if (Pendientes.Count > 0)
+{
+    <div class="alert alert-warning d-flex align-items-start gap-2 py-2 mb-3" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <div class="propios">
+            <b>Facturas emitidas a la propia empresa: @Pendientes.Count.ToString("N0")</b>
+            <div class="propios-lista">
+                <table>
+                    <tbody>
+                        @foreach (CfdiPropioDto c in Pendientes)
+                        {
+                            <tr @key="c.CfdiId">
+                                <td title="@c.RazonSocial">@c.Rfc</td>
+                                <td title="@c.Uuid">@Tipo(c) <b>@Folio(c)</b></td>
+                                <td>@c.Fecha.ToString("dd/MM/yyyy")</td>
+                                <td class="num">@c.Total.ToString("C2", Mx) @c.Moneda</td>
+                                <td>@(c.EstadoSat.Equals("vigente", StringComparison.OrdinalIgnoreCase) ? "Vigente" : "Sin validar")</td>
+                                @if (PuedeRevisar)
+                                {
+                                    <td>
+                                        <button type="button" class="btn btn-sm btn-outline-warning" @onclick="() => RevisarAsync(c)">
+                                            <i class="bi bi-check2 me-1"></i>Revisada
+                                        </button>
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private static readonly System.Globalization.CultureInfo Mx = System.Globalization.CultureInfo.GetCultureInfo("es-MX");
+
+    private List<CfdiPropioDto> Pendientes = [];
+    private bool PuedeRevisar;
+    private string Usuario = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var usuario = await Acceso.ObtenerUsuarioActualAsync();
+        Usuario = usuario.Identity?.Name ?? "";
+        PuedeRevisar = usuario.IsInRole(Roles.Administrador) || usuario.IsInRole(Roles.Supervisor) || usuario.IsInRole(Roles.Contador);
+        await CargarAsync();
+    }
+
+    private async Task CargarAsync()
+    {
+        try
+        {
+            List<long> empresas = (await Acceso.ObtenerEmpresasPermitidasAsync()).Select(e => e.EmpresaId).ToList();
+            Pendientes = empresas.Count == 0 ? [] : Repo.ObtenerCfdiPropiosPorRevisar(empresas);
+        }
+        catch (Exception ex)
+        {
+            // El aviso no debe impedir que se vea el Resumen.
+            Logger.LogError(ex, "No se pudieron consultar las facturas emitidas a la propia empresa.");
+        }
+    }
+
+    private async Task RevisarAsync(CfdiPropioDto c)
+    {
+        if (!await Dialogos.ConfirmarAsync("Marcar como revisada",
+                $"{c.Rfc} · {Folio(c)} · {c.Total.ToString("C2", Mx)}. El aviso se quita para todos los usuarios.", TipoDialogo.Pregunta, "Marcar"))
+            return;
+
+        try
+        {
+            Repo.MarcarCfdiPropioRevisado(c, Usuario);
+        }
+        catch (Exception ex)
+        {
+            await Dialogos.AvisarAsync("No se pudo marcar", ex.Message, TipoDialogo.Peligro);
+            return;
+        }
+
+        await CargarAsync();
+    }
+
+    private static string Folio(CfdiPropioDto c) => $"{c.Serie} {c.Folio}".Trim() is { Length: > 0 } f ? f : c.Uuid;
+
+    private static string Tipo(CfdiPropioDto c) => c.Tipo switch
+    {
+        "I" => "Factura", "E" => "Nota de crédito", "P" => "Pago", "N" => "Nómina", var t => t
+    };
+}
