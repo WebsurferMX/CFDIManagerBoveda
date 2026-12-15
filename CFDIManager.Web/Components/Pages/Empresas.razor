@@ -352,7 +352,8 @@
                                     <td class="text-end text-nowrap" @onclick:stopPropagation="true">
                                         @{
                                             bool tieneCsf = ConCsf.Contains(empresa.EmpresaId);
-                                            bool puedeBajarCsf = Ciecs.TryGetValue(empresa.EmpresaId, out EstadoCiec? ciecCsf) && ciecCsf.Verificable;
+                                            bool tieneCiecCsf = Ciecs.TryGetValue(empresa.EmpresaId, out EstadoCiec? ciecCsf) && ciecCsf.Verificable;
+                                            bool puedeBajarCsf = tieneCiecCsf || FielSirve(empresa);
                                         }
                                         <div class="acciones-empresa tips-izquierda">
                                             <button type="button" class="accion accion-editar" data-tip="Editar empresa"
@@ -371,9 +372,9 @@
                                                 <i class="ti ti-file-text"></i>
                                             </a>
                                             <button type="button" class="accion accion-csf-bajar"
-                                                    data-tip="@(puedeBajarCsf ? "Descargar la CSF vigente del SAT (con la CIEC) y guardarla" : tieneCsf ? "Descargar la CSF guardada" : "Sin CSF ni CIEC")"
+                                                    data-tip="@(puedeBajarCsf ? "Descargar la CSF vigente del SAT y guardarla" : tieneCsf ? "Descargar la CSF guardada" : "Sin CSF, e.firma vigente ni CIEC")"
                                                     disabled="@((!puedeBajarCsf && !tieneCsf) || DescargandoCsfId is not null)"
-                                                    @onclick="() => DescargarCsf(empresa, puedeBajarCsf)">
+                                                    @onclick="() => DescargarCsf(empresa, puedeBajarCsf, tieneCiecCsf)">
                                                 @if (DescargandoCsfId == empresa.EmpresaId)
                                                 {
                                                     <span class="spinner-border spinner-border-sm"></span>
@@ -760,6 +761,10 @@
         int dias = (int)(vence.Date - DateTime.Today).TotalDays;
         return dias < 0 ? "falta" : dias <= 60 ? "por-vencer" : "vigente";
     }
+
+    /// <summary>La e.firma sirve para entrar al SAT: vigente y del RFC de la empresa.</summary>
+    private bool FielSirve(EmpresaDto e) =>
+        EstadoFiel(e) != "falta" && RfcFiel.TryGetValue(e.EmpresaId, out string? rfc) && rfc == e.Rfc;
 
     // Los que no son Administrador solo ven y editan sus empresas asignadas; las que dan de alta se les asignan.
     private HashSet<long>? EmpresasPermitidas;
@@ -1414,10 +1419,10 @@
     private long? DescargandoCsfId;
 
     /// <summary>
-    /// Con CIEC baja del SAT la constancia vigente (queda guardada y actualiza regímenes);
-    /// sin CIEC entrega la guardada. En ambos casos el navegador descarga el PDF.
+    /// Con e.firma o CIEC baja del SAT la constancia vigente (queda guardada y actualiza regímenes);
+    /// sin ellas entrega la guardada. En ambos casos el navegador descarga el PDF.
     /// </summary>
-    private async Task DescargarCsf(EmpresaDto empresa, bool delSat)
+    private async Task DescargarCsf(EmpresaDto empresa, bool delSat, bool tieneCiec)
     {
         if (DescargandoCsfId is not null)
             return;
@@ -1441,7 +1446,7 @@
         }
         catch (Exception ex)
         {
-            MensajeError = delSat
+            MensajeError = delSat && tieneCiec
                 ? $"{empresa.NombreParaMostrar}: no se pudo descargar la CSF: {ex.Message} Puedes bajarla con captcha en General → CSF con captcha."
                 : $"{empresa.NombreParaMostrar}: no se pudo descargar la CSF: {ex.Message}";
         }

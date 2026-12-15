@@ -299,10 +299,8 @@ html[data-theme="dark"] .as-emision small { color: #9aa6b8; }
     padding-top: .7rem;
 }
 
-.as-vista iframe,
 .as-vista .as-vista-vacia { flex: 1; height: auto; }
 
-.as-vista iframe,
 .as-vista-vacia,
 .as-certificado {
     width: 100%;
@@ -311,8 +309,6 @@ html[data-theme="dark"] .as-emision small { color: #9aa6b8; }
     border-radius: .5rem;
     background: #fff;
 }
-
-.as-vista iframe { display: block; }
 
 .as-vista-vacia {
     display: flex;
@@ -496,7 +492,6 @@ html[data-theme="dark"] .as-emision small { color: #9aa6b8; }
 
 .wc-icono { flex: none; }
 
-html[data-theme="dark"] .as-vista iframe,
 html[data-theme="dark"] .as-vista-vacia { border-color: #2a3b52; background: #0f1826; }
 html[data-theme="dark"] .as-vista-vacia { color: #6b7a90; }
 

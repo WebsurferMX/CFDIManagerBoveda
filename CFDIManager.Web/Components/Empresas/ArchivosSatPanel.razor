@@ -163,12 +163,15 @@
                     {
                         <a class="boton" href="@Url("cif")" target="_blank" title="Ver PDF"><i class="bi bi-box-arrow-up-right"></i> Ver</a>
                     }
-                    @if (TieneCiec)
+                    @if (TieneFiel || TieneCiec)
                     {
                         <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="DescargarConstancia"
-                                title="Baja la constancia vigente del SAT con la e.firma de Accesos SAT, sin captcha">
+                                title="@(TieneFiel ? "Baja la constancia vigente del SAT con la e.firma de Accesos SAT, sin captcha" : "Baja la constancia vigente del SAT con la CIEC por SAT Móvil, sin captcha")">
                             <img src="img/logo-sat-chico.png" alt="SAT" class="logo-boton" />@(Cargando == "CSF" ? " Descargando…" : "")
                         </button>
+                    }
+                    @if (TieneCiec)
+                    {
                         <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="() => AbrirCaptcha(PortalSatDocumentos.Constancia)"
                                 title="Baja la constancia del portal del SAT con la CIEC y captcha">
                             <i class="bi bi-shield-lock"></i> Captcha
@@ -200,12 +203,15 @@
                     {
                         <a class="boton" href="@Url("opinion-sat")" target="_blank" title="Ver PDF"><i class="bi bi-box-arrow-up-right"></i> Ver</a>
                     }
-                    @if (TieneCiec)
+                    @if (TieneFiel || TieneCiec)
                     {
                         <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="DescargarOpinion"
-                                title="Pide una opinión nueva al SAT con la e.firma de Accesos SAT, sin captcha">
+                                title="@(TieneFiel ? "Pide una opinión nueva al SAT con la e.firma de Accesos SAT, sin captcha" : "Pide una opinión nueva al SAT con la CIEC por SAT Móvil, sin captcha")">
                             <img src="img/logo-sat-chico.png" alt="SAT" class="logo-boton" />@(Cargando == "SAT-DESCARGA" ? " Descargando…" : "")
                         </button>
+                    }
+                    @if (TieneCiec)
+                    {
                         <button type="button" class="boton" disabled="@(Cargando != "")" @onclick="() => AbrirCaptcha(PortalSatDocumentos.Opinion)"
                                 title="Baja la opinión del portal del SAT con la CIEC y captcha">
                             <i class="bi bi-shield-lock"></i> Captcha
@@ -329,7 +335,7 @@
             if (clave == "cif" && Cif is not null && Constancias.RutaPdf(EmpresaId) is string rutaCif)
             {
                 documentos.Add(("cif",
-                    new AdjuntoCorreo($"{rfc} Constancia de situación fiscal.pdf", "application/pdf", File.ReadAllBytes(rutaCif)),
+                    new AdjuntoCorreo(ConstanciaFiscalService.NombrePdf(rfc), "application/pdf", File.ReadAllBytes(rutaCif)),
                     "Constancia de situación fiscal",
                     FechaEmisionCif is string emitida ? $"Emitida {emitida}" : $"Cargada {Cif.Cargada:dd/MM/yyyy}"));
             }
@@ -416,10 +422,10 @@
         <InputFile class="d-none" accept=".pdf,application/pdf" OnChange="e => CargarOpinion(e, tipo)" disabled="@(Cargando != "")" />
     </label>;
 
-    /// <summary>Primera página del PDF en un marco (el visor del navegador); ?v= cambia al bajar uno nuevo.</summary>
+    /// <summary>El PDF dibujado en la ficha; ?v= cambia al bajar uno nuevo.</summary>
     private RenderFragment Vista(string? url, DateTime? version, string titulo) => url is null
         ? @<div class="as-vista"><div class="as-vista-vacia"><i class="bi bi-file-earmark-pdf"></i>Sin documento cargado</div></div>
-        : @<div class="as-vista"><iframe src="@($"{url}?v={version?.Ticks}#toolbar=0&navpanes=0&view=FitH")" title="@titulo" loading="lazy"></iframe></div>;
+        : @<div class="as-vista"><CFDIManager.Web.Components.Shared.VistaPdf Url="@($"{url}?v={version?.Ticks}")" Titulo="@titulo" /></div>;
 
     private sealed record DatosCertificado(string EmitidoPara, string Rfc, string EmitidoPor, DateTime Desde, DateTime Hasta,
                                            IReadOnlyList<(string Campo, string Valor)> Campos, string CerBase64);
@@ -665,8 +671,11 @@
         }
         catch (Exception ex)
         {
-            Error = $"No se pudo descargar la opinión: {ex.Message} Puedes bajarla con captcha.";
-            CaptchaDocumento = PortalSatDocumentos.Opinion;
+            Error = $"No se pudo descargar la opinión: {ex.Message}{(TieneCiec ? " Puedes bajarla con captcha." : "")}";
+
+            // El captcha entra con la CIEC.
+            if (TieneCiec)
+                CaptchaDocumento = PortalSatDocumentos.Opinion;
         }
         finally
         {
@@ -709,8 +718,11 @@
         }
         catch (Exception ex)
         {
-            Error = $"No se pudo descargar la constancia: {ex.Message} Puedes bajarla con captcha.";
-            CaptchaDocumento = PortalSatDocumentos.Constancia;
+            Error = $"No se pudo descargar la constancia: {ex.Message}{(TieneCiec ? " Puedes bajarla con captcha." : "")}";
+
+            // El captcha entra con la CIEC.
+            if (TieneCiec)
+                CaptchaDocumento = PortalSatDocumentos.Constancia;
         }
         finally
         {

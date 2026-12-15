@@ -3,6 +3,15 @@
 Lo nuevo de CFDI Manager, de lo más reciente a lo más antiguo. La versión que tienes instalada aparece en el menú
 del usuario → **Acerca de**.
 
+## 15 de diciembre de 2026
+
+### Constancia y opiniones en Empresas
+
+- En **Empresas** → **General**, la constancia y las opiniones se ven en su ficha aunque el navegador esté configurado
+  para descargar los PDF.
+- El PDF de la constancia se guarda, se descarga y se envía por correo con el nombre `Csf_RFC.pdf`.
+- El botón **SAT** de la constancia y de la opinión aparece también en las empresas con e.firma y sin CIEC.
+
 ## 12 de diciembre de 2026
 
 ### Contabilidad Electrónica (Anexo 24)

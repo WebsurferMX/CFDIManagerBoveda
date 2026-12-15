@@ -663,7 +663,7 @@ api.MapGet(
     "/empresa/{empresaId:long}/archivos-sat/{clave}",
     (long empresaId, string clave, bool? descargar,
      CFDIManager.Web.Services.Cif.ConstanciaFiscalService constancias,
-     CFDIManager.Web.Services.Cif.ArchivosSatService archivos) =>
+     CFDIManager.Web.Services.Cif.ArchivosSatService archivos, HttpContext http) =>
     {
         string? ruta = clave switch
         {
@@ -674,9 +674,15 @@ api.MapGet(
             _ => null
         };
 
-        return ruta is null
-            ? Results.NotFound()
-            : Results.File(File.ReadAllBytes(ruta), "application/pdf", descargar == true ? Path.GetFileName(ruta) : null);
+        if (ruta is null)
+            return Results.NotFound();
+
+        // Con el nombre del archivo: al guardarlo desde el navegador no queda como "cif.pdf".
+        var disposicion = new Microsoft.Net.Http.Headers.ContentDispositionHeaderValue(descargar == true ? "attachment" : "inline");
+        disposicion.SetHttpFileName(Path.GetFileName(ruta));
+        http.Response.Headers.ContentDisposition = disposicion.ToString();
+
+        return Results.File(File.ReadAllBytes(ruta), "application/pdf");
     });
 
 // PDF guardado de un comunicado o una notificación del Buzón Tributario (comunicados/… o notificaciones/…).

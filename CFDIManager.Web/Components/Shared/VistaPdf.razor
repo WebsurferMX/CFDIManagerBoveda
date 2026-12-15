@@ -1,0 +1,29 @@
+@inject IJSRuntime JS
+
+@* PDF dibujado en la página con pdf.js (js/vista-pdf.js): no depende del visor ni de los ajustes del navegador. *@
+<div class="vista-pdf" @ref="Contenedor" role="document" aria-label="@Titulo" tabindex="0"></div>
+
+@code {
+    [Parameter, EditorRequired] public string Url { get; set; } = "";
+    [Parameter] public string Titulo { get; set; } = "";
+
+    private ElementReference Contenedor;
+    private string UrlMostrada = "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Url == UrlMostrada)
+            return;
+
+        UrlMostrada = Url;
+
+        try
+        {
+            await JS.InvokeVoidAsync("mostrarPdf", Contenedor, Url);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
+        {
+            // La pantalla se cerró o perdió la conexión; el propio script avisa si el PDF no se puede leer.
+        }
+    }
+}

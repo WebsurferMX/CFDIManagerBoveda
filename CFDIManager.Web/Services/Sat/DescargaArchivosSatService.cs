@@ -112,7 +112,7 @@ public sealed class DescargaArchivosSatService : IDisposable
         string? problema =
             !fiel.EsFiel ? "El certificado de Accesos SAT es un sello digital (CSD); para entrar al SAT se necesita la e.firma."
             : !string.Equals(fiel.Rfc, rfc.Trim(), StringComparison.OrdinalIgnoreCase) ? $"La e.firma es del RFC {fiel.Rfc}, no de {rfc}."
-            : !fiel.EstaVigente ? $"La e.firma venció el {fiel.VigenteHasta:dd/MM/yyyy}; actualízala en Accesos SAT o usa el botón Captcha."
+            : !fiel.EstaVigente ? $"La e.firma venció el {fiel.VigenteHasta:dd/MM/yyyy}; actualízala en Accesos SAT."
             : null;
 
         if (problema is null)

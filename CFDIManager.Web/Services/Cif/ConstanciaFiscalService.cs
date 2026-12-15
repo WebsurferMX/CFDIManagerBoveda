@@ -71,7 +71,7 @@ public sealed class ConstanciaFiscalDto
 
 /// <summary>
 /// Lee la Constancia de Situación Fiscal en PDF y guarda el resultado en
-/// Storage\Cif\{empresa}\ (constancia.pdf y constancia.json). Las tablas se leen por la
+/// Storage\Cif\{empresa}\ (Csf_RFC.pdf y constancia.json). Las tablas se leen por la
 /// posición de cada palabra: así el pie de página ("Página 2 de 2") no se mezcla con los
 /// renglones y los textos que ocupan varias líneas se juntan en su renglón.
 /// </summary>
@@ -140,9 +140,43 @@ public sealed class ConstanciaFiscalService
 
     public string? RutaPdf(long empresaId)
     {
-        string ruta = Path.Combine(Carpeta(empresaId), "constancia.pdf");
-        return File.Exists(ruta) ? ruta : null;
+        string carpeta = Carpeta(empresaId);
+
+        if (!Directory.Exists(carpeta))
+            return null;
+
+        if (PdfEstandar(carpeta) is string actual)
+            return actual;
+
+        string anterior = Path.Combine(carpeta, NombreAnterior);
+
+        if (!File.Exists(anterior))
+            return null;
+
+        // Las guardadas antes del 15/12/2026 se llamaban constancia.pdf: toman el nombre estándar al consultarlas.
+        try
+        {
+            if (Obtener(empresaId)?.Rfc is not { Length: > 0 } rfc)
+                return anterior;
+
+            string ruta = Path.Combine(carpeta, NombrePdf(rfc));
+            File.Move(anterior, ruta);
+            return ruta;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            // En uso, o renombrada por otra consulta al mismo tiempo.
+            return PdfEstandar(carpeta) ?? (File.Exists(anterior) ? anterior : null);
+        }
     }
+
+    private const string NombreAnterior = "constancia.pdf";
+
+    /// <summary>Nombre estándar del PDF de la constancia: Csf_RFC.pdf.</summary>
+    public static string NombrePdf(string rfc) => $"Csf_{rfc.Trim().ToUpperInvariant()}.pdf";
+
+    private static string? PdfEstandar(string carpeta) =>
+        Directory.EnumerateFiles(carpeta, "Csf_*.pdf").OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
 
     /// <summary>Lee el PDF, revisa que sea del RFC de la empresa y lo guarda junto con los datos.</summary>
     public ConstanciaFiscalDto Cargar(long empresaId, string rfcEmpresa, byte[] pdf, string nombreArchivo)
@@ -161,7 +195,14 @@ public sealed class ConstanciaFiscalService
         string carpeta = Carpeta(empresaId);
         Directory.CreateDirectory(carpeta);
 
-        File.WriteAllBytes(Path.Combine(carpeta, "constancia.pdf"), pdf);
+        string ruta = Path.Combine(carpeta, NombrePdf(cif.Rfc));
+        File.WriteAllBytes(ruta, pdf);
+        File.Delete(Path.Combine(carpeta, NombreAnterior));
+
+        // Si cambió el RFC de la empresa, solo queda la constancia vigente.
+        foreach (string otra in Directory.GetFiles(carpeta, "Csf_*.pdf").Where(f => !f.Equals(ruta, StringComparison.OrdinalIgnoreCase)))
+            File.Delete(otra);
+
         File.WriteAllText(Path.Combine(carpeta, "constancia.json"), JsonSerializer.Serialize(cif, OpcionesJson));
 
         return cif;

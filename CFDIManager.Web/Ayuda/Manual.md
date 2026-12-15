@@ -160,9 +160,9 @@ digital (CSD) en lugar de la e.firma.
 La tarjeta muestra el **Vencimiento** del sello y los días que le quedan (amarillo a 60 días o menos, rojo si ya
 venció). **Descargar** baja un ZIP con el `.cer` y el `.key` guardados; **Quitar** lo borra al guardar.
 
-Con la CIEC guardada, en **General** bajas del SAT la constancia y la opinión de cumplimiento con el botón **SAT** de
-cada ficha, sin captcha: entra con la e.firma de Accesos SAT (sin e.firma, por el SAT Móvil). Si no se puede, usa
-**Captcha** (se abre solo cuando falla): escribe el texto de la imagen y da clic en **Descargar**.
+Con la e.firma o la CIEC guardada, en **General** bajas del SAT la constancia y la opinión de cumplimiento con el botón
+**SAT** de cada ficha, sin captcha: entra con la e.firma de Accesos SAT (sin e.firma, con la CIEC por el SAT Móvil). Si
+no se puede y tienes la CIEC guardada, usa **Captcha** (se abre solo cuando falla): escribe el texto de la imagen y da clic en **Descargar**.
 
 Con la e.firma en Accesos SAT, la ficha **Opinión de cumplimiento IMSS** tiene el botón **IMSS**: entra al Buzón IMSS
 con la e.firma y baja una opinión nueva (de 20 segundos a un par de minutos, según qué tan lento esté el IMSS). Cada descarga queda registrada en el historial de
