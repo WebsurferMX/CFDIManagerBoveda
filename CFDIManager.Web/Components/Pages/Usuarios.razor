@@ -562,7 +562,7 @@
         try
         {
             (byte[] contenido, string nombre) = await Task.Run(ReporteAsignaciones.GenerarExcel);
-            await JS.InvokeVoidAsync("descargarArchivoBase64", nombre,
+            await JS.DescargarArchivoAsync(nombre,
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Convert.ToBase64String(contenido));
         }
         catch (Exception ex)
@@ -763,9 +763,15 @@
 
             if (Editando)
             {
+                UsuarioDto? antes = Repo.ObtenerUsuarioPorId(Modelo.UsuarioId);
+                HashSet<long> empresasAntes = Repo.ObtenerEmpresasIdsDeUsuario(Modelo.UsuarioId).ToHashSet();
+                HashSet<string> tareasAntes = Repo.ObtenerTareasDenegadas(Modelo.UsuarioId).ToHashSet();
+
                 UsuarioDto usuario = await ActualizarUsuarioAsync();
                 Repo.GuardarEmpresasDeUsuario(usuario.UsuarioId, Modelo.Empresas);
                 GuardarTareas(usuario.UsuarioId);
+                Bitacora.Registrar(TipoMovimiento.Cambio, "Usuarios", "Guardar usuario",
+                    $"{usuario.NombreUsuario}: {CambiosDeUsuario(antes, usuario, empresasAntes, tareasAntes)}", 0);
                 Recargar(usuario.UsuarioId);
                 MensajeExito = $"Se guardaron los cambios de {usuario.NombreUsuario}.";
             }
@@ -801,6 +807,7 @@
         Verificar(await UserManager.AddToRoleAsync(usuario, Modelo.Rol));
         Repo.GuardarEmpresasDeUsuario(usuario.UsuarioId, Modelo.Empresas);
         GuardarTareas(usuario.UsuarioId);
+        Bitacora.Registrar(TipoMovimiento.Cambio, "Usuarios", "Alta de usuario", $"{usuario.NombreUsuario}, {Modelo.Rol}, {Modelo.Empresas.Count} empresas", 0);
 
         // El usuario ya existe: un fallo del correo solo se informa.
         (bool? enviado, string? errorCorreo) = (null, null);
@@ -832,6 +839,32 @@
             false => $"Se creó el usuario {usuario.NombreUsuario}, pero no se pudo enviar el correo: {errorCorreo}",
             null => $"Se creó el usuario {usuario.NombreUsuario}."
         };
+    }
+
+    /// <summary>Qué cambió al guardar, para la bitácora.</summary>
+    private string CambiosDeUsuario(UsuarioDto? antes, UsuarioDto despues, HashSet<long> empresasAntes, HashSet<string> tareasAntes)
+    {
+        var cambios = new List<string>();
+
+        if (Modelo.RolOriginal != Modelo.Rol) cambios.Add($"rol {Modelo.RolOriginal} → {Modelo.Rol}");
+        if (antes?.Activo != despues.Activo) cambios.Add(despues.Activo ? "activado" : "desactivado");
+        if (antes?.NombreCompleto != despues.NombreCompleto) cambios.Add($"nombre {antes?.NombreCompleto} → {despues.NombreCompleto}");
+        if (antes?.Email != despues.Email) cambios.Add($"correo {antes?.Email} → {despues.Email}");
+
+        string Rfcs(IEnumerable<long> ids) => string.Join(", ", ids.Select(id => ListaEmpresas.FirstOrDefault(e => e.EmpresaId == id)?.Rfc ?? $"#{id}"));
+        string[] tareasAhora = Repo.ObtenerTareasDenegadas(despues.UsuarioId).ToArray();
+
+        void Agregar(string titulo, string lista)
+        {
+            if (lista != "") cambios.Add($"{titulo}: {lista}");
+        }
+
+        Agregar("empresas agregadas", Rfcs(Modelo.Empresas.Except(empresasAntes)));
+        Agregar("empresas quitadas", Rfcs(empresasAntes.Except(Modelo.Empresas)));
+        Agregar("tareas agregadas", string.Join(", ", tareasAntes.Except(tareasAhora)));
+        Agregar("tareas quitadas", string.Join(", ", tareasAhora.Except(tareasAntes)));
+
+        return cambios.Count == 0 ? "sin cambios" : string.Join("; ", cambios);
     }
 
     private async Task<UsuarioDto> ActualizarUsuarioAsync()
@@ -969,6 +1002,7 @@
             Verificar(await UserManager.SetLockoutEndDateAsync(usuario, null));
             Verificar(await UserManager.ResetAccessFailedCountAsync(usuario));
 
+            Bitacora.Registrar(TipoMovimiento.Cambio, "Usuarios", "Desbloquear usuario", usuario.NombreUsuario, 0);
             Recargar(usuario.UsuarioId);
             MensajeExito = $"Se desbloqueó a {usuario.NombreUsuario}.";
         }

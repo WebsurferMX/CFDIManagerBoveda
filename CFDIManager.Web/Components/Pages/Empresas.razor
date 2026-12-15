@@ -183,6 +183,7 @@
             else
             {
                 <div class="table-container alto-ventana">
+                    <CFDIManager.Web.Components.Shared.SeguirEmpresaActiva Visible="@(TabActiva == "Lista")" />
                     <table class="companies-table">
                         <thead>
                             <tr>
@@ -220,7 +221,8 @@
                         <tbody>
                             @foreach (EmpresaDto empresa in EmpresasFiltradas)
                             {
-                                <tr class="@(EmpresaContext.EmpresaId == empresa.EmpresaId ? "active-company-row" : "") @(Modelo.EmpresaId == empresa.EmpresaId ? "selected-company-row" : "") @(empresa.Activa ? "" : "fila-inactiva")">
+                                <tr data-empresa="@empresa.EmpresaId"
+                                    class="@CFDIManager.Web.Components.Shared.SeguirEmpresaActiva.Clase(EmpresaContext, empresa.EmpresaId) @(EmpresaContext.EmpresaId == empresa.EmpresaId ? "active-company-row" : "") @(Modelo.EmpresaId == empresa.EmpresaId ? "selected-company-row" : "") @(empresa.Activa ? "" : "fila-inactiva")">
                                     <td class="num-col">@empresa.EmpresaId</td>
                                     <td class="rfc-cell">
                                         <button type="button" class="abrir-empresa" title="Modificar empresa"
@@ -986,7 +988,7 @@
             };
 
             (byte[] contenido, string nombre) = await Task.Run(() => excel ? ExportadorTabla.Excel(tabla) : ExportadorTabla.Pdf(tabla));
-            await JS.InvokeVoidAsync("descargarArchivoBase64", nombre, excel ? ExportadorTabla.TipoExcel : ExportadorTabla.TipoPdf,
+            await JS.DescargarArchivoAsync(nombre, excel ? ExportadorTabla.TipoExcel : ExportadorTabla.TipoPdf,
                 Convert.ToBase64String(contenido));
         }
         catch (Exception ex)
@@ -1006,7 +1008,7 @@
         try
         {
             (byte[] contenido, string nombre) = await Task.Run(ReporteAsignaciones.GenerarExcel);
-            await JS.InvokeVoidAsync("descargarArchivoBase64", nombre,
+            await JS.DescargarArchivoAsync(nombre,
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Convert.ToBase64String(contenido));
         }
         catch (Exception ex)
@@ -1442,7 +1444,7 @@
             string ruta = Constancias.RutaPdf(empresa.EmpresaId)
                 ?? throw new InvalidOperationException("no hay constancia guardada.");
             byte[] pdf = await File.ReadAllBytesAsync(ruta);
-            await JS.InvokeVoidAsync("descargarArchivoBase64", Path.GetFileName(ruta), "application/pdf", Convert.ToBase64String(pdf));
+            await JS.DescargarArchivoAsync(Path.GetFileName(ruta), "application/pdf", Convert.ToBase64String(pdf));
         }
         catch (Exception ex)
         {

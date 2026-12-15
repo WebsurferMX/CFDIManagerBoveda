@@ -281,7 +281,7 @@
         bool recibida = ModoRecibida;
         EjercicioNomina ej = Ejercicio;
         byte[] archivo = await Task.Run(() => recibida ? Visor.GenerarExcelRecibida(ej) : Visor.GenerarExcel(ej, Enterado));
-        await JS.InvokeVoidAsync("descargarArchivoBase64", $"{EmpresaContext.Rfc} {(recibida ? "Nomina recibida" : "Visor nomina")} {Anio}.xlsx",
+        await JS.DescargarArchivoAsync($"{EmpresaContext.Rfc} {(recibida ? "Nomina recibida" : "Visor nomina")} {Anio}.xlsx",
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Convert.ToBase64String(archivo));
     }
 
@@ -1142,7 +1142,7 @@
         if (Sat?.DetalleMensual is not { } dm)
             return;
         byte[] contenido = VisorNominaService.GenerarExcelMensualSat(dm, Anio);
-        await JS.InvokeVoidAsync("descargarArchivoBase64", $"{EmpresaContext.Rfc} Detalle mensual SAT {Anio}.xlsx",
+        await JS.DescargarArchivoAsync($"{EmpresaContext.Rfc} Detalle mensual SAT {Anio}.xlsx",
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Convert.ToBase64String(contenido));
     }
 

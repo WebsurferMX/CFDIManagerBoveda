@@ -388,7 +388,7 @@
                     .ToDictionary(h => h.HallazgoId, h => CfdiPorHallazgo.TryGetValue(h.HallazgoId, out var l) ? l : Repo.ObtenerCfdiHallazgoRiesgo(h.HallazgoId));
                 return ExcelRiesgo.Generar(e, empresa.Rfc, empresa.NombreParaMostrar, cfdi);
             });
-            await JS.InvokeVoidAsync("descargarArchivoBase64", $"{empresa.Rfc} Riesgo fiscal {e.Anio}-{e.Mes:00}.xlsx",
+            await JS.DescargarArchivoAsync($"{empresa.Rfc} Riesgo fiscal {e.Anio}-{e.Mes:00}.xlsx",
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Convert.ToBase64String(contenido));
         }
         catch (Exception ex)

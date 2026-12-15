@@ -44,7 +44,7 @@ PostgreSQL, base `cfdi_manager`. Tablas principales:
 | Empresas | `empresas`, `empresas_sat` (e.firma, CIEC, descarga automática), `empresa_certificados`, `empresas_sinube` |
 | SAT | `sat_solicitudes`, `sat_paquetes`, `sat_descargas`, `sat_metadatos`, `sat_metadatos_periodos`, `sat_cierres`, `efos_sat`, `efos_sat_cargas` |
 | Usuarios | `usuarios`, `roles`, `usuario_roles`, `usuario_empresas`, `usuario_tareas_denegadas` |
-| Otros | `configuracion_app` (ajustes clave–valor), `configuracion_correo`, `correos_enviados`, `sinube_envios`, `respaldos`, `proteccion_llaves`, `diot_proveedores` (copia del catálogo de proveedores de SINUBE para la DIOT) |
+| Otros | `configuracion_app` (ajustes clave–valor), `configuracion_correo`, `correos_enviados`, `sinube_envios`, `bitacora_movimientos`, `respaldos`, `proteccion_llaves`, `diot_proveedores` (copia del catálogo de proveedores de SINUBE para la DIOT) |
 
 **Cambios a la base sin migraciones destructivas.** Las tablas y columnas nuevas se crean solas al arrancar o al usar
 la pantalla, con `CREATE TABLE IF NOT EXISTS` y `ALTER TABLE … ADD COLUMN IF NOT EXISTS` en los métodos
@@ -104,6 +104,14 @@ cambiados de la carpeta de la empresa; clasifica emitido o recibido por el RFC d
   Un **menú contenedor** (`MenuContenedor`, `Tarea.Menu`; hoy solo `Tareas.MenuSat`) agrupa varias tareas, cada una con su
   permiso: se pinta en el lugar de su primera tarea y se ve con la política `Menu:<clave>` (`MenuHandler`: al menos una de sus
   tareas). El logo del SAT es la clase falsa `bi-sat` de `layout.css` (como `bi-buzon`).
+- **Bitácora de movimientos**: tabla `bitacora_movimientos`, que la app solo agrega y consulta (sin purga). Todo pasa por
+  `Bitacora.Registrar` o `Bitacora.RegistrarAsync` (`CFDIParser\Services\Bitacora.cs`; la segunda envuelve la operación y
+  anota también si falla o se cancela). El usuario sale de `Bitacora.Actual` (`AsyncLocal`): lo pone `CircuitoBitacora` en
+  cada acción de la pantalla y el middleware de `Program.cs` en las peticiones HTTP; los `Task.Run` lo heredan y, sin él,
+  queda como `Sistema (automático)`. Guarda el nombre de usuario y el RFC como texto, sin llaves foráneas. Si no se puede escribir,
+  el error va al registro de la app y la operación sigue. Las descargas en base64 usan `JS.DescargarArchivoAsync`
+  (`BitacoraWeb.cs`), nunca `descargarArchivoBase64` directo. Al agregar una salida nueva hay que registrarla, sin
+  contraseñas ni el cuerpo de los correos.
 - **Empresas por usuario**: `usuario_empresas` (el Administrador ve todas).
 - **Contraseñas guardadas** (CIEC, e.firma, SMTP, SINUBE): cifradas con Data Protection. Con la variable
   `CFDI_CLAVE_MAESTRA` las llaves van cifradas en `proteccion_llaves` (la misma clave en todos los equipos); sin ella,

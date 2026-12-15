@@ -345,7 +345,7 @@
             EmpresaDto empresa = Empresa;
             var (contenido, nombre, _) = await Task.Run(() => Sinube.GenerarZipRenombrado(empresa, config, ZipEmitidos, periodo));
 
-            await JS.InvokeVoidAsync("descargarArchivoBase64", nombre, "application/zip", Convert.ToBase64String(contenido));
+            await JS.DescargarArchivoAsync(nombre, "application/zip", Convert.ToBase64String(contenido));
         }
         catch (Exception ex)
         {

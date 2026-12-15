@@ -53,6 +53,7 @@ public partial class PostgreSqlRepository
         cmd.Parameters.AddWithValue("@anio", anio);
         cmd.Parameters.AddWithValue("@importe", importe);
         cmd.ExecuteNonQuery();
+        Bitacora.Registrar(TipoMovimiento.Cambio, "Resumen", "Guardar saldo inicial de IVA", $"{anio}: {importe:N2}", empresaId);
     }
 
     /// <summary>

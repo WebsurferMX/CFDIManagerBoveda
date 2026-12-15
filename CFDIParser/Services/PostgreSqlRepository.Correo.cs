@@ -133,6 +133,7 @@ public partial class PostgreSqlRepository
         cmd.Parameters.AddWithValue("url_aplicacion", c.UrlAplicacion ?? "");
         cmd.Parameters.AddWithValue("habilitado", c.Habilitado);
         cmd.ExecuteNonQuery();
+        Bitacora.Registrar(TipoMovimiento.Cambio, "Correo", "Guardar cuenta de correo del sistema", empresaId: 0);
     }
 
     public void RegistrarCorreoEnviado(CorreoEnviadoDto correo)
@@ -258,6 +259,7 @@ public partial class PostgreSqlRepository
         cmd.Parameters.AddWithValue("remitente_nombre", c.RemitenteNombre ?? "");
         cmd.Parameters.AddWithValue("habilitado", c.Habilitado);
         cmd.ExecuteNonQuery();
+        Bitacora.Registrar(TipoMovimiento.Cambio, "Correo", "Guardar Mi correo", empresaId: 0);
     }
 
     /// <summary>Guarda el mensaje, la copia y la firma del usuario (vacíos: usa los del sistema).</summary>

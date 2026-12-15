@@ -120,12 +120,19 @@ public class SatDescargaService : ISatDescargaService
         return await CrearCliente(fiel).AutenticarAsync(cancelacion);
     }
 
-    public async Task<SolicitudSatDto> CrearSolicitudAsync(
+    public Task<SolicitudSatDto> CrearSolicitudAsync(
         EmpresaDto empresa,
         ParametrosSolicitudSat p,
         CancellationToken cancelacion = default,
         bool automatica = false,
-        string origen = "")
+        string origen = "") =>
+        Bitacora.RegistrarAsync(TipoMovimiento.Salida, "Descargas SAT", "Solicitar CFDI al SAT", empresa.EmpresaId,
+            () => CrearSolicitudAsyncSinBitacora(empresa, p, cancelacion, automatica, origen),
+            detalle: s => $"{s.Estado} {s.IdSolicitudSat}".Trim(),
+            datos: $"{(p.Recibidos ? "Recibidos" : "Emitidos")}{(p.Metadatos ? " (metadatos)" : "")} del {p.FechaInicial:dd/MM/yyyy} al {p.FechaFinal:dd/MM/yyyy}",
+            error: s => s.Estado == "Rechazada" ? s.Mensaje : null);
+
+    private async Task<SolicitudSatDto> CrearSolicitudAsyncSinBitacora(EmpresaDto empresa, ParametrosSolicitudSat p, CancellationToken cancelacion, bool automatica, string origen)
     {
         if (p.FechaFinal < p.FechaInicial)
         {
@@ -214,10 +221,17 @@ public class SatDescargaService : ISatDescargaService
 
     private const int MaximoAjusteSegundos = 10;
 
-    public async Task<SolicitudSatDto> CrearSolicitudPorUuidAsync(
+    public Task<SolicitudSatDto> CrearSolicitudPorUuidAsync(
         EmpresaDto empresa,
         string uuid,
-        CancellationToken cancelacion = default)
+        CancellationToken cancelacion = default) =>
+        Bitacora.RegistrarAsync(TipoMovimiento.Salida, "Descargas SAT", "Solicitar CFDI al SAT", empresa.EmpresaId,
+            () => CrearSolicitudPorUuidAsyncSinBitacora(empresa, uuid, cancelacion),
+            detalle: s => $"{s.Estado} {s.IdSolicitudSat}".Trim(),
+            datos: $"UUID {uuid}",
+            error: s => s.Estado == "Rechazada" ? s.Mensaje : null);
+
+    private async Task<SolicitudSatDto> CrearSolicitudPorUuidAsyncSinBitacora(EmpresaDto empresa, string uuid, CancellationToken cancelacion)
     {
         if (!Guid.TryParse(uuid, out _))
         {
@@ -286,13 +300,18 @@ public class SatDescargaService : ISatDescargaService
         return solicitud;
     }
 
-    public async Task<SolicitudSatDto> DescargarAsync(
+    public Task<SolicitudSatDto> DescargarAsync(
         EmpresaDto empresa,
         string solicitudId,
         IProgress<string>? progreso = null,
         CancellationToken cancelacion = default,
         IReadOnlySet<string>? soloUuids = null,
-        bool soloNuevos = false)
+        bool soloNuevos = false) =>
+        Bitacora.RegistrarAsync(TipoMovimiento.Entrada, "Descargas SAT", "Descargar solicitud del SAT", empresa.EmpresaId,
+            () => DescargarAsyncSinBitacora(empresa, solicitudId, progreso, cancelacion, soloUuids, soloNuevos),
+            detalle: s => $"{(s.Recibidos ? "Recibidos" : "Emitidos")} del {s.FechaInicial:dd/MM/yyyy} al {s.FechaFinal:dd/MM/yyyy}: {s.Mensaje}");
+
+    private async Task<SolicitudSatDto> DescargarAsyncSinBitacora(EmpresaDto empresa, string solicitudId, IProgress<string>? progreso, CancellationToken cancelacion, IReadOnlySet<string>? soloUuids, bool soloNuevos)
     {
         SolicitudSatDto solicitud = await ObtenerAsync(empresa.EmpresaId, solicitudId);
 
@@ -369,9 +388,14 @@ public class SatDescargaService : ISatDescargaService
             .ToList();
     }
 
-    public async Task<SolicitudSatDto> CancelarAsync(
+    public Task<SolicitudSatDto> CancelarAsync(
         long empresaId,
-        string solicitudId)
+        string solicitudId) =>
+        Bitacora.RegistrarAsync(TipoMovimiento.Cambio, "Descargas SAT", "Cancelar solicitud", empresaId,
+            () => CancelarAsyncSinBitacora(empresaId, solicitudId),
+            detalle: s => s.IdSolicitudSat);
+
+    private async Task<SolicitudSatDto> CancelarAsyncSinBitacora(long empresaId, string solicitudId)
     {
         SolicitudSatDto solicitud = await ObtenerAsync(empresaId, solicitudId);
 
@@ -395,9 +419,14 @@ public class SatDescargaService : ISatDescargaService
         string solicitudId) =>
         EliminarVariasAsync(empresaId, [solicitudId]);
 
-    public async Task<int> EliminarVariasAsync(
+    public Task<int> EliminarVariasAsync(
         long empresaId,
-        IReadOnlyCollection<string> solicitudIds)
+        IReadOnlyCollection<string> solicitudIds) =>
+        Bitacora.RegistrarAsync(TipoMovimiento.Cambio, "Descargas SAT", "Eliminar solicitudes", empresaId,
+            () => EliminarVariasAsyncSinBitacora(empresaId, solicitudIds),
+            detalle: n => $"{n} solicitudes");
+
+    private async Task<int> EliminarVariasAsyncSinBitacora(long empresaId, IReadOnlyCollection<string> solicitudIds)
     {
         string archivo = RutaSolicitudes(empresaId);
 

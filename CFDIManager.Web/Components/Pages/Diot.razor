@@ -620,7 +620,7 @@
         if (ConciliacionDelPeriodo is not DiotConciliacion c)
             return;
 
-        await JS.InvokeVoidAsync("descargarArchivoBase64", c.NombreExcel,
+        await JS.DescargarArchivoAsync(c.NombreExcel,
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Convert.ToBase64String(DiotService.ExcelConciliacion(c)));
     }
 
@@ -738,7 +738,7 @@
         if (ResultadoDelPeriodo is not DiotCalculo r)
             return;
 
-        await JS.InvokeVoidAsync("descargarArchivoBase64", r.NombreTxt, "text/plain", Convert.ToBase64String(DiotService.GenerarTxt(r)));
+        await JS.DescargarArchivoAsync(r.NombreTxt, "text/plain", Convert.ToBase64String(DiotService.GenerarTxt(r)));
     }
 
     /// <summary>Importe como va al TXT: pesos enteros con el redondeo del art. 20 del CFF.</summary>

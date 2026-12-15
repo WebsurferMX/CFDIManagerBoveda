@@ -912,7 +912,11 @@
                 detalle: "Se vuelven a leer todos sus XML; con miles puede tardar varios minutos. El Estado SAT y las validaciones se conservan."))
             return;
 
-        if (!Resincronizacion.Iniciar(empresa))
+        bool iniciada = Resincronizacion.Iniciar(empresa);
+        Bitacora.Registrar(TipoMovimiento.Cambio, "Herramientas", "Re-sincronizar con la bóveda", empresaId: empresa.EmpresaId,
+            error: iniciada ? null : "Había otra sincronización en curso");
+
+        if (!iniciada)
             Error = "No se pudo iniciar: hay una sincronización de la bóveda en curso. Intenta en unos minutos.";
     }
 
@@ -925,6 +929,7 @@
             return;
 
         int quitados = Resincronizacion.QuitarSinXml(r.EmpresaId);
+        Bitacora.Registrar(TipoMovimiento.Cambio, "Herramientas", "Quitar CFDI sin XML", $"{quitados:N0} CFDI", r.EmpresaId);
         Exito = $"Se quitaron {quitados:N0} CFDI sin XML de {r.Nombre}.";
     }
 
@@ -1163,7 +1168,8 @@
 
         try
         {
-            ResultadoRestauracion resultado = await Task.Run(() => Restauraciones.RestaurarAsync(r.Archivo, RestaurarContrasena, CancellationToken.None));
+            ResultadoRestauracion resultado = await Bitacora.RegistrarAsync(TipoMovimiento.Cambio, "Herramientas", "Restaurar respaldo", 0,
+                () => Task.Run(() => Restauraciones.RestaurarAsync(r.Archivo, RestaurarContrasena, CancellationToken.None)), datos: r.Archivo);
             RestaurarContrasena = "";
             RespaldoElegido = null;
             RestaurarConfirmado = false;
@@ -1244,7 +1250,9 @@
 
         try
         {
-            string zip = await Task.Run(() => Exportacion.ExportarAsync(EmpresasMigrar, carpeta, MigrarContrasena, CancellationToken.None));
+            string zip = await Bitacora.RegistrarAsync(TipoMovimiento.Salida, "Herramientas", "Generar paquete de migración", 0,
+                () => Task.Run(() => Exportacion.ExportarAsync(EmpresasMigrar, carpeta, MigrarContrasena, CancellationToken.None)),
+                detalle: z => z, datos: $"{EmpresasMigrar.Count} empresas");
             MigrarContrasena = MigrarConfirmacion = "";
             Exito = $"Paquete generado: {zip}. Cópialo a una carpeta del servidor e impórtalo ahí en Herramientas → Migración con la misma contraseña. " +
                     "Lleva las contraseñas guardadas: no lo compartas por correo ni lo dejes en una carpeta pública.";
@@ -1326,8 +1334,10 @@
 
         try
         {
-            string detalle = await Task.Run(() => Importacion.ImportarAsync(p.Archivo, ImportarContrasena, NombresImportar,
-                RespaldarAntes && RespaldoGuardado != "", CancellationToken.None));
+            string detalle = await Bitacora.RegistrarAsync(TipoMovimiento.Entrada, "Herramientas", "Importar paquete de migración", 0,
+                () => Task.Run(() => Importacion.ImportarAsync(p.Archivo, ImportarContrasena, NombresImportar,
+                    RespaldarAntes && RespaldoGuardado != "", CancellationToken.None)),
+                detalle: x => x, datos: p.Archivo);
             Exito = $"Migración terminada: {detalle} Los usuarios entran con la misma contraseña que tenían.";
             Revision = null;
             PaqueteElegido = null;
@@ -1377,6 +1387,7 @@
             return;
 
         DescargaSat.ForzarVentanaAhora();
+        Bitacora.Registrar(TipoMovimiento.Salida, "Descargas SAT", "Forzar ventana de descarga", $"{empresas} empresas", 0);
         Exito = $"Ventana pedida para {empresas} empresas: la descarga corre ya; el SAT tarda de minutos a horas en entregar cada paquete.";
     }
 

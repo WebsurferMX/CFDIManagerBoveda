@@ -37,6 +37,7 @@ public sealed class CuentasUsuarioService(
         usuario.AccesosFallidos = 0;
 
         Verificar(await userManager.UpdateSecurityStampAsync(usuario));
+        Bitacora.Registrar(TipoMovimiento.Cambio, "Usuarios", "Restablecer contraseña", usuario.NombreUsuario, 0);
 
         return temporal;
     }
@@ -55,6 +56,7 @@ public sealed class CuentasUsuarioService(
         }
 
         Verificar(await userManager.DeleteAsync(usuario));
+        Bitacora.Registrar(TipoMovimiento.Cambio, "Usuarios", "Eliminar usuario", usuario.NombreUsuario, 0);
     }
 
     public Task EnviarBienvenidaAsync(UsuarioDto usuario, string rol, string? passwordTemporal, string enviadoPor)

@@ -223,7 +223,7 @@
 
             <div class="campo">
                 <label>Contraseña de la llave</label>
-                <InputText type="password" @bind-Value="PasswordKey" />
+                <InputText type="password" autocomplete="new-password" form="fiel-sin-formulario" @bind-Value="PasswordKey" />
                 @if (PasswordKeyIlegible is not null && PasswordKey == "")
                 {
                     <small class="text-warning">La contraseña guardada no se puede leer en este equipo; captúrala de nuevo.</small>
@@ -612,7 +612,7 @@ private async Task DescargarCsd()
             }
         }
 
-        await JS.InvokeVoidAsync("descargarArchivoBase64", $"CSD_{rfc}.zip", "application/zip", Convert.ToBase64String(ms.ToArray()));
+        await JS.DescargarArchivoAsync($"CSD_{rfc}.zip", "application/zip", Convert.ToBase64String(ms.ToArray()));
     }
     finally
     {
@@ -740,8 +740,12 @@ public void ValidarFiel(string rfcEmpresa)
     byte[]? cer = CerSubido ?? LeerGuardado(RutaCerGuardada);
     byte[]? key = KeySubido ?? LeerGuardado(RutaKeyGuardada);
 
-    if (cer is null && key is null && string.IsNullOrEmpty(PasswordKey))
+    // Sin archivos no hay e.firma que registrar: una contraseña sola (p. ej. la que llena el navegador) no se guarda.
+    if (cer is null && key is null)
+    {
+        PasswordKey = PasswordKeyGuardada;
         return;
+    }
 
     if (cer is null)
         throw new InvalidOperationException("Falta el archivo .cer de la e.firma.");

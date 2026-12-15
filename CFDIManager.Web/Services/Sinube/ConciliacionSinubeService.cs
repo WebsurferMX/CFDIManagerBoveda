@@ -96,8 +96,13 @@ public class ConciliacionSinubeService(
         public Entidad? EntidadSinube;
     }
 
-    public async Task<ResultadoConciliacion> ConciliarAsync(
-        EmpresaDto empresa, TipoConciliacion tipo, int anio, int mes, CancellationToken cancelacion = default)
+    public Task<ResultadoConciliacion> ConciliarAsync(
+        EmpresaDto empresa, TipoConciliacion tipo, int anio, int mes, CancellationToken cancelacion = default) =>
+        Bitacora.RegistrarAsync(TipoMovimiento.Entrada, "SINUBE", "Conciliar con SINUBE", empresa.EmpresaId,
+            () => ConciliarAsyncSinBitacora(empresa, tipo, anio, mes, cancelacion),
+            datos: $"{Titulo(tipo)} {anio}-{mes:00}");
+
+    private async Task<ResultadoConciliacion> ConciliarAsyncSinBitacora(EmpresaDto empresa, TipoConciliacion tipo, int anio, int mes, CancellationToken cancelacion)
     {
         var reloj = System.Diagnostics.Stopwatch.StartNew();
         Entidad e = tipo == TipoConciliacion.Clientes ? Clientes : Proveedores;

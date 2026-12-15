@@ -1312,7 +1312,7 @@
             (byte[] contenido, string nombre) = await Task.Run(() => excel
                 ? (ReporteAcusesExcel.Generar(acuses, razonSocial, rfc, logo), $"{tabla.NombreArchivo}_{DateTime.Now:yyyyMMdd_HHmm}.xlsx")
                 : ExportadorTabla.Pdf(tabla));
-            await JS.InvokeVoidAsync("descargarArchivoBase64", nombre, excel ? ExportadorTabla.TipoExcel : ExportadorTabla.TipoPdf, Convert.ToBase64String(contenido));
+            await JS.DescargarArchivoAsync(nombre, excel ? ExportadorTabla.TipoExcel : ExportadorTabla.TipoPdf, Convert.ToBase64String(contenido));
         }
         catch (Exception ex)
         {
@@ -1345,8 +1345,7 @@
             if (archivo is null)
                 Error = "El SAT no regresó el archivo.";
             else
-                await JS.InvokeVoidAsync("descargarArchivoBase64",
-                    tipo switch
+                await JS.DescargarArchivoAsync(tipo switch
                     {
                         // Como los nombra el SAT.
                         ArchivoAcuseSat.Recepcion => $"AR_{acuse.Folio}{archivo.Extension}",
@@ -1462,11 +1461,11 @@
     }
 
     private async Task DescargarAcuse(EnvioContabilidadSat r) =>
-        await JS.InvokeVoidAsync("descargarArchivoBase64", $"{Path.GetFileNameWithoutExtension(r.Nombre)}-{r.Folio}-acuse.pdf", "application/pdf", Convert.ToBase64String(r.Acuse!));
+        await JS.DescargarArchivoAsync($"{Path.GetFileNameWithoutExtension(r.Nombre)}-{r.Folio}-acuse.pdf", "application/pdf", Convert.ToBase64String(r.Acuse!));
 
     private async Task DescargarZip(ArchivoContabilidad a) =>
-        await JS.InvokeVoidAsync("descargarArchivoBase64", a.NombreBase + ".zip", "application/zip", Convert.ToBase64String(a.Zip()));
+        await JS.DescargarArchivoAsync(a.NombreBase + ".zip", "application/zip", Convert.ToBase64String(a.Zip()));
 
     private async Task DescargarXml(ArchivoContabilidad a) =>
-        await JS.InvokeVoidAsync("descargarArchivoBase64", a.NombreBase + ".xml", "application/xml", Convert.ToBase64String(a.Xml));
+        await JS.DescargarArchivoAsync(a.NombreBase + ".xml", "application/xml", Convert.ToBase64String(a.Xml));
 }

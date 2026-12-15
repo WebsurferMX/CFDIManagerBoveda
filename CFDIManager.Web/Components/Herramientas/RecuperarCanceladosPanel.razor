@@ -433,8 +433,7 @@
     private async Task DescargarExcel()
     {
         byte[] contenido = Recuperacion.GenerarExcel(EmpresaContext.EmpresaActiva!, Recibidos, Anio, Mes, Filas.Where(f => !f.EnBoveda));
-        await JS.InvokeVoidAsync("descargarArchivoBase64",
-            $"Cancelados_sin_XML_{(Recibidos ? "recibidos" : "emitidos")}_{EmpresaContext.Rfc}_{Anio}{Mes:00}.xlsx",
+        await JS.DescargarArchivoAsync($"Cancelados_sin_XML_{(Recibidos ? "recibidos" : "emitidos")}_{EmpresaContext.Rfc}_{Anio}{Mes:00}.xlsx",
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Convert.ToBase64String(contenido));
     }
 

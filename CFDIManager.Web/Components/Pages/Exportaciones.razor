@@ -308,8 +308,7 @@
         string contenidoBase64 = Convert.ToBase64String(
             resultado.Contenido);
 
-        await JS.InvokeVoidAsync(
-            "descargarArchivoBase64",
+        await JS.DescargarArchivoAsync(
             resultado.NombreArchivo,
             resultado.TipoContenido,
             contenidoBase64);

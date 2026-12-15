@@ -367,6 +367,12 @@ public sealed class CorreoService(PostgreSqlRepository repo, IDataProtectionProv
 
     private void Registrar(MensajeCorreo mensaje, string remitente, string? error)
     {
+        // Solo asunto, destinatarios y nombres de adjuntos: el cuerpo puede llevar una contraseña temporal.
+        Bitacora.Registrar(TipoMovimiento.Salida, "Correo", "Enviar correo",
+            $"{mensaje.Tipo}: {mensaje.Asunto} · Para: {string.Join(", ", mensaje.Para.Concat(mensaje.Cc))}" +
+            (mensaje.Adjuntos.Count > 0 ? $" · Adjuntos: {string.Join(", ", mensaje.Adjuntos.Select(a => a.Nombre))}" : "") +
+            $" · Desde: {remitente}", mensaje.EmpresaId, error);
+
         try
         {
             repo.RegistrarCorreoEnviado(new CorreoEnviadoDto

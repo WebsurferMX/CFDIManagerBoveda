@@ -1,0 +1,229 @@
+@page "/configuracion/bitacora"
+@attribute [Authorize(Policy = "Tarea:bitacora")]
+
+@using CFDIManager.Web.Services.Exportacion
+@using CFDIParser.Services
+
+@inject PostgreSqlRepository Repo
+@inject IJSRuntime JS
+
+<PageTitle>Bitácora</PageTitle>
+
+<div class="pagina-fichas d-flex flex-column gap-3 pb-4" style="--acento: #7c3aed">
+    <header class="encabezado mb-0">
+        <div>
+            <span class="eyebrow">Configuración</span>
+            <h1>Bitácora de movimientos</h1>
+        </div>
+
+        <div class="encabezado-derecha">
+            <button type="button" class="boton exito" @onclick="Exportar" disabled="@(Ocupado || Lista.Count == 0)">
+                <i class="bi bi-file-earmark-excel"></i> Excel
+            </button>
+        </div>
+    </header>
+
+    @if (!string.IsNullOrEmpty(Mensaje))
+    {
+        <Aviso Tipo="TipoDialogo.Peligro" Texto="@Mensaje" OnCerrar="() => Mensaje = null" Clase="mb-0 shadow-sm" />
+    }
+
+    <section class="kpis-mini kpis-medianos kpis-iguales">
+        <KpiMini Titulo="Movimientos" Valor="@Resumen.Total.ToString("N0")" Icono="bi-list-check" Tono="violeta" />
+        <KpiMini Titulo="Salidas" Valor="@Resumen.Salidas.ToString("N0")" Icono="bi-box-arrow-up-right" Tono="azul" />
+        <KpiMini Titulo="Usuarios" Valor="@Resumen.Usuarios.ToString("N0")" Icono="bi-people" Tono="teal" />
+        <KpiMini Titulo="Con error" Valor="@Resumen.Errores.ToString("N0")" Icono="bi-exclamation-triangle" Tono="rojo" />
+    </section>
+
+    <div class="card tarjeta-color con-relieve" style="--tono: #7c3aed">
+        <div class="card-header d-flex flex-wrap align-items-center gap-2">
+            <FechaInput TValor="DateTime" Valor="Desde" ValorChanged="f => Cambiar(() => Desde = f)" Id="bitacora-desde" />
+            <FechaInput TValor="DateTime" Valor="Hasta" ValorChanged="f => Cambiar(() => Hasta = f)" Id="bitacora-hasta" />
+
+            <select class="form-select form-select-sm w-auto" title="Usuario" value="@Usuario" @onchange='e => Cambiar(() => Usuario = e.Value?.ToString() ?? "")'>
+                <option value="">Todos los usuarios</option>
+                @foreach (string u in Usuarios)
+                {
+                    <option value="@u">@u</option>
+                }
+            </select>
+
+            <select class="form-select form-select-sm w-auto" title="Tipo" value="@Tipo" @onchange='e => Cambiar(() => Tipo = e.Value?.ToString() ?? "")'>
+                <option value="">Todos los tipos</option>
+                @foreach ((string clave, string nombre) in TipoMovimiento.Todos)
+                {
+                    <option value="@clave">@nombre</option>
+                }
+            </select>
+
+            <div class="input-group input-group-sm" style="width: min(320px, 100%)">
+                <span class="input-group-text bg-body"><i class="bi bi-search"></i></span>
+                <input type="search" class="form-control" placeholder="RFC, UUID, acción, archivo, IP…" value="@Texto"
+                       @onchange='e => Cambiar(() => Texto = e.Value?.ToString() ?? "")' />
+            </div>
+
+            <div class="form-check m-0">
+                <input type="checkbox" class="form-check-input" id="bitacora-errores" checked="@SoloErrores"
+                       @onchange="e => Cambiar(() => SoloErrores = e.Value is true)" />
+                <label class="form-check-label small" for="bitacora-errores">Solo con error</label>
+            </div>
+
+            <button type="button" class="boton chico ms-auto" @onclick="Cargar" disabled="@Ocupado" title="Actualizar">
+                <i class="bi bi-arrow-clockwise"></i>
+            </button>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0 small tabla-bitacora">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Usuario</th>
+                        <th>Equipo</th>
+                        <th>Empresa</th>
+                        <th>Tipo</th>
+                        <th>Módulo</th>
+                        <th>Acción</th>
+                        <th>Detalle</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Lista.Count == 0)
+                    {
+                        <tr><td colspan="8" class="text-center text-body-secondary py-5">Sin movimientos.</td></tr>
+                    }
+                    @foreach (MovimientoDto m in Lista)
+                    {
+                        <tr @key="m.MovimientoId">
+                            <td class="text-nowrap">@m.Fecha.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                            <td class="fw-semibold text-nowrap">@m.Usuario</td>
+                            <td class="text-nowrap">@m.Equipo</td>
+                            <td class="text-nowrap">@m.Rfc</td>
+                            <td><span class="chip chip-@Tono(m.Tipo)">@NombreTipo(m.Tipo)</span></td>
+                            <td>@m.Modulo</td>
+                            <td>@m.Accion</td>
+                            <td class="text-break">
+                                @m.Detalle
+                                @if (!m.Correcto)
+                                {
+                                    <div class="text-danger"><i class="bi bi-x-circle me-1"></i>@m.Error</div>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (HayMas)
+        {
+            <div class="card-footer text-center">
+                <button type="button" class="boton chico" @onclick="CargarMas" disabled="@Ocupado">Ver más</button>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private const int PorPagina = 200;
+    private const int LimiteExcel = 100_000;
+
+    private DateTime Desde = DateTime.Today;
+    private DateTime Hasta = DateTime.Today;
+    private string Usuario = "", Tipo = "", Texto = "";
+    private bool SoloErrores;
+
+    private List<MovimientoDto> Lista = [];
+    private List<string> Usuarios = [];
+    private ResumenMovimientos Resumen = new(0, 0, 0, 0);
+    private bool HayMas, Ocupado;
+    private string? Mensaje;
+
+    private FiltroMovimientos Filtro => new(Desde, Hasta, Usuario, Tipo, Texto, SoloErrores);
+
+    protected override Task OnInitializedAsync() => Cargar();
+
+    private Task Cambiar(Action cambio)
+    {
+        cambio();
+        return Cargar();
+    }
+
+    private Task Cargar() => Ejecutar(async () =>
+    {
+        FiltroMovimientos f = Filtro;
+        (Lista, Resumen, Usuarios) = await Task.Run(() =>
+            (Repo.ObtenerMovimientos(f, PorPagina), Repo.ObtenerResumenMovimientos(f), Repo.ObtenerUsuariosBitacora()));
+        HayMas = Lista.Count == PorPagina;
+    });
+
+    private Task CargarMas() => Ejecutar(async () =>
+    {
+        FiltroMovimientos f = Filtro;
+        long ultimo = Lista[^1].MovimientoId;
+        List<MovimientoDto> mas = await Task.Run(() => Repo.ObtenerMovimientos(f, PorPagina, ultimo));
+        Lista.AddRange(mas);
+        HayMas = mas.Count == PorPagina;
+    });
+
+    private Task Exportar() => Ejecutar(async () =>
+    {
+        FiltroMovimientos f = Filtro;
+
+        if (Resumen.Total > LimiteExcel)
+            throw new InvalidOperationException($"Son {Resumen.Total:N0} movimientos; acorta el periodo para exportar (máximo {LimiteExcel:N0}).");
+
+        (byte[] contenido, string nombre) = await Task.Run(() => ExportadorTabla.Excel(new TablaExportable
+        {
+            Titulo = "Bitácora de movimientos",
+            NombreArchivo = $"Bitacora_{f.Desde:yyyyMMdd}_{f.Hasta:yyyyMMdd}",
+            Columnas =
+            [
+                new("Fecha"), new("Usuario"), new("Equipo"), new("RFC"), new("Tipo"), new("Módulo"), new("Acción"), new("Detalle"),
+                new("Resultado"), new("Error")
+            ],
+            Renglones = Repo.ObtenerMovimientos(f, LimiteExcel).Select(m => (IReadOnlyList<string>)
+                [m.Fecha.ToString("dd/MM/yyyy HH:mm:ss"), m.Usuario, m.Equipo, m.Rfc, NombreTipo(m.Tipo), m.Modulo, m.Accion, m.Detalle,
+                 m.Correcto ? "Correcto" : "Error", m.Error]).ToList()
+        }));
+
+        await JS.DescargarArchivoAsync(nombre, ExportadorTabla.TipoExcel, Convert.ToBase64String(contenido));
+    });
+
+    private async Task Ejecutar(Func<Task> accion)
+    {
+        Ocupado = true;
+        Mensaje = null;
+
+        try
+        {
+            await accion();
+        }
+        catch (Exception ex)
+        {
+            Mensaje = ex.Message;
+        }
+        finally
+        {
+            Ocupado = false;
+        }
+    }
+
+    private static string NombreTipo(string tipo) => tipo switch
+    {
+        TipoMovimiento.Salida => "Salida",
+        TipoMovimiento.Entrada => "Entrada",
+        TipoMovimiento.Cambio => "Cambio",
+        TipoMovimiento.Consulta => "Consulta",
+        TipoMovimiento.Sesion => "Sesión",
+        _ => tipo
+    };
+
+    private static string Tono(string tipo) => tipo switch
+    {
+        TipoMovimiento.Salida => "info",
+        TipoMovimiento.Entrada => "success",
+        TipoMovimiento.Cambio => "warning",
+        _ => "secondary"
+    };
+}

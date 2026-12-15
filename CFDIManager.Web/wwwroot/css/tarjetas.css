@@ -1069,6 +1069,14 @@ html[data-theme="dark"] :is(.kpis-medianos .kpi-mini, .kpi-mini.kpi-mediano) {
 .lista-empresas tbody tr:hover td { background: #f5f9fd; }
 .lista-empresas tbody tr.marcada td { background: #eff6ff; }
 .lista-empresas tbody tr.marcada td:first-child { box-shadow: inset 3px 0 0 #2563eb; }
+/* Empresa activa en las tablas de empresas (SeguirEmpresaActiva): el nombre en amarillo, como en la lista de la barra. */
+tr.empresa-activa strong {
+    display: inline-block !important;
+    padding: 0 .35rem;
+    border-radius: .2rem;
+    background: #fff176;
+    color: #1f2937 !important;
+}
 /* Renglón que se está procesando (Descarga SAT). */
 .lista-empresas tbody tr.ds-actual td { background: #eff6ff; }
 html[data-theme="dark"] .lista-empresas tbody tr.ds-actual td { background: #172554; }

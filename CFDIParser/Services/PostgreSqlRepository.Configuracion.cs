@@ -27,6 +27,8 @@ public partial class PostgreSqlRepository
 
     public void GuardarConfiguracionApp(string clave, string valor)
     {
+        string? anterior = Bitacora.Actual is null ? null : ObtenerConfiguracionApp(clave);
+
         using var cn = new NpgsqlConnection(_connectionString);
         cn.Open();
 
@@ -38,6 +40,11 @@ public partial class PostgreSqlRepository
         cmd.Parameters.AddWithValue("clave", clave);
         cmd.Parameters.AddWithValue("valor", valor);
         cmd.ExecuteNonQuery();
+
+        // Los procesos en segundo plano también guardan aquí sus fechas de control; solo interesan los cambios de un usuario.
+        // Se anota la clave y no el valor: puede ser un dato cifrado o un texto largo.
+        if (Bitacora.Actual is not null && anterior != valor)
+            Bitacora.Registrar(TipoMovimiento.Cambio, null, "Guardar ajuste", clave);
     }
 
     // ---------- historial de respaldos (Herramientas) ----------

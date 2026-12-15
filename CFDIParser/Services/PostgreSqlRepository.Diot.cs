@@ -133,6 +133,7 @@ public partial class PostgreSqlRepository
         }
 
         tx.Commit();
+        Bitacora.Registrar(TipoMovimiento.Cambio, "DIOT", "Guardar catálogo de proveedores", empresaId: empresaId);
     }
 
     public List<DiotProveedorCatalogoDto> ObtenerProveedoresDiot(long empresaId)

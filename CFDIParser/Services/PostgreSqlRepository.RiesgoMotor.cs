@@ -426,6 +426,7 @@ public partial class PostgreSqlRepository
         cmd.Parameters.AddWithValue("@motivo", motivo);
         cmd.Parameters.AddWithValue("@usuario", usuario);
         cmd.ExecuteNonQuery();
+        Bitacora.Registrar(TipoMovimiento.Cambio, "Riesgo fiscal", "Justificar hallazgo", $"{reglaId} · UUID {uuid} · {motivo}", empresaId);
     }
 
     public void BorrarExcepcionRiesgo(long empresaId, string reglaId, string uuid)
@@ -438,5 +439,6 @@ public partial class PostgreSqlRepository
         cmd.Parameters.AddWithValue("@regla", reglaId);
         cmd.Parameters.AddWithValue("@uuid", uuid.ToUpperInvariant());
         cmd.ExecuteNonQuery();
+        Bitacora.Registrar(TipoMovimiento.Cambio, "Riesgo fiscal", "Quitar justificación", $"{reglaId} · UUID {uuid}", empresaId);
     }
 }

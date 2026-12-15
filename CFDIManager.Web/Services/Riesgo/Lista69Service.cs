@@ -44,7 +44,11 @@ public sealed partial class Lista69Service
     }
 
     /// <summary>Descarga los 8 archivos y sustituye la lista completa; si uno falla no se guarda nada.</summary>
-    public async Task<ResultadoLista69Dto> DescargarDelSatAsync(IProgress<string>? progreso = null, CancellationToken ct = default)
+    public Task<ResultadoLista69Dto> DescargarDelSatAsync(IProgress<string>? progreso = null, CancellationToken ct = default) =>
+        Bitacora.RegistrarAsync(TipoMovimiento.Entrada, "EFOS / EDOS", "Actualizar listas del artículo 69 del SAT", 0,
+            () => DescargarDelSatAsyncSinBitacora(progreso, ct));
+
+    private async Task<ResultadoLista69Dto> DescargarDelSatAsyncSinBitacora(IProgress<string>? progreso, CancellationToken ct)
     {
         HttpClient cliente = _http.CreateClient("SatListados");
         var resultado = new ResultadoLista69Dto();
@@ -66,7 +70,12 @@ public sealed partial class Lista69Service
     /// Carga uno o varios CSV bajados a mano. El supuesto sale de la columna SUPUESTO; solo se sustituyen los
     /// supuestos que vienen en los archivos.
     /// </summary>
-    public async Task<ResultadoLista69Dto> ImportarAsync(IReadOnlyList<(Stream Archivo, string Nombre)> archivos, CancellationToken ct = default)
+    public Task<ResultadoLista69Dto> ImportarAsync(IReadOnlyList<(Stream Archivo, string Nombre)> archivos, CancellationToken ct = default) =>
+        Bitacora.RegistrarAsync(TipoMovimiento.Entrada, "EFOS / EDOS", "Importar listas del artículo 69", 0,
+            () => ImportarAsyncSinBitacora(archivos, ct),
+            datos: string.Join(", ", archivos.Select(a => a.Nombre)));
+
+    private async Task<ResultadoLista69Dto> ImportarAsyncSinBitacora(IReadOnlyList<(Stream Archivo, string Nombre)> archivos, CancellationToken ct)
     {
         var resultado = new ResultadoLista69Dto();
         var registros = new List<Lista69RegistroDto>();

@@ -163,12 +163,14 @@ public sealed class RespaldoService(IServiceScopeFactory scopes, IServiceProvide
                 detalle += $"; {borrados} diario(s) anterior(es) borrado(s)";
 
             repo.TerminarRespaldo(id, "Correcto", destino, tamano, detalle);
+            Bitacora.Registrar(TipoMovimiento.Salida, "Respaldo", $"Respaldo {tipo.ToLowerInvariant()}", $"{destino} · {detalle}", 0);
             log.LogInformation("Respaldo {Tipo} correcto: {Archivo} ({Tamano:N0} bytes). {Detalle}", tipo, destino, tamano, detalle);
             return true;
         }
         catch (Exception ex)
         {
             log.LogError(ex, "Falló el respaldo {Tipo}", tipo);
+            Bitacora.Registrar(TipoMovimiento.Salida, "Respaldo", $"Respaldo {tipo.ToLowerInvariant()}", empresaId: 0, error: ex.Message);
             repo.TerminarRespaldo(id, "Error", "", 0, ex is OperationCanceledException ? "Cancelado." : ex.Message);
             return true;
         }

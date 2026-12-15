@@ -15,6 +15,21 @@ window.mostrarOpcionLista = (lista, centrar) => {
         lista.scrollTop = abajo - lista.clientHeight;
 };
 
+// Tabla de empresas con scroll propio: deja a media lista el renglón data-empresa=id, sin mover la página.
+// marca es un elemento dentro del contenedor. Espera dos cuadros: alto-ventana (abajo) fija antes el alto de la lista.
+window.mostrarEmpresaLista = (marca, id) => {
+    const lista = marca?.parentElement;
+    if (!lista) return;
+
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        const renglon = lista.querySelector(`tr[data-empresa="${id}"]`);
+        if (!renglon) return; // no está en la búsqueda
+
+        const r = renglon.getBoundingClientRect();
+        lista.scrollTop += r.top - lista.getBoundingClientRect().top - (lista.clientHeight - r.height) / 2;
+    }));
+};
+
 // Listas que llenan la ventana (8 dic 2026): un contenedor con class="alto-ventana" (y su propio overflow: auto)
 // toma el alto que queda desde donde empieza hasta el fondo de la ventana. Así lo de arriba (indicadores,
 // pestañas, búsqueda) queda fijo y solo se desplaza la lista. data-alto-margen="24" deja ese espacio abajo (px).

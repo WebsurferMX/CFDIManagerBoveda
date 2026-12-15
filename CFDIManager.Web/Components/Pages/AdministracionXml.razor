@@ -2037,6 +2037,7 @@
 
             if (destino != "descargar")
             {
+                Bitacora.Registrar(TipoMovimiento.Salida, null, "Copiar imagen del resumen", $"{periodo}, para {destino}", empresa.EmpresaId);
                 int anchoVista = System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16, 4))
                     / CFDIManager.Web.Services.AdministracionXml.ResumenImagen.Escala;
                 bool paraCorreo = destino == "correo";
@@ -2055,7 +2056,7 @@
 
             string lado = forma switch { "emitidos" => " Emitidos", "recibidos" => " Recibidos", _ => "" };
             string nombre = $"{empresa.Rfc} Resumen{lado} {periodo.Replace("–", "a").Replace(",", "")}.png";
-            await JS.InvokeVoidAsync("descargarArchivoBase64", nombre, "image/png", base64);
+            await JS.DescargarArchivoAsync(nombre, "image/png", base64);
             CerrarModal();
         }
         catch (Exception ex)
@@ -2186,7 +2187,7 @@
             AdminXmlFiltroDto f = reporte == "anual" ? Filtro() : FiltroAccion();
             EmpresaDto empresa = EmpresaContext.EmpresaActiva!;
             (string ruta, byte[] contenido) = await Task.Run(() => Admin.GuardarExcel(empresa, f, reporte));
-            await JS.InvokeVoidAsync("descargarArchivoBase64", Path.GetFileName(ruta),
+            await JS.DescargarArchivoAsync(Path.GetFileName(ruta),
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Convert.ToBase64String(contenido));
         }
         catch (Exception ex)
@@ -2262,7 +2263,7 @@
             });
 
             string meses = MesesElegidos.Count > 0 ? "_" + string.Join("-", MesesElegidos.Order().Select(m => m.ToString("00"))) : "";
-            await JS.InvokeVoidAsync("descargarArchivoBase64", $"Resumen_General_{Anio}{meses}.xlsx",
+            await JS.DescargarArchivoAsync($"Resumen_General_{Anio}{meses}.xlsx",
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Convert.ToBase64String(contenido));
         }
         catch (Exception ex)
@@ -2409,7 +2410,12 @@
 
         try
         {
-            ResultadoProcesoXml r = await proceso(progreso, Cancelacion.Token);
+            // El ZIP se registra como salida al bajarlo (/api/descargas).
+            ResultadoProcesoXml r = titulo.StartsWith("ZIP")
+                ? await proceso(progreso, Cancelacion.Token)
+                : await Bitacora.RegistrarAsync(titulo.StartsWith("Importar") ? TipoMovimiento.Entrada : TipoMovimiento.Cambio,
+                    "Administración de XML", titulo, EmpresaContext.EmpresaId, () => proceso(progreso, Cancelacion.Token),
+                    detalle: x => $"{x.Correctos:N0} correctos, {x.Errores:N0} con error");
             Proceso = r;
 
             lock (r)

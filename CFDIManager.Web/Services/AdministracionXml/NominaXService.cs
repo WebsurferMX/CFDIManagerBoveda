@@ -98,8 +98,12 @@ public class NominaXService
     /// Entra a NominaX, descarga el catálogo de la empresa y lo importa. Si la empresa también existe con sufijo
     /// (p. ej. "[ASIMILADOS]"), descarga e importa las dos al mismo RFC patrón, cada una con su propia sesión.
     /// </summary>
-    public async Task<ImportacionEmpleadosNomina> DescargarEImportar(
-        long empresaId, string rfcPatron, string nombreCorto, string razonSocial, CancellationToken ct = default)
+    public Task<ImportacionEmpleadosNomina> DescargarEImportar(
+        long empresaId, string rfcPatron, string nombreCorto, string razonSocial, CancellationToken ct = default) =>
+        Bitacora.RegistrarAsync(TipoMovimiento.Entrada, "NominaX", "Descargar trabajadores de NominaX", empresaId,
+            () => DescargarEImportarSinBitacora(empresaId, rfcPatron, nombreCorto, razonSocial, ct));
+
+    private async Task<ImportacionEmpleadosNomina> DescargarEImportarSinBitacora(long empresaId, string rfcPatron, string nombreCorto, string razonSocial, CancellationToken ct)
     {
         var (usuario, password) = Cuenta();
         List<string> nombres = Nombres(rfcPatron, nombreCorto, razonSocial);

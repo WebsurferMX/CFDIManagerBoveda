@@ -800,7 +800,13 @@ public class AdministracionXmlService
     /// Consulta pública del SAT (no requiere e.firma) y guarda el estado en la tabla cfdi. Hace varias consultas
     /// a la vez; cada respuesta se deja en <see cref="ResultadoProcesoXml.Estados"/> para pintarla al momento.
     /// </summary>
-    public async Task<ResultadoProcesoXml> ValidarEstadoSatAsync(EmpresaDto empresa, IReadOnlyList<AdminXmlFilaDto> filas, IProgress<ResultadoProcesoXml>? progreso, CancellationToken ct)
+    public Task<ResultadoProcesoXml> ValidarEstadoSatAsync(EmpresaDto empresa, IReadOnlyList<AdminXmlFilaDto> filas, IProgress<ResultadoProcesoXml>? progreso, CancellationToken ct) =>
+        Bitacora.RegistrarAsync(TipoMovimiento.Salida, "SAT", "Consultar estado de CFDI", empresa.EmpresaId,
+            () => ValidarEstadoSatAsyncSinBitacora(empresa, filas, progreso, ct),
+            detalle: r => $"{r.Correctos:N0} correctos, {r.Errores:N0} con error",
+            datos: $"{filas.Count:N0} CFDI");
+
+    private async Task<ResultadoProcesoXml> ValidarEstadoSatAsyncSinBitacora(EmpresaDto empresa, IReadOnlyList<AdminXmlFilaDto> filas, IProgress<ResultadoProcesoXml>? progreso, CancellationToken ct)
     {
         List<AdminXmlFilaDto> ordenadas = filas
             .OrderBy(x => Array.IndexOf(OrdenTiposSat, x.TipoCfdi) is int i and >= 0 ? i : OrdenTiposSat.Length)

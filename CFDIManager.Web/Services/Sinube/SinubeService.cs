@@ -408,7 +408,7 @@ public class SinubeService
 
                 envio = clientes
                     ? ValidarCliente(documento, configuracion)
-                    : ValidarProveedor(documento);
+                    : ValidarProveedor(documento, empresa.Rfc);
 
                 envio.EmpresaId = empresa.EmpresaId;
                 envio.Tipo = tipo;
@@ -651,8 +651,11 @@ public class SinubeService
         };
     }
 
-    /// <summary>Validaciones de frmFacturasProveedorXMLV2.comunica.</summary>
-    private static SinubeEnvioDto ValidarProveedor(XmlDocument documento)
+    /// <summary>
+    /// Validaciones de frmFacturasProveedorXMLV2.comunica, y que la empresa no sea el emisor: un CFDI emitido registrado
+    /// como de proveedor duplica gasto e IVA. Los traslados propios (emisor = receptor) sí van en ambos lados.
+    /// </summary>
+    private static SinubeEnvioDto ValidarProveedor(XmlDocument documento, string rfcEmpresa)
     {
         XmlNode comprobante = Comprobante(documento);
         string version = Atributo(comprobante, "Version");
@@ -668,6 +671,14 @@ public class SinubeService
 
         if (rfcEmisor == "")
             throw new CfdiInvalidoException("No existe el RFC del emisor.");
+
+        bool MismoRfc(string rfc) => rfc.Trim().Equals(rfcEmpresa.Trim(), StringComparison.OrdinalIgnoreCase);
+
+        bool trasladoPropio = Atributo(comprobante, "TipoDeComprobante") is "T" or "traslado" &&
+                              MismoRfc(Atributo(Hijo(comprobante, "Receptor"), "Rfc"));
+
+        if (MismoRfc(rfcEmisor) && !trasladoPropio)
+            throw new CfdiInvalidoException($"El emisor es la propia empresa ({rfcEmisor}): es un CFDI emitido y no se sube en proveedores.");
 
         if (version != "3.2" && Hijo(Hijo(comprobante, "Complemento"), "TimbreFiscalDigital") is null)
             throw new CfdiInvalidoException("El CFDI no está timbrado.");

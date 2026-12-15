@@ -65,14 +65,22 @@ public sealed class DescargaArchivosSatService : IDisposable
 
     // ---------- Sin captcha: portal del SAT con la e.firma o, sin e.firma, SAT Móvil con la CIEC ----------
 
-    public async Task<OpinionCumplimientoDto> DescargarOpinionAsync(long empresaId, string rfc, CancellationToken ct = default)
+    public Task<OpinionCumplimientoDto> DescargarOpinionAsync(long empresaId, string rfc, CancellationToken ct = default) =>
+        Bitacora.RegistrarAsync(TipoMovimiento.Entrada, "SAT", "Descargar opinión de cumplimiento del SAT", empresaId,
+            () => DescargarOpinionAsyncSinBitacora(empresaId, rfc, ct));
+
+    private async Task<OpinionCumplimientoDto> DescargarOpinionAsyncSinBitacora(long empresaId, string rfc, CancellationToken ct)
     {
         byte[] pdf = await SinCaptchaAsync(empresaId, rfc, PortalSatDocumentos.Opinion, SatMovilCliente.Opinion, ct);
         return _archivos.CargarOpinion(empresaId, rfc, "SAT", pdf, $"{rfc}-opinion-cumplimiento-{DateTime.Today:yyyyMMdd}.pdf");
     }
 
     /// <summary>Opinión de cumplimiento IMSS (32-D) del Buzón IMSS, que solo acepta e.firma.</summary>
-    public async Task<OpinionCumplimientoDto> DescargarOpinionImssAsync(long empresaId, string rfc, CancellationToken ct = default)
+    public Task<OpinionCumplimientoDto> DescargarOpinionImssAsync(long empresaId, string rfc, CancellationToken ct = default) =>
+        Bitacora.RegistrarAsync(TipoMovimiento.Entrada, "IMSS", "Descargar opinión de cumplimiento del IMSS", empresaId,
+            () => DescargarOpinionImssAsyncSinBitacora(empresaId, rfc, ct));
+
+    private async Task<OpinionCumplimientoDto> DescargarOpinionImssAsyncSinBitacora(long empresaId, string rfc, CancellationToken ct)
     {
         using FielSat fiel = AbrirFiel(empresaId, rfc)
             ?? throw new InvalidOperationException("Para entrar al Buzón IMSS se necesita la e.firma de la empresa (pestaña Accesos SAT).");
@@ -84,7 +92,11 @@ public sealed class DescargaArchivosSatService : IDisposable
         return _archivos.CargarOpinion(empresaId, rfc, "IMSS", opinion.Pdf, opinion.NombreDocumento);
     }
 
-    public async Task<ConstanciaFiscalDto> DescargarConstanciaAsync(long empresaId, string rfc, CancellationToken ct = default)
+    public Task<ConstanciaFiscalDto> DescargarConstanciaAsync(long empresaId, string rfc, CancellationToken ct = default) =>
+        Bitacora.RegistrarAsync(TipoMovimiento.Entrada, "SAT", "Descargar constancia de situación fiscal", empresaId,
+            () => DescargarConstanciaAsyncSinBitacora(empresaId, rfc, ct));
+
+    private async Task<ConstanciaFiscalDto> DescargarConstanciaAsyncSinBitacora(long empresaId, string rfc, CancellationToken ct)
     {
         byte[] pdf = await SinCaptchaAsync(empresaId, rfc, PortalSatDocumentos.Constancia, SatMovilCliente.Constancia, ct);
         return _constancias.Cargar(empresaId, rfc, pdf, $"{rfc}-constancia-{DateTime.Today:yyyyMMdd}.pdf");
@@ -126,7 +138,11 @@ public sealed class DescargaArchivosSatService : IDisposable
     /// Lee Mis comunicados y Mis notificaciones del Buzón Tributario con la e.firma de Accesos SAT y lo guarda.
     /// El buzón de las personas morales solo acepta e.firma. Diagnóstico en Storage\Diagnostico\SatBuzon.
     /// </summary>
-    public async Task<BuzonTributarioSat> LeerBuzonAsync(long empresaId, string rfc, IProgress<string>? progreso = null, CancellationToken ct = default)
+    public Task<BuzonTributarioSat> LeerBuzonAsync(long empresaId, string rfc, IProgress<string>? progreso = null, CancellationToken ct = default) =>
+        Bitacora.RegistrarAsync(TipoMovimiento.Entrada, "Buzón tributario", "Leer buzón del SAT", empresaId,
+            () => LeerBuzonAsyncSinBitacora(empresaId, rfc, progreso, ct));
+
+    private async Task<BuzonTributarioSat> LeerBuzonAsyncSinBitacora(long empresaId, string rfc, IProgress<string>? progreso, CancellationToken ct)
     {
         using FielSat fiel = AbrirFiel(empresaId, rfc)
             ?? throw new InvalidOperationException("Para el Buzón Tributario se necesita la e.firma de la empresa en Accesos SAT.");
@@ -144,9 +160,16 @@ public sealed class DescargaArchivosSatService : IDisposable
     /// Envía al SAT los ZIP de Contabilidad Electrónica con la e.firma de Accesos SAT. Cada ZIP enviado y su acuse de
     /// recepción se guardan en Storage\ContabilidadElectronica\{RFC}\{AAAAMM}. Diagnóstico en Storage\Diagnostico\SatContabilidad.
     /// </summary>
-    public async Task<List<EnvioContabilidadSat>> EnviarContabilidadAsync(
+    public Task<List<EnvioContabilidadSat>> EnviarContabilidadAsync(
         long empresaId, string rfc, IReadOnlyList<ArchivoEnvioContabilidad> archivos, bool sellar,
-        IProgress<string>? progreso = null, CancellationToken ct = default)
+        IProgress<string>? progreso = null, CancellationToken ct = default) =>
+        Bitacora.RegistrarAsync(TipoMovimiento.Salida, "Contabilidad Electrónica", "Enviar al SAT", empresaId,
+            () => EnviarContabilidadAsyncSinBitacora(empresaId, rfc, archivos, sellar, progreso, ct),
+            detalle: r => string.Join("; ", r.Select(e => $"{e.Nombre}: {(e.Recibido ? $"recibido, folio {e.Folio}" : e.Mensaje)}")),
+            datos: string.Join(", ", archivos.Select(a => a.Nombre)),
+            error: r => r.Any(e => !e.Recibido) ? $"{r.Count(e => !e.Recibido)} de {r.Count} sin recibir" : null);
+
+    private async Task<List<EnvioContabilidadSat>> EnviarContabilidadAsyncSinBitacora(long empresaId, string rfc, IReadOnlyList<ArchivoEnvioContabilidad> archivos, bool sellar, IProgress<string>? progreso, CancellationToken ct)
     {
         using FielSat fiel = AbrirFiel(empresaId, rfc)
             ?? throw new InvalidOperationException("Para enviar la Contabilidad Electrónica se necesita la e.firma de la empresa en Accesos SAT.");
@@ -172,9 +195,15 @@ public sealed class DescargaArchivosSatService : IDisposable
     }
 
     /// <summary>Lo que el SAT tiene de Contabilidad Electrónica de la empresa en esos meses (consulta de acuses, con la e.firma).</summary>
-    public async Task<List<AcuseContabilidadSat>> ConsultarContabilidadAsync(
+    public Task<List<AcuseContabilidadSat>> ConsultarContabilidadAsync(
         long empresaId, string rfc, IReadOnlyList<(int Anio, int Mes)> periodos, IReadOnlyList<string>? folios = null,
-        IProgress<string>? progreso = null, CancellationToken ct = default)
+        IProgress<string>? progreso = null, CancellationToken ct = default) =>
+        Bitacora.RegistrarAsync(TipoMovimiento.Entrada, "Contabilidad Electrónica", "Consultar acuses en el SAT", empresaId,
+            () => ConsultarContabilidadAsyncSinBitacora(empresaId, rfc, periodos, folios, progreso, ct),
+            detalle: r => $"{r.Count} acuses",
+            datos: string.Join(", ", periodos.Select(p => $"{p.Anio}-{p.Mes:00}")));
+
+    private async Task<List<AcuseContabilidadSat>> ConsultarContabilidadAsyncSinBitacora(long empresaId, string rfc, IReadOnlyList<(int Anio, int Mes)> periodos, IReadOnlyList<string>? folios, IProgress<string>? progreso, CancellationToken ct)
     {
         using FielSat fiel = AbrirFiel(empresaId, rfc)
             ?? throw new InvalidOperationException("Para consultar la Contabilidad Electrónica en el SAT se necesita la e.firma de la empresa en Accesos SAT.");
@@ -184,7 +213,12 @@ public sealed class DescargaArchivosSatService : IDisposable
     }
 
     /// <summary>Un solo folio de Contabilidad Electrónica en la consulta de acuses del SAT.</summary>
-    public async Task<List<AcuseContabilidadSat>> BuscarFolioContabilidadAsync(long empresaId, string rfc, string folio, CancellationToken ct = default)
+    public Task<List<AcuseContabilidadSat>> BuscarFolioContabilidadAsync(long empresaId, string rfc, string folio, CancellationToken ct = default) =>
+        Bitacora.RegistrarAsync(TipoMovimiento.Entrada, "Contabilidad Electrónica", "Consultar acuses en el SAT", empresaId,
+            () => BuscarFolioContabilidadAsyncSinBitacora(empresaId, rfc, folio, ct),
+            datos: $"Folio {folio}");
+
+    private async Task<List<AcuseContabilidadSat>> BuscarFolioContabilidadAsyncSinBitacora(long empresaId, string rfc, string folio, CancellationToken ct)
     {
         using FielSat fiel = AbrirFiel(empresaId, rfc)
             ?? throw new InvalidOperationException("Para consultar la Contabilidad Electrónica en el SAT se necesita la e.firma de la empresa en Accesos SAT.");
@@ -194,8 +228,13 @@ public sealed class DescargaArchivosSatService : IDisposable
     }
 
     /// <summary>Acuse de recepción, de aceptación/rechazo o sello digital de un folio de Contabilidad Electrónica.</summary>
-    public async Task<ArchivoAcuseDescargado?> ArchivoAcuseContabilidadAsync(long empresaId, string rfc, string folio, ArchivoAcuseSat tipo,
-        CancellationToken ct = default)
+    public Task<ArchivoAcuseDescargado?> ArchivoAcuseContabilidadAsync(long empresaId, string rfc, string folio, ArchivoAcuseSat tipo,
+        CancellationToken ct = default) =>
+        Bitacora.RegistrarAsync(TipoMovimiento.Entrada, "Contabilidad Electrónica", "Descargar acuse del SAT", empresaId,
+            () => ArchivoAcuseContabilidadAsyncSinBitacora(empresaId, rfc, folio, tipo, ct),
+            datos: $"Folio {folio}, {tipo}");
+
+    private async Task<ArchivoAcuseDescargado?> ArchivoAcuseContabilidadAsyncSinBitacora(long empresaId, string rfc, string folio, ArchivoAcuseSat tipo, CancellationToken ct)
     {
         using FielSat fiel = AbrirFiel(empresaId, rfc)
             ?? throw new InvalidOperationException("Para bajar el acuse se necesita la e.firma de la empresa en Accesos SAT.");
@@ -209,20 +248,35 @@ public sealed class DescargaArchivosSatService : IDisposable
     public Task<string> ObtenerCaptchaDocumentoAsync(string documento, CancellationToken ct = default) =>
         _documentos.ObtenerCaptchaAsync(documento, ct);
 
-    public async Task<OpinionCumplimientoDto> DescargarOpinionConCaptchaAsync(long empresaId, string rfc, string captcha, CancellationToken ct = default)
+    public Task<OpinionCumplimientoDto> DescargarOpinionConCaptchaAsync(long empresaId, string rfc, string captcha, CancellationToken ct = default) =>
+        Bitacora.RegistrarAsync(TipoMovimiento.Entrada, "SAT", "Descargar opinión de cumplimiento del SAT", empresaId,
+            () => DescargarOpinionConCaptchaAsyncSinBitacora(empresaId, rfc, captcha, ct),
+            datos: "CIEC con captcha");
+
+    private async Task<OpinionCumplimientoDto> DescargarOpinionConCaptchaAsyncSinBitacora(long empresaId, string rfc, string captcha, CancellationToken ct)
     {
         byte[] pdf = await _documentos.DescargarAsync(rfc, Ciec(empresaId), captcha, ct);
         return _archivos.CargarOpinion(empresaId, rfc, "SAT", pdf, $"{rfc}-opinion-cumplimiento-{DateTime.Today:yyyyMMdd}.pdf");
     }
 
-    public async Task<ConstanciaFiscalDto> DescargarConstanciaConCaptchaAsync(long empresaId, string rfc, string captcha, CancellationToken ct = default)
+    public Task<ConstanciaFiscalDto> DescargarConstanciaConCaptchaAsync(long empresaId, string rfc, string captcha, CancellationToken ct = default) =>
+        Bitacora.RegistrarAsync(TipoMovimiento.Entrada, "SAT", "Descargar constancia de situación fiscal", empresaId,
+            () => DescargarConstanciaConCaptchaAsyncSinBitacora(empresaId, rfc, captcha, ct),
+            datos: "CIEC con captcha");
+
+    private async Task<ConstanciaFiscalDto> DescargarConstanciaConCaptchaAsyncSinBitacora(long empresaId, string rfc, string captcha, CancellationToken ct)
     {
         byte[] pdf = await _documentos.DescargarAsync(rfc, Ciec(empresaId), captcha, ct);
         return _constancias.Cargar(empresaId, rfc, pdf, $"{rfc}-constancia-{DateTime.Today:yyyyMMdd}.pdf");
     }
 
     /// <summary>Lee el visor de nómina del patrón del SAT del ejercicio (acumulado, detalle anual y mes por mes con el ISR enterado) y lo guarda.</summary>
-    public async Task<VisorNominaSat> LeerVisorNominaAsync(long empresaId, string rfc, string captcha, int ejercicio, IReadOnlyList<string>? rfcsTrabajadores = null, IProgress<string>? progreso = null, CancellationToken ct = default)
+    public Task<VisorNominaSat> LeerVisorNominaAsync(long empresaId, string rfc, string captcha, int ejercicio, IReadOnlyList<string>? rfcsTrabajadores = null, IProgress<string>? progreso = null, CancellationToken ct = default) =>
+        Bitacora.RegistrarAsync(TipoMovimiento.Entrada, "Visor de nómina", "Leer visor de nómina del SAT", empresaId,
+            () => LeerVisorNominaAsyncSinBitacora(empresaId, rfc, captcha, ejercicio, rfcsTrabajadores, progreso, ct),
+            datos: $"Ejercicio {ejercicio}");
+
+    private async Task<VisorNominaSat> LeerVisorNominaAsyncSinBitacora(long empresaId, string rfc, string captcha, int ejercicio, IReadOnlyList<string>? rfcsTrabajadores, IProgress<string>? progreso, CancellationToken ct)
     {
         VisorNominaSat visor = await _documentos.LeerVisorNominaAsync(rfc, Ciec(empresaId), captcha, ejercicio, rfcsTrabajadores, progreso, ct);
         visor.Guardar(empresaId);
@@ -251,8 +305,15 @@ public sealed class DescargaArchivosSatService : IDisposable
     }
 
     /// <summary>Baja los acuses del ejercicio que todavía no estén guardados.</summary>
-    public async Task<ResultadoDescargaDeclaraciones> DescargarDeclaracionesAsync(
-        long empresaId, string rfc, int ejercicio, IProgress<string>? progreso, CancellationToken ct = default)
+    public Task<ResultadoDescargaDeclaraciones> DescargarDeclaracionesAsync(
+        long empresaId, string rfc, int ejercicio, IProgress<string>? progreso, CancellationToken ct = default) =>
+        Bitacora.RegistrarAsync(TipoMovimiento.Entrada, "Declaraciones", "Descargar acuses del SAT", empresaId,
+            () => DescargarDeclaracionesAsyncSinBitacora(empresaId, rfc, ejercicio, progreso, ct),
+            detalle: r => r.Resumen,
+            datos: $"Ejercicio {ejercicio}",
+            error: r => r.Errores.Count > 0 ? string.Join("; ", r.Errores) : null);
+
+    private async Task<ResultadoDescargaDeclaraciones> DescargarDeclaracionesAsyncSinBitacora(long empresaId, string rfc, int ejercicio, IProgress<string>? progreso, CancellationToken ct)
     {
         if (_empresaSesion != empresaId)
             throw new SesionSatExpiradaException();

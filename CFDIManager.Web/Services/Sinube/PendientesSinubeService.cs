@@ -36,8 +36,13 @@ public sealed class PendientesSinubeFila
 /// </summary>
 public class PendientesSinubeService(PostgreSqlRepository repo, SinubeService sinube, SinubeDatosService datos)
 {
-    public async Task<List<PendientesSinubeFila>> AnalizarAsync(
-        IReadOnlyList<EmpresaDto> empresas, DateTime periodo, IProgress<string>? progreso, CancellationToken cancelacion)
+    public Task<List<PendientesSinubeFila>> AnalizarAsync(
+        IReadOnlyList<EmpresaDto> empresas, DateTime periodo, IProgress<string>? progreso, CancellationToken cancelacion) =>
+        Bitacora.RegistrarAsync(TipoMovimiento.Entrada, "SINUBE", "Analizar pendientes en SINUBE", 0,
+            () => AnalizarAsyncSinBitacora(empresas, periodo, progreso, cancelacion),
+            datos: $"{empresas.Count} empresas, {periodo:MM/yyyy}");
+
+    private async Task<List<PendientesSinubeFila>> AnalizarAsyncSinBitacora(IReadOnlyList<EmpresaDto> empresas, DateTime periodo, IProgress<string>? progreso, CancellationToken cancelacion)
     {
         var filas = new List<PendientesSinubeFila>();
         var desde = new DateTime(periodo.Year, periodo.Month, 1);

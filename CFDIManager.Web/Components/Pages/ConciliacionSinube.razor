@@ -568,7 +568,7 @@
     private async Task DescargarExcel()
     {
         byte[] contenido = Conciliacion.GenerarExcel(Resultado!, FilasVisibles);
-        await JS.InvokeVoidAsync("descargarArchivoBase64", NombreArchivo,
+        await JS.DescargarArchivoAsync(NombreArchivo,
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Convert.ToBase64String(contenido));
     }
 

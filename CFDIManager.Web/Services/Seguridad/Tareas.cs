@@ -132,6 +132,7 @@ public static class Tareas
         // Fija: todos gestionan sus empresas; la pestaña Herramientas SINUBE pide además "exportacion-sinube".
         new("empresas", "Empresas", "Configuración", "bi-building", "configuracion/empresas", Todos, Fija: true),
         new("usuarios", "Usuarios", "Configuración", "bi-people-fill", "configuracion/usuarios", [Roles.Administrador]),
+        new("bitacora", "Bitácora", "Configuración", "bi-clock-history", "configuracion/bitacora", [Roles.Administrador]),
         // El correo del sistema está en Herramientas (pestaña Correo del sistema); cada usuario configura el suyo en Mi correo.
         new("herramientas", "Herramientas", "Configuración", "bi-tools", "configuracion/herramientas", [Roles.Administrador])
     ];

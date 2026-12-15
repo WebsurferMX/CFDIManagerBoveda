@@ -336,6 +336,10 @@ builder.Services.AddScoped<AuthenticationStateProvider, RevalidacionSesionProvid
 
 builder.Services.AddScoped<AccesoEmpresasService>();
 
+// Bitácora de movimientos: el circuito pone al usuario en Bitacora.Actual; en las peticiones HTTP, el middleware de abajo.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler, CircuitoBitacora>();
+
 builder.Services.AddScoped<CuentasUsuarioService>();
 
 // Correo SMTP: el del sistema (Herramientas → Correo del sistema) para bienvenidas, contraseñas y cierre de mes, y el de
@@ -359,6 +363,19 @@ builder.Services
     .AddInteractiveServerComponents();
 
 var app = builder.Build();
+
+// Antes que todo lo demás: lo que sigue ya puede registrar movimientos.
+try
+{
+    new PostgreSqlRepository(CadenaPostgres(builder.Configuration)).AsegurarBitacora();
+}
+catch (Exception ex)
+{
+    app.Logger.LogError(ex, "No se pudo crear la tabla de la bitácora de movimientos.");
+}
+
+Bitacora.Configurar(CadenaPostgres(builder.Configuration),
+    ex => app.Logger.LogError(ex, "No se pudo registrar un movimiento en la bitácora."));
 
 // Pie de todos los correos: configurable en Herramientas → Correo del sistema.
 {
@@ -556,6 +573,12 @@ app.UseAuthentication();
 
 app.UseAuthorization();
 
+app.Use(async (http, siguiente) =>
+{
+    Bitacora.Actual = BitacoraWeb.Contexto(http.User, BitacoraWeb.Equipo(http));
+    await siguiente(http);
+});
+
 app.UseAntiforgery();
 
 app.MapStaticAssets();
@@ -563,8 +586,11 @@ app.MapStaticAssets();
 // [FromForm] obliga a validar el token antiforgery del formulario de "Cerrar sesión".
 app.MapPost(
     "/cuenta/logout",
-    async ([FromForm] string? returnUrl, [FromForm] string? motivo, SignInManager<UsuarioDto> signInManager) =>
+    async ([FromForm] string? returnUrl, [FromForm] string? motivo, HttpContext http, SignInManager<UsuarioDto> signInManager) =>
     {
+        if (http.User.Identity?.IsAuthenticated == true)
+            Bitacora.Registrar(TipoMovimiento.Sesion, "Sesión", "Salir", motivo == "inactividad" ? "Por inactividad" : "", 0);
+
         await signInManager.SignOutAsync();
         return Results.LocalRedirect(motivo == "inactividad" ? "/cuenta/login?inactividad=1" : "/cuenta/login");
     });
@@ -607,6 +633,7 @@ api.MapGet(
         var empresa = new EmpresaDto { EmpresaId = empresaId };
         AdminXmlFilaDto cfdi = admin.Obtener(empresa, cfdiId);
         byte[] contenido = System.Text.Encoding.UTF8.GetBytes(admin.LeerXml(empresa, cfdiId));
+        RegistrarCfdi("XML", descargar, cfdi, empresaId);
 
         return descargar == true
             ? Results.File(contenido, "application/xml", $"{cfdi.Uuid}.xml")
@@ -620,8 +647,11 @@ api.MapGet(
         var empresa = new EmpresaDto { EmpresaId = empresaId };
         AdminXmlFilaDto cfdi = admin.Obtener(empresa, cfdiId);
 
+        byte[] pdf = admin.GenerarPdf(empresa, cfdiId);
+        RegistrarCfdi("PDF", descargar, cfdi, empresaId);
+
         return Results.File(
-            admin.GenerarPdf(empresa, cfdiId),
+            pdf,
             "application/pdf",
             descargar == true ? $"{cfdi.Uuid}.pdf" : null);
     });
@@ -631,9 +661,13 @@ api.MapGet(
 api.MapGet(
     "/empresa/{empresaId:long}/visor-nomina/{ejercicio:int}/{reporte}",
     (long empresaId, int ejercicio, string reporte) =>
-        CFDIManager.Web.Services.Sat.VisorNominaSat.RutaPdf(empresaId, ejercicio, reporte) is string ruta
-            ? Results.File(File.ReadAllBytes(ruta), "application/pdf")
-            : Results.NotFound());
+    {
+        if (CFDIManager.Web.Services.Sat.VisorNominaSat.RutaPdf(empresaId, ejercicio, reporte) is not string ruta)
+            return Results.NotFound();
+
+        Bitacora.Registrar(TipoMovimiento.Consulta, "Visor de nómina", "Abrir PDF", $"{reporte} {ejercicio}", empresaId);
+        return Results.File(File.ReadAllBytes(ruta), "application/pdf");
+    });
 
 // Primera página del PDF como imagen, para la vista previa de Administración de XML.
 api.MapGet(
@@ -651,6 +685,8 @@ api.MapGet(
             return Results.Text("La descarga ya no está disponible; vuelve a generarla.", "text/plain; charset=utf-8",
                 statusCode: StatusCodes.Status404NotFound);
         }
+
+        Bitacora.Registrar(TipoMovimiento.Salida, "Descargas", "Descargar archivo", d.Nombre, 0);
 
         var archivo = new FileStream(d.Ruta, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 81920,
             d.Borrar ? FileOptions.DeleteOnClose | FileOptions.Asynchronous : FileOptions.Asynchronous);
@@ -677,6 +713,9 @@ api.MapGet(
         if (ruta is null)
             return Results.NotFound();
 
+        Bitacora.Registrar(descargar == true ? TipoMovimiento.Salida : TipoMovimiento.Consulta, "Empresas",
+            descargar == true ? "Descargar archivo" : "Abrir PDF", Path.GetFileName(ruta), empresaId);
+
         // Con el nombre del archivo: al guardarlo desde el navegador no queda como "cif.pdf".
         var disposicion = new Microsoft.Net.Http.Headers.ContentDispositionHeaderValue(descargar == true ? "attachment" : "inline");
         disposicion.SetHttpFileName(Path.GetFileName(ruta));
@@ -689,9 +728,13 @@ api.MapGet(
 api.MapGet(
     "/empresa/{empresaId:long}/buzon/{carpeta}/{archivo}",
     (long empresaId, string carpeta, string archivo) =>
-        CFDIManager.Web.Services.Sat.BuzonTributarioSat.RutaPdf(empresaId, carpeta, archivo) is string ruta
-            ? Results.File(File.ReadAllBytes(ruta), "application/pdf")
-            : Results.NotFound());
+    {
+        if (CFDIManager.Web.Services.Sat.BuzonTributarioSat.RutaPdf(empresaId, carpeta, archivo) is not string ruta)
+            return Results.NotFound();
+
+        Bitacora.Registrar(TipoMovimiento.Consulta, "Buzón tributario", "Abrir PDF", $"{carpeta}/{archivo}", empresaId);
+        return Results.File(File.ReadAllBytes(ruta), "application/pdf");
+    });
 
 api.MapGet(
     "/logos/{rfc}",
@@ -723,6 +766,10 @@ catch (OperationCanceledException) when (app.Lifetime.ApplicationStopping.IsCanc
         // El registro ya se cerró con la app.
     }
 }
+
+static void RegistrarCfdi(string formato, bool? descargar, AdminXmlFilaDto cfdi, long empresaId) =>
+    Bitacora.Registrar(descargar == true ? TipoMovimiento.Salida : TipoMovimiento.Consulta, "CFDI",
+        $"{(descargar == true ? "Descargar" : "Abrir")} {formato}", $"UUID {cfdi.Uuid}", empresaId);
 
 static string CadenaPostgres(IConfiguration configuration) => ConexionPostgres.Cadena(configuration);
 

@@ -1493,7 +1493,9 @@ public List<EmpresaDto> ObtenerEmpresasActivas()
             RETURNING empresa_id;";
         using var cmd = new NpgsqlCommand(sql, conn);
         AgregarParametrosEmpresa(cmd, empresa);
-        return Convert.ToInt64(cmd.ExecuteScalar());
+        long id = Convert.ToInt64(cmd.ExecuteScalar());
+        Bitacora.Registrar(TipoMovimiento.Cambio, "Empresas", "Alta de empresa", empresa.RazonSocial, id);
+        return id;
     }
 
     public void ActualizarEmpresa(EmpresaDto empresa)
@@ -1516,6 +1518,7 @@ public List<EmpresaDto> ObtenerEmpresasActivas()
         AgregarParametrosEmpresa(cmd, empresa);
         if (cmd.ExecuteNonQuery() == 0)
             throw new InvalidOperationException("La empresa ya no existe.");
+        Bitacora.Registrar(TipoMovimiento.Cambio, "Empresas", "Guardar empresa", $"{empresa.RazonSocial}{(empresa.Activa ? "" : " (inactiva)")}", empresa.EmpresaId);
     }
 
     public void CambiarEstadoEmpresa(long empresaId, bool activa)
@@ -1530,6 +1533,7 @@ public List<EmpresaDto> ObtenerEmpresasActivas()
         cmd.Parameters.AddWithValue("@activa", activa);
         if (cmd.ExecuteNonQuery() == 0)
             throw new InvalidOperationException("La empresa ya no existe.");
+        Bitacora.Registrar(TipoMovimiento.Cambio, "Empresas", activa ? "Activar empresa" : "Desactivar empresa", empresaId: empresaId);
     }
 
     private static void AgregarParametrosEmpresa(

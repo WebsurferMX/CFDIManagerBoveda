@@ -233,6 +233,7 @@ public partial class PostgreSqlRepository
         cmd.Parameters.AddWithValue("@fuente", d.Fuente.Trim());
         cmd.Parameters.AddWithValue("@usuario", (object?)usuario ?? DBNull.Value);
         cmd.ExecuteNonQuery();
+        Bitacora.Registrar(TipoMovimiento.Cambio, "EFOS / EDOS", "Guardar en lista 49 Bis", $"{d.Rfc} {d.RazonSocial}", 0);
     }
 
     public void BorrarLista49Bis(string rfc)
@@ -242,5 +243,6 @@ public partial class PostgreSqlRepository
         using var cmd = new NpgsqlCommand("DELETE FROM sat_lista49bis WHERE rfc = @rfc;", conn);
         cmd.Parameters.AddWithValue("@rfc", rfc);
         cmd.ExecuteNonQuery();
+        Bitacora.Registrar(TipoMovimiento.Cambio, "EFOS / EDOS", "Quitar de lista 49 Bis", rfc, 0);
     }
 }

@@ -1,3 +1,4 @@
+@using CFDIParser.Services
 @using Microsoft.AspNetCore.Components.Forms
 @using CFDIManager.Web.Services.Cif
 
@@ -633,7 +634,7 @@
             return;
 
         byte[] excel = DiotBoveda.GenerarExcel(Rfc, b, acuse);
-        await JS.InvokeVoidAsync("descargarArchivoBase64", $"{Rfc} DIOT {acuse.Ejercicio}-{acuse.Periodo:00} conciliacion.xlsx",
+        await JS.DescargarArchivoAsync($"{Rfc} DIOT {acuse.Ejercicio}-{acuse.Periodo:00} conciliacion.xlsx",
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Convert.ToBase64String(excel));
     }
 
@@ -673,6 +674,7 @@
             return;
 
         Archivos.EliminarDeclaracion(EmpresaId, d.Id);
+        Bitacora.Registrar(TipoMovimiento.Cambio, "Declaraciones", "Eliminar acuse", $"{d.Tipo} {periodo}", EmpresaId);
         Lista = Archivos.ObtenerDeclaraciones(EmpresaId);
         CalcularBoveda();
     }

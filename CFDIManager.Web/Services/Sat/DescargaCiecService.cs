@@ -102,9 +102,15 @@ public sealed class DescargaCiecService : IDisposable
     }
 
     /// <summary>CFDI del periodo, día por día, marcando los que ya están en CFDI Manager.</summary>
-    public async Task<List<CfdiPortalSat>> BuscarAsync(
+    public Task<List<CfdiPortalSat>> BuscarAsync(
         EmpresaDto empresa, bool recibidos, DateTime desde, DateTime hasta, string estado, string rfcContraparte,
-        IProgress<string>? progreso, Action<string>? aviso, CancellationToken ct = default)
+        IProgress<string>? progreso, Action<string>? aviso, CancellationToken ct = default) =>
+        Bitacora.RegistrarAsync(TipoMovimiento.Entrada, "Descargas SAT", "Buscar CFDI en el portal del SAT", empresa.EmpresaId,
+            () => BuscarAsyncSinBitacora(empresa, recibidos, desde, hasta, estado, rfcContraparte, progreso, aviso, ct),
+            detalle: r => $"{r.Count} CFDI",
+            datos: $"{(recibidos ? "Recibidos" : "Emitidos")} del {desde:dd/MM/yyyy} al {hasta:dd/MM/yyyy}");
+
+    private async Task<List<CfdiPortalSat>> BuscarAsyncSinBitacora(EmpresaDto empresa, bool recibidos, DateTime desde, DateTime hasta, string estado, string rfcContraparte, IProgress<string>? progreso, Action<string>? aviso, CancellationToken ct)
     {
         ValidarSesion(empresa);
 
@@ -129,8 +135,15 @@ public sealed class DescargaCiecService : IDisposable
     }
 
     /// <summary>Descarga e importa los XML elegidos.</summary>
-    public async Task<ResultadoDescargaCiec> DescargarAsync(
-        EmpresaDto empresa, IReadOnlyList<CfdiPortalSat> cfdis, IProgress<string>? progreso, CancellationToken ct = default)
+    public Task<ResultadoDescargaCiec> DescargarAsync(
+        EmpresaDto empresa, IReadOnlyList<CfdiPortalSat> cfdis, IProgress<string>? progreso, CancellationToken ct = default) =>
+        Bitacora.RegistrarAsync(TipoMovimiento.Entrada, "Descargas SAT", "Descargar XML del portal del SAT", empresa.EmpresaId,
+            () => DescargarAsyncSinBitacora(empresa, cfdis, progreso, ct),
+            detalle: r => $"{r.Importados} nuevos, {r.Actualizados} actualizados, {r.Omitidos} omitidos, {r.SinXml} sin XML, {r.Errores} con error",
+            datos: $"{cfdis.Count} CFDI elegidos",
+            error: r => r.Errores > 0 ? string.Join("; ", r.Motivos.Select(m => $"{m.Key} ({m.Value})")) : null);
+
+    private async Task<ResultadoDescargaCiec> DescargarAsyncSinBitacora(EmpresaDto empresa, IReadOnlyList<CfdiPortalSat> cfdis, IProgress<string>? progreso, CancellationToken ct)
     {
         ValidarSesion(empresa);
 

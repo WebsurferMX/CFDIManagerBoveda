@@ -162,6 +162,7 @@ public partial class PostgreSqlRepository
         cmd.Parameters.AddWithValue("serie_alterna_proveedores", string.Join(",", SinubeConfiguracionDto.Lista(modelo.SerieAlternaProveedores)));
 
         cmd.ExecuteNonQuery();
+        Bitacora.Registrar(TipoMovimiento.Cambio, "SINUBE", "Guardar acceso a SINUBE", $"Empresa {modelo.Empresa}, usuario {modelo.Usuario}", modelo.EmpresaId);
     }
 
     public void RegistrarPruebaSinube(long empresaId, string resultado)
@@ -253,7 +254,9 @@ public partial class PostgreSqlRepository
         cmd.Parameters.AddWithValue("prefijo", PrefijoConfirmado);
         cmd.Parameters.AddWithValue("uuids", uuids.Select(u => u.ToUpperInvariant()).ToArray());
 
-        return cmd.ExecuteNonQuery();
+        int filas = cmd.ExecuteNonQuery();
+        Bitacora.Registrar(TipoMovimiento.Cambio, "SINUBE", "Marcar como ya en SINUBE", $"{(tipo == "C" ? "Clientes" : "Proveedores")}: {filas} CFDI", empresaId);
+        return filas;
     }
 
     private const string PrefijoConfirmado = "Confirmado por el usuario: ya está en SINUBE. ";
@@ -306,7 +309,9 @@ public partial class PostgreSqlRepository
         cmd.Parameters.AddWithValue("prefijo", PrefijoConfirmado);
         cmd.Parameters.AddWithValue("uuids", uuids.Select(u => u.ToUpperInvariant()).ToArray());
 
-        return cmd.ExecuteNonQuery();
+        int filas = cmd.ExecuteNonQuery();
+        Bitacora.Registrar(TipoMovimiento.Cambio, "SINUBE", "Quitar marca de ya en SINUBE", $"{(tipo == "C" ? "Clientes" : "Proveedores")}: {filas} CFDI", empresaId);
+        return filas;
     }
 
     /// <summary>UUID (en mayúsculas) y tipo de los CFDI emitidos (sin nómina) o recibidos (con nómina) del periodo: lo que se sube a SINUBE.</summary>
@@ -413,6 +418,11 @@ public partial class PostgreSqlRepository
         cmd.Parameters.AddWithValue("mensaje", envio.Mensaje);
 
         cmd.ExecuteNonQuery();
+
+        // sinube_envios guarda solo el último resultado de cada CFDI; la bitácora, cada intento con su usuario.
+        Bitacora.Registrar(TipoMovimiento.Salida, "SINUBE", envio.Tipo == "C" ? "Subir a clientes (emitidas)" : "Subir a proveedores (recibidas)",
+            $"{envio.Estatus} · {envio.TipoComprobante} {envio.Serie}{envio.Folio} · {envio.Rfc} {envio.Nombre} · UUID {envio.Uuid}",
+            envio.EmpresaId, envio.Estatus is "ERROR" or "INVALIDO" or "FOLIO" or "IEPS" ? envio.Mensaje : null);
     }
 
     public List<SinubeEnvioDto> ObtenerHistorialSinube(long empresaId, int limite)
@@ -470,6 +480,8 @@ public partial class PostgreSqlRepository
         cmd.Parameters.AddWithValue("empresa_id", empresaId);
         cmd.Parameters.AddWithValue("tipo", tipo ?? "");
 
-        return cmd.ExecuteNonQuery();
+        int filas = cmd.ExecuteNonQuery();
+        Bitacora.Registrar(TipoMovimiento.Cambio, "SINUBE", "Borrar historial de envíos", $"{filas} envíos", empresaId);
+        return filas;
     }
 }

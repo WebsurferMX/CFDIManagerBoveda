@@ -1164,6 +1164,10 @@ protected override void OnInitialized()
                     StateHasChanged);
             }
 
+            Bitacora.Registrar(TipoMovimiento.Entrada, "Importaciones", "Importar XML",
+                $"{archivosAProcesar.Count} archivo(s): {_correctos} correctos, {_actualizados} actualizados, {_errores} con error",
+                empresa.EmpresaId, _errores > 0 ? $"{_errores} con error" : null);
+
             _mensaje =
                 $"Proceso terminado. " +
                 $"{_correctos} correcto(s), " +

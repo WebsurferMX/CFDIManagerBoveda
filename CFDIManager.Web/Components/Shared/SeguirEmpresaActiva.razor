@@ -1,0 +1,55 @@
+@using CFDIManager.Web.Services
+@implements IDisposable
+@inject EmpresaContext EmpresaContext
+@inject IJSRuntime JS
+
+@* Dentro del contenedor con desplazamiento de una tabla de empresas: la coloca en la empresa activa al mostrarse y cada
+   vez que cambia. Los renglones llevan data-empresa="id" y class="@SeguirEmpresaActiva.Clase(...)" (listas.js, tarjetas.css). *@
+<span @ref="Marca" hidden></span>
+
+@code {
+    /// <summary>La lista está a la vista; si se oculta sin quitarse, al volver se coloca otra vez.</summary>
+    [Parameter] public bool Visible { get; set; } = true;
+
+    /// <summary>Cambió la empresa activa: la lista se vuelve a pintar para resaltarla.</summary>
+    [Parameter] public EventCallback Cambio { get; set; }
+
+    private ElementReference Marca;
+    private long Mostrada;
+
+    /// <summary>Clase del renglón de la empresa activa.</summary>
+    public static string Clase(EmpresaContext contexto, long empresaId) => contexto.EmpresaId == empresaId ? "empresa-activa" : "";
+
+    protected override void OnInitialized() => EmpresaContext.OnChange += EmpresaCambio;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!Visible)
+        {
+            Mostrada = 0;
+            return;
+        }
+
+        if (EmpresaContext.EmpresaId == Mostrada)
+            return;
+
+        Mostrada = EmpresaContext.EmpresaId;
+
+        try
+        {
+            await JS.InvokeVoidAsync("mostrarEmpresaLista", Marca, Mostrada);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException)
+        {
+            // Se cerró la pantalla.
+        }
+    }
+
+    private void EmpresaCambio() => _ = InvokeAsync(async () =>
+    {
+        await Cambio.InvokeAsync();
+        StateHasChanged();
+    });
+
+    public void Dispose() => EmpresaContext.OnChange -= EmpresaCambio;
+}

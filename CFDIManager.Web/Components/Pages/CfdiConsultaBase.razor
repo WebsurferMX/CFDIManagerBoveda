@@ -550,11 +550,13 @@
         try
         {
             ResultadoValidacionSatLote resultado =
-                await ValidacionSatLote.ValidarPendientesAsync(
-                    EmpresaContext.EmpresaId,
-                    TamanoLoteSat,
-                    progreso,
-                    CancelacionLoteSat.Token);
+                await Bitacora.RegistrarAsync(TipoMovimiento.Salida, "SAT", "Consultar estado de CFDI", EmpresaContext.EmpresaId,
+                    () => ValidacionSatLote.ValidarPendientesAsync(
+                        EmpresaContext.EmpresaId,
+                        TamanoLoteSat,
+                        progreso,
+                        CancelacionLoteSat.Token),
+                    detalle: r => $"{r.Total:N0} CFDI pendientes, {r.Errores:N0} con error");
 
             UltimoResultadoLote = resultado;
             ProcesadosSat = resultado.Procesados;
@@ -628,7 +630,9 @@
 
         try
         {
-            EstadoSatDto resultado = await ConsultaEstadoSat.ConsultarAsync(cfdi.UUID, cfdi.RfcEmisor, cfdi.RfcReceptor, cfdi.Total);
+            EstadoSatDto resultado = await Bitacora.RegistrarAsync(TipoMovimiento.Salida, "SAT", "Consultar estado de CFDI",
+                EmpresaContext.EmpresaId, () => ConsultaEstadoSat.ConsultarAsync(cfdi.UUID, cfdi.RfcEmisor, cfdi.RfcReceptor, cfdi.Total),
+                detalle: r => r.Estado, datos: $"UUID {cfdi.UUID}", error: r => r.ConsultaExitosa ? null : r.MensajeError ?? "Sin respuesta");
             if (!resultado.ConsultaExitosa)
             {
                 MostrarMensajeSat(resultado.MensajeError ?? resultado.CodigoEstatus ?? "No fue posible consultar el CFDI en el SAT.", true);

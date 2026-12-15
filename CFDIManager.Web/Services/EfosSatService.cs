@@ -39,18 +39,27 @@ public partial class EfosSatService : IEfosSatService
         _http = http;
     }
 
-    public async Task<ResultadoImportacionEfosDto> DescargarDelSatAsync(
-        CancellationToken cancelacion = default)
+    public Task<ResultadoImportacionEfosDto> DescargarDelSatAsync(
+        CancellationToken cancelacion = default) =>
+        Bitacora.RegistrarAsync(TipoMovimiento.Entrada, "EFOS / EDOS", "Actualizar lista 69-B del SAT", 0,
+            () => DescargarDelSatAsyncSinBitacora(cancelacion));
+
+    private async Task<ResultadoImportacionEfosDto> DescargarDelSatAsyncSinBitacora(CancellationToken cancelacion)
     {
         HttpClient cliente = _http.CreateClient("SatListados");
         byte[] contenido = await cliente.GetByteArrayAsync(UrlListadoCompleto, cancelacion);
         return Importar(contenido, "Descarga del portal del SAT");
     }
 
-    public async Task<ResultadoImportacionEfosDto> ImportarAsync(
+    public Task<ResultadoImportacionEfosDto> ImportarAsync(
         Stream archivo,
         string nombreArchivo,
-        CancellationToken cancelacion = default)
+        CancellationToken cancelacion = default) =>
+        Bitacora.RegistrarAsync(TipoMovimiento.Entrada, "EFOS / EDOS", "Importar lista 69-B", 0,
+            () => ImportarAsyncSinBitacora(archivo, nombreArchivo, cancelacion),
+            datos: nombreArchivo);
+
+    private async Task<ResultadoImportacionEfosDto> ImportarAsyncSinBitacora(Stream archivo, string nombreArchivo, CancellationToken cancelacion)
     {
         using var memoria = new MemoryStream();
         await archivo.CopyToAsync(memoria, cancelacion);

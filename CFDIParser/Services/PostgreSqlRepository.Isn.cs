@@ -152,6 +152,7 @@ public partial class PostgreSqlRepository
         cmd.Parameters.Add(new NpgsqlParameter("@fecha", NpgsqlDbType.Date) { Value = (object?)pago.FechaPago?.Date ?? DBNull.Value });
         cmd.Parameters.Add(new NpgsqlParameter("@usuario", NpgsqlDbType.Varchar) { Value = (object?)usuario ?? DBNull.Value });
         cmd.ExecuteNonQuery();
+        Bitacora.Registrar(TipoMovimiento.Cambio, "Riesgo fiscal", "Guardar ISN pagado", $"{pago.ClaveEstado} {pago.Anio}-{pago.Mes:00}: {pago.Importe:N2}", pago.EmpresaId);
     }
 
     public void BorrarIsnPago(long empresaId, string claveEstado, int anio, int mes)
@@ -165,5 +166,6 @@ public partial class PostgreSqlRepository
         cmd.Parameters.AddWithValue("@anio", (short)anio);
         cmd.Parameters.AddWithValue("@mes", (short)mes);
         cmd.ExecuteNonQuery();
+        Bitacora.Registrar(TipoMovimiento.Cambio, "Riesgo fiscal", "Borrar ISN pagado", $"{claveEstado} {anio}-{mes:00}", empresaId);
     }
 }

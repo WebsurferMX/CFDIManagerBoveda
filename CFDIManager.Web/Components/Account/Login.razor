@@ -101,6 +101,10 @@
         // Mismo mensaje para usuario inexistente o inactivo, para no revelar qué usuarios existen.
         if (usuario is null || !usuario.Activo)
         {
+            // Sin el texto capturado cuando el usuario no existe: hay quien escribe ahí la contraseña.
+            Bitacora.Registrar(TipoMovimiento.Sesion, "Sesión", "Entrar", empresaId: 0,
+                error: usuario is null ? "Usuario inexistente" : "Usuario inactivo",
+                usuario: usuario is null ? (null, "Desconocido") : (usuario.UsuarioId, usuario.NombreUsuario));
             MensajeError = "Usuario o contraseña incorrectos.";
             return;
         }
@@ -111,6 +115,7 @@
         if (resultado.Succeeded)
         {
             Repo.RegistrarAccesoUsuario(usuario.UsuarioId);
+            Bitacora.Registrar(TipoMovimiento.Sesion, "Sesión", "Entrar", empresaId: 0, usuario: (usuario.UsuarioId, usuario.NombreUsuario));
             Logger.LogInformation("Inicio de sesión de {Usuario}.", usuario.NombreUsuario);
             string destino = DestinoSeguro(ReturnUrl);
 
@@ -121,6 +126,9 @@
                 forceLoad: true);
             return;
         }
+
+        Bitacora.Registrar(TipoMovimiento.Sesion, "Sesión", "Entrar", empresaId: 0,
+            error: resultado.IsLockedOut ? "Cuenta bloqueada" : "Contraseña incorrecta", usuario: (usuario.UsuarioId, usuario.NombreUsuario));
 
         MensajeError = resultado.IsLockedOut
             ? "La cuenta está bloqueada por intentos fallidos. Intenta de nuevo en 15 minutos."

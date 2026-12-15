@@ -59,7 +59,7 @@
         }
     </div>
 
-    <ListaEmpresasSeleccion Empresas="Empresas" Elegidas="Elegidas" ElegidasChanged="StateHasChanged" Vista="Vista" AltoVentana="true" Deshabilitada="Trabajando"
+    <ListaEmpresasSeleccion Empresas="Empresas" Elegidas="Elegidas" ElegidasChanged="StateHasChanged" Vista="Vista" AltoVentana="true" SeguirActiva="true" Deshabilitada="Trabajando"
                             Seleccionable="ConAcceso" MotivoNoSeleccionable="Sin e.firma ni CIEC en Accesos SAT"
                             ClaseFila="ClaseFila">
         <Acciones>
@@ -409,7 +409,7 @@
             };
 
             (byte[] contenido, string nombre) = await Task.Run(() => excel ? ExportadorTabla.Excel(tabla) : ExportadorTabla.Pdf(tabla));
-            await JS.InvokeVoidAsync("descargarArchivoBase64", nombre, excel ? ExportadorTabla.TipoExcel : ExportadorTabla.TipoPdf,
+            await JS.DescargarArchivoAsync(nombre, excel ? ExportadorTabla.TipoExcel : ExportadorTabla.TipoPdf,
                 Convert.ToBase64String(contenido));
         }
         catch (Exception ex)

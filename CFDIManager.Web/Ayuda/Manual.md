@@ -315,6 +315,23 @@ pestaña.
 
 Desde la lista puedes **Editar**, **Restablecer contraseña** o desbloquear a un usuario que se equivocó varias veces.
 
+### Bitácora de movimientos
+
+Solo el **Administrador** entra a **Bitácora**. Muestra cada movimiento con fecha, usuario, equipo (dirección IP), empresa,
+módulo, acción y detalle; si no se completó, el motivo en rojo.
+
+| Tipo | Qué incluye |
+|---|---|
+| **Salida** | CFDI subidos a SINUBE (uno por renglón, con su UUID), envíos y solicitudes al SAT, correos, archivos descargados y respaldos |
+| **Entrada** | Descargas del SAT, IMSS y NominaX, consultas a SINUBE e importaciones |
+| **Cambio** | Altas y cambios de empresas, accesos, usuarios, permisos y ajustes |
+| **Consulta** | XML y PDF abiertos en pantalla |
+| **Sesión** | Entradas, salidas e intentos fallidos |
+
+Abre en el día de hoy. Filtra por fechas, usuario, tipo o **Solo con error**, o busca por RFC, UUID, archivo o acción; **Excel**
+exporta lo filtrado. **Sistema (automático)** es lo que hace la app sola, como la descarga automática del SAT. Las
+contraseñas nunca se registran. Lo que alguien haga directamente en el portal de SINUBE o del SAT no aparece aquí.
+
 ## Correo
 
 Cada usuario envía con su propio correo. Hay dos cuentas:

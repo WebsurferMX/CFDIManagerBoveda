@@ -11,6 +11,23 @@ del usuario → **Acerca de**.
   para descargar los PDF.
 - El PDF de la constancia se guarda, se descarga y se envía por correo con el nombre `Csf_RFC.pdf`.
 - El botón **SAT** de la constancia y de la opinión aparece también en las empresas con e.firma y sin CIEC.
+- Una empresa sin e.firma se guarda sin pedir el `.cer` aunque el navegador llene la contraseña de la llave.
+
+### Listas de empresas
+
+- **Empresas**, **Periodo de trabajo** y **Descarga SAT** abren la lista en la empresa activa, con el nombre en amarillo, y
+  la siguen cuando la cambias arriba.
+
+### Importación a SINUBE
+
+- En proveedores ya no se sube un CFDI cuyo emisor es la propia empresa: queda como inválido con el motivo. Los traslados
+  propios se siguen subiendo.
+
+### Bitácora de movimientos
+
+- Nueva opción **Bitácora** (solo Administrador): qué usuario hizo cada movimiento, cuándo, desde qué equipo y con qué
+  empresa. Incluye lo que se sube a SINUBE y al SAT, los correos, los archivos descargados, los cambios y los inicios de
+  sesión. Se filtra y se exporta a Excel. Empieza a registrar desde esta versión.
 
 ## 12 de diciembre de 2026
 

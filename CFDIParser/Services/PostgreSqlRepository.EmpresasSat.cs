@@ -212,12 +212,16 @@ public partial class PostgreSqlRepository
 
         if (cmd.ExecuteNonQuery() == 0)
             throw new InvalidOperationException("La empresa no tiene configurado su acceso SAT (Empresas → Acceso SAT).");
+
+        Bitacora.Registrar(TipoMovimiento.Cambio, "Descargas SAT", activa ? "Encender descarga automática" : "Apagar descarga automática", empresaId: empresaId);
     }
 
 public void GuardarEmpresaSat(EmpresaSatDto modelo)
 {
     using var cn = new NpgsqlConnection(_connectionString);
     cn.Open();
+
+    EmpresaSatDto? anterior = ObtenerEmpresaSat(modelo.EmpresaId);
 
     const string sql = """
         INSERT INTO empresas_sat
@@ -359,6 +363,19 @@ public void GuardarEmpresaSat(EmpresaSatDto modelo)
     cmd.Parameters.AddWithValue("csd_numero_serie", (object?)modelo.CsdNumeroSerie ?? DBNull.Value);
 
     cmd.ExecuteNonQuery();
+
+    // Qué se cambió, sin los valores: son contraseñas (cifradas) y rutas de la e.firma.
+    string[] cambios = new (string Nombre, bool Cambio)[]
+    {
+        ("CIEC", (anterior?.SatPassword ?? "") != (modelo.SatPassword ?? "")),
+        ("e.firma", (anterior?.RutaCer ?? "") != (modelo.RutaCer ?? "") || (anterior?.RutaKey ?? "") != (modelo.RutaKey ?? "") ||
+                    (anterior?.PasswordKey ?? "") != (modelo.PasswordKey ?? "") || anterior?.FechaVencimiento?.Date != modelo.FechaVencimiento?.Date),
+        ("CSD", (anterior?.CsdNumeroSerie ?? "") != (modelo.CsdNumeroSerie ?? "") || (anterior?.CsdPasswordKey ?? "") != (modelo.CsdPasswordKey ?? "")),
+        ("descarga automática", (anterior?.DescargaAutomatica ?? false) != modelo.DescargaAutomatica)
+    }.Where(x => x.Cambio).Select(x => x.Nombre).ToArray();
+
+    if (cambios.Length > 0)
+        Bitacora.Registrar(TipoMovimiento.Cambio, "Empresas", "Cambiar accesos SAT", string.Join(", ", cambios), modelo.EmpresaId);
 }
 
 public EmpresaSatDto? ObtenerAccesoSat(long empresaId)
