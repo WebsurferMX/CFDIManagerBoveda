@@ -773,14 +773,14 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 
 | Tema | Qué se hizo | Commit |
 |---|---|---|
-| La vista del PDF ya no depende del navegador | Reporte del usuario: en Empresas → General la constancia mostraba "cif / Abrir" en lugar del documento (Chrome; también reportado en Firefox). El PDF guardado estaba bien: la ficha usaba un `iframe` con el visor del navegador, y con "Descargar archivos PDF" activado en Chrome (`always_open_pdf_externally`) solo sale ese botón (reproducido). Nuevo componente `Components/Shared/VistaPdf.razor` con `js/vista-pdf.js`, que dibuja todas las páginas con pdf.js 4.10.38 (`wwwroot/lib/pdfjs`, versión legacy). Lo usan las fichas de constancia, opinión SAT y opinión IMSS. El botón Ver sigue abriendo el PDF con el navegador. | *sin commit* |
-| Nombre estándar `Csf_RFC.pdf` | Pedido del usuario. El PDF de la constancia se guarda como `Csf_RFC.pdf` en `Storage\Cif\{empresa}` (antes `constancia.pdf`), y con ese nombre se descarga y se adjunta al correo (`ConstanciaFiscalService.NombrePdf`). Las guardadas antes se renombran solas al consultarlas. El endpoint `archivos-sat` manda el nombre del archivo en `Content-Disposition`. | *sin commit* |
+| La vista del PDF ya no depende del navegador | Reporte del usuario: en Empresas → General la constancia mostraba "cif / Abrir" en lugar del documento (Chrome; también reportado en Firefox). El PDF guardado estaba bien: la ficha usaba un `iframe` con el visor del navegador, y con "Descargar archivos PDF" activado en Chrome (`always_open_pdf_externally`) solo sale ese botón (reproducido). Nuevo componente `Components/Shared/VistaPdf.razor` con `js/vista-pdf.js`, que dibuja todas las páginas con pdf.js 4.10.38 (`wwwroot/lib/pdfjs`, versión legacy). Lo usan las fichas de constancia, opinión SAT y opinión IMSS. El botón Ver sigue abriendo el PDF con el navegador. | b904a89 |
+| Nombre estándar `Csf_RFC.pdf` | Pedido del usuario. El PDF de la constancia se guarda como `Csf_RFC.pdf` en `Storage\Cif\{empresa}` (antes `constancia.pdf`), y con ese nombre se descarga y se adjunta al correo (`ConstanciaFiscalService.NombrePdf`). Las guardadas antes se renombran solas al consultarlas. El endpoint `archivos-sat` manda el nombre del archivo en `Content-Disposition`. | b904a89 |
 
 ### 15/12: descarga del SAT solo con e.firma
 
 | Tema | Qué se hizo | Commit |
 |---|---|---|
-| Botón SAT sin CIEC | Reporte del usuario (BELM950113M15, con e.firma y sin CIEC): no salían los botones para descargar. La descarga sin captcha entra con la e.firma y no usa la CIEC, pero `ArchivosSatPanel` escondía el botón SAT de constancia y opinión sin CIEC. Ahora sale con e.firma o CIEC; Captcha sigue pidiendo CIEC y solo se ofrece al fallar si la hay. Igual en el botón de bajar CSF de la lista de empresas (e.firma vigente y del mismo RFC, o CIEC). | *sin commit* |
+| Botón SAT sin CIEC | Reporte del usuario (BELM950113M15, con e.firma y sin CIEC): no salían los botones para descargar. La descarga sin captcha entra con la e.firma y no usa la CIEC, pero `ArchivosSatPanel` escondía el botón SAT de constancia y opinión sin CIEC. Ahora sale con e.firma o CIEC; Captcha sigue pidiendo CIEC y solo se ofrece al fallar si la hay. Igual en el botón de bajar CSF de la lista de empresas (e.firma vigente y del mismo RFC, o CIEC). | b904a89 |
 
 ## Dónde está cada cosa
 
