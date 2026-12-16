@@ -196,7 +196,7 @@
                     }
                 </div>
 
-                <div class="rejilla">
+                <div class="rejilla @(Consultando ? "consultando" : "")" aria-busy="@(Consultando ? "true" : "false")">
                     <MudSimpleTable Dense="true" Hover="true" Elevation="0" Square="true">
                         <thead>
                             <tr>
@@ -229,7 +229,11 @@
                                     }
                                 </tr>
                             }
-                            @if (Filas.Count == 0)
+                            @if (Filas.Count == 0 && Consultando)
+                            {
+                                <tr><td colspan="@(ColumnasVisibles.Count + 1)" class="sin-filas">Consultando…</td></tr>
+                            }
+                            else if (Filas.Count == 0)
                             {
                                 <tr>
                                     <td colspan="@(ColumnasVisibles.Count + 1)" class="sin-filas">
@@ -345,7 +349,7 @@
                     <MudPaper Elevation="1" Class="detalle-tablas">
                         <div class="detalle-encabezado">
                             @* Las pestañas solo eligen qué se ve abajo; el contenido se pinta fuera de MudTabs. *@
-                            <MudTabs ActivePanelIndex="IndiceDetalle" ActivePanelIndexChanged="i => CambiarDetalle(PestanasDetalle[i].Clave)"
+                            <MudTabs ActivePanelIndex="IndiceDetalle" ActivePanelIndexChanged="ElegirPestanaDetalle"
                                      Elevation="0" Color="Color.Transparent" SliderColor="Color.Primary" MinimumTabWidth="0px"
                                      Class="detalle-pestanas" TabPanelsClass="d-none">
                                 @foreach (var (_, titulo) in PestanasDetalle)
@@ -1446,9 +1450,18 @@
     {
         _ = InvokeAsync(async () =>
         {
+            // Nada de la empresa anterior queda en pantalla mientras se consulta la nueva.
             Anio = null;
+            Anios = new();
+            MesesDisponibles = new();
+            DiasDisponibles = new();
             MesesElegidos.Clear();
             DiasElegidos.Clear();
+            Marcadas.Clear();
+            TodoElFiltro = false;
+            Filas = new();
+            Totales = null;
+            await Seleccionar(null);
             await CargarOpciones();
             ConectarValidacionSat();
             StateHasChanged();
@@ -1463,6 +1476,11 @@
         DescargaSat.Cambio -= DescargaSatCambio;
         ValidacionesSat.Cambio -= ValidacionSatCambio;
         Cancelacion?.Cancel();
+
+        // Lo que siga consultándose ya no se aplica.
+        _opciones++;
+        _consulta++;
+        _seleccion++;
     }
 
     private AdminXmlFiltroDto Filtro() => new()
@@ -1487,7 +1505,7 @@
 
     // Primer clic ascendente, segundo descendente, tercero regresa al orden por omisión.
     // Ordena todo el filtro en la base (no solo la página) y conserva las marcas.
-    private void Ordenar(string clave)
+    private Task Ordenar(string clave)
     {
         if (Orden != clave)
         {
@@ -1504,7 +1522,7 @@
             Descendente = false;
         }
 
-        IrPagina(0);
+        return IrPagina(0);
     }
 
     // Las acciones masivas usan los renglones marcados; si no hay (o está marcado todo el filtro), todo el filtro.
@@ -1521,20 +1539,55 @@
             return;
         }
 
-        Anios =Repo.ObtenerAniosAdministracionXml(EmpresaContext.EmpresaId, Clasificacion);
+        int turno = ++_opciones;
+        long empresaId = EmpresaContext.EmpresaId;
+        string clasificacion = Clasificacion;
+        int? anioPedido = Anio;
 
         // Por omisión el periodo de trabajo de la empresa; si no tiene CFDI, el más reciente.
-        PeriodoEmpresa periodo = Periodo.De(EmpresaContext.EmpresaId);
+        PeriodoEmpresa periodo = Periodo.De(empresaId);
 
-        if (Anio is null || !Anios.Contains(Anio.Value))
+        Consultando = true;
+        StateHasChanged();
+
+        try
         {
-            Anio = Anios.Contains(periodo.Anio) ? periodo.Anio
-                : Anios.FirstOrDefault() is int a and > 0 ? a : null;
-            MesesElegidos.Clear();
-            DiasElegidos.Clear();
+            var (anios, anioElegido, meses) = await Task.Run(() =>
+            {
+                List<int> lista = Repo.ObtenerAniosAdministracionXml(empresaId, clasificacion);
+                int? elegido = anioPedido is int p && lista.Contains(p) ? p
+                    : lista.Contains(periodo.Anio) ? periodo.Anio
+                    : lista.Count > 0 ? lista[0] : null;
+
+                return (lista, elegido, elegido is int a ? Repo.ObtenerMesesAdministracionXml(empresaId, clasificacion, a) : new List<int>());
+            });
+
+            if (turno != _opciones)
+            {
+                return;
+            }
+
+            if (Anio != anioElegido)
+            {
+                MesesElegidos.Clear();
+                DiasElegidos.Clear();
+            }
+
+            Anios = anios;
+            Anio = anioElegido;
+            MesesDisponibles = meses;
+        }
+        catch (Exception ex)
+        {
+            if (turno == _opciones)
+            {
+                Consultando = false;
+                Avisar(ex.Message, error: true);
+            }
+
+            return;
         }
 
-        MesesDisponibles = Anio is int anio ? Repo.ObtenerMesesAdministracionXml(EmpresaContext.EmpresaId, Clasificacion, anio) : new();
         MesesElegidos.RemoveWhere(m => !MesesDisponibles.Contains(m));
 
         if (MesesElegidos.Count == 0 && MesesDisponibles.Count > 0)
@@ -1549,14 +1602,6 @@
     private bool MuestraDias => Anio is not null && MesesElegidos.Count == 1 && !Acumular;
 
     private bool VariosMeses => MesesElegidos.Count > 1 || Acumular;
-
-    // Se recalcula en cada consulta: el número de cada día sigue a la pestaña, la búsqueda y "Filtrar".
-    private void CargarDias()
-    {
-        DiasDisponibles = MuestraDias ? Repo.ObtenerDiasAdministracionXml(Filtro()) : new();
-
-        DiasElegidos.RemoveWhere(d => !DiasDisponibles.Any(x => x.Dia == d));
-    }
 
     private Task ElegirDia(int dia, MouseEventArgs e)
     {
@@ -1581,46 +1626,99 @@
         return Consultar();
     }
 
+    // Mientras llega la consulta de otro mes siguen los días del anterior: el 31 puede no existir en el nuevo.
     private string NombreDia(int dia) =>
-        Cultura.DateTimeFormat.GetAbbreviatedDayName(new DateTime(Anio!.Value, MesesElegidos.First(), dia).DayOfWeek).TrimEnd('.');
+        dia <= DateTime.DaysInMonth(Anio!.Value, MesesElegidos.First())
+            ? Cultura.DateTimeFormat.GetAbbreviatedDayName(new DateTime(Anio!.Value, MesesElegidos.First(), dia).DayOfWeek).TrimEnd('.')
+            : "";
+
+    // Las consultas corren fuera del hilo de la página para no congelarla. Cada una toma un turno y, al terminar, solo
+    // se aplica la última pedida (al teclear rápido en la búsqueda o cambiar de filtro se enciman).
+    private int _opciones;
+    private int _consulta;
+    private int _seleccion;
+
+    /// <summary>Falta aplicar días y totales de un cambio de filtro: si otra consulta le gana el turno, los trae ella.</summary>
+    private bool _faltanTotales;
+
+    private bool Consultando;
 
     private Task Consultar()
     {
         // Agrupado por mes solo aplica con varios meses (o acumulado); el elegido debe estar entre los visibles.
         AjustarTipoReporte();
-
-        try
-        {
-            Pagina = 0;
-            Marcadas.Clear();
-            TodoElFiltro = false;
-            CargarDias();
-            AdminXmlFiltroDto f = Filtro();
-            Totales = Repo.ObtenerTotalesAdministracionXml(f);
-            Filas = Repo.BuscarAdministracionXml(f, 0, TamanoPagina);
-            Seleccionar(Filas.FirstOrDefault());
-        }
-        catch (Exception ex)
-        {
-            Avisar(ex.Message, error: true);
-        }
-
-        return Task.CompletedTask;
+        Marcadas.Clear();
+        TodoElFiltro = false;
+        _faltanTotales = true;
+        return Cargar(0);
     }
 
     // Las marcas se conservan al cambiar de página (son ids).
-    private void IrPagina(int pagina)
+    private Task IrPagina(int pagina) => Cargar(pagina);
+
+    private async Task Cargar(int pagina)
     {
+        int turno = ++_consulta;
+        bool completa = _faltanTotales;
+        bool conDias = MuestraDias;
+        AdminXmlTotalesDto? totalesActuales = Totales;
+
+        Consultando = true;
+        StateHasChanged();
+
         try
         {
-            Pagina = Math.Clamp(pagina, 0, TotalPaginas - 1);
-            Filas = Repo.BuscarAdministracionXml(Filtro(), Pagina, TamanoPagina);
-            Seleccionar(Filas.FirstOrDefault());
+            AdminXmlFiltroDto f = Filtro();
+
+            var (dias, totales, pag, filas) = await Task.Run(() =>
+            {
+                // El número de cada día sigue a la pestaña, la búsqueda y "Filtrar".
+                List<(int Dia, int Cantidad)> d = new();
+                AdminXmlTotalesDto? t = totalesActuales;
+
+                if (completa)
+                {
+                    d = conDias ? Repo.ObtenerDiasAdministracionXml(f) : new();
+                    f.Dias.RemoveAll(x => !d.Any(y => y.Dia == x));
+                    t = Repo.ObtenerTotalesAdministracionXml(f);
+                }
+
+                int paginas = Math.Max(1, ((t?.EnPestana ?? 0) + TamanoPagina - 1) / TamanoPagina);
+                int p = Math.Clamp(pagina, 0, paginas - 1);
+                return (d, t, p, Repo.BuscarAdministracionXml(f, p, TamanoPagina));
+            });
+
+            if (turno != _consulta)
+            {
+                return;
+            }
+
+            if (completa)
+            {
+                DiasDisponibles = dias;
+                DiasElegidos.RemoveWhere(d => !dias.Any(x => x.Dia == d));
+                Totales = totales;
+                _faltanTotales = false;
+            }
+
+            Pagina = pag;
+            Filas = filas;
         }
         catch (Exception ex)
         {
-            Avisar(ex.Message, error: true);
+            if (turno == _consulta)
+            {
+                Consultando = false;
+                Avisar(ex.Message, error: true);
+            }
+
+            return;
         }
+
+        Consultando = false;
+        Task seleccion = Seleccionar(Filas.FirstOrDefault());
+        StateHasChanged();
+        await seleccion;
     }
 
     // MudTextField espera 350 ms sin teclear (DebounceInterval) antes de avisar el cambio.
@@ -1754,7 +1852,7 @@
     }
 
     /// <summary>Clic: renglón activo. Ctrl + clic: marca o desmarca. Shift + clic: marca el rango desde el último renglón.</summary>
-    private void ClicFila(AdminXmlFilaDto x, MouseEventArgs e)
+    private Task ClicFila(AdminXmlFilaDto x, MouseEventArgs e)
     {
         if (e.ShiftKey && Filas.FindIndex(f => f.CfdiId == _ancla) is int desde and >= 0)
         {
@@ -1782,14 +1880,13 @@
             _ancla = x.CfdiId;
         }
 
-        Seleccionar(x);
+        return Seleccionar(x);
     }
 
-    private void Seleccionar(AdminXmlFilaDto? x)
+    private async Task Seleccionar(AdminXmlFilaDto? x)
     {
+        int turno = ++_seleccion;
         ActivaId = x?.CfdiId ?? 0;
-        Conceptos = x is null ? new() : Repo.ObtenerConceptosCfdi(EmpresaContext.EmpresaId, x.CfdiId);
-        Relacionados = x is null ? new() : Repo.ObtenerRelacionadosCfdi(EmpresaContext.EmpresaId, x.CfdiId);
 
         // La tarjeta de relacionados se abre con su pestaña para cada comprobante.
         if (x?.CfdiId != _relacionadosDe)
@@ -1800,7 +1897,43 @@
         _relacionadosDe = x?.CfdiId;
         ImpuestosLocales = new();
         ComplementosDetalle = new();
-        CargarXmlVista();
+
+        if (x is null || EmpresaContext.EmpresaActiva is not EmpresaDto empresa)
+        {
+            Conceptos = new();
+            Relacionados = new();
+            XmlVista = "";
+            return;
+        }
+
+        long id = x.CfdiId;
+
+        try
+        {
+            var (conceptos, relacionados, xml) = await Task.Run(() =>
+                (Repo.ObtenerConceptosCfdi(empresa.EmpresaId, id), Repo.ObtenerRelacionadosCfdi(empresa.EmpresaId, id), LeerXmlVista(empresa, id)));
+
+            if (turno != _seleccion)
+            {
+                return;
+            }
+
+            Conceptos = conceptos;
+            Relacionados = relacionados;
+            XmlVista = xml;
+        }
+        catch (Exception ex)
+        {
+            if (turno == _seleccion)
+            {
+                Conceptos = new();
+                Relacionados = new();
+                XmlVista = "";
+                Avisar(ex.Message, error: true);
+            }
+
+            return;
+        }
 
         if (Det == "locales")
         {
@@ -1814,20 +1947,29 @@
 
     private string XmlVista = "";
 
-    private void CargarXmlVista()
+    private string LeerXmlVista(EmpresaDto empresa, long cfdiId)
     {
         try
         {
-            XmlVista = Activa is null ? "" : FormatearXml(Admin.LeerXml(EmpresaContext.EmpresaActiva!, ActivaId));
+            return FormatearXml(Admin.LeerXml(empresa, cfdiId));
         }
         catch (Exception ex)
         {
-            XmlVista = ex.Message;
+            return ex.Message;
         }
     }
 
     private static string FormatearXml(string xml) =>
         System.Text.RegularExpressions.Regex.Replace(xml.TrimStart('﻿'), @">\s*<", ">\n<");
+
+    // MudTabs avisa con -1 cuando se quitan sus pestañas (Ocultar detalles, salir de la página).
+    private void ElegirPestanaDetalle(int i)
+    {
+        if (i >= 0 && i < PestanasDetalle.Length)
+        {
+            CambiarDetalle(PestanasDetalle[i].Clave);
+        }
+    }
 
     private void CambiarDetalle(string d)
     {

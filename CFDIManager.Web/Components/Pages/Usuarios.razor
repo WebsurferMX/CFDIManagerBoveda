@@ -210,7 +210,7 @@
                    no visibles se ocultan, así lo capturado no se pierde al cambiar). *@
                 <div class="ficha-pestanas">
                     @* MudTabs no vuelve a pintar los encabezados al cambiar un contador: @key lo recrea con cada cambio. *@
-                    <MudTabs @key="ClaveEncabezados" ActivePanelIndex="IndicePestana" ActivePanelIndexChanged="i => Pestana = PestanasFicha[i].Clave"
+                    <MudTabs @key="ClaveEncabezados" ActivePanelIndex="IndicePestana" ActivePanelIndexChanged="ElegirPestanaFicha"
                              Elevation="0" Color="Color.Transparent" SliderColor="Color.Primary" MinimumTabWidth="0px"
                              TabPanelsClass="d-none">
                         @foreach (var p in PestanasFicha)
@@ -1144,6 +1144,13 @@
 
     // La pestaña elegida, o la primera si ya no aplica (por ejemplo, Herramientas al cambiar a Administrador).
     private int IndicePestana => Math.Max(0, PestanasFicha.FindIndex(p => p.Clave == Pestana));
+
+    // MudTabs avisa con -1 cuando se quitan sus pestañas (al cerrar la ficha o cambiar los contadores).
+    private void ElegirPestanaFicha(int i)
+    {
+        if (i >= 0 && i < PestanasFicha.Count)
+            Pestana = PestanasFicha[i].Clave;
+    }
 
     private void MarcarTarea(string clave, bool asignada) => AlternarTarea(clave, new ChangeEventArgs { Value = asignada });
 

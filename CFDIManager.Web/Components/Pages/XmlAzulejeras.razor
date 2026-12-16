@@ -892,6 +892,12 @@
             meses.Add(m);
 
         HashSet<string> enSinube = await DatosSinube.UuidsFacturasClientesAsync(ConfigSinube!, meses);
+
+        // Los complementos de pago no están con las facturas: viven en DbRecepcionPagosXML (y a veces en DbDeposito, por
+        // mes de pago), aunque se hayan subido con otra serie y folio (sin folio → SSFR-1).
+        if (resultado.Detalles.Any(d => d.TipoCfdi == "P"))
+            enSinube.UnionWith(await DatosSinube.UuidsDepositosAsync(ConfigSinube!, [meses[0].AddMonths(-1), .. meses, meses[^1].AddMonths(1)]));
+
         HashSet<string> enviados = Reenviar ? [] : Sinube.UuidsEnviados(empresa, clientes: true);
         HashSet<string> yaExisten = Repo.ObtenerUuidsYaExistenSinube(empresa.EmpresaId, "C");
 

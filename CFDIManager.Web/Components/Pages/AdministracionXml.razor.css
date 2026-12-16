@@ -352,6 +352,12 @@ td.uuid { font-family: var(--bs-font-monospace); font-size: .74rem; }
     border-top: 2px solid var(--bs-border-color);
 }
 
+/* Mientras llega la consulta se ven los renglones anteriores, sin poder tocarlos. */
+.rejilla.consultando {
+    opacity: .55;
+    pointer-events: none;
+}
+
 /* El scroll lo lleva .rejilla (y .detalle-cuerpo): así el encabezado fijo (sticky) funciona. */
 .rejilla ::deep .mud-table-container,
 .detalle-cuerpo ::deep .mud-table-container {

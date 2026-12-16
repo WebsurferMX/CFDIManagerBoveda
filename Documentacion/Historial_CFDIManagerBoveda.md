@@ -823,6 +823,15 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | Los envíos siguen al salir de la pantalla | Pedido del usuario para emitidos, recibidos, sin folio y azulejeras. Las pantallas cancelaban el envío al cerrarse (y la Importación, al cambiar de empresa). Ahora corre en `Services/Sinube/EnvioSinubeSegundoPlano.cs` (singleton, mismo patrón que `ValidacionSatSegundoPlano`); `ExportacionSinube` y `XmlAzulejeras` se conectan al avance y, al volver, recuperan periodo, opciones y resultados (en memoria; los terminados de más de 24 h se quitan al iniciar otro envío). Un envío a la vez por empresa y lado: clientes, sin folio y azulejeras se excluyen; proveedores va aparte. Se puede cambiar de pestaña durante el envío. La bitácora de movimientos conserva a quien lo inició. | c38bf6b |
 | Prueba | Programa aparte con las pantallas y el servicio reales, base temporal (ya borrada) y red falsa: seguir con la pantalla cerrada, reconectar, Detener, cambio de empresa y de pestaña, exclusión, anticipos, bitácora y apagado. Sin envío real a SINUBE ni prueba en el navegador. | — |
 
+### 16/12: Administrar XML sin responder y pagos en XML Azulejeras
+
+| Tema | Qué se hizo | Commit |
+|---|---|---|
+| Administrar XML se quedaba sin responder | `MudTabs` avisa con índice -1 al quitarse sus pestañas (Ocultar detalles, salir de la página); `PestanasDetalle[-1]` lanzaba `IndexOutOfRangeException` y cortaba el circuito (10:49 y 12:01 en el Visor de eventos). Ahora se ignora. Mismo arreglo en la ficha de `Usuarios`. | — |
+| Búsqueda y filtros | Las consultas corrían en el hilo de la página. Ahora van en `Task.Run` con un turno: solo se aplica la última pedida, y si otra le gana el turno a un cambio de filtro también trae días y totales. Los errores al cargar años, meses o el detalle se avisan y ya no tumban la pantalla. | — |
+| Pago de AMA "no está" en SINUBE | `2B40BF31-…` (serie 74A, sin folio) ya estaba en SINUBE como SSFR-1. XML Azulejeras solo consultaba `DbFactura`; ahora también `DbRecepcionPagosXML` y `DbDeposito`, del mes anterior al siguiente, como la Importación. | — |
+| Prueba | Programa aparte con la pantalla real de Administrar XML y datos de IAR y AMA. En SINUBE, consulta real de solo lectura: el UUID no está en facturas y sí en pagos. Sin probar en el navegador. | — |
+
 ## Dónde está cada cosa
 
 | Qué | Dónde |

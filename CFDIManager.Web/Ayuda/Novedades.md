@@ -12,6 +12,16 @@ del usuario → **Acerca de**.
 - Proveedores puede enviarse al mismo tiempo que clientes. Clientes, sin folio y azulejeras de una misma empresa van de
   uno en uno.
 
+### Administrar XML
+
+- Ya no se queda sin responder al ocultar los detalles.
+- La búsqueda y los filtros consultan sin congelar la pantalla; si escribes rápido, queda el resultado de lo último.
+
+### XML Azulejeras
+
+- **Revisar en SINUBE** reconoce los complementos de pago que ya están en SINUBE, aunque se hayan subido con otra serie y
+  folio. Ya no los intenta subir de nuevo.
+
 ## 15 de diciembre de 2026
 
 ### Constancia y opiniones en Empresas
