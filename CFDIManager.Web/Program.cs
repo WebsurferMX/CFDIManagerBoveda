@@ -144,6 +144,9 @@ builder.Services.AddHostedService<CFDIManager.Web.Services.Riesgo.EvaluacionRies
 // Indicadores económicos del Dashboard de riesgo fiscal (dólar DOF, y con token de Banxico: euro, dólar canadiense e INPC).
 builder.Services.AddSingleton<CFDIManager.Web.Services.Indicadores.IndicadoresEconomicosService>();
 builder.Services.AddHostedService<CFDIManager.Web.Services.Indicadores.IndicadoresEconomicosHostedService>();
+// Correo diario a los usuarios con los tipos de cambio fiscales del DOF, en cuanto se publican.
+builder.Services.AddSingleton<CFDIManager.Web.Services.Indicadores.AvisoTipoCambioService>();
+builder.Services.AddHostedService<CFDIManager.Web.Services.Indicadores.AvisoTipoCambioHostedService>();
 
 // La carpeta de XML de cada empresa (Storage) es la fuente de verdad; la base se
 // mantiene sincronizada sola al arrancar y cada SincronizacionStorage:Minutos.

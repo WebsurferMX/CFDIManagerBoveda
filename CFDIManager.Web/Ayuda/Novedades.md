@@ -12,6 +12,11 @@ del usuario → **Acerca de**.
 - Proveedores puede enviarse al mismo tiempo que clientes. Clientes, sin folio y azulejeras de una misma empresa van de
   uno en uno.
 
+### Aviso de tipo de cambio por correo
+
+- En cuanto el DOF publica los tipos de cambio del día, los usuarios activos con correo reciben el del dólar americano, el
+  dólar canadiense y el euro. Se apaga en **Herramientas** → **Correo del sistema**.
+
 ### Qué empresas usan SINUBE y NominaX
 
 - La lista de **Empresas** tiene un interruptor **SINUBE** y otro **NominaX** por empresa; también están en **Herramientas

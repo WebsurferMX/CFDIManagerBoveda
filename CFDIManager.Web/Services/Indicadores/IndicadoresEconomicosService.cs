@@ -113,7 +113,7 @@ public sealed class IndicadoresEconomicosService(
 
             try
             {
-                Sumar(datos, Usd, await DolarDofAsync(cliente, Inicio(datos, Usd), ct));
+                Sumar(datos, Usd, await DolarDofAsync(cliente, Inicio(datos, Usd), DateTime.Today, ct));
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or FormatException)
             {
@@ -170,9 +170,9 @@ public sealed class IndicadoresEconomicosService(
     }
 
     /// <summary>API pública del DOF: {"ListaIndicadores":[{"fecha":"03-11-2026","valor":"18.7962"}]}.</summary>
-    private static async Task<List<ValorIndicador>> DolarDofAsync(HttpClient cliente, DateTime desde, CancellationToken ct)
+    internal static async Task<List<ValorIndicador>> DolarDofAsync(HttpClient cliente, DateTime desde, DateTime hasta, CancellationToken ct)
     {
-        string url = $"https://sidofqa.segob.gob.mx/dof/sidof/indicadores/158/{desde:dd-MM-yyyy}/{DateTime.Today:dd-MM-yyyy}";
+        string url = $"https://sidofqa.segob.gob.mx/dof/sidof/indicadores/158/{desde:dd-MM-yyyy}/{hasta:dd-MM-yyyy}";
         using JsonDocument doc = JsonDocument.Parse(await cliente.GetStringAsync(url, ct));
 
         if (!doc.RootElement.TryGetProperty("ListaIndicadores", out JsonElement lista))

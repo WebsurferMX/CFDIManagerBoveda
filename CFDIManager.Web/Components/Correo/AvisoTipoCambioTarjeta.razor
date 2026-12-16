@@ -1,0 +1,38 @@
+@using CFDIManager.Web.Services.Indicadores
+@inject AvisoTipoCambioService Aviso
+@inject ISnackbar Snackbar
+
+@* Interruptor del correo diario con los tipos de cambio del DOF (Herramientas → Correo del sistema). *@
+<div class="card tarjeta-tono" style="--tono: #16a34a">
+    <div class="card-header">
+        <div class="titulo-tarjeta"><i class="bi bi-currency-exchange"></i> Aviso de tipo de cambio</div>
+    </div>
+    <div class="card-body">
+        <div class="form-check form-switch m-0">
+            <input id="aviso-tipo-cambio" type="checkbox" role="switch" class="form-check-input" checked="@Habilitado" @onchange="Cambiar" />
+            <label class="form-check-label" for="aviso-tipo-cambio">Enviar a los usuarios activos cuando se publique en el DOF</label>
+        </div>
+    </div>
+</div>
+
+@code {
+    private bool Habilitado;
+
+    protected override void OnInitialized() => Habilitado = Aviso.Habilitado;
+
+    private void Cambiar(ChangeEventArgs e)
+    {
+        bool anterior = Habilitado;
+        Habilitado = e.Value is true;
+
+        try
+        {
+            Aviso.Habilitado = Habilitado;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+            Habilitado = anterior;
+        }
+    }
+}

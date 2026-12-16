@@ -377,6 +377,11 @@ tuyos; si los dejas vacíos se usan los del sistema. El mensaje y la firma se es
 color de letra, alineación, viñetas e imágenes (pégalas con Ctrl+V o con el botón de imagen). En la firma, el
 logotipo queda a la izquierda y lo escrito, en renglones a su derecha. Da clic en **Guardar mensaje, copia y firma**.
 
+**Aviso de tipo de cambio** (solo en el correo del sistema): envía a cada usuario activo con correo los tipos de cambio del
+día en cuanto están los tres. El dólar americano es el del DOF; el dólar canadiense y el euro son ese dólar por la
+equivalencia mensual de Banxico, como indica el artículo 20 del CFF. El servidor pregunta al DOF cada 5 minutos, de lunes a
+viernes de 7:00 a 22:00, y envía un solo aviso por día.
+
 **Últimos envíos**: en Mi correo, los tuyos; en el correo del sistema, los de todos, con quién envió y desde qué
 correo.
 
