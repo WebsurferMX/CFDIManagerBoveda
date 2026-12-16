@@ -852,8 +852,8 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 
 | Tema | Qué se hizo | Commit |
 |---|---|---|
-| Correo a los usuarios al publicarse | Pedido del usuario con un correo de muestra (15/12). `AvisoTipoCambioService.cs`: lunes a viernes de 7:00 a 22:00 pregunta al DOF (SIDOF) cada 5 min; con los tres tipos de cambio envía un correo por usuario activo, una vez al día y con 3 intentos. Control en `configuracion_app` (`tipocambio.*`). Interruptor en Herramientas → Correo del sistema, encendido de inicio. | — |
-| Euro y dólar canadiense | Los del correo de muestra son el dólar del DOF por la equivalencia mensual de Banxico (CFF art. 20), no la cotización diaria del SIE que guarda Indicadores. El aviso usa la equivalencia, leída de la nota mensual del DOF. Pendiente: el panel y la franja de Indicadores siguen mostrando la del SIE como "Tipo de cambio DOF". | — |
+| Correo a los usuarios al publicarse | Pedido del usuario con un correo de muestra (15/12). `AvisoTipoCambioService.cs`: lunes a viernes de 7:00 a 22:00 pregunta al DOF (SIDOF) cada 5 min; con los tres tipos de cambio envía un correo por usuario activo, una vez al día y con 3 intentos. Control en `configuracion_app` (`tipocambio.*`). Interruptor en Herramientas → Correo del sistema, encendido de inicio. | db6cbae |
+| Euro y dólar canadiense | Los del correo de muestra son el dólar del DOF por la equivalencia mensual de Banxico (CFF art. 20), no la cotización diaria del SIE que guarda Indicadores. El aviso usa la equivalencia, leída de la nota mensual del DOF. Pendiente: el panel y la franja de Indicadores siguen mostrando la del SIE como "Tipo de cambio DOF". | db6cbae |
 | Prueba | Contra el DOF real, con base temporal (ya borrada) y servidor de correo local: 15/12 igual a la muestra, cambio de tabla el 4/12, día sin publicar, apagado, sin duplicados y destinatario con error. Sin probar en el navegador. | — |
 
 ## Dónde está cada cosa
