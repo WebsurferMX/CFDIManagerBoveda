@@ -860,8 +860,8 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 
 | Tema | Qué se hizo | Commit |
 |---|---|---|
-| Euro y dólar canadiense de Riesgo fiscal | El panel y la franja mostraban la cotización diaria del SIE de Banxico (SF46410 y SF60632) como "Tipo de cambio DOF". Ahora son el dólar del DOF por la equivalencia mensual vigente, igual que el aviso por correo (`EquivalenciasDofService.cs`, común a los dos). Se recalculan todos los días desde 2019. El token de Banxico queda solo para el INPC. | — |
-| Equivalencias | 97 tablas del DOF (noviembre de 2018 a noviembre de 2026) en `EquivalenciasDof.json`; las siguientes las busca el servicio y las guarda en `configuracion_app` (`tipocambio.equivalencia`). | — |
+| Euro y dólar canadiense de Riesgo fiscal | El panel y la franja mostraban la cotización diaria del SIE de Banxico (SF46410 y SF60632) como "Tipo de cambio DOF". Ahora son el dólar del DOF por la equivalencia mensual vigente, igual que el aviso por correo (`EquivalenciasDofService.cs`, común a los dos). Se recalculan todos los días desde 2019. El token de Banxico queda solo para el INPC. | 83252cb |
+| Equivalencias | 97 tablas del DOF (noviembre de 2018 a noviembre de 2026) en `EquivalenciasDof.json`; las siguientes las busca el servicio y las guarda en `configuracion_app` (`tipocambio.equivalencia`). | 83252cb |
 | Prueba | Tablas comparadas con las cotizaciones del SIE (190 comparaciones; la mayor diferencia, 2.3 % en marzo de 2020, por volatilidad). Con base temporal (ya borrada) y el DOF real: 15 y 16/12 iguales al correo, y recupera sola una tabla que falta. Sin probar en el navegador. | — |
 
 ## Dónde está cada cosa
