@@ -827,9 +827,9 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 
 | Tema | Qué se hizo | Commit |
 |---|---|---|
-| Administrar XML se quedaba sin responder | `MudTabs` avisa con índice -1 al quitarse sus pestañas (Ocultar detalles, salir de la página); `PestanasDetalle[-1]` lanzaba `IndexOutOfRangeException` y cortaba el circuito (10:49 y 12:01 en el Visor de eventos). Ahora se ignora. Mismo arreglo en la ficha de `Usuarios`. | — |
-| Búsqueda y filtros | Las consultas corrían en el hilo de la página. Ahora van en `Task.Run` con un turno: solo se aplica la última pedida, y si otra le gana el turno a un cambio de filtro también trae días y totales. Los errores al cargar años, meses o el detalle se avisan y ya no tumban la pantalla. | — |
-| Pago de AMA "no está" en SINUBE | `2B40BF31-…` (serie 74A, sin folio) ya estaba en SINUBE como SSFR-1. XML Azulejeras solo consultaba `DbFactura`; ahora también `DbRecepcionPagosXML` y `DbDeposito`, del mes anterior al siguiente, como la Importación. | — |
+| Administrar XML se quedaba sin responder | `MudTabs` avisa con índice -1 al quitarse sus pestañas (Ocultar detalles, salir de la página); `PestanasDetalle[-1]` lanzaba `IndexOutOfRangeException` y cortaba el circuito (10:49 y 12:01 en el Visor de eventos). Ahora se ignora. Mismo arreglo en la ficha de `Usuarios`. | d2a0a5f |
+| Búsqueda y filtros | Las consultas corrían en el hilo de la página. Ahora van en `Task.Run` con un turno: solo se aplica la última pedida, y si otra le gana el turno a un cambio de filtro también trae días y totales. Los errores al cargar años, meses o el detalle se avisan y ya no tumban la pantalla. | d2a0a5f |
+| Pago de AMA "no está" en SINUBE | `2B40BF31-…` (serie 74A, sin folio) ya estaba en SINUBE como SSFR-1. XML Azulejeras solo consultaba `DbFactura`; ahora también `DbRecepcionPagosXML` y `DbDeposito`, del mes anterior al siguiente, como la Importación. | d2a0a5f |
 | Prueba | Programa aparte con la pantalla real de Administrar XML y datos de IAR y AMA. En SINUBE, consulta real de solo lectura: el UUID no está en facturas y sí en pagos. Sin probar en el navegador. | — |
 
 ## Dónde está cada cosa
