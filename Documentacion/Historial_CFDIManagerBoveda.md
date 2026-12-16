@@ -837,7 +837,7 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | Tema | Qué se hizo | Commit |
 |---|---|---|
 | Sincronización de Storage con error de tiempo agotado (14:32) | `ObtenerIntercompaniasPendientes` comparaba cada CFDI contra las 125 empresas: 27 s con el equipo tranquilo y límite de 30, en cada pasada (10 min) y al abrir Administrar XML. Ahora ubica las empresas por `persona_id` y busca por emisor y por receptor. Mismas 7,572 parejas que la anterior. | acd14da |
-| Capacidad del servidor | Sin falta de recursos (i7-9700, 32 GB, SSD). Pendiente: subir `shared_buffers` de PostgreSQL de 128 MB a 4 GB; requiere reiniciar la base. | — |
+| Capacidad del servidor | Sin falta de recursos (i7-9700, 32 GB, SSD). `shared_buffers` de PostgreSQL estaba en 128 MB; se subió a 4 GB el mismo día (ver abajo). | — |
 
 ### 16/12: qué empresas usan SINUBE y NominaX
 
@@ -845,6 +845,7 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 |---|---|---|
 | Parámetro por empresa | Pedido del usuario: MUSA591123KM9 no existe en SINUBE y la app intentaba bajar sus adendas. Columnas `empresas.usa_sinube` y `usa_nominax` (`PostgreSqlRepository.UsoSistemas.cs`), con interruptor en la lista de Empresas y en sus pestañas (`UsaSistema.razor`). SINUBE se corta en `SinubeService.FaltanDatos`, por donde pasan todas las pantallas y procesos; NominaX, en `DescargarEImportar`. | 4d3046b |
 | Valores iniciales | SINUBE: con contraseña guardada, salvo si la prueba la rechazó y nunca se subió nada (solo MUSA): 86 sí, 39 no. NominaX: con nombre capturado o catálogo de trabajadores: 7. Desmarcar no borra el acceso. | 4d3046b |
+| Memoria de PostgreSQL | `shared_buffers` de 128 MB a 4 GB en `postgresql.auto.conf`; base reiniciada a las 15:20. Un intento previo reinició CFDIManager a las 15:08 sin aplicar el cambio. El reinicio de la base corta también a CFDISender y ACCloud (BioTime), que usan el mismo PostgreSQL. | — |
 | Prueba | Copia temporal de las tablas (ya borrada), con las pantallas reales. Sin probar en el navegador. | — |
 
 ## Dónde está cada cosa
