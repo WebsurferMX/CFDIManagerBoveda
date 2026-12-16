@@ -868,8 +868,8 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 
 | Tema | Qué se hizo | Commit |
 |---|---|---|
-| Destinatarios adicionales | Pedido del usuario: cpla@cga.bar no es usuario y no recibía el aviso. Lista en Herramientas → Correo del sistema (`AvisoTipoCambioTarjeta.razor`, clave `tipocambio.adicionales`); se suman a los usuarios activos sin repetir dirección. | — |
-| Enviar ahora | Muestra los últimos tipos de cambio publicados y los destinatarios, y pide confirmar: solo a quienes no lo han recibido o a todos. Funciona con el aviso apagado o ya enviado; el de hoy queda en el control y el automático no lo repite. | — |
+| Destinatarios adicionales | Pedido del usuario: cpla@cga.bar no es usuario y no recibía el aviso. Lista en Herramientas → Correo del sistema (`AvisoTipoCambioTarjeta.razor`, clave `tipocambio.adicionales`); se suman a los usuarios activos sin repetir dirección. | 07e6df0 |
+| Enviar ahora | Muestra los últimos tipos de cambio publicados y los destinatarios, y pide confirmar: solo a quienes no lo han recibido o a todos. Funciona con el aviso apagado o ya enviado; el de hoy queda en el control y el automático no lo repite. | 07e6df0 |
 | Prueba | Tarjeta real con base temporal (ya borrada) y servidor de correo local. Sin probar en el navegador. | — |
 
 ## Dónde está cada cosa
