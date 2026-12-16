@@ -202,7 +202,7 @@
         <p>Información Historica de salarios mínimos de la Zona Libre de la Frontera Norte y del resto del país (General).</p>
 
         <div class="rd-token">
-            <label for="token-banxico">Token del SIE de Banxico <small>(euro, dólar canadiense e INPC)</small></label>
+            <label for="token-banxico">Token del SIE de Banxico <small>(INPC)</small></label>
             <div class="d-flex gap-2">
                 <input id="token-banxico" type="password" class="form-control form-control-sm" autocomplete="off"
                        placeholder="@(IndicadoresSvc.TieneToken ? "Guardado (escribe otro para cambiarlo)" : "Pega aquí el token")" @bind="TokenBanxico" />
@@ -747,7 +747,7 @@
         @foreach ((string serie, string nombre) in new[] { (IndicadoresEconomicosService.Usd, "Dólar estadounidense"), (IndicadoresEconomicosService.Cad, "Dólar canadiense"), (IndicadoresEconomicosService.Eur, "Euro") })
         {
             ValorIndicador? v = Ultimo(serie, corte);
-            @Renglon(v is null ? "gris" : "verde", nombre, v is null ? (serie == IndicadoresEconomicosService.Usd ? "Sin datos" : sinToken) : v.Valor.ToString("N4", Mx), v is null ? null : $"Publicado el {v.Fecha:dd/MM/yyyy}")
+            @Renglon(v is null ? "gris" : "verde", nombre, v is null ? "Sin datos" : v.Valor.ToString("N4", Mx), v is null ? null : $"Publicado el {v.Fecha:dd/MM/yyyy}")
         }
 
         <div class="rd-subtitulo">INPC e Inflación</div>

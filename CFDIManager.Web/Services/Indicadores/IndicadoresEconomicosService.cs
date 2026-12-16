@@ -24,12 +24,14 @@ public sealed class IndicadoresGuardados
 
 /// <summary>
 /// Indicadores económicos para el Dashboard de riesgo fiscal. El dólar del DOF sale de la API pública del DOF (SIDOF,
-/// indicador 158) sin llave; el euro, el dólar canadiense y el INPC salen del SIE de Banxico y piden un token (gratuito)
-/// que se guarda cifrado en la configuración. Los salarios mínimos van en la tabla de abajo. Todo se guarda en
+/// indicador 158) sin llave; el euro y el dólar canadiense son ese dólar por la equivalencia mensual de Banxico en el DOF
+/// (<see cref="EquivalenciasDofService"/>, CFF art. 20); el INPC sale del SIE de Banxico y pide un token (gratuito) que se
+/// guarda cifrado en la configuración. Los salarios mínimos van en la tabla de abajo. Todo se guarda en
 /// Storage\Indicadores\indicadores.json.
 /// </summary>
 public sealed class IndicadoresEconomicosService(
-    IHttpClientFactory http, IServiceScopeFactory scopes, IDataProtectionProvider proteccion, ILogger<IndicadoresEconomicosService> registro)
+    IHttpClientFactory http, IServiceScopeFactory scopes, IDataProtectionProvider proteccion, EquivalenciasDofService equivalencias,
+    ILogger<IndicadoresEconomicosService> registro)
 {
     public const string Usd = "USD";
     public const string Eur = "EUR";
@@ -121,12 +123,24 @@ public sealed class IndicadoresEconomicosService(
                 errores.Add("DOF: " + ex.Message);
             }
 
+            try
+            {
+                (IReadOnlyList<EquivalenciaMonedas> tablas, DateTime revisado) = await equivalencias.ObtenerAsync(DateTime.Today, ct);
+                // Completas cada vez: así también se corrigen si el DOF corrige el dólar.
+                datos.Series[Eur] = PorEquivalencia(datos, tablas, revisado, t => t.Eur);
+                datos.Series[Cad] = PorEquivalencia(datos, tablas, revisado, t => t.Cad);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
+            {
+                registro.LogWarning(ex, "Indicadores: equivalencias del DOF");
+                errores.Add("Equivalencias del DOF: " + ex.Message);
+            }
+
             if (Token() is string token)
             {
                 try
                 {
-                    foreach ((string clave, string serie) in new[] { (Eur, "SF46410"), (Cad, "SF60632"), (Inpc, "SP1") })
-                        Sumar(datos, clave, await BanxicoAsync(cliente, token, serie, Inicio(datos, clave), ct));
+                    Sumar(datos, Inpc, await BanxicoAsync(cliente, token, "SP1", Inicio(datos, Inpc), ct));
                 }
                 catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or FormatException)
                 {
@@ -158,6 +172,15 @@ public sealed class IndicadoresEconomicosService(
     /// <summary>Desde el último valor guardado (unos días antes, por correcciones) o desde 2019.</summary>
     private static DateTime Inicio(IndicadoresGuardados datos, string clave) =>
         datos.Series.TryGetValue(clave, out List<ValorIndicador>? serie) && serie.Count > 0 ? serie.Max(v => v.Fecha).AddDays(-40) : Desde;
+
+    /// <summary>El dólar de cada día por la equivalencia vigente; solo hasta el último día revisado en el DOF.</summary>
+    private static List<ValorIndicador> PorEquivalencia(
+        IndicadoresGuardados datos, IReadOnlyList<EquivalenciaMonedas> tablas, DateTime revisado, Func<EquivalenciaMonedas, decimal> moneda) =>
+        [.. (datos.Series.GetValueOrDefault(Usd) ?? [])
+            .Where(d => d.Fecha <= revisado)
+            .Select(d => (Dolar: d, Tabla: EquivalenciasDofService.Vigente(tablas, d.Fecha)))
+            .Where(x => x.Tabla is not null)
+            .Select(x => new ValorIndicador(x.Dolar.Fecha, EquivalenciaMonedas.EnPesos(x.Dolar.Valor, moneda(x.Tabla!))))];
 
     private static void Sumar(IndicadoresGuardados datos, string clave, List<ValorIndicador> nuevos)
     {

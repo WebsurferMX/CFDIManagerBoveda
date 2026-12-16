@@ -17,6 +17,11 @@ del usuario → **Acerca de**.
 - En cuanto el DOF publica los tipos de cambio del día, los usuarios activos con correo reciben el del dólar americano, el
   dólar canadiense y el euro. Se apaga en **Herramientas** → **Correo del sistema**.
 
+### Indicadores económicos
+
+- El euro y el dólar canadiense de **Riesgo fiscal** son ahora los que aplican para efectos fiscales: el dólar del DOF por
+  la equivalencia mensual de Banxico. Coinciden con el aviso por correo, también en los meses anteriores.
+
 ### Qué empresas usan SINUBE y NominaX
 
 - La lista de **Empresas** tiene un interruptor **SINUBE** y otro **NominaX** por empresa; también están en **Herramientas

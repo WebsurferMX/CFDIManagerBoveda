@@ -976,10 +976,10 @@ Art. 69 y 49 Bis) y los **Impuestos** del mes por flujo. **Riesgo fiscal → Eva
 
 El panel **Indicadores Económicos** muestra, al cierre del mes elegido, el **Tipo de Cambio DOF** (dólar estadounidense,
 dólar canadiense y euro), el **INPC** con la **inflación anual** y los **Salarios Mínimos** (general y Zona Libre de la
-Frontera Norte). El
-servicio descarga los indicadores al arrancar y cada 6 horas (botón ↻ para hacerlo en ese momento): el dólar sale del
-DOF; el euro, el dólar canadiense y el INPC salen de Banxico y requieren un token gratuito del SIE, que se guarda cifrado
-desde el botón ⓘ del panel.
+Frontera Norte). El servicio descarga los indicadores al arrancar y cada 6 horas (botón ↻ para hacerlo en ese momento).
+El dólar estadounidense es el del DOF; el dólar canadiense y el euro son ese dólar por la equivalencia mensual de Banxico
+publicada en el DOF (artículo 20 del CFF), los mismos del aviso por correo. El INPC sale de Banxico y requiere un token
+gratuito del SIE, que se guarda cifrado desde el botón ⓘ del panel.
 
 **Tasas Efectivas de ISR.** El SAT publica, para 302 actividades de 17 sectores (ejercicios 2016 a 2023), la tasa
 efectiva de ISR de los grandes contribuyentes (ISR causado ÷ ingresos acumulables de la declaración anual). La

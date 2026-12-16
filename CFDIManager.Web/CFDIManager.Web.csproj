@@ -32,6 +32,7 @@
     <EmbeddedResource Include="wwwroot\img\logo-marca.png" LogicalName="CFDIManager.Web.Pdf.logo-marca.png" />
     <!-- Manual de usuario y Registro de cambios (menú del usuario → Ayuda, Registro de cambios). -->
     <EmbeddedResource Include="Ayuda\*.md" />
+    <EmbeddedResource Include="Services\Indicadores\EquivalenciasDof.json" LogicalName="CFDIManager.Web.EquivalenciasDof.json" />
     <EmbeddedResource Include="Services\Indicadores\TasasEfectivasIsr.json" LogicalName="CFDIManager.Web.TasasEfectivasIsr.json" />
     <!-- XSD del SAT de Contabilidad Electrónica 1.3: validan los XML sin consultar al SAT. -->
     <EmbeddedResource Include="Services\Sinube\ContabilidadElectronica\Esquemas\*.xsd" LogicalName="CFDIManager.Web.ContabilidadElectronica.%(Filename)%(Extension)" />

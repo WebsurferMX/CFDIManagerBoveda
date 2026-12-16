@@ -141,7 +141,8 @@ foreach (Type regla in typeof(CFDIManager.Web.Services.Riesgo.IReglaRiesgo).Asse
 builder.Services.AddSingleton<CFDIManager.Web.Services.Riesgo.EstadoEvaluacionRiesgo>();
 builder.Services.AddHostedService<CFDIManager.Web.Services.Riesgo.EvaluacionRiesgoHostedService>();
 
-// Indicadores económicos del Dashboard de riesgo fiscal (dólar DOF, y con token de Banxico: euro, dólar canadiense e INPC).
+// Indicadores económicos del Dashboard de riesgo fiscal (tipos de cambio del DOF, y con token de Banxico el INPC).
+builder.Services.AddSingleton<CFDIManager.Web.Services.Indicadores.EquivalenciasDofService>();
 builder.Services.AddSingleton<CFDIManager.Web.Services.Indicadores.IndicadoresEconomicosService>();
 builder.Services.AddHostedService<CFDIManager.Web.Services.Indicadores.IndicadoresEconomicosHostedService>();
 // Correo diario a los usuarios con los tipos de cambio fiscales del DOF, en cuanto se publican.
