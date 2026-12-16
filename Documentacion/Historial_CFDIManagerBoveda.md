@@ -843,10 +843,9 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 
 | Tema | Qué se hizo | Commit |
 |---|---|---|
-| Parámetro por empresa | Pedido del usuario: MUSA591123KM9 no existe en SINUBE y la app intentaba bajar sus adendas. Columnas `empresas.usa_sinube` y `usa_nominax` (`PostgreSqlRepository.UsoSistemas.cs`), con interruptor en la lista de Empresas y en sus pestañas (`UsaSistema.razor`). SINUBE se corta en `SinubeService.FaltanDatos`, por donde pasan todas las pantallas y procesos; NominaX, en `DescargarEImportar`. | — |
-| Valores iniciales | SINUBE: con contraseña guardada, salvo si la prueba la rechazó y nunca se subió nada (solo MUSA): 86 sí, 39 no. NominaX: con nombre capturado o catálogo de trabajadores: 7. Desmarcar no borra el acceso. | — |
+| Parámetro por empresa | Pedido del usuario: MUSA591123KM9 no existe en SINUBE y la app intentaba bajar sus adendas. Columnas `empresas.usa_sinube` y `usa_nominax` (`PostgreSqlRepository.UsoSistemas.cs`), con interruptor en la lista de Empresas y en sus pestañas (`UsaSistema.razor`). SINUBE se corta en `SinubeService.FaltanDatos`, por donde pasan todas las pantallas y procesos; NominaX, en `DescargarEImportar`. | 4d3046b |
+| Valores iniciales | SINUBE: con contraseña guardada, salvo si la prueba la rechazó y nunca se subió nada (solo MUSA): 86 sí, 39 no. NominaX: con nombre capturado o catálogo de trabajadores: 7. Desmarcar no borra el acceso. | 4d3046b |
 | Prueba | Copia temporal de las tablas (ya borrada), con las pantallas reales. Sin probar en el navegador. | — |
-| Memoria de PostgreSQL | `shared_buffers` de 128 MB a 4 GB con `ALTER SYSTEM` (`postgresql.auto.conf`). Para regresar: `ALTER SYSTEM RESET shared_buffers` y reiniciar el servicio `postgresql-x64-18`. | — |
 
 ## Dónde está cada cosa
 
