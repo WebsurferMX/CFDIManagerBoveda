@@ -864,6 +864,14 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | Equivalencias | 97 tablas del DOF (noviembre de 2018 a noviembre de 2026) en `EquivalenciasDof.json`; las siguientes las busca el servicio y las guarda en `configuracion_app` (`tipocambio.equivalencia`). | 83252cb |
 | Prueba | Tablas comparadas con las cotizaciones del SIE (190 comparaciones; la mayor diferencia, 2.3 % en marzo de 2020, por volatilidad). Con base temporal (ya borrada) y el DOF real: 15 y 16/12 iguales al correo, y recupera sola una tabla que falta. Sin probar en el navegador. | — |
 
+### 16/12: destinatarios adicionales y envío a mano del tipo de cambio
+
+| Tema | Qué se hizo | Commit |
+|---|---|---|
+| Destinatarios adicionales | Pedido del usuario: cpla@cga.bar no es usuario y no recibía el aviso. Lista en Herramientas → Correo del sistema (`AvisoTipoCambioTarjeta.razor`, clave `tipocambio.adicionales`); se suman a los usuarios activos sin repetir dirección. | — |
+| Enviar ahora | Muestra los últimos tipos de cambio publicados y los destinatarios, y pide confirmar: solo a quienes no lo han recibido o a todos. Funciona con el aviso apagado o ya enviado; el de hoy queda en el control y el automático no lo repite. | — |
+| Prueba | Tarjeta real con base temporal (ya borrada) y servidor de correo local. Sin probar en el navegador. | — |
+
 ## Dónde está cada cosa
 
 | Qué | Dónde |

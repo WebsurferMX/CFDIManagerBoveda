@@ -1,24 +1,100 @@
+@using System.Globalization
+@using CFDIManager.Web.Services.Correo
 @using CFDIManager.Web.Services.Indicadores
 @inject AvisoTipoCambioService Aviso
+@inject AccesoEmpresasService Acceso
 @inject ISnackbar Snackbar
 
-@* Interruptor del correo diario con los tipos de cambio del DOF (Herramientas → Correo del sistema). *@
+@* Correo diario con los tipos de cambio del DOF (Herramientas → Correo del sistema): interruptor, destinatarios que no
+   son usuarios y envío a mano. *@
 <div class="card tarjeta-tono" style="--tono: #16a34a">
     <div class="card-header">
         <div class="titulo-tarjeta"><i class="bi bi-currency-exchange"></i> Aviso de tipo de cambio</div>
     </div>
     <div class="card-body">
-        <div class="form-check form-switch m-0">
+        <div class="form-check form-switch mb-3">
             <input id="aviso-tipo-cambio" type="checkbox" role="switch" class="form-check-input" checked="@Habilitado" @onchange="Cambiar" />
             <label class="form-check-label" for="aviso-tipo-cambio">Enviar a los usuarios activos cuando se publique en el DOF</label>
         </div>
+        <label class="form-label" for="aviso-adicionales">Destinatarios adicionales</label>
+        <textarea id="aviso-adicionales" class="form-control" rows="2" placeholder="correo@empresa.com, otro@empresa.com" @bind="Adicionales"></textarea>
+    </div>
+    <div class="card-footer d-flex justify-content-end gap-2">
+        <button type="button" class="boton chico" @onclick="Preparar" disabled="@Ocupado">
+            @if (Ocupado && Envio is null)
+            {
+                <span class="spinner-border spinner-border-sm"></span>
+            }
+            else
+            {
+                <i class="bi bi-send"></i>
+            }
+            Enviar ahora
+        </button>
+        <button type="button" class="boton chico" @onclick="Guardar" disabled="@Ocupado">
+            <i class="bi bi-save"></i> Guardar
+        </button>
     </div>
 </div>
 
-@code {
-    private bool Habilitado;
+<Modal Visible="Envio is not null" Titulo="Enviar tipo de cambio" Icono="bi-send" Ocupado="Ocupado" OnCerrar="() => Envio = null">
+    <ChildContent>
+        @if (Envio is { } envio)
+        {
+            <table class="table table-sm mb-3">
+                <caption class="caption-top pt-0">DOF del @envio.Tipos.Fecha.ToString("dddd d 'de' MMMM 'de' yyyy", Mx)</caption>
+                <tbody>
+                    <tr><td>Dólar americano</td><td class="text-end fw-semibold">@envio.Tipos.Usd.ToString("N4", Mx)</td></tr>
+                    <tr><td>Dólar canadiense</td><td class="text-end fw-semibold">@envio.Tipos.Cad.ToString("N4", Mx)</td></tr>
+                    <tr><td>Euro</td><td class="text-end fw-semibold">@envio.Tipos.Eur.ToString("N4", Mx)</td></tr>
+                </tbody>
+            </table>
+            <div class="form-check">
+                <input id="aviso-faltan" type="radio" name="aviso-a-quien" class="form-check-input" checked="@(!ATodos)" disabled="@(Ocupado || envio.Faltan.Count == 0)" @onchange="() => ATodos = false" />
+                <label class="form-check-label" for="aviso-faltan">Solo a quienes no lo han recibido (@envio.Faltan.Count)</label>
+            </div>
+            <div class="form-check mb-2">
+                <input id="aviso-todos" type="radio" name="aviso-a-quien" class="form-check-input" checked="@ATodos" disabled="@Ocupado" @onchange="() => ATodos = true" />
+                <label class="form-check-label" for="aviso-todos">A todos (@envio.Todos.Count)</label>
+            </div>
+            <div class="small text-muted text-break">@string.Join(", ", Elegidos.Select(d => d.Correo))</div>
+        }
+    </ChildContent>
+    <Pie>
+        <button type="button" class="btn btn-outline-secondary" @onclick="() => Envio = null" disabled="@Ocupado">Cancelar</button>
+        <button type="button" class="btn btn-primary" @onclick="Enviar" disabled="@(Ocupado || Elegidos.Count == 0)">
+            @if (Ocupado)
+            {
+                <span class="spinner-border spinner-border-sm me-1"></span>
+            }
+            else
+            {
+                <i class="bi bi-send me-1"></i>
+            }
+            Enviar
+        </button>
+    </Pie>
+</Modal>
 
-    protected override void OnInitialized() => Habilitado = Aviso.Habilitado;
+@code {
+    private static readonly CultureInfo Mx = CultureInfo.GetCultureInfo("es-MX");
+
+    /// <summary>Después de enviar a mano (para refrescar los últimos envíos).</summary>
+    [Parameter] public EventCallback OnEnviado { get; set; }
+
+    private bool Habilitado;
+    private string Adicionales = "";
+    private bool Ocupado;
+    private bool ATodos;
+    private EnvioManualAviso? Envio;
+
+    private List<DestinatarioAviso> Elegidos => Envio is null ? [] : ATodos ? Envio.Todos : Envio.Faltan;
+
+    protected override void OnInitialized()
+    {
+        Habilitado = Aviso.Habilitado;
+        Adicionales = Aviso.Adicionales;
+    }
 
     private void Cambiar(ChangeEventArgs e)
     {
@@ -34,5 +110,82 @@
             Snackbar.Add(ex.Message, Severity.Error);
             Habilitado = anterior;
         }
+    }
+
+    private void Guardar()
+    {
+        if (GuardarAdicionales())
+            Snackbar.Add("Se guardaron los destinatarios adicionales.", Severity.Success);
+    }
+
+    private bool GuardarAdicionales()
+    {
+        try
+        {
+            Aviso.Adicionales = Adicionales;
+            Adicionales = Aviso.Adicionales;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+            return false;
+        }
+    }
+
+    private async Task Preparar()
+    {
+        // Lo escrito en la lista cuenta aunque no se haya dado Guardar.
+        if (!GuardarAdicionales())
+            return;
+
+        Ocupado = true;
+
+        try
+        {
+            EnvioManualAviso envio = await Aviso.PrepararAsync();
+            ATodos = envio.Faltan.Count == 0;
+            Envio = envio;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"No se pudieron consultar los tipos de cambio: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            Ocupado = false;
+        }
+    }
+
+    private async Task Enviar()
+    {
+        if (Envio is not { } envio)
+            return;
+
+        List<DestinatarioAviso> elegidos = Elegidos;
+        Ocupado = true;
+
+        try
+        {
+            string usuario = (await Acceso.ObtenerUsuarioActualAsync()).Identity?.Name ?? "";
+            List<string> fallidos = await Aviso.EnviarManualAsync(envio.Tipos, elegidos, usuario);
+
+            if (fallidos.Count < elegidos.Count)
+                Snackbar.Add($"Tipo de cambio enviado a {elegidos.Count - fallidos.Count} destinatario(s).", Severity.Success);
+
+            foreach (string fallido in fallidos)
+                Snackbar.Add(fallido, Severity.Error);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            Ocupado = false;
+            Envio = null;
+        }
+
+        await OnEnviado.InvokeAsync();
     }
 }

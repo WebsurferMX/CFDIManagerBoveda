@@ -380,7 +380,9 @@ logotipo queda a la izquierda y lo escrito, en renglones a su derecha. Da clic e
 **Aviso de tipo de cambio** (solo en el correo del sistema): envía a cada usuario activo con correo los tipos de cambio del
 día en cuanto están los tres. El dólar americano es el del DOF; el dólar canadiense y el euro son ese dólar por la
 equivalencia mensual de Banxico, como indica el artículo 20 del CFF. El servidor pregunta al DOF cada 5 minutos, de lunes a
-viernes de 7:00 a 22:00, y envía un solo aviso por día.
+viernes de 7:00 a 22:00, y envía un solo aviso por día. En **Destinatarios adicionales** van los correos de quienes no son
+usuarios. **Enviar ahora** lo manda a mano, aunque el aviso esté apagado o ya haya salido: muestra los últimos tipos de
+cambio publicados y deja elegir entre quienes no lo han recibido y todos.
 
 **Últimos envíos**: en Mi correo, los tuyos; en el correo del sistema, los de todos, con quién envió y desde qué
 correo.

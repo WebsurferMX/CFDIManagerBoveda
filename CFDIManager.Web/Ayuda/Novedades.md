@@ -16,6 +16,7 @@ del usuario → **Acerca de**.
 
 - En cuanto el DOF publica los tipos de cambio del día, los usuarios activos con correo reciben el del dólar americano, el
   dólar canadiense y el euro. Se apaga en **Herramientas** → **Correo del sistema**.
+- Ahí mismo se agregan destinatarios que no son usuarios, y **Enviar ahora** lo manda cuando haga falta.
 
 ### Indicadores económicos
 
