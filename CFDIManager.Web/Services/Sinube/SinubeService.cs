@@ -80,6 +80,7 @@ public class SinubeService
         ?? new SinubeConfiguracionDto
         {
             EmpresaId = empresa.EmpresaId,
+            UsaSinube = _repo.ObtenerUsoSistemas(empresa.EmpresaId).Sinube,
             Empresa = empresa.Rfc
         };
 
@@ -111,9 +112,15 @@ public class SinubeService
         }
     }
 
-    /// <summary>Mismos mensajes que HerramientasSinube cuando faltan datos en Opciones.</summary>
+    /// <summary>
+    /// Por aquí pasan todas las pantallas y procesos de SINUBE: si la empresa no lo usa, no se consulta ni se envía nada.
+    /// Los demás mensajes son los de HerramientasSinube cuando faltan datos en Opciones.
+    /// </summary>
     public static string? FaltanDatos(SinubeConfiguracionDto configuracion, bool requierePassword)
     {
+        if (!configuracion.UsaSinube)
+            return "Esta empresa está marcada como que no usa SINUBE.";
+
         if (string.IsNullOrWhiteSpace(configuracion.Empresa))
             return "Debe capturar la empresa en Herramientas → Acceso a SINUBE.";
 

@@ -1,0 +1,52 @@
+@using CFDIParser.Models
+@using CFDIParser.Services
+
+@inject PostgreSqlRepository Repo
+@inject ISnackbar Snackbar
+
+@* Si la empresa trabaja con SINUBE o con NominaX. Se guarda al momento. Lo usan la lista de Empresas (sin texto) y las
+   pestañas Herramientas SINUBE y Acceso NOMINAX. *@
+<div class="form-check form-switch m-0 @(ConTexto ? "mb-2" : "d-inline-block")">
+    <input id="@_id" type="checkbox" role="switch" class="form-check-input" checked="@Usa" disabled="@Deshabilitado"
+           aria-label="@Texto" title="@Texto" @onchange="Cambiar" />
+    @if (ConTexto)
+    {
+        <label class="form-check-label" for="@_id">@Texto</label>
+    }
+</div>
+
+@code {
+    private readonly string _id = $"usa-{Guid.NewGuid():N}";
+
+    [Parameter, EditorRequired] public long EmpresaId { get; set; }
+
+    [Parameter, EditorRequired] public SistemaExterno Sistema { get; set; }
+
+    [Parameter] public bool Usa { get; set; }
+
+    [Parameter] public EventCallback<bool> UsaChanged { get; set; }
+
+    [Parameter] public bool ConTexto { get; set; }
+
+    [Parameter] public bool Deshabilitado { get; set; }
+
+    private string Texto => $"La empresa usa {(Sistema == SistemaExterno.Sinube ? "SINUBE" : "NominaX")}";
+
+    private async Task Cambiar(ChangeEventArgs e)
+    {
+        bool usa = e.Value is true;
+
+        try
+        {
+            Repo.GuardarUsoSistema(EmpresaId, Sistema, usa);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+            usa = !usa;
+        }
+
+        Usa = usa;
+        await UsaChanged.InvokeAsync(usa);
+    }
+}

@@ -105,6 +105,9 @@ public class NominaXService
 
     private async Task<ImportacionEmpleadosNomina> DescargarEImportarSinBitacora(long empresaId, string rfcPatron, string nombreCorto, string razonSocial, CancellationToken ct)
     {
+        if (!_repo.ObtenerUsoSistemas(empresaId).NominaX)
+            throw new InvalidOperationException("Esta empresa está marcada como que no usa NominaX. Cámbialo en Empresas → Acceso NOMINAX.");
+
         var (usuario, password) = Cuenta();
         List<string> nombres = Nombres(rfcPatron, nombreCorto, razonSocial);
 

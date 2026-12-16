@@ -8,6 +8,9 @@ public class SinubeConfiguracionDto
 {
     public long EmpresaId { get; set; }
 
+    /// <summary>La empresa trabaja con SINUBE (empresas.usa_sinube; se guarda aparte, con GuardarUsoSistema).</summary>
+    public bool UsaSinube { get; set; } = true;
+
     /// <summary>Clave de la empresa en SINUBE; normalmente el RFC.</summary>
     public string Empresa { get; set; } = "";
 

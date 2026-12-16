@@ -12,6 +12,13 @@ del usuario → **Acerca de**.
 - Proveedores puede enviarse al mismo tiempo que clientes. Clientes, sin folio y azulejeras de una misma empresa van de
   uno en uno.
 
+### Qué empresas usan SINUBE y NominaX
+
+- La lista de **Empresas** tiene un interruptor **SINUBE** y otro **NominaX** por empresa; también están en **Herramientas
+  SINUBE** y **Acceso NOMINAX**. Las que ya tenían acceso o datos quedan encendidas.
+- En una empresa apagada, CFDI Manager no consulta ni envía nada a ese sistema. El acceso guardado se conserva.
+- **Analizar** solo muestra las empresas que usan SINUBE.
+
 ### Administrar XML
 
 - Ya no se queda sin responder al ocultar los detalles.

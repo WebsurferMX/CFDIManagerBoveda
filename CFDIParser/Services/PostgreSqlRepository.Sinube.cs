@@ -65,7 +65,8 @@ public partial class PostgreSqlRepository
         cn.Open();
 
         using var cmd = new NpgsqlCommand(
-            "SELECT * FROM empresas_sinube WHERE empresa_id = @empresa_id", cn);
+            @"SELECT s.*, COALESCE((SELECT e.usa_sinube FROM empresas e WHERE e.empresa_id = s.empresa_id), FALSE) AS usa_sinube
+              FROM empresas_sinube s WHERE s.empresa_id = @empresa_id", cn);
 
         cmd.Parameters.AddWithValue("empresa_id", empresaId);
 
@@ -77,6 +78,7 @@ public partial class PostgreSqlRepository
         return new SinubeConfiguracionDto
         {
             EmpresaId = empresaId,
+            UsaSinube = (bool)dr["usa_sinube"],
             Empresa = (string)dr["empresa"],
             Sucursal = (string)dr["sucursal"],
             Usuario = (string)dr["usuario"],

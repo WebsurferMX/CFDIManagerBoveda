@@ -4,9 +4,11 @@
 @using CFDIManager.Web.Services
 @using CFDIManager.Web.Services.Sinube
 @using CFDIParser.Models
+@using CFDIParser.Services
 
 @inject PendientesSinubeService Pendientes
 @inject AccesoEmpresasService Acceso
+@inject PostgreSqlRepository Repo
 @inject PeriodoTrabajoService Periodo
 @inject EmpresaContext EmpresaContext
 @inject NavigationManager Navegacion
@@ -205,7 +207,7 @@
 
     private int ConAviso => (Filas ?? []).Where(f => f.Aviso is not null).Select(f => f.Empresa.EmpresaId).Distinct().Count();
 
-    // Empresas a analizar: por omisión todas las permitidas al usuario.
+    // Empresas a analizar: por omisión todas las permitidas al usuario que usan SINUBE.
     private List<EmpresaDto> Empresas = [];
     private HashSet<long> Elegidas = [];
     private bool VerSelector;
@@ -224,7 +226,10 @@
         // Varias empresas: propone el periodo de la empresa activa del encabezado.
         Anio = Periodo.De(EmpresaContext.EmpresaId).Anio;
         Mes = Periodo.De(EmpresaContext.EmpresaId).Mes;
-        Empresas = (await Acceso.ObtenerEmpresasPermitidasAsync()).OrderBy(e => e.Rfc).ToList();
+        Dictionary<long, UsoSistemas> usos = Repo.ObtenerUsoSistemas();
+        Empresas = (await Acceso.ObtenerEmpresasPermitidasAsync())
+            .Where(e => usos.GetValueOrDefault(e.EmpresaId)?.Sinube == true)
+            .OrderBy(e => e.Rfc).ToList();
         Elegidas = Empresas.Select(e => e.EmpresaId).ToHashSet();
     }
 

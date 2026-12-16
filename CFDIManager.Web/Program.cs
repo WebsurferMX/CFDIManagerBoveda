@@ -532,6 +532,15 @@ using (IServiceScope scope = app.Services.CreateScope())
 
     try
     {
+        scope.ServiceProvider.GetRequiredService<PostgreSqlRepository>().AsegurarUsoSistemas();
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogError(ex, "No se pudo crear el parámetro de uso de SINUBE y NominaX por empresa.");
+    }
+
+    try
+    {
         // Después de la proyección de IVA: agrega columnas a cfdi_pagos_doctos.
         scope.ServiceProvider.GetRequiredService<PostgreSqlRepository>().AsegurarRiesgo();
     }

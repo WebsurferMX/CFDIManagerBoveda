@@ -206,6 +206,8 @@
                                 <th><img src="img/logo-sat-chico.png" alt="" class="logo-boton me-1" />Opinión SAT</th>
                                 <th>e.firma</th>
                                 <th>CIEC</th>
+                                <th>SINUBE</th>
+                                <th>NominaX</th>
                                 @if (EsAdministrador)
                                 {
                                     <th>
@@ -321,6 +323,18 @@
                                                 </button>
                                             }
                                         }
+                                    </td>
+
+                                    @{
+                                        UsoSistemas uso = Usos.GetValueOrDefault(empresa.EmpresaId) ?? new(false, false);
+                                    }
+                                    <td>
+                                        <UsaSistema @key="@((empresa.EmpresaId, "sinube"))" EmpresaId="empresa.EmpresaId" Sistema="SistemaExterno.Sinube" Deshabilitado="!PuedeSinube"
+                                                    Usa="uso.Sinube" UsaChanged="v => Usos[empresa.EmpresaId] = uso with { Sinube = v }" />
+                                    </td>
+                                    <td>
+                                        <UsaSistema @key="@((empresa.EmpresaId, "nominax"))" EmpresaId="empresa.EmpresaId" Sistema="SistemaExterno.NominaX"
+                                                    Usa="uso.NominaX" UsaChanged="v => Usos[empresa.EmpresaId] = uso with { NominaX = v }" />
                                     </td>
 
                                     @if (EsAdministrador)
@@ -838,6 +852,9 @@
         Ciecs = ListaEmpresas.ToDictionary(e => e.EmpresaId, e => CalcularCiec(Repo.ObtenerEmpresaSat(e.EmpresaId)));
     }
 
+    /// <summary>Qué empresas usan SINUBE y NominaX (interruptores de la lista y de sus pestañas).</summary>
+    private Dictionary<long, UsoSistemas> Usos = new();
+
     private void CargarEmpresas()
     {
         Cargando = true;
@@ -855,6 +872,7 @@
                 .ToDictionary(empresa => empresa.EmpresaId, empresa => LeerRfcFiel(accesos[empresa.EmpresaId]));
             Ciecs = accesos.ToDictionary(a => a.Key, a => CalcularCiec(a.Value));
             UsuariosAsignados = EsAdministrador ? ReporteAsignaciones.UsuariosPorEmpresa() : new();
+            Usos = Repo.ObtenerUsoSistemas();
             CargarArchivosSat();
         }
         catch (Exception ex)
@@ -1405,7 +1423,11 @@
             DescargaSatAbierta = true;
 
         if (clave == "Lista")
+        {
+            // Pudo cambiar en Herramientas SINUBE o Acceso NOMINAX.
+            Usos = Repo.ObtenerUsoSistemas();
             IrALista();
+        }
         else
             TabActiva = clave;
     }

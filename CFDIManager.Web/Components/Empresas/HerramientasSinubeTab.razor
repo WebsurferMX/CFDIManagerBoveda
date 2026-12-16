@@ -29,6 +29,10 @@
                     }
                 </Extra>
                 <ChildContent>
+                    <UsaSistema EmpresaId="Empresa.EmpresaId" Sistema="SistemaExterno.Sinube" ConTexto="true"
+                                Usa="Config.UsaSinube" UsaChanged="CambiarUso" />
+                    @if (Config.UsaSinube)
+                    {
                     <div class="campos">
                         <div class="campo">
                             <label>Empresa
@@ -65,9 +69,12 @@
                             </div>
                         </div>
                     </div>
+                    }
                 </ChildContent>
             </Ficha>
 
+            @if (Config.UsaSinube)
+            {
             <Ficha Titulo="Series alternas cuando el folio ya existe" Icono="bi-receipt" Color="#2563eb"
                    Ayuda="Separadas por coma, en orden. &quot;+R&quot; agrega R a la serie original (NC- → NC-R); &quot;COMFR&quot; es una serie fija. Si SINUBE ya tiene esa serie y folio, se usa la primera libre. El XML de la bóveda no cambia. En proveedores se aplica después de Revisar en SINUBE, a lo que SINUBE no tiene con su UUID; sin serie, &quot;+FR&quot; da FR.">
                 <div class="campos">
@@ -81,6 +88,7 @@
                     </div>
                 </div>
             </Ficha>
+            }
 
             <Ficha Titulo="Nombre de los XML" Icono="bi-cloud-download-fill" Color="#7c3aed"
                    Ayuda="Cómo se nombran los XML al exportarlos (ZIP renombrado).">
@@ -164,7 +172,7 @@
             <button type="button" class="boton principal" @onclick="Guardar">
                 <i class="bi bi-save-fill"></i> Guardar
             </button>
-            <button type="button" class="boton" @onclick="ProbarAccesoAsync" disabled="@Probando">
+            <button type="button" class="boton" @onclick="ProbarAccesoAsync" disabled="@(Probando || !Config.UsaSinube)">
                 <i class="bi @(Probando ? "bi-hourglass-split" : "bi-plug-fill")"></i> Probar acceso
             </button>
         </div>
@@ -252,6 +260,12 @@
         TieneCiec = !string.IsNullOrEmpty(Repo.ObtenerEmpresaSat(Empresa.EmpresaId)?.SatPassword);
         CambiarOrigenZip(ZipEmitidos);
         CargarHistorial();
+    }
+
+    private void CambiarUso(bool usa)
+    {
+        Config!.UsaSinube = usa;
+        MensajeHerramientas = null;
     }
 
     private string EjemploNombre =>

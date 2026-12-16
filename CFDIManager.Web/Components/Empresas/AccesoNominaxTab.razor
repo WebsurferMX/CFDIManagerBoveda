@@ -1,7 +1,9 @@
 @using CFDIParser.Models
+@using CFDIParser.Services
 @using CFDIManager.Web.Services.AdministracionXml
 
 @inject NominaXService NominaX
+@inject PostgreSqlRepository Repo
 
 @* Pestaña "Acceso NOMINAX" de Empresas: cuenta del despacho en NominaX (una para todas las empresas) y nombre de
    la empresa abierta en el panel del despacho. La usa Trabajadores → Descargar de NominaX. *@
@@ -13,6 +15,9 @@
 
     <div class="fichas-2">
         <Ficha Titulo="Acceso a NominaX" Icono="bi-person-badge-fill" Color="#c2410c">
+            <UsaSistema EmpresaId="Empresa.EmpresaId" Sistema="SistemaExterno.NominaX" ConTexto="true" @bind-Usa="Usa" />
+            @if (Usa)
+            {
             <div class="campos">
                 <div class="campo">
                     <label>Usuario</label>
@@ -30,9 +35,12 @@
                     <input @bind="NombreEmpresa" placeholder="@Empresa.NombreParaMostrar" />
                 </div>
             </div>
+            }
         </Ficha>
     </div>
 
+    @if (Usa)
+    {
     <div class="botones">
         <button type="button" class="boton principal" @onclick="Guardar">
             <i class="bi bi-save-fill"></i> Guardar
@@ -41,11 +49,13 @@
             <i class="bi @(Probando ? "bi-hourglass-split" : "bi-plug-fill")"></i> @(Probando ? "Probando…" : "Probar acceso")
         </button>
     </div>
+    }
 </div>
 
 @code {
     [Parameter, EditorRequired] public EmpresaDto Empresa { get; set; } = default!;
 
+    private bool Usa;
     private string Usuario = "";
     private string? NuevaPassword;
     private bool TienePassword;
@@ -65,6 +75,7 @@
         NuevaPassword = null;
         try
         {
+            Usa = Repo.ObtenerUsoSistemas(Empresa.EmpresaId).NominaX;
             ConfiguracionNominaX c = NominaX.ObtenerConfiguracion(Empresa.Rfc);
             Usuario = c.Usuario;
             TienePassword = c.TienePassword;

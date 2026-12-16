@@ -220,6 +220,15 @@ los XML recibidos de la bóveda en ese mes, y el botón de Excel baja la compara
 XML recibidos del mes, dice **Sin XML en la bóveda** y el Excel queda apagado: primero baja esos XML (ver
 [Descargar tus CFDI del SAT](#descargar-tus-cfdi-del-sat)).
 
+### Empresas con SINUBE y con NominaX
+
+En la lista de **Empresas**, las columnas **SINUBE** y **NominaX** tienen un interruptor por empresa; se guarda al
+momento. El mismo interruptor está en **Herramientas SINUBE** y en **Acceso NOMINAX**. El de SINUBE lo cambia quien tiene
+permiso de **Importación a SINUBE**.
+
+Apagado, CFDI Manager no consulta ni envía nada a ese sistema para la empresa. El acceso guardado se conserva y vuelve a
+servir al encenderlo. Una empresa nueva empieza apagada en los dos.
+
 ### Acceso NOMINAX
 
 Usuario y contraseña de NominaX con los que [Trabajadores](#trabajadores) descarga el catálogo de trabajadores, y el
@@ -1096,7 +1105,7 @@ inmediato.
 ## SINUBE
 
 Si tu empresa usa SINUBE para la contabilidad, CFDI Manager le envía las facturas y concilia lo que tiene cada uno.
-El administrador captura primero el acceso en **Empresas** → **Herramientas SINUBE** de la empresa (**Probar acceso** y
+El administrador enciende **La empresa usa SINUBE** y captura el acceso en **Empresas** → **Herramientas SINUBE** (**Probar acceso** y
 **Guardar**). Ahí también están las series alternas, el nombre de los XML, el ZIP renombrado y el historial de envíos.
 
 ### Importación a SINUBE
