@@ -30,7 +30,8 @@ public partial class PostgreSqlRepository
 
     /// <summary>
     /// CFDI registrados en una empresa cuyo emisor o receptor es otra empresa activa
-    /// que todavía no lo tiene registrado.
+    /// que todavía no lo tiene registrado. Primero ubica a las empresas como persona fiscal y luego busca sus CFDI por
+    /// emisor y por receptor: comparar cada CFDI contra todas las empresas tardaba 27 s (el límite es de 30).
     /// </summary>
     public List<(long EmpresaDestinoId, string RutaXml, string Uuid)> ObtenerIntercompaniasPendientes()
     {
@@ -38,15 +39,27 @@ public partial class PostgreSqlRepository
         conn.Open();
 
         using var cmd = new NpgsqlCommand(@"
+            WITH destino AS (
+                SELECT e.empresa_id, p.persona_id
+                FROM empresas e
+                INNER JOIN personas_fiscales p ON UPPER(TRIM(p.rfc)) = UPPER(TRIM(e.rfc))
+                WHERE e.activa
+            ),
+            pares AS (
+                SELECT d.empresa_id, c.cfdi_id
+                FROM destino d
+                INNER JOIN cfdi c ON c.emisor_id = d.persona_id AND c.empresa_id <> d.empresa_id
+                WHERE c.receptor_id IS NOT NULL
+                UNION
+                SELECT d.empresa_id, c.cfdi_id
+                FROM destino d
+                INNER JOIN cfdi c ON c.receptor_id = d.persona_id AND c.empresa_id <> d.empresa_id
+                WHERE c.emisor_id IS NOT NULL
+            )
             SELECT DISTINCT ON (destino.empresa_id, UPPER(c.uuid))
                    destino.empresa_id, c.ruta_xml, c.uuid
-            FROM cfdi c
-            INNER JOIN personas_fiscales pe ON pe.persona_id = c.emisor_id
-            INNER JOIN personas_fiscales pr ON pr.persona_id = c.receptor_id
-            INNER JOIN empresas destino
-                    ON destino.activa
-                   AND destino.empresa_id <> c.empresa_id
-                   AND UPPER(TRIM(destino.rfc)) IN (UPPER(TRIM(pe.rfc)), UPPER(TRIM(pr.rfc)))
+            FROM pares destino
+            INNER JOIN cfdi c ON c.cfdi_id = destino.cfdi_id
             WHERE COALESCE(c.ruta_xml, '') <> ''
               AND NOT EXISTS (
                   SELECT 1 FROM cfdi ya

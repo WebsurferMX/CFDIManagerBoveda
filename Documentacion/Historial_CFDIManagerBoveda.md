@@ -832,6 +832,13 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | Pago de AMA "no está" en SINUBE | `2B40BF31-…` (serie 74A, sin folio) ya estaba en SINUBE como SSFR-1. XML Azulejeras solo consultaba `DbFactura`; ahora también `DbRecepcionPagosXML` y `DbDeposito`, del mes anterior al siguiente, como la Importación. | d2a0a5f |
 | Prueba | Programa aparte con la pantalla real de Administrar XML y datos de IAR y AMA. En SINUBE, consulta real de solo lectura: el UUID no está en facturas y sí en pagos. Sin probar en el navegador. | — |
 
+### 16/12: consulta de CFDI entre empresas del grupo
+
+| Tema | Qué se hizo | Commit |
+|---|---|---|
+| Sincronización de Storage con error de tiempo agotado (14:32) | `ObtenerIntercompaniasPendientes` comparaba cada CFDI contra las 125 empresas: 27 s con el equipo tranquilo y límite de 30, en cada pasada (10 min) y al abrir Administrar XML. Ahora ubica las empresas por `persona_id` y busca por emisor y por receptor. Mismas 7,572 parejas que la anterior. | — |
+| Capacidad del servidor | Sin falta de recursos (i7-9700, 32 GB, SSD). Pendiente: subir `shared_buffers` de PostgreSQL de 128 MB a 4 GB; requiere reiniciar la base. | — |
+
 ## Dónde está cada cosa
 
 | Qué | Dónde |

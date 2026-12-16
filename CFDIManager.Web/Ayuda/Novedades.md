@@ -17,6 +17,10 @@ del usuario → **Acerca de**.
 - Ya no se queda sin responder al ocultar los detalles.
 - La búsqueda y los filtros consultan sin congelar la pantalla; si escribes rápido, queda el resultado de lo último.
 
+### Sincronización de la carpeta de XML
+
+- Termina más rápido y carga menos el servidor.
+
 ### XML Azulejeras
 
 - **Revisar en SINUBE** reconoce los complementos de pago que ya están en SINUBE, aunque se hayan subido con otra serie y
