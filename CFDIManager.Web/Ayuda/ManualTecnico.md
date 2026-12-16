@@ -87,6 +87,7 @@ cambiados de la carpeta de la empresa; clasifica emitido o recibido por el RFC d
 | Respaldo (`RespaldoHostedService`) | Lunes a viernes a la hora de Herramientas → Respaldo (servicio y app de escritorio) | ZIP con `respaldo.json`, `pg_dump`, `llaves.cifradas` (si hay contraseña) y Storage; diarios y uno mensual. Restaurar: `RestauracionService` (solo escritorio) |
 | Adendas de SINUBE (`AdendasSinubeHostedService`) | Periódico | Baja de SINUBE los XML con adenda |
 | Validación SAT (`ValidacionSatSegundoPlano`) | Al pedirla | Valida estado SAT por lotes sin bloquear la pantalla |
+| Envíos a SINUBE (`EnvioSinubeSegundoPlano`) | Al importar o subir | Envía clientes, proveedores, sin folio y azulejeras; las pantallas solo se conectan al avance (`Cambio`). Un envío por empresa y lado (clientes / proveedores). Vive en memoria: al apagar el servicio se detiene y no se reanuda solo; lo aceptado ya está en `sinube_envios` |
 
 ## Seguridad
 

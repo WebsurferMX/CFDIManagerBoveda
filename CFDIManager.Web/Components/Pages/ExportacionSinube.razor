@@ -14,6 +14,7 @@
 @inject RutaXmlService Rutas
 @inject IJSRuntime JS
 @inject PeriodoTrabajoService Periodo
+@inject EnvioSinubeSegundoPlano EnviosSinube
 
 <PageTitle>Importación a SINUBE</PageTitle>
 
@@ -58,6 +59,10 @@
             {
                 <button type="button" class="pestana-color @(Tab == clave ? "activa" : "")" style="--tab: @color" @onclick="() => CambiarTab(clave)">
                     <i class="bi @icono"></i> @nombre
+                    @if (EnviosSinube.Obtener(EmpresaContext.EmpresaId, clave) is { Terminado: false })
+                    {
+                        <span class="spinner-border spinner-border-sm" title="Enviando a SINUBE"></span>
+                    }
                 </button>
             }
         </nav>
@@ -196,7 +201,7 @@
                         }
                     </button>
 
-                    <button type="button" class="primary-button" @onclick="EnviarAsync"
+                    <button type="button" class="primary-button" @onclick="Enviar"
                             disabled="@(!PuedeEnviar || Revisando || Revision is { PorSubir.Count: 0 })">
                         @if (Enviando)
                         {
@@ -224,7 +229,7 @@
                 @if (Total > 0)
                 {
                     <BarraProgreso Texto="@($"Archivos procesados, insertados: {Contar("OK")}")" Actual="@Procesados" Total="@Total"
-                                   Icono="bi-cloud-arrow-up-fill" Activo="@(Procesados < Total)" Clase="mt-3" />
+                                   Icono="bi-cloud-arrow-up-fill" Activo="@Enviando" Clase="mt-3" />
                 }
 
                 @* Totales del envío y de SINUBE junto a la barra de progreso: no se mueven aunque la lista crezca. *@
@@ -275,7 +280,7 @@
                     <header class="results-heading">
                         <div>
                             <strong>Resultado</strong>
-                            <span>@Resultados.Count archivo(s)</span>
+                            <span>@Resultados.Count archivo(s)@(Envio is null ? "" : $" · {Envio.Inicio:dd/MM/yyyy HH:mm}")</span>
                         </div>
                         <div class="results-tools">
                             <label><input type="checkbox" @bind="SoloProblemas" /> Solo errores</label>
@@ -341,12 +346,13 @@
     private bool EnviarConIeps;
     private bool SoloProblemas;
 
-    private bool Enviando;
+    // El envío corre en EnvioSinubeSegundoPlano; la pantalla solo muestra su avance.
+    private EnvioSinubeSegundoPlano.Trabajo? Envio;
+    private bool Enviando => Envio is { Terminado: false };
     private int Procesados;
     private int Total;
     private string? Error;
     private List<SinubeEnvioDto> Resultados = [];
-    private CancellationTokenSource? Cancelacion;
 
     // Pestañas con su color; la configuración (antes Herramientas) está en Empresas → Herramientas SINUBE.
     private static readonly (string Clave, string Nombre, string Icono, string Color)[] Pestanas =
@@ -384,19 +390,20 @@
     protected override void OnInitialized()
     {
         EmpresaContext.OnChange += EmpresaCambio;
+        EnviosSinube.Cambio += EnvioCambio;
         Cargar();
     }
 
     private void Cargar()
     {
-        Revision = null;
-        Resultados = [];
-        Error = null;
-        Total = Procesados = 0;
+        // Abre en la pestaña del envío en curso (o del último que terminó).
+        if (EnviosSinube.Ultimo(EmpresaContext.EmpresaId, Pestanas.Select(p => p.Clave)) is { } ultimo)
+            Tab = ultimo.Solicitud.Origen;
 
         if (EmpresaContext.EmpresaActiva is not EmpresaDto empresa)
         {
             Config = null;
+            MostrarEnvio();
             return;
         }
 
@@ -404,6 +411,96 @@
         Foliadores = [];
         LlaveFoliador = Config.FoliadorLlave;
         CargarPeriodos();
+        MostrarEnvio();
+    }
+
+    /// <summary>Conecta la pestaña con su envío (en curso o terminado), con las opciones con que se inició.</summary>
+    private void MostrarEnvio()
+    {
+        Envio = EnviosSinube.Obtener(EmpresaContext.EmpresaId, Tab);
+        Revision = null;
+        Resultados = [];
+        Error = null;
+        Total = Procesados = 0;
+        RevisandoFinal = false;
+        _revisado = null;
+
+        if (Envio is null)
+            return;
+
+        EnvioSinubeSegundoPlano.Solicitud s = Envio.Solicitud;
+        PeriodoTexto = s.Periodo.ToString("yyyy-MM");
+        Reenviar = s.Reenviar;
+        EnviarConIeps = s.EnviarConIeps;
+
+        if (s.Tipos is not null)
+        {
+            IncluirIngreso = s.Tipos.Contains("I");
+            IncluirEgreso = s.Tipos.Contains("E");
+            IncluirPago = s.Tipos.Contains("P");
+            IncluirTraslado = s.Tipos.Contains("T");
+            IncluirNomina = s.Tipos.Contains("N");
+        }
+
+        if (s.SinFolio is not null)
+        {
+            LlaveFoliador = s.SinFolio.LlaveFoliador;
+            SustituirFolio = s.SinFolio.SustituirFolio;
+        }
+
+        ActualizarEnvio();
+    }
+
+    // Envío que ya se volvió a consultar en SINUBE al terminar.
+    private EnvioSinubeSegundoPlano.Trabajo? _revisado;
+
+    private void ActualizarEnvio()
+    {
+        if (Envio is null)
+            return;
+
+        bool terminado = Envio.Terminado;
+        (Resultados, Procesados) = Envio.Avance();
+        Total = Envio.Total;
+
+        if (!terminado || ReferenceEquals(_revisado, Envio))
+            return;
+
+        _revisado = Envio;
+
+        if (Envio.Completo)
+            _ = RevisarAlTerminarAsync(Envio);
+        else
+            Error = Envio.Detenido ? $"Proceso detenido. Se procesaron {Procesados} de {Total} archivo(s)." : Envio.Error;
+    }
+
+    private int _porPintar;
+
+    private void EnvioCambio(long empresaId)
+    {
+        // Si ya hay un repintado en espera, ese toma también este avance.
+        if (empresaId != EmpresaContext.EmpresaId || Interlocked.Exchange(ref _porPintar, 1) == 1)
+            return;
+
+        _ = InvokeAsync(() =>
+        {
+            Interlocked.Exchange(ref _porPintar, 0);
+            ActualizarEnvio();
+            StateHasChanged();
+        });
+    }
+
+    /// <summary>Quita de la pantalla el envío terminado y sus resultados.</summary>
+    private void OlvidarEnvio()
+    {
+        if (Envio is not null)
+            EnviosSinube.Quitar(Envio);
+
+        Envio = null;
+        Error = null;
+        Resultados = [];
+        Total = Procesados = 0;
+        RevisandoFinal = false;
     }
 
     private void CargarPeriodos()
@@ -629,9 +726,7 @@
         if (EmpresaContext.EmpresaActiva is not EmpresaDto empresa || Config is null || !TryPeriodo(PeriodoTexto, out DateTime periodo))
             return;
 
-        Error = null;
-        Resultados = [];
-        Total = Procesados = 0;
+        OlvidarEnvio();
         Revision = null;
         Revisando = true;
 
@@ -664,7 +759,7 @@
         // Los pagos de clientes viven en DbRecepcionPagosXML y SINUBE valida su serie-folio, no el UUID.
         List<string> pagos = clientes ? facturas.Where(a => datos[a].Tipo == "P").ToList() : [];
         Dictionary<string, string>? pagosEnSinube = pagos.Count > 0
-            ? await PagosEnSinubeAsync(config, pagos.Select(a => datos[a].Serie))
+            ? await PagosEnSinubeAsync(DatosSinube, config, pagos.Select(a => datos[a].Serie))
             : null;
 
         if (pagosEnSinube is not null)
@@ -750,10 +845,10 @@
     }
 
     /// <summary>Pagos de clientes que SINUBE ya tiene con esas series o con las series alternas: "SERIE|FOLIO" → UUID.</summary>
-    private async Task<Dictionary<string, string>> PagosEnSinubeAsync(SinubeConfiguracionDto config, IEnumerable<string> series)
+    private static async Task<Dictionary<string, string>> PagosEnSinubeAsync(SinubeDatosService sinube, SinubeConfiguracionDto config, IEnumerable<string> series)
     {
         List<string> originales = series.ToList();
-        List<PagoSinube> pagos = await DatosSinube.PagosClientesAsync(config, originales.Concat(originales.SelectMany(config.SeriesAlternasPara)));
+        List<PagoSinube> pagos = await sinube.PagosClientesAsync(config, originales.Concat(originales.SelectMany(config.SeriesAlternasPara)));
         var porLlave = new Dictionary<string, string>();
 
         foreach (PagoSinube p in pagos)
@@ -808,16 +903,12 @@
 
     private void CambiarTab(string tab)
     {
-        if (Enviando || Tab == tab)
+        if (Tab == tab)
             return;
 
         Tab = tab;
-        Revision = null;
-        Resultados = [];
-        Error = null;
-        Total = Procesados = 0;
-
         CargarPeriodos();
+        MostrarEnvio();
     }
 
     /// <summary>Tipos de comprobante marcados en proveedores (Ingreso, Egreso, Pago, Traslado, Nómina).</summary>
@@ -835,21 +926,17 @@
     private static bool TryPeriodo(string texto, out DateTime periodo) =>
         DateTime.TryParseExact(texto + "-01", "yyyy-MM-dd", null, System.Globalization.DateTimeStyles.None, out periodo);
 
-    private async Task EnviarAsync()
+    private void Enviar()
     {
         if (EmpresaContext.EmpresaActiva is not EmpresaDto empresa || Config is null || !TryPeriodo(PeriodoTexto, out DateTime periodo))
             return;
 
-        Error = null;
-        Resultados = [];
-        Procesados = 0;
+        OlvidarEnvio();
 
         // Revisado en SINUBE: solo los pendientes; sin revisar, toda la carpeta del periodo.
         List<string> archivos = Revision?.PorSubir ?? Sinube.ArchivosSinube(empresa, Clientes, periodo);
-        IReadOnlySet<string>? yaEnSinube = Revision?.YaEnSinube;
-        Total = archivos.Count;
 
-        if (Total == 0)
+        if (archivos.Count == 0)
         {
             Error = "No hay XML en " + CarpetaActual;
             return;
@@ -874,92 +961,82 @@
         if (Clientes)
             Sinube.GuardarConfiguracion(Config, null);
 
-        Enviando = true;
-        Cancelacion = new CancellationTokenSource();
-        bool clientes = Clientes;
-        bool terminado = false;
+        SinubeConfiguracionDto configuracion = EnvioSinubeSegundoPlano.Copiar(Config);
 
-        try
+        Envio = EnviosSinube.Iniciar(new EnvioSinubeSegundoPlano.Solicitud
         {
-            // Pagos de clientes ya en SINUBE (serie-folio → UUID): de la revisión, o se consultan ahora.
-            Dictionary<string, string>? pagosEnSinube = Revision?.PagosEnSinube;
+            Empresa = empresa,
+            Origen = Tab,
+            Tandas = [new(archivos, configuracion)],
+            Periodo = periodo,
+            Tipos = tipos,
+            Reenviar = Reenviar,
+            EnviarConIeps = EnviarConIeps,
+            SinFolio = sinFolio,
+            EnSinube = new(Revision?.YaEnSinube, Revision?.PagosEnSinube),
+            ConsultarExistentes = Clientes && Revision is null ? PagosPrevios(configuracion, archivos, periodo) : null,
+            Borrados = Revision?.Borrados.Select(b => b.Uuid).ToHashSet(StringComparer.OrdinalIgnoreCase)
+        });
 
-            if (clientes && Revision is null)
-            {
-                List<DatosXml> pagos = await Task.Run(() => archivos.Select(DatosDeArchivo).Where(d => d.Tipo == "P").ToList());
-
-                if (pagos.Count > 0)
-                {
-                    pagosEnSinube = await PagosEnSinubeAsync(Config, pagos.Select(p => p.Serie));
-                    yaEnSinube = await DatosSinube.UuidsDepositosAsync(Config, [periodo.AddMonths(-1), periodo, periodo.AddMonths(1)]);
-                }
-            }
-
-            await Task.Run(() => Sinube.EnviarArchivosAsync(
-                empresa,
-                Config,
-                clientes,
-                archivos,
-                tipos,
-                Reenviar,
-                EnviarConIeps,
-                (envio, actual, total) => InvokeAsync(() =>
-                {
-                    Resultados.Add(envio);
-                    Procesados = actual;
-                    StateHasChanged();
-                }),
-                Cancelacion.Token,
-                sinFolio,
-                yaEnSinube,
-                pagosEnSinube,
-                Revision?.Borrados.Select(b => b.Uuid).ToHashSet(StringComparer.OrdinalIgnoreCase)));
-
-            terminado = true;
-        }
-        catch (OperationCanceledException)
-        {
-            Error = $"Proceso detenido. Se procesaron {Procesados} de {Total} archivo(s).";
-        }
-        catch (Exception ex)
-        {
-            Error = ex.Message;
-        }
-        finally
-        {
-            Enviando = false;
-            Cancelacion?.Dispose();
-            Cancelacion = null;
-            await InvokeAsync(StateHasChanged);
-        }
-
-        if (terminado)
-            await RevisarAlTerminarAsync(empresa, Config, clientes, periodo);
+        if (Envio is null)
+            Error = "Esta empresa ya tiene otro envío a SINUBE en curso. Espera a que termine o detenlo.";
+        else
+            ActualizarEnvio();
     }
 
-    /// <summary>Vuelve a consultar SINUBE para ver cómo quedó el periodo; los resultados del envío se conservan.</summary>
-    private async Task RevisarAlTerminarAsync(EmpresaDto empresa, SinubeConfiguracionDto config, bool clientes, DateTime periodo)
+    /// <summary>Pagos de clientes ya en SINUBE (serie-folio → UUID), cuando se envía sin revisar antes.</summary>
+    private static Func<SinubeDatosService, Task<EnvioSinubeSegundoPlano.Existentes>> PagosPrevios(
+        SinubeConfiguracionDto config, List<string> archivos, DateTime periodo) => async sinube =>
     {
+        List<DatosXml> pagos = archivos.Select(DatosDeArchivo).Where(d => d.Tipo == "P").ToList();
+
+        if (pagos.Count == 0)
+            return new(null, null);
+
+        Dictionary<string, string> enSinube = await PagosEnSinubeAsync(sinube, config, pagos.Select(p => p.Serie));
+        return new(await sinube.UuidsDepositosAsync(config, [periodo.AddMonths(-1), periodo, periodo.AddMonths(1)]), enSinube);
+    };
+
+    /// <summary>Vuelve a consultar SINUBE para ver cómo quedó el periodo; los resultados del envío se conservan.</summary>
+    private async Task RevisarAlTerminarAsync(EnvioSinubeSegundoPlano.Trabajo envio)
+    {
+        // Si se cambió de pestaña, empresa o periodo, el resultado ya no es de lo que está en pantalla.
+        bool EnPantalla() => ReferenceEquals(Envio, envio) && PeriodoTexto == envio.Solicitud.Periodo.ToString("yyyy-MM");
+
+        if (Config is null || !EnPantalla())
+            return;
+
         Revision = null;
         RevisandoFinal = true;
         await InvokeAsync(StateHasChanged);
 
         try
         {
-            Revision = await ConsultarRevisionAsync(empresa, config, clientes, periodo);
+            RevisionSinube revision = await ConsultarRevisionAsync(
+                envio.Solicitud.Empresa, Config, envio.Solicitud.EsClientes, envio.Solicitud.Periodo);
+
+            if (EnPantalla())
+                Revision = revision;
         }
         catch (Exception ex)
         {
-            Error = $"Se envió, pero no se pudo volver a consultar SINUBE: {ex.Message}";
+            if (EnPantalla())
+                Error = $"Se envió, pero no se pudo volver a consultar SINUBE: {ex.Message}";
         }
         finally
         {
-            RevisandoFinal = false;
+            if (ReferenceEquals(Envio, envio))
+                RevisandoFinal = false;
+
             await InvokeAsync(StateHasChanged);
         }
     }
 
-    private void Cancelar() => Cancelacion?.Cancel();
+    private void Cancelar()
+    {
+        if (Envio is not null)
+            EnviosSinube.Cancelar(Envio);
+    }
 
     private async Task CargarFoliadoresAsync()
     {
@@ -1027,9 +1104,6 @@
 
     private void EmpresaCambio()
     {
-        if (Enviando)
-            Cancelacion?.Cancel();
-
         _ = InvokeAsync(() =>
         {
             Cargar();
@@ -1039,7 +1113,8 @@
 
     public void Dispose()
     {
+        // El envío no se cancela: sigue en segundo plano.
         EmpresaContext.OnChange -= EmpresaCambio;
-        Cancelacion?.Cancel();
+        EnviosSinube.Cambio -= EnvioCambio;
     }
 }

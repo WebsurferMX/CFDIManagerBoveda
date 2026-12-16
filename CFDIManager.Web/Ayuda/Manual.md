@@ -1107,6 +1107,12 @@ El administrador captura primero el acceso en **Empresas** → **Herramientas SI
    **Por subir** y cuáles tienen el folio ocupado.
 4. **Importar a SINUBE**. Al terminar, la tabla de resultados dice qué se insertó, qué ya existía y qué tuvo error.
 
+El envío sigue aunque cambies de pantalla, de pestaña o de empresa, o cierres la app; solo se corta con **Detener** o si se
+reinicia el servidor. Para ver cómo va, elige la misma empresa y vuelve a esta pantalla. El resultado se conserva hasta
+que revisas o importas de nuevo en esa pestaña, o hasta que se reinicia el servidor. Si el envío se cortó, vuelve a
+importar: lo que SINUBE ya aceptó se omite. Proveedores puede ir al mismo tiempo que clientes; clientes, sin folio y
+azulejeras de una misma empresa van de uno en uno.
+
 Si un folio ya existe en SINUBE con otra factura, en **Empresas** → **Herramientas SINUBE** → **Series alternas cuando el folio ya existe**
 se indica qué serie usar en su lugar.
 
@@ -1213,7 +1219,8 @@ esas facturas según la sucursal, para subirlas a SINUBE. Solo aparece en las em
 
 1. Elige el periodo (**Desde** y **Hasta**) y da clic en **Analizar**.
 2. Marca las series a convertir y da clic en **Generar XML Azulejeras**.
-3. En **Importación a SINUBE**, **Revisar en SINUBE** y después **Subir a SINUBE**.
+3. En **Importación a SINUBE**, **Revisar en SINUBE** y después **Subir a SINUBE**. La subida sigue aunque cambies de
+   pantalla o cierres la app; al volver ves el avance o el resultado.
 
 ## Problemas frecuentes
 

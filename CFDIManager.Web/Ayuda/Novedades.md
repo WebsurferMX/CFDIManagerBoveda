@@ -3,6 +3,15 @@
 Lo nuevo de CFDI Manager, de lo más reciente a lo más antiguo. La versión que tienes instalada aparece en el menú
 del usuario → **Acerca de**.
 
+## 16 de diciembre de 2026
+
+### Envíos a SINUBE en segundo plano
+
+- La importación de clientes, proveedores y clientes sin folio, y la subida de **XML Azulejeras**, siguen aunque cambies de
+  pantalla, de pestaña o de empresa, o cierres la app. Al volver ves el avance o el resultado.
+- Proveedores puede enviarse al mismo tiempo que clientes. Clientes, sin folio y azulejeras de una misma empresa van de
+  uno en uno.
+
 ## 15 de diciembre de 2026
 
 ### Constancia y opiniones en Empresas

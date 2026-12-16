@@ -256,6 +256,9 @@ builder.Services.AddHttpClient(
 
 builder.Services.AddScoped<CFDIManager.Web.Services.Sinube.SinubeService>();
 
+// Los envíos a SINUBE siguen aunque se cambie de pantalla o se cierre la app.
+builder.Services.AddSingleton<CFDIManager.Web.Services.Sinube.EnvioSinubeSegundoPlano>();
+
 // Consultas de solo lectura a la base de SINUBE (getpost) para la conciliación SINUBE vs SAT.
 builder.Services.AddHttpClient(
     CFDIManager.Web.Services.Sinube.SinubeDatosService.ClienteHttp,

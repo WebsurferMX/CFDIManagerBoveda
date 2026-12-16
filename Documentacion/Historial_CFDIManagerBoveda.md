@@ -816,6 +816,13 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | Prueba | En una base y un Storage aparte, ya borrados: sesión correcta y fallida, alta y cambio de usuario, empresa, importación, XML y PDF, Excel, filtros, paginación, rol Consulta sin acceso, falla de la operación y de la propia bitácora. SINUBE, solo el registro (sin envío real); SAT, correo y ZIP, sin probar en vivo. | — |
 | Fuera de la bitácora | Lo hecho antes de publicarla, lo que se haga directo en los portales de SINUBE o del SAT, y la carga manual de PDF de constancia, opinión y declaraciones. | — |
 
+### 16/12: envíos a SINUBE en segundo plano
+
+| Tema | Qué se hizo | Commit |
+|---|---|---|
+| Los envíos siguen al salir de la pantalla | Pedido del usuario para emitidos, recibidos, sin folio y azulejeras. Las pantallas cancelaban el envío al cerrarse (y la Importación, al cambiar de empresa). Ahora corre en `Services/Sinube/EnvioSinubeSegundoPlano.cs` (singleton, mismo patrón que `ValidacionSatSegundoPlano`); `ExportacionSinube` y `XmlAzulejeras` se conectan al avance y, al volver, recuperan periodo, opciones y resultados (en memoria; los terminados de más de 24 h se quitan al iniciar otro envío). Un envío a la vez por empresa y lado: clientes, sin folio y azulejeras se excluyen; proveedores va aparte. Se puede cambiar de pestaña durante el envío. La bitácora de movimientos conserva a quien lo inició. | *sin commit* |
+| Prueba | Programa aparte con las pantallas y el servicio reales, base temporal (ya borrada) y red falsa: seguir con la pantalla cerrada, reconectar, Detener, cambio de empresa y de pestaña, exclusión, anticipos, bitácora y apagado. Sin envío real a SINUBE ni prueba en el navegador. | — |
+
 ## Dónde está cada cosa
 
 | Qué | Dónde |

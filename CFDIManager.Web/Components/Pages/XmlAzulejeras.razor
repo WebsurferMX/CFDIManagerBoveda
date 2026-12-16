@@ -17,6 +17,7 @@
 @inject EmpresaContext EmpresaContext
 @inject IJSRuntime JS
 @inject PeriodoTrabajoService Periodo
+@inject EnvioSinubeSegundoPlano EnviosSinube
 
 <PageTitle>XML Azulejeras (Clientes)</PageTitle>
 
@@ -303,7 +304,7 @@
 
                             @if (Subiendo)
                             {
-                                <button type="button" class="boton peligro" @onclick="() => CancelacionSinube?.Cancel()">
+                                <button type="button" class="boton peligro" @onclick="Detener">
                                     <i class="bi bi-stop-circle"></i>Detener
                                 </button>
                             }
@@ -325,7 +326,7 @@
 
                         @if (Subiendo)
                         {
-                            <BarraProgreso Texto="Subiendo XML a SINUBE…" Actual="@Procesados" Total="@(Revision?.PorSubir.Count)" Icono="bi-cloud-arrow-up-fill" Clase="mb-3" />
+                            <BarraProgreso Texto="Subiendo XML a SINUBE…" Actual="@Procesados" Total="@Envio?.Total" Icono="bi-cloud-arrow-up-fill" Clase="mb-3" />
                         }
 
                         @* Totales del envío y de SINUBE junto a la barra de progreso: no se mueven aunque la bitácora crezca. *@
@@ -388,7 +389,12 @@
             {
                 <div class="card tarjeta-color" style="--tono: #0d9488">
                     <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2 py-2">
-                        <div class="fw-semibold"><i class="bi bi-journal-text me-1"></i>Bitácora de SINUBE</div>
+                        <div class="fw-semibold"><i class="bi bi-journal-text me-1"></i>Bitácora de SINUBE
+                            @if (Envio is not null)
+                            {
+                                <span class="text-body-secondary fw-normal small ms-1">@Envio.Inicio.ToString("dd/MM/yyyy HH:mm")</span>
+                            }
+                        </div>
                         <div class="btn-group btn-group-sm" role="group">
                             @foreach ((string clave, string texto) in FiltrosBitacora)
                             {
@@ -477,7 +483,11 @@
 
     private bool Analizando;
     private bool Generando;
-    private bool Subiendo;
+
+    // La subida corre en EnvioSinubeSegundoPlano; la pantalla solo muestra su avance.
+    private EnvioSinubeSegundoPlano.Trabajo? Envio;
+    private bool Subiendo => Envio is { Terminado: false };
+
     private bool Ocupado => Analizando || Generando || Subiendo || Revisando;
 
     private string? Error { get; set; }
@@ -489,7 +499,6 @@
 
     private List<SinubeEnvioDto> Envios = [];
     private int Procesados;
-    private CancellationTokenSource? CancelacionSinube;
     private string? FaltaSinube;
     private SinubeConfiguracionDto? ConfigSinube;
 
@@ -551,6 +560,103 @@
         AplicarPeriodo();
 
         EmpresaContext.OnChange += EmpresaCambio;
+        EnviosSinube.Cambio += EnvioCambio;
+        MostrarEnvio();
+    }
+
+    /// <summary>Lo que necesita la pantalla para volver a armarse con una subida en curso o terminada.</summary>
+    private sealed record ContextoPantalla(
+        DateTime FechaInicio,
+        DateTime FechaFin,
+        List<SerieAzulejeraDto>? Series,
+        HashSet<string> SeriesElegidas,
+        XmlAzulejerasResultado Resultado,
+        RevisionSinube Revision,
+        bool AnticiposConCodigoGenerico);
+
+    private void MostrarEnvio()
+    {
+        if (EmpresaContext.EmpresaActiva is not EmpresaDto empresa ||
+            EnviosSinube.Obtener(empresa.EmpresaId, EnvioSinubeSegundoPlano.Azulejeras) is not { } envio ||
+            envio.Solicitud.Contexto is not ContextoPantalla c)
+            return;
+
+        Envio = envio;
+        FechaInicio = c.FechaInicio;
+        FechaFin = c.FechaFin;
+        Series = c.Series;
+        SeriesElegidas = c.SeriesElegidas.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Resultado = c.Resultado;
+        Revision = c.Revision;
+        AnticiposConCodigoGenerico = c.AnticiposConCodigoGenerico;
+        Reenviar = envio.Solicitud.Reenviar;
+        EnviarConIeps = envio.Solicitud.EnviarConIeps;
+        ConfigSinube = Sinube.ObtenerConfiguracion(empresa);
+        FaltaSinube = SinubeService.FaltanDatos(ConfigSinube, requierePassword: true);
+
+        ActualizarEnvio();
+    }
+
+    // Subida que ya se volvió a consultar en SINUBE al terminar.
+    private EnvioSinubeSegundoPlano.Trabajo? _revisado;
+
+    private void ActualizarEnvio()
+    {
+        if (Envio is null)
+            return;
+
+        bool terminado = Envio.Terminado;
+        (Envios, Procesados) = Envio.Avance();
+
+        if (!terminado || ReferenceEquals(_revisado, Envio))
+            return;
+
+        _revisado = Envio;
+
+        if (Envio.Completo)
+            _ = RevisarAlTerminarAsync(Envio);
+        else
+            Error = Envio.Detenido ? $"Proceso detenido. Se procesaron {Procesados:N0} de {Envio.Total:N0} XML." : Envio.Error;
+    }
+
+    private int _porPintar;
+
+    private void EnvioCambio(long empresaId)
+    {
+        // Si ya hay un repintado en espera, ese toma también este avance.
+        if (empresaId != EmpresaContext.EmpresaId || Interlocked.Exchange(ref _porPintar, 1) == 1)
+            return;
+
+        _ = InvokeAsync(() =>
+        {
+            Interlocked.Exchange(ref _porPintar, 0);
+            ActualizarEnvio();
+            StateHasChanged();
+        });
+    }
+
+    /// <summary>Descarta la subida terminada y su bitácora de la pantalla.</summary>
+    private void OlvidarEnvio()
+    {
+        if (Envio is not null)
+            EnviosSinube.Quitar(Envio);
+
+        SoltarEnvio();
+    }
+
+    private void SoltarEnvio()
+    {
+        Envio = null;
+        Envios = [];
+        Procesados = 0;
+        RevisandoFinal = false;
+        _revisado = null;
+    }
+
+    private void Detener()
+    {
+        if (Envio is not null)
+            EnviosSinube.Cancelar(Envio);
     }
 
     private async Task Analizar()
@@ -560,7 +666,7 @@
 
         Error = null;
         Resultado = null;
-        Envios = [];
+        OlvidarEnvio();
         Revision = null;
         Analizando = true;
 
@@ -605,7 +711,7 @@
 
         Error = null;
         Resultado = null;
-        Envios = [];
+        OlvidarEnvio();
         Revision = null;
         Generando = true;
 
@@ -630,7 +736,7 @@
     }
 
     /// <summary>Sube los XML modificados con el proceso de Importación a SINUBE (facturas de clientes).</summary>
-    private async Task SubirASinube()
+    private void SubirASinube()
     {
         if (EmpresaContext.EmpresaActiva is not EmpresaDto empresa || Resultado is null || ConfigSinube is null)
             return;
@@ -639,108 +745,80 @@
             return;
 
         Error = null;
-        Envios = [];
-        Procesados = 0;
-        Subiendo = true;
-        CancelacionSinube = new CancellationTokenSource();
-        bool terminado = false;
+        OlvidarEnvio();
 
         try
         {
             // Los parámetros elegidos aquí quedan guardados, igual que en Importación a SINUBE.
             Sinube.GuardarConfiguracion(ConfigSinube, null);
-
-            // Copia para el envío: las series alternas de Azulejeras (sobre la serie ya convertida, 72AA → 72AAA)
-            // en lugar de las de la Importación normal. La configuración guardada no cambia.
-            SinubeConfiguracionDto configuracion = System.Text.Json.JsonSerializer.Deserialize<SinubeConfiguracionDto>(
-                System.Text.Json.JsonSerializer.Serialize(ConfigSinube))!;
-            configuracion.SerieAlternaPagos = ConfigSinube.SerieAlternaAzulejeras;
-            List<string> archivos = Revision.PorSubir;
-            HashSet<string> yaEnSinube = Revision.YaEnSinube;
-            List<string> anticipos = AnticiposPorSubir;
-
-            var tandas = new List<(List<string> Archivos, SinubeConfiguracionDto Configuracion)>
-            {
-                (archivos.Except(anticipos).ToList(), configuracion)
-            };
-
-            if (anticipos.Count > 0)
-            {
-                // Copia solo para esta tanda: no cambia el parámetro guardado.
-                SinubeConfiguracionDto generico = System.Text.Json.JsonSerializer.Deserialize<SinubeConfiguracionDto>(
-                    System.Text.Json.JsonSerializer.Serialize(configuracion))!;
-                generico.ModoProducto = SinubeModosProducto.OmitirNoIdentificacion;
-                tandas.Add((anticipos, generico));
-            }
-
-            int previos = 0;
-
-            foreach ((List<string> tanda, SinubeConfiguracionDto config) in tandas.Where(t => t.Archivos.Count > 0))
-            {
-                int desplazamiento = previos;
-
-                await Task.Run(() => Sinube.EnviarArchivosAsync(
-                    empresa,
-                    config,
-                    clientes: true,
-                    tanda,
-                    tiposComprobante: null,
-                    reenviar: Reenviar,
-                    enviarConAdvertenciaIeps: EnviarConIeps,
-                    (envio, actual, total) => InvokeAsync(() =>
-                    {
-                        if (config != configuracion && envio.Estatus == "OK")
-                            envio.Mensaje = $"{envio.Mensaje} (anticipo: código genérico)".Trim();
-
-                        Envios.Add(envio);
-                        Procesados = desplazamiento + actual;
-                        StateHasChanged();
-                    }),
-                    CancelacionSinube.Token,
-                    sinFolio: null,
-                    yaEnSinube,
-                    borradosEnSinube: Revision.Borrados));
-
-                previos += tanda.Count;
-            }
-
-            terminado = true;
-        }
-        catch (OperationCanceledException)
-        {
-            Error = $"Proceso detenido. Se procesaron {Procesados:N0} de {Revision.PorSubir.Count:N0} XML.";
         }
         catch (Exception ex)
         {
             Error = ex.Message;
+            return;
+        }
+
+        // Copia para el envío: las series alternas de Azulejeras (sobre la serie ya convertida, 72AA → 72AAA)
+        // en lugar de las de la Importación normal. La configuración guardada no cambia.
+        SinubeConfiguracionDto configuracion = EnvioSinubeSegundoPlano.Copiar(ConfigSinube);
+        configuracion.SerieAlternaPagos = ConfigSinube.SerieAlternaAzulejeras;
+        List<string> anticipos = AnticiposPorSubir;
+
+        var tandas = new List<EnvioSinubeSegundoPlano.Tanda> { new(Revision.PorSubir.Except(anticipos).ToList(), configuracion) };
+
+        if (anticipos.Count > 0)
+        {
+            // Copia solo para esta tanda: no cambia el parámetro guardado.
+            SinubeConfiguracionDto generico = EnvioSinubeSegundoPlano.Copiar(configuracion);
+            generico.ModoProducto = SinubeModosProducto.OmitirNoIdentificacion;
+            tandas.Add(new(anticipos, generico, "(anticipo: código genérico)"));
+        }
+
+        Envio = EnviosSinube.Iniciar(new EnvioSinubeSegundoPlano.Solicitud
+        {
+            Empresa = empresa,
+            Origen = EnvioSinubeSegundoPlano.Azulejeras,
+            Tandas = tandas,
+            Periodo = FechaInicio,
+            Reenviar = Reenviar,
+            EnviarConIeps = EnviarConIeps,
+            EnSinube = new(Revision.YaEnSinube, null),
+            Borrados = Revision.Borrados,
+            Contexto = new ContextoPantalla(FechaInicio, FechaFin, Series,
+                SeriesElegidas.ToHashSet(StringComparer.OrdinalIgnoreCase), Resultado, Revision, AnticiposConCodigoGenerico)
+        });
+
+        if (Envio is null)
+            Error = "Esta empresa ya tiene otro envío a SINUBE en curso. Espera a que termine o detenlo.";
+        else
+            ActualizarEnvio();
+    }
+
+    /// <summary>Vuelve a consultar SINUBE para ver cómo quedó; la bitácora del envío se conserva.</summary>
+    private async Task RevisarAlTerminarAsync(EnvioSinubeSegundoPlano.Trabajo envio)
+    {
+        RevisandoFinal = true;
+        await InvokeAsync(StateHasChanged);
+
+        try
+        {
+            RevisionSinube revision = await ConsultarRevisionAsync(envio.Solicitud.Empresa);
+
+            // Si se cambió de empresa o se empezó otra cosa, ya no es de lo que está en pantalla.
+            if (ReferenceEquals(Envio, envio))
+                Revision = revision;
+        }
+        catch (Exception ex)
+        {
+            if (ReferenceEquals(Envio, envio))
+                Error = $"Se subió, pero no se pudo volver a consultar SINUBE: {ex.Message}";
         }
         finally
         {
-            Subiendo = false;
-            CancelacionSinube?.Dispose();
-            CancelacionSinube = null;
-            await InvokeAsync(StateHasChanged);
-        }
-
-        // Al terminar se vuelve a consultar SINUBE para ver cómo quedó; la bitácora del envío se conserva.
-        if (terminado)
-        {
-            RevisandoFinal = true;
-            await InvokeAsync(StateHasChanged);
-
-            try
-            {
-                Revision = await ConsultarRevisionAsync(empresa);
-            }
-            catch (Exception ex)
-            {
-                Error = $"Se subió, pero no se pudo volver a consultar SINUBE: {ex.Message}";
-            }
-            finally
-            {
+            if (ReferenceEquals(Envio, envio))
                 RevisandoFinal = false;
-                await InvokeAsync(StateHasChanged);
-            }
+
+            await InvokeAsync(StateHasChanged);
         }
     }
 
@@ -788,7 +866,7 @@
             return;
 
         Error = null;
-        Envios = [];
+        OlvidarEnvio();
         Revision = null;
         Revisando = true;
 
@@ -808,6 +886,7 @@
 
     private async Task<RevisionSinube> ConsultarRevisionAsync(EmpresaDto empresa)
     {
+        XmlAzulejerasResultado resultado = Resultado!;
         var meses = new List<DateTime>();
         for (var m = new DateTime(FechaInicio.Year, FechaInicio.Month, 1); m <= FechaFin; m = m.AddMonths(1))
             meses.Add(m);
@@ -819,21 +898,21 @@
         string Uuid(string archivo) => Path.GetFileNameWithoutExtension(archivo);
 
         // SINUBE manda: los que la app subió (OK) y SINUBE ya no tiene se borraron allá y vuelven a quedar por subir.
-        Dictionary<string, string> tipos = Resultado!.Detalles
+        Dictionary<string, string> tipos = resultado.Detalles
             .GroupBy(d => d.UUID, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First().TipoCfdi, StringComparer.OrdinalIgnoreCase);
         HashSet<string> borrados = Sinube.BorradosEnSinube(
             empresa, clientes: true,
-            Resultado.Archivos.Select(a => (Uuid(a), tipos.GetValueOrDefault(Uuid(a), "I"))), enSinube);
+            resultado.Archivos.Select(a => (Uuid(a), tipos.GetValueOrDefault(Uuid(a), "I"))), enSinube);
 
         bool Arriba(string a) => enSinube.Contains(Uuid(a)) || (enviados.Contains(Uuid(a)) && !borrados.Contains(Uuid(a)));
 
-        List<string> porSubir = Resultado.Archivos.Where(a => !Arriba(a)).ToList();
+        List<string> porSubir = resultado.Archivos.Where(a => !Arriba(a)).ToList();
 
         return new RevisionSinube
         {
             YaEnSinube = enSinube,
-            EnSinube = Resultado.Archivos.Count(Arriba),
+            EnSinube = resultado.Archivos.Count(Arriba),
             YaExistenSinConfirmar = porSubir.Select(Uuid).Where(yaExisten.Contains).ToList(),
             Borrados = borrados,
             PorSubir = porSubir
@@ -928,7 +1007,7 @@
         Series = null;
         SeriesElegidas.Clear();
         Resultado = null;
-        Envios = [];
+        OlvidarEnvio();
         Revision = null;
     }
 
@@ -943,18 +1022,21 @@
         _ = InvokeAsync(() =>
         {
             AplicarPeriodo();
+            Error = null;
             Series = null;
             SeriesElegidas.Clear();
             Resultado = null;
-            Envios = [];
-        Revision = null;
+            Revision = null;
+            SoltarEnvio();
+            MostrarEnvio();
             StateHasChanged();
         });
     }
 
     public void Dispose()
     {
-        CancelacionSinube?.Cancel();
+        // La subida no se cancela: sigue en segundo plano.
         EmpresaContext.OnChange -= EmpresaCambio;
+        EnviosSinube.Cambio -= EnvioCambio;
     }
 }
