@@ -3,6 +3,13 @@
 Lo nuevo de CFDI Manager, de lo más reciente a lo más antiguo. La versión que tienes instalada aparece en el menú
 del usuario → **Acerca de**.
 
+## 17 de diciembre de 2026
+
+### Aviso de tipo de cambio
+
+- Si el aviso automático está apagado, la tarjeta de **Herramientas** → **Correo del sistema** lo advierte en amarillo.
+- La tarjeta tiene ahora su color verde y ya no se confunde con **Correo de prueba**.
+
 ## 16 de diciembre de 2026
 
 ### Envíos a SINUBE en segundo plano

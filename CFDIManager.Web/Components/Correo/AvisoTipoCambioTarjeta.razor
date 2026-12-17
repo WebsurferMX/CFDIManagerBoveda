@@ -16,6 +16,12 @@
             <input id="aviso-tipo-cambio" type="checkbox" role="switch" class="form-check-input" checked="@Habilitado" @onchange="Cambiar" />
             <label class="form-check-label" for="aviso-tipo-cambio">Enviar a los usuarios activos cuando se publique en el DOF</label>
         </div>
+        @if (!Habilitado)
+        {
+            <div class="alert alert-warning d-flex align-items-center gap-2 py-2 px-3 mb-3 small" role="alert">
+                <i class="bi bi-exclamation-triangle-fill"></i> El aviso automático está apagado: nadie recibirá el tipo de cambio hasta que lo enciendas.
+            </div>
+        }
         <label class="form-label" for="aviso-adicionales">Destinatarios adicionales</label>
         <textarea id="aviso-adicionales" class="form-control" rows="2" placeholder="correo@empresa.com, otro@empresa.com" @bind="Adicionales"></textarea>
     </div>

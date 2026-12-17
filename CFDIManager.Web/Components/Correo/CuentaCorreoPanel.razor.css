@@ -2,28 +2,28 @@
    .pagina-fichas (tarjetas.css); --acento es el color de la pantalla y --tono el de cada tarjeta. */
 
 /* Tarjetas: borde fino, franja y tinte del tono, sin sombra */
-.config-page .card {
+.config-page ::deep .card {
     border: 1px solid #d6e0ea;
     border-radius: .6rem;
     box-shadow: none !important;
 }
 
-.tarjeta-tono {
+.config-page ::deep .tarjeta-tono {
     border-top: 3px solid var(--tono) !important;
     background: linear-gradient(180deg, color-mix(in srgb, var(--tono) 6%, var(--bs-body-bg)) 0%, var(--bs-body-bg) 45%);
 }
 
-.config-page .card-header {
+.config-page ::deep .card-header {
     min-height: 42px;
     padding: .45rem .85rem;
     border-bottom-color: #e4ebf2;
     background: transparent;
 }
 
-.config-page .card-body { padding: .7rem .85rem; }
-.config-page .card-footer { padding: .45rem .85rem; border-top-color: #e4ebf2; background: transparent; }
+.config-page ::deep .card-body { padding: .7rem .85rem; }
+.config-page ::deep .card-footer { padding: .45rem .85rem; border-top-color: #e4ebf2; background: transparent; }
 
-.titulo-tarjeta {
+.config-page ::deep .titulo-tarjeta {
     display: flex;
     align-items: center;
     gap: .4rem;
@@ -32,11 +32,11 @@
     font-weight: 700;
 }
 
-.titulo-tarjeta > .bi:first-child { color: var(--tono, var(--acento)); }
+.config-page ::deep .titulo-tarjeta > .bi:first-child { color: var(--tono, var(--acento)); }
 .ayuda-chica { color: #94a3b8; font-size: .8rem; cursor: help; }
 
 /* Etiquetas en mayúsculas pequeñas y controles de 34px */
-.config-page .form-label,
+.config-page ::deep .form-label,
 .etiqueta {
     margin-bottom: .2rem;
     color: #5b6b7f;
@@ -46,12 +46,12 @@
     text-transform: uppercase;
 }
 
-.config-page .form-label .bi { cursor: help; }
+.config-page ::deep .form-label .bi { cursor: help; }
 
-.config-page .form-control:not(textarea),
-.config-page .form-select,
-.config-page .input-group-text,
-.config-page .input-group .btn { height: 34px; font-size: .84rem; }
+.config-page ::deep .form-control:not(textarea),
+.config-page ::deep .form-select,
+.config-page ::deep .input-group-text,
+.config-page ::deep .input-group .btn { height: 34px; font-size: .84rem; }
 .config-page textarea.form-control { font-size: .8rem; }
 
 .separador {
@@ -90,23 +90,23 @@
 .bitacora .detalle { font-size: .72rem; }
 
 /* Tema oscuro */
-html[data-theme="dark"] .config-page .card { border-color: #2a3b52; }
-html[data-theme="dark"] .tarjeta-tono { border-top-color: var(--tono) !important; background: linear-gradient(180deg, color-mix(in srgb, var(--tono) 14%, #121c2b) 0%, #121c2b 45%); }
-html[data-theme="dark"] .config-page .card-header,
-html[data-theme="dark"] .config-page .card-footer { border-color: #2a3b52; }
-html[data-theme="dark"] .titulo-tarjeta { color: #e8ecf7; }
-html[data-theme="dark"] .config-page .form-label,
+html[data-theme="dark"] .config-page ::deep .card { border-color: #2a3b52; }
+html[data-theme="dark"] .config-page ::deep .tarjeta-tono { border-top-color: var(--tono) !important; background: linear-gradient(180deg, color-mix(in srgb, var(--tono) 14%, #121c2b) 0%, #121c2b 45%); }
+html[data-theme="dark"] .config-page ::deep .card-header,
+html[data-theme="dark"] .config-page ::deep .card-footer { border-color: #2a3b52; }
+html[data-theme="dark"] .config-page ::deep .titulo-tarjeta { color: #e8ecf7; }
+html[data-theme="dark"] .config-page ::deep .form-label,
 html[data-theme="dark"] .etiqueta { color: #9aa6b8; }
 html[data-theme="dark"] .separador::after { border-top-color: #2a3b52; }
 
 /* Encabezados de las tarjetas con el color de cada una */
-.tarjeta-tono > .card-header {
+.config-page ::deep .tarjeta-tono > .card-header {
     border-bottom-color: color-mix(in srgb, var(--tono) 25%, transparent);
     background: linear-gradient(90deg, color-mix(in srgb, var(--tono) 18%, var(--bs-body-bg)) 0%, color-mix(in srgb, var(--tono) 5%, var(--bs-body-bg)) 100%);
     border-radius: calc(.6rem - 1px) calc(.6rem - 1px) 0 0;
 }
 
-.tarjeta-tono > .card-header .titulo-tarjeta { color: color-mix(in srgb, var(--tono) 70%, #0f172a); }
+.config-page ::deep .tarjeta-tono > .card-header .titulo-tarjeta { color: color-mix(in srgb, var(--tono) 70%, #0f172a); }
 
 /* Valores comunes con los colores de cada marca; el que coincide con lo capturado queda encendido */
 .preset {
@@ -143,8 +143,8 @@ html[data-theme="dark"] .separador::after { border-top-color: #2a3b52; }
 .preset-ssl.activo { background: #111827; color: #fff; box-shadow: 0 0 0 2px rgb(17 24 39 / 30%), 0 0 10px rgb(17 24 39 / 45%); }
 .preset-ssl.activo .bi { color: #fff; }
 
-html[data-theme="dark"] .tarjeta-tono > .card-header { background: linear-gradient(90deg, color-mix(in srgb, var(--tono) 32%, #121c2b) 0%, color-mix(in srgb, var(--tono) 8%, #121c2b) 100%); }
-html[data-theme="dark"] .tarjeta-tono > .card-header .titulo-tarjeta { color: color-mix(in srgb, var(--tono) 35%, #fff); }
+html[data-theme="dark"] .config-page ::deep .tarjeta-tono > .card-header { background: linear-gradient(90deg, color-mix(in srgb, var(--tono) 32%, #121c2b) 0%, color-mix(in srgb, var(--tono) 8%, #121c2b) 100%); }
+html[data-theme="dark"] .config-page ::deep .tarjeta-tono > .card-header .titulo-tarjeta { color: color-mix(in srgb, var(--tono) 35%, #fff); }
 html[data-theme="dark"] .preset { border-color: #34465b; background: #17253a; color: #c9d8ee; }
 html[data-theme="dark"] .preset:hover { border-color: var(--marca); }
 html[data-theme="dark"] .preset-ssl { --marca: #e5e7eb; }
@@ -185,4 +185,4 @@ html[data-theme="dark"] .preset-ssl.activo { border-color: #e5e7eb; background: 
     color: var(--bs-body-color);
 }
 
-.titulo-tarjeta .logo { width: 15px; height: 15px; margin-right: .25rem; vertical-align: -2px; }
+.config-page ::deep .titulo-tarjeta .logo { width: 15px; height: 15px; margin-right: .25rem; vertical-align: -2px; }
