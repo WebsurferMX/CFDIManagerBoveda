@@ -872,6 +872,15 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | Enviar ahora | Muestra los últimos tipos de cambio publicados y los destinatarios, y pide confirmar: solo a quienes no lo han recibido o a todos. Funciona con el aviso apagado o ya enviado; el de hoy queda en el control y el automático no lo repite. | 07e6df0 |
 | Prueba | Tarjeta real con base temporal (ya borrada) y servidor de correo local. Sin probar en el navegador. | — |
 
+### 17/12: aviso de tipo de cambio apagado sin que se notara
+
+| Tema | Qué se hizo | Commit |
+|---|---|---|
+| Causa | El 17/12 no llegó el aviso: el interruptor se apagó el 16/12 a las 16:40, durante las pruebas del envío a mano. Con el aviso apagado, el servicio no anota nada en el log. El usuario lo encendió y a las 16:05 salió a los 8 destinatarios. | — |
+| Advertencia | Pedido del usuario: `AvisoTipoCambioTarjeta.razor` avisa en amarillo mientras el aviso automático está apagado. | 4fb4a55 |
+| Color de la tarjeta | Se confundía con Correo de prueba porque no tenía estilo: las reglas de las tarjetas estaban en el CSS aislado de `CuentaCorreoPanel` y Blazor no las aplica a un componente hijo. Ahora van con `::deep` bajo `.config-page`, y la tarjeta tiene su franja y su encabezado verdes. | 4fb4a55 |
+| Prueba | Compila; el CSS generado aplica las reglas a la tarjeta hija. Sin probar en el navegador. | — |
+
 ## Dónde está cada cosa
 
 | Qué | Dónde |
