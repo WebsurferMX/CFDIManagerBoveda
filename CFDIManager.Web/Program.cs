@@ -786,13 +786,20 @@ app.MapGet(
     });
 
 // PDF (opinión SAT o IMSS, o documento del Buzón) o ZIP de e.firma / CSD de una empresa del usuario, para la CGA
-// Intranet. Mismas reglas que el resumen.
+// Intranet. Mismas reglas que el resumen. La intranet manda en X-Intranet-Equipo la IP de quien descarga, para que la
+// Bitácora muestre su equipo y no "Servidor".
 app.MapGet(
     "/interno/intranet/pdf",
     (string? correo, long empresaId, string? clave, string? archivo, HttpContext http,
      CFDIManager.Web.Services.Intranet.ResumenIntranetService resumen) =>
     {
-        if (!resumen.Autorizado(http) || resumen.ObtenerArchivo(correo ?? "", empresaId, clave ?? "", archivo) is not { } a)
+        if (!resumen.Autorizado(http))
+            return Results.NotFound();
+
+        if (System.Net.IPAddress.TryParse(http.Request.Headers["X-Intranet-Equipo"].ToString(), out System.Net.IPAddress? ip))
+            Bitacora.Actual = BitacoraWeb.Contexto(http.User, (ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4() : ip).ToString());
+
+        if (resumen.ObtenerArchivo(correo ?? "", empresaId, clave ?? "", archivo) is not { } a)
             return Results.NotFound();
 
         return Results.File(a.Contenido, a.Tipo, a.Nombre);
