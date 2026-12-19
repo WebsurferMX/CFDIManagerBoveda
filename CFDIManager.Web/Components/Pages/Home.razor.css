@@ -285,14 +285,44 @@
 .resumen .grafica ::deep .valor { fill: var(--g-texto); font-size: 13px; font-weight: 700; }
 .resumen .grafica .zona { fill: transparent; }
 
-/* Cascada */
-.resumen .cascada { max-height: 270px; }
-.resumen .cascada .barra.sube { fill: var(--g-sube); }
-.resumen .cascada .barra.baja { fill: var(--g-baja); }
-.resumen .cascada .barra.total { fill: var(--g-total); }
-.resumen .cascada .conector { stroke: var(--g-texto-2); stroke-width: 1; stroke-dasharray: 3 3; }
-.resumen .cascada .paso-cascada:hover .zona,
 .resumen .iva-meses .mes-iva:hover .zona { fill: var(--g-linea); }
+
+/* Ventas menos compras: tres barras horizontales con la misma escala. Barra sólida = neto; tramo rayado rojo al
+   final = notas de crédito que se restan de lo facturado. */
+.resumen .resultado-periodo { display: flex; flex-direction: column; gap: 1.1rem; }
+.resumen .resultado-fila { --tono: var(--g-facturas); }
+.resumen .resultado-fila.compras { --tono: var(--g-acreditable); }
+.resumen .resultado-fila.diferencia.positiva { --tono: var(--g-nomina); }
+.resumen .resultado-fila.diferencia.negativa { --tono: var(--g-notas); }
+.resumen .resultado-fila.diferencia { padding-top: 1rem; border-top: 1px dashed var(--g-linea); }
+
+.resumen .resultado-cabeza { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: .35rem; }
+.resumen .resultado-nombre { color: var(--g-texto); font-weight: 600; }
+.resumen .resultado-monto { color: var(--g-texto); font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.resumen .resultado-fila.diferencia .resultado-monto { color: var(--tono); font-size: 1.3rem; }
+
+.resumen .resultado-pista {
+    display: flex;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--g-linea);
+    overflow: hidden;
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 30%);
+}
+
+.resumen .resultado-neto,
+.resumen .resultado-notas { display: block; height: 100%; transition: width .4s ease, filter .15s ease; }
+.resumen .resultado-neto {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--tono) 75%, #fff), var(--tono) 55%, color-mix(in srgb, var(--tono) 80%, #000));
+}
+.resumen .resultado-notas {
+    background: repeating-linear-gradient(135deg, var(--g-notas) 0 5px, color-mix(in srgb, var(--g-notas) 45%, transparent) 5px 10px);
+}
+.resumen .resultado-pista > span:hover { filter: brightness(1.15); }
+
+.resumen .resultado-detalle { margin-top: .3rem; color: var(--g-texto-2); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.resumen .resultado-detalle .resta { color: var(--g-notas); }
+.resumen .resultado-diminuto { margin-left: .25rem; }
 
 /* Dona + barras de importe de cada grupo */
 .resumen .graficas-grupo {

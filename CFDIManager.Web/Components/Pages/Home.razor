@@ -178,12 +178,12 @@
             }
         </div>
 
-        @* ---------- De la facturación a la diferencia (cascada), al final ---------- *@
+        @* ---------- Ventas menos compras, al final ---------- *@
         <div class="card grupo mt-3" style="--color-tipo: var(--tblr-@(Diferencia >= 0 ? "green" : "red"))">
             <div class="card-header">
                 <div>
-                    <h3 class="card-title"><span class="badge bg-@(Diferencia >= 0 ? "green" : "red")-lt me-2">PERIODO</span>De lo facturado a ventas − compras</h3>
-                    <div class="card-subtitle">Facturas emitidas, menos notas de crédito, menos compras netas</div>
+                    <h3 class="card-title"><span class="badge bg-@(Diferencia >= 0 ? "green" : "red")-lt me-2">PERIODO</span>Ventas menos compras</h3>
+                    <div class="card-subtitle">Ventas netas menos compras netas; las notas de crédito ya están restadas</div>
                 </div>
                 <div class="card-actions text-end">
                     <div class="subheader">Ventas − compras</div>
@@ -191,7 +191,7 @@
                 </div>
             </div>
             <div class="card-body">
-                @Cascada()
+                @VentasMenosCompras()
             </div>
         </div>
         }
@@ -271,55 +271,60 @@
              : $"{signo}${a:0}";
     }
 
-    private sealed record PasoCascada(string Nombre, decimal Desde, decimal Hasta, string Clase, decimal Valor);
+    private sealed record LadoResultado(string Nombre, string Clase, decimal Facturado, decimal Notas, decimal Neto, string TextoFacturado);
 
-    /// <summary>Facturas emitidas → notas de crédito → facturación neta → compras netas → ventas − compras.</summary>
-    private RenderFragment Cascada() => __builder =>
+    /// <summary>
+    /// Ventas netas, compras netas y su diferencia en barras horizontales con la misma escala. En ventas y compras la
+    /// barra completa es lo facturado y el tramo rayado, las notas de crédito que se le restan.
+    /// </summary>
+    private RenderFragment VentasMenosCompras() => __builder =>
     {
-        decimal notas = Datos.FacturacionNeta - Datos.TotalIngresosEmitidos; // negativo: lo que restan las NC (y cancelados)
-        PasoCascada[] pasos =
+        LadoResultado[] lados =
         [
-            new("Facturas emitidas", 0, Datos.TotalIngresosEmitidos, "sube", Datos.TotalIngresosEmitidos),
-            new("Notas de crédito", Datos.TotalIngresosEmitidos, Datos.FacturacionNeta, notas <= 0 ? "baja" : "sube", notas),
-            new("Facturación neta", 0, Datos.FacturacionNeta, "total", Datos.FacturacionNeta),
-            new("Compras netas", Datos.FacturacionNeta, Diferencia, "baja", -Datos.ComprasNetas),
-            new("Ventas − compras", 0, Diferencia, "total", Diferencia)
+            new("Ventas netas", "ventas", Datos.TotalIngresosEmitidos, Datos.TotalEgresosEmitidos, Datos.FacturacionNeta, "Facturado"),
+            new("Compras netas", "compras", Datos.TotalIngresosRecibidos, Datos.TotalEgresosRecibidos, Datos.ComprasNetas, "Facturas recibidas")
         ];
+        decimal escala = Math.Max(1, lados.Max(l => Math.Max(Math.Abs(l.Facturado), Math.Abs(l.Neto))));
+        double Pct(decimal v) => v == 0 ? 0 : Math.Max(0.6, (double)(Math.Abs(v) / escala) * 100);
 
-        const double ancho = 760, alto = 250, arriba = 28, abajo = 38, lado = 12;
-        decimal min = Math.Min(0, pasos.Min(p => Math.Min(p.Desde, p.Hasta)));
-        decimal max = Math.Max(0, pasos.Max(p => Math.Max(p.Desde, p.Hasta)));
-        if (max == min) max = min + 1;
-
-        double Y(decimal v) => arriba + (double)((max - v) / (max - min)) * (alto - arriba - abajo);
-        double banda = (ancho - 2 * lado) / pasos.Length;
-        double barra = Math.Min(64, banda * .42);
-
-        <svg class="grafica cascada" viewBox="0 0 @F(ancho) @F(alto)" role="img" aria-label="Cascada de facturación a ventas menos compras">
-            <line class="base" x1="@F(lado)" x2="@F(ancho - lado)" y1="@F(Y(0))" y2="@F(Y(0))" />
-            @for (int i = 0; i < pasos.Length; i++)
+        <div class="resultado-periodo" role="list" aria-label="Ventas netas menos compras netas">
+            @foreach (LadoResultado l in lados)
             {
-                PasoCascada p = pasos[i];
-                double cx = lado + banda * i + banda / 2;
-                double y1 = Y(Math.Max(p.Desde, p.Hasta)), y2 = Y(Math.Min(p.Desde, p.Hasta));
-                double h = Math.Max(2, y2 - y1);
-                bool abajoDelCero = p.Hasta < p.Desde || (p.Clase == "total" && p.Hasta < 0);
-                double yEtiqueta = abajoDelCero ? y1 + h + 15 : y1 - 8;
-
-                @if (i < pasos.Length - 1)
-                {
-                    double xSig = lado + banda * (i + 1) + banda / 2 - barra / 2;
-                    <line class="conector" x1="@F(cx + barra / 2)" x2="@F(xSig)" y1="@F(Y(p.Hasta))" y2="@F(Y(p.Hasta))" />
-                }
-                <g class="paso-cascada">
-                    <title>@p.Nombre: @Moneda(p.Valor)</title>
-                    <rect class="zona" x="@F(cx - banda / 2)" y="0" width="@F(banda)" height="@F(alto)" />
-                    <rect class="barra @p.Clase" x="@F(cx - barra / 2)" y="@F(y1)" width="@F(barra)" height="@F(h)" rx="4" />
-                    @Texto("valor", cx, yEtiqueta, Corto(p.Valor))
-                    @Texto("categoria", cx, alto - 14, p.Nombre)
-                </g>
+                decimal notas = Math.Max(0, Math.Min(l.Notas, Math.Max(0, l.Facturado)));
+                <div class="resultado-fila @l.Clase" role="listitem">
+                    <div class="resultado-cabeza">
+                        <span class="resultado-nombre">@l.Nombre</span>
+                        <span class="resultado-monto">@Moneda(l.Neto)</span>
+                    </div>
+                    <div class="resultado-pista">
+                        <span class="resultado-neto" style="width: @F(Pct(l.Neto))%" title="@l.Nombre: @Moneda(l.Neto)"></span>
+                        @if (notas > 0)
+                        {
+                            <span class="resultado-notas" style="width: @F(Pct(notas))%" title="Notas de crédito: −@Moneda(notas)"></span>
+                        }
+                    </div>
+                    <div class="resultado-detalle">
+                        @l.TextoFacturado @Corto(l.Facturado) <span class="resta">− notas de crédito @Corto(notas)</span>
+                        @if (notas > 0 && Pct(notas) < 2)
+                        {
+                            <span class="resultado-diminuto">(@((notas * 100 / l.Facturado).ToString("0.##", Mx))% de lo facturado)</span>
+                        }
+                    </div>
+                </div>
             }
-        </svg>
+            <div class="resultado-fila diferencia @(Diferencia >= 0 ? "positiva" : "negativa")" role="listitem">
+                <div class="resultado-cabeza">
+                    <span class="resultado-nombre">Ventas − compras</span>
+                    <span class="resultado-monto">@Moneda(Diferencia)</span>
+                </div>
+                <div class="resultado-pista">
+                    <span class="resultado-neto" style="width: @F(Pct(Diferencia))%" title="Ventas − compras: @Moneda(Diferencia)"></span>
+                </div>
+                <div class="resultado-detalle">
+                    @Corto(Datos.FacturacionNeta) − @Corto(Datos.ComprasNetas)@(Diferencia < 0 ? " · las compras superan a las ventas" : "")
+                </div>
+            </div>
+        </div>
     };
 
     /// <summary>Dona de la composición por número de CFDI; en el centro, el total.</summary>
