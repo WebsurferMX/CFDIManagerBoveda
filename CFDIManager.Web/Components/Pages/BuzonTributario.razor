@@ -194,6 +194,9 @@
     private BuzonTributarioSat? Buzon;
     private string Vista = "comunicados";
 
+    /// <summary>Invitaciones contraídas (por clave), en Comunicados y en Invitaciones a la vez; abiertas por omisión.</summary>
+    private readonly HashSet<string> Contraidos = [];
+
     /// <summary>Error que la persona ya cerró (se vuelve a mostrar si la siguiente consulta falla con otro).</summary>
     private string ErrorCerrado = "";
 
@@ -277,11 +280,25 @@
     /// Detalle de un comunicado. Las invitaciones con formato guardado se ven como en el SAT (párrafos, negritas y la
     /// tabla de diferencias); las demás y las guardadas antes del formato, como texto.
     /// </summary>
-    private static RenderFragment DetalleComunicado(ComunicadoBuzon c) => __builder =>
+    private RenderFragment DetalleComunicado(ComunicadoBuzon c) => __builder =>
     {
         if (c.EsInvitacion && c.DetalleHtml != "")
         {
-            <div class="comunicado-sat">@((MarkupString)c.DetalleHtml)</div>
+            if (Contraidos.Contains(c.Clave))
+            {
+                <button type="button" class="comunicado-abrir" @onclick="() => Contraidos.Remove(c.Clave)" data-tip="Mostrar el comunicado completo">
+                    <i class="bi bi-chevron-down"></i> Ver comunicado
+                </button>
+            }
+            else
+            {
+                <div class="comunicado-sat">
+                    <button type="button" class="comunicado-contraer" @onclick="() => Contraidos.Add(c.Clave)" data-tip="Contraer" aria-label="Contraer">
+                        <i class="bi bi-chevron-up"></i>
+                    </button>
+                    @((MarkupString)c.DetalleHtml)
+                </div>
+            }
         }
         else if (c.Detalle != "")
         {

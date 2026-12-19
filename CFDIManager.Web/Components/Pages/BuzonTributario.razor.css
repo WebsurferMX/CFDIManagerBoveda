@@ -64,6 +64,7 @@ html[data-theme="dark"] .marca-invitacion { color: #c4b5fd; }
 /* Invitación con el formato del SAT: recuadro gris, párrafos justificados, negritas y la tabla de diferencias con
    bordes. El HTML viene de HtmlBuzon (sin estilos del SAT) y entra como MarkupString: por eso ::deep. */
 .comunicado-sat {
+    position: relative;
     max-width: 62rem;
     margin-top: .45rem;
     padding: .9rem 1.1rem;
@@ -93,3 +94,50 @@ html[data-theme="dark"] .comunicado-sat { border-color: #34465b; background: #17
 html[data-theme="dark"] .comunicado-sat ::deep table { background: #121a26; }
 html[data-theme="dark"] .comunicado-sat ::deep td,
 html[data-theme="dark"] .comunicado-sat ::deep th { border-color: #5b6b82; }
+
+/* Contraer y abrir la invitación: botón redondo en la esquina del recuadro; contraída, un botón "Ver comunicado". */
+.comunicado-contraer {
+    position: absolute;
+    top: .45rem;
+    right: .45rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 1px solid #c9ced6;
+    border-radius: 50%;
+    background: #fff;
+    color: #475569;
+    font-size: .85rem;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 10%);
+}
+
+.comunicado-contraer:hover { border-color: #7c3aed; color: #7c3aed; }
+
+/* En la esquina derecha: el tooltip se alinea a la derecha para no salirse del recuadro. */
+.comunicado-contraer[data-tip]::after { left: auto; right: 0; transform: translateY(2px); }
+.comunicado-contraer[data-tip]:is(:hover, :focus-visible)::after { transform: translateY(0); }
+
+.comunicado-abrir {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    margin-top: .35rem;
+    padding: .15rem .6rem;
+    border: 1px solid #d9dde3;
+    border-radius: 999px;
+    background: #f1f2f4;
+    color: #475569;
+    font-size: .75rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.comunicado-abrir:hover { border-color: #7c3aed; color: #7c3aed; }
+
+html[data-theme="dark"] .comunicado-contraer { border-color: #4a5b72; background: #121a26; color: #b8c4d6; }
+html[data-theme="dark"] .comunicado-abrir { border-color: #34465b; background: #17202d; color: #b8c4d6; }
+html[data-theme="dark"] .comunicado-contraer:hover,
+html[data-theme="dark"] .comunicado-abrir:hover { border-color: #a78bfa; color: #c4b5fd; }
