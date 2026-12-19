@@ -152,11 +152,21 @@ html[data-theme="dark"] .rd-kpi-monto { color: color-mix(in srgb, var(--c) 55%, 
     .rd-rejilla { grid-template-columns: 1fr; }
 }
 
+/* Sin overflow: hidden, para que el tooltip (data-tip) de los botones del título salga por encima del panel; las
+   esquinas redondeadas las llevan el título y el pie. */
 .rd-panel {
     display: flex;
     flex-direction: column;
+    overflow: visible;
     background: var(--bs-body-bg);
 }
+
+.rd-panel > :first-child { border-radius: calc(.8rem - 1px) calc(.8rem - 1px) 0 0; }
+.rd-panel > :last-child { border-bottom-left-radius: calc(.8rem - 1px); border-bottom-right-radius: calc(.8rem - 1px); }
+
+/* Los botones del título están en el borde derecho: el tooltip se alinea a su derecha para no salirse de la pantalla. */
+.rd-panel-titulo [data-tip]::after { left: auto; right: 0; transform: translateY(2px); }
+.rd-panel-titulo [data-tip]:is(:hover, :focus-visible)::after { transform: translateY(0); }
 
 .rd-panel-titulo {
     display: flex;
