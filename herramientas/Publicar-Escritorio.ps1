@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Arma CFDI Manager Escritorio y su instalador (Velopack): la app WPF, la web (carpeta web) y PostgreSQL portátil
     (carpeta pgsql, tomada de un PostgreSQL instalado en este equipo y recortada a lo que usa la app).
@@ -13,7 +13,7 @@
 
 .PARAMETER Subir
     Publica la versión en GitHub Releases (WebsurferMX/CFDIManagerBoveda) con la etiqueta escritorio-v{Version};
-    de ahí se actualizan las apps instaladas. Usa el acceso a GitHub con el que se hace git push en este equipo, o el
+    de ahí se actualizan las apps instaladas. Las notas de la versión salen de Ayuda\Novedades.md (Notas-Version.ps1). Usa el acceso a GitHub con el que se hace git push en este equipo, o el
     token de la variable GITHUB_TOKEN si está definida.
 
 .EXAMPLE
@@ -137,8 +137,15 @@ try {
     New-Item -ItemType Directory -Force $versiones | Out-Null
     dotnet vpk download github --repoUrl $repositorio -o $versiones 2>$null | Out-Null
 
+    # Notas de la versión: lo nuevo en Ayuda\Novedades.md desde la versión anterior (Notas-Version.ps1). Van en el
+    # paquete y en GitHub Releases, de donde las muestra la CGA Intranet.
+    $notas = & (Join-Path $PSScriptRoot "Notas-Version.ps1") -Version $Version
+    $archivoNotas = Join-Path $versiones "notas-$Version.md"
+    Set-Content $archivoNotas $notas -Encoding utf8
+
     Write-Host "Armando el instalador..."
     dotnet vpk pack `
+        --releaseNotes $archivoNotas `
         --packId CFDIManager.Escritorio `
         --packVersion $Version `
         --runtime win-x64 `
@@ -159,6 +166,7 @@ try {
         dotnet vpk upload github --repoUrl $repositorio --token $token -o $versiones `
             --publish --releaseName "CFDI Manager Escritorio $Version" --tag "escritorio-v$Version" @(if ($preliminar) { "--pre" })
         if ($LASTEXITCODE -ne 0) { throw "Falló la publicación en GitHub." }
+        & (Join-Path $PSScriptRoot "Notas-Version.ps1") -Version $Version -Subir -Token $token
         Write-Host "Publicada: $repositorio/releases/tag/escritorio-v$Version"
     }
 }
