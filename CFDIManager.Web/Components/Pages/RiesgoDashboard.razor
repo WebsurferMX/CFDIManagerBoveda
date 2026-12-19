@@ -18,6 +18,7 @@
 @inject ConstanciaFiscalService Constancias
 @inject InicioOperacionesContabilidad InicioOperaciones
 @inject IndicadoresEconomicosService IndicadoresSvc
+@inject IntranetSharePointService Intranet
 @inject TasasEfectivasIsrService TasasIsr
 
 <PageTitle>Dashboard de riesgo fiscal</PageTitle>
@@ -210,6 +211,31 @@
             </div>
             <a href="https://www.banxico.org.mx/SieAPIRest/service/v1/token" target="_blank" rel="noopener">Obtener un token de Banxico</a>
         </div>
+
+        <h6 class="mt-4"><i class="bi bi-share"></i> Publicar en la intranet (SharePoint)</h6>
+        <p>Con cada descarga, los indicadores se envían a la lista <strong>@IntranetSharePointService.NombreLista</strong> del sitio de la intranet, que alimenta su tarjeta y su cinta. Requiere una aplicación registrada en Entra ID con permiso de Microsoft Graph <em>Sites.Selected</em> y acceso de administración a ese sitio.</p>
+        <div class="rd-token">
+            <label for="intranet-sitio">Sitio de SharePoint</label>
+            <input id="intranet-sitio" class="form-control form-control-sm" placeholder="https://empresa.sharepoint.com/sites/Intranet" @bind="IntranetSitio" />
+            <label for="intranet-inquilino">Id. de inquilino (tenant)</label>
+            <input id="intranet-inquilino" class="form-control form-control-sm" autocomplete="off" @bind="IntranetInquilino" />
+            <label for="intranet-cliente">Id. de aplicación (cliente)</label>
+            <input id="intranet-cliente" class="form-control form-control-sm" autocomplete="off" @bind="IntranetCliente" />
+            <label for="intranet-secreto">Secreto de cliente</label>
+            <div class="d-flex gap-2">
+                <input id="intranet-secreto" type="password" class="form-control form-control-sm" autocomplete="off"
+                       placeholder="@(IntranetTieneSecreto ? "Guardado (escribe otro para cambiarlo)" : "Pega aquí el secreto")" @bind="IntranetSecreto" />
+                <button type="button" class="btn btn-primary btn-sm text-nowrap" disabled="@ActualizandoIndicadores" @onclick="GuardarIntranet"><i class="bi bi-check-lg"></i> Guardar y publicar</button>
+            </div>
+            @if (Indicadores.ErrorIntranet != "")
+            {
+                <small class="text-danger">Último envío con error: @Indicadores.ErrorIntranet</small>
+            }
+            else if (Indicadores.PublicadoIntranet is DateTime publicado)
+            {
+                <small class="text-success">Publicados en la intranet el @publicado.ToString("dd/MM/yyyy HH:mm")</small>
+            }
+        </div>
     </div>
 </Modal>
 
@@ -247,6 +273,11 @@
     private bool TasaDeDeclaracion;
     private bool ActualizandoIndicadores;
     private string TokenBanxico = "";
+    private string IntranetSitio = "";
+    private string IntranetInquilino = "";
+    private string IntranetCliente = "";
+    private string IntranetSecreto = "";
+    private bool IntranetTieneSecreto;
 
     protected override async Task OnInitializedAsync()
     {
@@ -704,7 +735,7 @@
         <button type="button" class="rd-boton-icono" data-tip="Descargar los indicadores ahora" disabled="@ActualizandoIndicadores" @onclick="ActualizarIndicadores">
             <i class="bi bi-arrow-clockwise @(ActualizandoIndicadores ? "rd-girando" : null)"></i>
         </button>
-        <button type="button" class="rd-boton-icono" data-tip="Qué es cada indicador" @onclick="() => VerInfoIndicadores = true"><i class="bi bi-info-circle"></i></button>
+        <button type="button" class="rd-boton-icono" data-tip="Qué es cada indicador" @onclick="AbrirInfoIndicadores"><i class="bi bi-info-circle"></i></button>
     };
 
     private RenderFragment CuerpoIndicadores() => __builder =>
@@ -804,6 +835,26 @@
         IndicadoresSvc.GuardarToken(TokenBanxico);
         TokenBanxico = "";
         VerInfoIndicadores = false;
+        await ActualizarIndicadores();
+    }
+
+    private void AbrirInfoIndicadores()
+    {
+        ConexionIntranet c = Intranet.Conexion();
+        IntranetSitio = c.Sitio;
+        IntranetInquilino = c.Inquilino;
+        IntranetCliente = c.Cliente;
+        IntranetTieneSecreto = c.TieneSecreto;
+        IntranetSecreto = "";
+        VerInfoIndicadores = true;
+    }
+
+    /// <summary>Guarda la conexión y descarga de inmediato, lo que publica en la intranet; el resultado queda en el modal.</summary>
+    private async Task GuardarIntranet()
+    {
+        Intranet.Guardar(IntranetInquilino, IntranetCliente, IntranetSitio, IntranetSecreto);
+        IntranetSecreto = "";
+        IntranetTieneSecreto = Intranet.Conexion().TieneSecreto;
         await ActualizarIndicadores();
     }
 

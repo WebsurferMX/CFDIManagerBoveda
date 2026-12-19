@@ -143,6 +143,8 @@ builder.Services.AddHostedService<CFDIManager.Web.Services.Riesgo.EvaluacionRies
 
 // Indicadores económicos del Dashboard de riesgo fiscal (tipos de cambio del DOF, y con token de Banxico el INPC).
 builder.Services.AddSingleton<CFDIManager.Web.Services.Indicadores.EquivalenciasDofService>();
+// Publica cada descarga de indicadores en la lista "Indicadores" de la intranet (SharePoint, por Microsoft Graph).
+builder.Services.AddSingleton<CFDIManager.Web.Services.Indicadores.IntranetSharePointService>();
 builder.Services.AddSingleton<CFDIManager.Web.Services.Indicadores.IndicadoresEconomicosService>();
 builder.Services.AddHostedService<CFDIManager.Web.Services.Indicadores.IndicadoresEconomicosHostedService>();
 // Correo diario a los usuarios con los tipos de cambio fiscales del DOF, en cuanto se publican.

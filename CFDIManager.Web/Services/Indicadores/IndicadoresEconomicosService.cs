@@ -20,6 +20,10 @@ public sealed class IndicadoresGuardados
 
     /// <summary>Documentos del minisitio de tasas efectivas de ISR que la tabla de la aplicación aún no tiene.</summary>
     public List<string> TasasEfectivasNuevas { get; set; } = [];
+
+    /// <summary>Última vez que se publicaron en la intranet (SharePoint) y el error de ese envío, si lo hubo.</summary>
+    public DateTime? PublicadoIntranet { get; set; }
+    public string ErrorIntranet { get; set; } = "";
 }
 
 /// <summary>
@@ -31,7 +35,7 @@ public sealed class IndicadoresGuardados
 /// </summary>
 public sealed class IndicadoresEconomicosService(
     IHttpClientFactory http, IServiceScopeFactory scopes, IDataProtectionProvider proteccion, EquivalenciasDofService equivalencias,
-    ILogger<IndicadoresEconomicosService> registro)
+    IntranetSharePointService intranet, ILogger<IndicadoresEconomicosService> registro)
 {
     public const string Usd = "USD";
     public const string Eur = "EUR";
@@ -160,6 +164,22 @@ public sealed class IndicadoresEconomicosService(
 
             datos.Actualizado = DateTime.Now;
             datos.Error = string.Join(" · ", errores);
+
+            // Cada descarga se publica en la intranet (si está configurada), así su tarjeta y su cinta cambian a la par.
+            try
+            {
+                if (await intranet.PublicarAsync(datos, ct))
+                {
+                    datos.PublicadoIntranet = DateTime.Now;
+                    datos.ErrorIntranet = "";
+                }
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException or UriFormatException)
+            {
+                registro.LogWarning(ex, "Indicadores: publicación en la intranet");
+                datos.ErrorIntranet = ex.Message;
+            }
+
             Directory.CreateDirectory(Path.GetDirectoryName(Archivo)!);
             await File.WriteAllTextAsync(Archivo, JsonSerializer.Serialize(datos, Json), ct);
         }

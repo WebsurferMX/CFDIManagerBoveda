@@ -3,6 +3,15 @@
 Lo nuevo de CFDI Manager, de lo más reciente a lo más antiguo. La versión que tienes instalada aparece en el menú
 del usuario → **Acerca de**.
 
+## 18 de diciembre de 2026
+
+### Indicadores económicos en la intranet
+
+- Cada descarga de indicadores (dólar, dólar canadiense y euro del DOF, INPC, inflación y salarios mínimos) se publica
+  también en la lista **Indicadores** de la intranet de SharePoint, que alimenta su tarjeta y su cinta.
+- La conexión se configura en **Riesgo fiscal** → **Dashboard** → ⓘ de Indicadores económicos → **Publicar en la
+  intranet (SharePoint)**, y ahí se ve si el último envío salió bien o con qué error.
+
 ## 17 de diciembre de 2026
 
 ### Aviso de tipo de cambio
