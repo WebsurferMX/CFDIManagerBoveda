@@ -331,22 +331,51 @@
         List<Renglon> partes = grupo.Renglones.Where(x => x.Cantidad > 0).OrderBy(x => x.OrdenDona).ToList();
         double separacion = partes.Count > 1 ? 2.5 : 0; // 2px de superficie entre rebanadas
 
+        // Relieve: sombra proyectada bajo el anillo, volumen de tubo (claro al centro del grosor, oscuro en los cantos)
+        // y luz de arriba hacia abajo; el centro va hundido. Ids por grupo porque hay dos donas en la página.
+        string id = "dona-" + grupo.Clave;
+        double interior = r - grueso / 2, exterior = r + grueso / 2;
+
         <svg class="grafica dona" viewBox="0 0 140 140" role="img" aria-label="Composición por número de CFDI">
+            <defs>
+                <filter id="@(id)-sombra" x="-20%" y="-20%" width="140%" height="150%">
+                    <feDropShadow dx="0" dy="3" stdDeviation="2.2" flood-color="#000" flood-opacity=".55" />
+                </filter>
+                <radialGradient id="@(id)-tubo" gradientUnits="userSpaceOnUse" cx="@F(centro)" cy="@F(centro)" r="@F(exterior + 2)">
+                    <stop offset="@F(interior / (exterior + 2))" stop-color="#000" stop-opacity=".35" />
+                    <stop offset="@F((r - 2) / (exterior + 2))" stop-color="#fff" stop-opacity=".22" />
+                    <stop offset="@F(exterior / (exterior + 2))" stop-color="#000" stop-opacity=".40" />
+                </radialGradient>
+                <linearGradient id="@(id)-luz" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#fff" stop-opacity=".28" />
+                    <stop offset=".5" stop-color="#fff" stop-opacity="0" />
+                    <stop offset="1" stop-color="#000" stop-opacity=".30" />
+                </linearGradient>
+                <radialGradient id="@(id)-hueco" cx=".5" cy=".38" r=".62">
+                    <stop offset="0" stop-color="#fff" stop-opacity=".07" />
+                    <stop offset="1" stop-color="#000" stop-opacity=".35" />
+                </radialGradient>
+            </defs>
+            <circle class="hueco" cx="@F(centro)" cy="@F(centro)" r="@F(interior - 1)" fill="url(#@(id)-hueco)" />
             <circle class="pista" cx="@F(centro)" cy="@F(centro)" r="@F(r)" stroke-width="@F(grueso)" />
-            @foreach (Renglon parte in partes)
-            {
-                double largo = circunferencia * parte.Cantidad / grupo.Total;
-                <circle class="rebanada" cx="@F(centro)" cy="@F(centro)" r="@F(r)" stroke-width="@F(grueso)"
-                        style="stroke: var(@parte.Variable)"
-                        stroke-dasharray="@F(Math.Max(0.5, largo - separacion)) @F(circunferencia)"
-                        stroke-dashoffset="@F(-inicio)"
-                        transform="rotate(-90 @F(centro) @F(centro))">
-                    <title>@parte.Nombre: @parte.Cantidad.ToString("N0") CFDI (@Porcentaje(parte.Cantidad, grupo.Total).ToString("0.#")%)</title>
-                </circle>
-                inicio += largo;
-            }
-            @Texto("dona-total", centro, centro + 2, grupo.Total.ToString("N0"))
-            @Texto("dona-etiqueta", centro, centro + 18, "CFDI")
+            <g filter="url(#@(id)-sombra)">
+                @foreach (Renglon parte in partes)
+                {
+                    double largo = circunferencia * parte.Cantidad / grupo.Total;
+                    <circle class="rebanada" cx="@F(centro)" cy="@F(centro)" r="@F(r)" stroke-width="@F(grueso)"
+                            style="stroke: var(@parte.Variable)"
+                            stroke-dasharray="@F(Math.Max(0.5, largo - separacion)) @F(circunferencia)"
+                            stroke-dashoffset="@F(-inicio)"
+                            transform="rotate(-90 @F(centro) @F(centro))">
+                        <title>@parte.Nombre: @parte.Cantidad.ToString("N0") CFDI (@Porcentaje(parte.Cantidad, grupo.Total).ToString("0.#")%)</title>
+                    </circle>
+                    inicio += largo;
+                }
+            </g>
+            <circle class="relieve" cx="@F(centro)" cy="@F(centro)" r="@F(r)" stroke-width="@F(grueso)" stroke="url(#@(id)-tubo)" />
+            <circle class="relieve" cx="@F(centro)" cy="@F(centro)" r="@F(r)" stroke-width="@F(grueso)" stroke="url(#@(id)-luz)" />
+            @Texto("dona-total", centro, centro + 4, grupo.Total.ToString("N0"))
+            @Texto("dona-etiqueta", centro, centro + 19, "CFDI")
         </svg>
     };
 

@@ -277,12 +277,12 @@
 }
 
 .resumen .grafica { display: block; width: 100%; height: auto; overflow: visible; }
-.resumen .grafica text { font-family: inherit; font-variant-numeric: tabular-nums; }
+.resumen .grafica ::deep text { font-family: inherit; font-variant-numeric: tabular-nums; }
 .resumen .grafica .base { stroke: var(--g-texto-2); stroke-width: 1; }
 .resumen .grafica .rejilla { stroke: var(--g-linea); stroke-width: 1; stroke-dasharray: 2 4; }
-.resumen .grafica .eje,
-.resumen .grafica .categoria { fill: var(--g-texto-2); font-size: 12px; }
-.resumen .grafica .valor { fill: var(--g-texto); font-size: 13px; font-weight: 700; }
+.resumen .grafica ::deep .eje,
+.resumen .grafica ::deep .categoria { fill: var(--g-texto-2); font-size: 12px; }
+.resumen .grafica ::deep .valor { fill: var(--g-texto); font-size: 13px; font-weight: 700; }
 .resumen .grafica .zona { fill: transparent; }
 
 /* Cascada */
@@ -306,8 +306,13 @@
 .resumen .dona .pista { fill: none; stroke: var(--g-linea); }
 .resumen .dona .rebanada { fill: none; transition: stroke-width .15s ease; cursor: default; }
 .resumen .dona .rebanada:hover { stroke-width: 20px; }
-.resumen .dona .dona-total { fill: var(--g-texto); font-size: 22px; font-weight: 700; }
-.resumen .dona .dona-etiqueta { fill: var(--g-texto-2); font-size: 11px; letter-spacing: .08em; }
+.resumen .dona .relieve { fill: none; pointer-events: none; }
+.resumen .dona .hueco { stroke: rgb(0 0 0 / 25%); stroke-width: 1; }
+/* Los <text> salen de Texto() como MarkupString y no llevan el atributo de aislamiento: van con ::deep. */
+.resumen .dona ::deep .dona-total { fill: var(--g-texto); font-size: 26px; font-weight: 700; paint-order: stroke; stroke: rgb(0 0 0 / 35%); stroke-width: 2px; }
+:root[data-bs-theme="light"] .resumen .dona ::deep .dona-total { stroke: none; }
+:root[data-bs-theme="light"] .resumen .dona .hueco { opacity: .35; }
+.resumen .dona ::deep .dona-etiqueta { fill: var(--g-texto-2); font-size: 11px; font-weight: 600; letter-spacing: .1em; }
 
 .resumen .barras-importe { display: flex; flex-direction: column; gap: .55rem; }
 
@@ -337,7 +342,7 @@
 
 /* ---------- Relieve 3D de tarjetas y KPI ----------
    Canto inferior (sombra sólida), filo de luz arriba, brillo superior y una leve inclinación en perspectiva al pasar
-   el mouse. Las gráficas se quedan planas: el 3D en las marcas distorsiona la lectura. */
+   el mouse. Las donas llevan relieve propio (SVG en Dona()); barras y cascada se quedan planas. */
 .resumen .card {
     position: relative;
     border: 1px solid rgb(255 255 255 / 8%);
