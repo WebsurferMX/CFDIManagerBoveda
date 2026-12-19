@@ -46,6 +46,9 @@ public class NominaXService
         _logger = logger;
     }
 
+    /// <summary>Si la empresa está marcada como que usa NominaX (Empresas → Acceso NOMINAX).</summary>
+    public bool UsaNominaX(long empresaId) => _repo.ObtenerUsoSistemas(empresaId).NominaX;
+
     /// <summary>Cuenta guardada y el nombre capturado para la empresa ("" si se busca con su nombre corto y razón social).</summary>
     public ConfiguracionNominaX ObtenerConfiguracion(string rfcPatron)
     {

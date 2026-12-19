@@ -54,18 +54,21 @@
                     </span>
                 }
                 <div class="ms-auto botones d-flex gap-2">
-                    <button class="boton fuente nominax @ClaseFuente(FuenteEmpleados.NominaX)" @onclick="DescargarNominaX" disabled="@Ocupado"
-                            data-tip="Descarga el reporte Datos Generales del Empleado con el acceso NominaX de la empresa">
-                        @if (Descargando)
-                        {
-                            <span class="spinner-border spinner-border-sm"></span>
-                        }
-                        else
-                        {
-                            <i class="bi bi-cloud-download"></i>
-                        }
-                        @(Descargando ? "Descargando de NominaX…" : "Descargar de NominaX")
-                    </button>
+                    @if (UsaNominaX)
+                    {
+                        <button class="boton fuente nominax @ClaseFuente(FuenteEmpleados.NominaX)" @onclick="DescargarNominaX" disabled="@Ocupado"
+                                data-tip="Descarga el reporte Datos Generales del Empleado con el acceso NominaX de la empresa">
+                            @if (Descargando)
+                            {
+                                <span class="spinner-border spinner-border-sm"></span>
+                            }
+                            else
+                            {
+                                <i class="bi bi-cloud-download"></i>
+                            }
+                            @(Descargando ? "Descargando de NominaX…" : "Descargar de NominaX")
+                        </button>
+                    }
                     <button class="boton fuente recibos @ClaseFuente(FuenteEmpleados.Recibos)" @onclick="LeerDeRecibos" disabled="@Ocupado"
                             data-tip="Último recibo de nómina de cada trabajador en la bóveda; no cambia a los importados de NominaX o CSV">
                         @if (LeyendoRecibos)
@@ -78,14 +81,17 @@
                         }
                         @(LeyendoRecibos ? "Leyendo recibos…" : "Leer de los recibos")
                     </button>
-                    <label class="boton fuente csv mb-0 @ClaseFuente(FuenteEmpleados.Csv) @(Ocupado ? "disabled" : "")"
+                    <label class="boton fuente csv mb-0 @ClaseFuente(FuenteEmpleados.Csv) @(Ocupado ? "disabled" : "") @(UsaNominaX ? "" : "tip-derecha")"
                            data-tip="Sube el reporte Datos Generales del Empleado de NominaX en CSV">
                         <i class="bi bi-upload"></i>@(Importando ? "Importando…" : "Importar CSV")
                         <InputFile class="d-none" accept=".csv,text/csv" OnChange="Importar" disabled="@Ocupado" />
                     </label>
-                    <a class="boton tip-derecha" href="configuracion/empresas?tab=Nominax" data-tip="Usuario y contraseña de NominaX de la empresa (Empresas → Acceso NOMINAX)">
-                        <i class="bi bi-gear"></i>NominaX
-                    </a>
+                    @if (UsaNominaX)
+                    {
+                        <a class="boton tip-derecha" href="configuracion/empresas?tab=Nominax" data-tip="Usuario y contraseña de NominaX de la empresa (Empresas → Acceso NOMINAX)">
+                            <i class="bi bi-gear"></i>NominaX
+                        </a>
+                    }
                 </div>
             </div>
         </div>
@@ -167,6 +173,7 @@
     private bool Importando;
     private bool Descargando;
     private bool LeyendoRecibos;
+    private bool UsaNominaX;
     private bool Ocupado => Importando || Descargando || LeyendoRecibos;
     private string? Mensaje;
     private string? Error;
@@ -186,6 +193,7 @@
     {
         Lista = [];
         SinCatalogo = [];
+        UsaNominaX = false;
         if (!EmpresaContext.TieneEmpresaActiva)
             return;
 
@@ -195,6 +203,7 @@
             long empresaId = EmpresaContext.EmpresaId;
             string rfc = EmpresaContext.Rfc;
             (Lista, SinCatalogo) = await Task.Run(() => Empleados.Listar(empresaId, rfc));
+            UsaNominaX = await Task.Run(() => NominaX.UsaNominaX(empresaId));
             Lista = Lista.OrderBy(e => int.TryParse(e.NumEmpleado, out int n) ? n : int.MaxValue).ThenBy(e => e.Nombre).ToList();
         }
         catch (Exception ex)
