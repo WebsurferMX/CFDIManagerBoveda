@@ -9,6 +9,9 @@ namespace CFDIManager.Web.Services.AdministracionXml;
 /// <summary>Resultado de importar el catálogo de trabajadores.</summary>
 public sealed record ImportacionEmpleadosNomina(int Empleados, int ConSalarioDiario, int ConRecibos, string NombreEmpresaArchivo);
 
+/// <summary>De dónde salió un trabajador del catálogo.</summary>
+public enum FuenteEmpleados { NominaX, Recibos, Csv, NominaXOCsv }
+
 /// <summary>Resultado de leer el catálogo de los recibos: nuevos, actualizados, omitidos (ya importados de NominaX o CSV) e ilegibles.</summary>
 public sealed record LecturaEmpleadosRecibos(int Nuevos, int Actualizados, int Omitidos, int Ilegibles);
 
@@ -34,8 +37,9 @@ public class EmpleadosNominaService
     /// <summary>
     /// Importa el CSV para la empresa (patrón) indicada. Los trabajadores que ya estaban se actualizan.
     /// Con <paramref name="empresaEsperada"/> no guarda nada si la columna Empresa del archivo es de otra empresa.
+    /// <paramref name="origen"/> queda en <see cref="Origen"/>: NominaX (descarga) o CSV (archivo subido).
     /// </summary>
-    public ImportacionEmpleadosNomina Importar(long empresaId, string rfcPatron, byte[] archivo, string? empresaEsperada = null)
+    public ImportacionEmpleadosNomina Importar(long empresaId, string rfcPatron, byte[] archivo, string? empresaEsperada = null, string origen = OrigenCsv)
     {
         List<string[]> filas = LeerCsv(Decodificar(archivo));
         if (filas.Count == 0)
@@ -93,6 +97,7 @@ public class EmpleadosNominaService
                 Datos = encabezado.Select((c, i) => (c, v: Celda(f, i))).Where(x => x.c != "" && x.v != "")
                     .GroupBy(x => x.c).ToDictionary(g => g.Key, g => g.First().v)
             };
+            empleados[rfc].Datos[Origen] = origen;
         }
 
         if (empleados.Count == 0)
@@ -115,11 +120,22 @@ public class EmpleadosNominaService
     /// <summary>Llave de <see cref="EmpleadoNominaDto.Datos"/> que marca a un trabajador leído de los recibos (no de NominaX ni CSV).</summary>
     public const string Origen = "ORIGEN";
     public const string OrigenRecibos = "RECIBOS CFDI";
+    public const string OrigenNominaX = "NOMINAX";
+    public const string OrigenCsv = "CSV";
 
     /// <summary>Llave de <see cref="EmpleadoNominaDto.Datos"/> con el Salario Diario estimado del último recibo.</summary>
     public const string SalarioDiarioEstimado = "SALARIO DIARIO ESTIMADO";
 
     public static bool DeRecibos(EmpleadoNominaDto e) => e.Datos.GetValueOrDefault(Origen) == OrigenRecibos;
+
+    /// <summary>Fuente del trabajador para mostrar. Los importados antes del 19/12/2026 no guardaban si fue NominaX o CSV.</summary>
+    public static FuenteEmpleados Fuente(EmpleadoNominaDto e) => e.Datos.GetValueOrDefault(Origen) switch
+    {
+        OrigenRecibos => FuenteEmpleados.Recibos,
+        OrigenNominaX => FuenteEmpleados.NominaX,
+        OrigenCsv => FuenteEmpleados.Csv,
+        _ => FuenteEmpleados.NominaXOCsv
+    };
 
     /// <summary>
     /// Para empresas sin NominaX: llena el catálogo con los recibos de nómina vigentes de cada trabajador en la bóveda

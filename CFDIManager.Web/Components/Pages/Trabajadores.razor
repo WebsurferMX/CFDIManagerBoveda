@@ -47,8 +47,15 @@
                 {
                     <span class="chip chip-success"><i class="bi bi-check-circle"></i>@Mensaje</span>
                 }
+                @if (Fuentes.Count > 0)
+                {
+                    <span class="chip fuente-chip @ColorFuente(Fuentes[0].Fuente)" data-tip="De dónde salieron los trabajadores del catálogo">
+                        <i class="bi bi-database"></i>Fuente: @string.Join(" · ", Fuentes.Select(x => Fuentes.Count == 1 ? NombreFuente(x.Fuente) : $"{NombreFuente(x.Fuente)} {x.Cantidad:N0}"))
+                    </span>
+                }
                 <div class="ms-auto botones d-flex gap-2">
-                    <button class="boton principal" @onclick="DescargarNominaX" disabled="@Ocupado">
+                    <button class="boton fuente nominax @ClaseFuente(FuenteEmpleados.NominaX)" @onclick="DescargarNominaX" disabled="@Ocupado"
+                            data-tip="Descarga el reporte Datos Generales del Empleado con el acceso NominaX de la empresa">
                         @if (Descargando)
                         {
                             <span class="spinner-border spinner-border-sm"></span>
@@ -59,7 +66,8 @@
                         }
                         @(Descargando ? "Descargando de NominaX…" : "Descargar de NominaX")
                     </button>
-                    <button class="boton" @onclick="LeerDeRecibos" disabled="@Ocupado" data-tip="Último recibo de nómina de cada trabajador en la bóveda; no cambia a los importados de NominaX o CSV">
+                    <button class="boton fuente recibos @ClaseFuente(FuenteEmpleados.Recibos)" @onclick="LeerDeRecibos" disabled="@Ocupado"
+                            data-tip="Último recibo de nómina de cada trabajador en la bóveda; no cambia a los importados de NominaX o CSV">
                         @if (LeyendoRecibos)
                         {
                             <span class="spinner-border spinner-border-sm"></span>
@@ -70,11 +78,12 @@
                         }
                         @(LeyendoRecibos ? "Leyendo recibos…" : "Leer de los recibos")
                     </button>
-                    <label class="boton mb-0 @(Ocupado ? "disabled" : "")" title="Reporte Datos Generales del Empleado de NominaX">
+                    <label class="boton fuente csv mb-0 @ClaseFuente(FuenteEmpleados.Csv) @(Ocupado ? "disabled" : "")"
+                           data-tip="Sube el reporte Datos Generales del Empleado de NominaX en CSV">
                         <i class="bi bi-upload"></i>@(Importando ? "Importando…" : "Importar CSV")
                         <InputFile class="d-none" accept=".csv,text/csv" OnChange="Importar" disabled="@Ocupado" />
                     </label>
-                    <a class="boton" href="configuracion/empresas?tab=Nominax" title="Empresas → Acceso NOMINAX">
+                    <a class="boton tip-derecha" href="configuracion/empresas?tab=Nominax" data-tip="Usuario y contraseña de NominaX de la empresa (Empresas → Acceso NOMINAX)">
                         <i class="bi bi-gear"></i>NominaX
                     </a>
                 </div>
@@ -277,6 +286,37 @@
             LeyendoRecibos = false;
         }
     }
+
+    /// <summary>Fuentes del catálogo, la de más trabajadores primero.</summary>
+    private List<(FuenteEmpleados Fuente, int Cantidad)> Fuentes =>
+        Lista.GroupBy(EmpleadosNominaService.Fuente)
+             .Select(g => (g.Key, g.Count()))
+             .OrderByDescending(x => x.Item2)
+             .ToList();
+
+    /// <summary>
+    /// El botón de la fuente principal (la de más trabajadores) va resaltado. Los importados antes de guardar el
+    /// origen no dicen si fueron NominaX o CSV: se resaltan los dos.
+    /// </summary>
+    private string ClaseFuente(FuenteEmpleados boton) => Fuentes.FirstOrDefault() is { Cantidad: > 0 } principal &&
+        (principal.Fuente == boton || (principal.Fuente == FuenteEmpleados.NominaXOCsv && boton is FuenteEmpleados.NominaX or FuenteEmpleados.Csv))
+            ? "activa"
+            : "";
+
+    private static string ColorFuente(FuenteEmpleados f) => f switch
+    {
+        FuenteEmpleados.Recibos => "recibos",
+        FuenteEmpleados.Csv => "csv",
+        _ => "nominax"
+    };
+
+    private static string NombreFuente(FuenteEmpleados f) => f switch
+    {
+        FuenteEmpleados.NominaX => "NominaX",
+        FuenteEmpleados.Recibos => "Recibos de nómina",
+        FuenteEmpleados.Csv => "CSV",
+        _ => "NominaX o CSV"
+    };
 
     private static decimal? Estimado(EmpleadoNominaDto e) =>
         decimal.TryParse(e.Datos.GetValueOrDefault(EmpleadosNominaService.SalarioDiarioEstimado), NumberStyles.Number, CultureInfo.InvariantCulture, out decimal v) ? v : null;

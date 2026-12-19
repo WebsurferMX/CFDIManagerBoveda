@@ -132,7 +132,7 @@ public class NominaXService
 
         var resultados = new List<ImportacionEmpleadosNomina>();
         foreach (var (empresa, csv) in archivos)
-            resultados.Add(await Task.Run(() => _empleados.Importar(empresaId, rfcPatron, csv, empresa), ct));
+            resultados.Add(await Task.Run(() => _empleados.Importar(empresaId, rfcPatron, csv, empresa, EmpleadosNominaService.OrigenNominaX), ct));
 
         return new ImportacionEmpleadosNomina(
             resultados.Sum(r => r.Empleados),
