@@ -122,12 +122,15 @@ public class EmpleadosNominaService
     public static bool DeRecibos(EmpleadoNominaDto e) => e.Datos.GetValueOrDefault(Origen) == OrigenRecibos;
 
     /// <summary>
-    /// Para empresas sin NominaX: llena el catálogo con el último recibo de nómina vigente de cada trabajador en la
-    /// bóveda (nombre, CURP, número, NSS, registro patronal, puesto, departamento, fecha de ingreso y SDI). No toca a
+    /// Para empresas sin NominaX: llena el catálogo con los recibos de nómina vigentes de cada trabajador en la bóveda
+    /// (nombre, CURP, número, NSS, registro patronal, puesto, departamento, fecha de ingreso y SDI). Los datos salen del
+    /// último recibo regular (7 días o más; si no hay, de al menos un día) entre los <see cref="RecibosPorTrabajador"/>
+    /// más recientes; un finiquito o un recibo de solo vacaciones o aguinaldo (0.001 días) trae SDI y salario que no
+    /// sirven. No toca a
     /// los trabajadores importados de NominaX o CSV; los leídos antes de los recibos se actualizan. El Salario Diario no
-    /// viene en el XML: se guarda vacío (los cálculos lo siguen estimando por recibo) y la estimación del último recibo
-    /// queda en <see cref="SalarioDiarioEstimado"/> solo para mostrarla. Activo: con recibo en los 60 días anteriores
-    /// al último recibo de la empresa.
+    /// viene en el XML: se guarda vacío (los cálculos lo siguen estimando por recibo) y la estimación queda en
+    /// <see cref="SalarioDiarioEstimado"/> solo para mostrarla. Activo: con recibo (de cualquier tipo) en los 60 días
+    /// anteriores al último recibo de la empresa.
     /// </summary>
     public LecturaEmpleadosRecibos LeerDeRecibos(long empresaId, string rfcPatron)
     {
@@ -135,57 +138,73 @@ public class EmpleadosNominaService
         var existentes = catalogo.Select(e => e.Rfc).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var importados = catalogo.Where(e => !DeRecibos(e)).Select(e => e.Rfc).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var recibos = _repo.ObtenerUltimosRecibosNomina(empresaId);
+        var recibos = _repo.ObtenerUltimosRecibosNomina(empresaId, RecibosPorTrabajador);
         if (recibos.Count == 0)
             throw new InvalidOperationException("La empresa no tiene recibos de nómina vigentes en la bóveda.");
 
         DateTime ultimo = recibos.Max(r => r.Fecha);
         var empleados = new List<EmpleadoNominaDto>();
-        int ilegibles = 0;
+        int ilegibles = 0, omitidos = 0;
 
-        foreach (var (rfc, fecha, ruta) in recibos.Where(r => !importados.Contains(r.Rfc)))
+        // La consulta viene ordenada por trabajador y, dentro, del recibo más reciente al más antiguo.
+        foreach (var grupo in recibos.GroupBy(r => r.Rfc))
         {
-            XElement raiz;
-            try
+            if (importados.Contains(grupo.Key))
             {
-                raiz = XDocument.Load(ruta).Root!;
+                omitidos++;
+                continue;
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Xml.XmlException or ArgumentException)
+
+            // Preferencia: el más reciente de al menos 7 días (semana o quincena normal); si no hay, el más reciente de
+            // al menos un día; si tampoco, el más reciente. Un recibo de 2 o 5 días con vacaciones pagadas en la
+            // percepción 001 daría un salario diario de miles.
+            (XElement Raiz, XElement Nomina, XElement Receptor, DateTime Fecha)? elegido = null, conDia = null, completo = null;
+            foreach (var (_, fecha, ruta) in grupo)
+            {
+                if (LeerNomina(ruta) is not { } leido)
+                    continue;
+                var actual = (leido.Raiz, leido.Nomina, leido.Receptor, fecha);
+                decimal dias = Numero(Atributo(leido.Nomina, "NumDiasPagados")) ?? 0;
+                elegido ??= actual;
+                if (dias >= 1)
+                    conDia ??= actual;
+                if (dias >= 7)
+                {
+                    completo = actual;
+                    break;
+                }
+            }
+
+            if ((completo ?? conDia ?? elegido) is not { } r)
             {
                 ilegibles++;
                 continue;
             }
 
-            XElement? nomina = raiz.Descendants().FirstOrDefault(x => x.Name.LocalName == "Nomina");
-            XElement? receptor = Hijo(nomina, "Receptor");
-            if (nomina is null || receptor is null)
-            {
-                ilegibles++;
-                continue;
-            }
-
+            DateTime fechaUltimo = grupo.First().Fecha;
             var datos = new Dictionary<string, string>
             {
                 [Origen] = OrigenRecibos,
-                ["ULTIMO RECIBO"] = fecha.ToString("yyyy-MM-dd", Inv)
+                ["ULTIMO RECIBO"] = fechaUltimo.ToString("yyyy-MM-dd", Inv),
+                ["RECIBO LEIDO"] = r.Fecha.ToString("yyyy-MM-dd", Inv)
             };
-            if (Calcular(nomina) is decimal estimado)
+            if (Calcular(r.Nomina) is decimal estimado)
                 datos[SalarioDiarioEstimado] = estimado.ToString(Inv);
 
             empleados.Add(new EmpleadoNominaDto
             {
                 RfcPatron = rfcPatron,
-                Rfc = rfc,
-                Curp = Atributo(receptor, "Curp").ToUpperInvariant(),
-                NumEmpleado = Atributo(receptor, "NumEmpleado"),
-                Nombre = Atributo(Hijo(raiz, "Receptor"), "Nombre").ToUpperInvariant(),
-                Nss = Atributo(receptor, "NumSeguridadSocial"),
-                RegistroPatronal = Atributo(Hijo(nomina, "Emisor"), "RegistroPatronal"),
-                Departamento = Atributo(receptor, "Departamento"),
-                Puesto = Atributo(receptor, "Puesto"),
-                FechaIngreso = Fecha(Atributo(receptor, "FechaInicioRelLaboral")),
-                Activo = fecha >= ultimo.AddDays(-60),
-                SalarioIntegrado = Numero(Atributo(receptor, "SalarioDiarioIntegrado")),
+                Rfc = grupo.Key,
+                Curp = Atributo(r.Receptor, "Curp").ToUpperInvariant(),
+                NumEmpleado = Atributo(r.Receptor, "NumEmpleado"),
+                Nombre = Atributo(Hijo(r.Raiz, "Receptor"), "Nombre").ToUpperInvariant(),
+                Nss = Atributo(r.Receptor, "NumSeguridadSocial"),
+                RegistroPatronal = Atributo(Hijo(r.Nomina, "Emisor"), "RegistroPatronal"),
+                Departamento = Atributo(r.Receptor, "Departamento"),
+                Puesto = Atributo(r.Receptor, "Puesto"),
+                FechaIngreso = Fecha(Atributo(r.Receptor, "FechaInicioRelLaboral")),
+                Activo = fechaUltimo >= ultimo.AddDays(-60),
+                SalarioIntegrado = Numero(Atributo(r.Receptor, "SalarioDiarioIntegrado")),
                 Datos = datos
             });
         }
@@ -194,7 +213,26 @@ public class EmpleadosNominaService
             _repo.GuardarEmpleadosNomina(rfcPatron, empleados);
 
         int nuevos = empleados.Count(e => !existentes.Contains(e.Rfc));
-        return new LecturaEmpleadosRecibos(nuevos, empleados.Count - nuevos, recibos.Count(r => importados.Contains(r.Rfc)), ilegibles);
+        return new LecturaEmpleadosRecibos(nuevos, empleados.Count - nuevos, omitidos, ilegibles);
+    }
+
+    /// <summary>Recibos recientes que se revisan por trabajador para encontrar uno regular.</summary>
+    private const int RecibosPorTrabajador = 6;
+
+    private static (XElement Raiz, XElement Nomina, XElement Receptor)? LeerNomina(string ruta)
+    {
+        XElement raiz;
+        try
+        {
+            raiz = XDocument.Load(ruta).Root!;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Xml.XmlException or ArgumentException)
+        {
+            return null;
+        }
+
+        XElement? nomina = raiz.Descendants().FirstOrDefault(x => x.Name.LocalName == "Nomina");
+        return nomina is not null && Hijo(nomina, "Receptor") is { } receptor ? (raiz, nomina, receptor) : null;
     }
 
     /// <summary>Trabajadores importados de la empresa y RFC de los que tienen recibos en la bóveda pero no están en el catálogo.</summary>
@@ -219,14 +257,18 @@ public class EmpleadosNominaService
         return Calcular(nomina) is decimal calculado ? new SalarioDiarioRecibo(calculado, true) : null;
     }
 
-    /// <summary>Suma de las percepciones tipo 001 (sueldos y séptimo día) entre los días pagados.</summary>
+    /// <summary>
+    /// Suma de las percepciones tipo 001 (sueldos y séptimo día) entre los días pagados. Con menos de un día no se
+    /// estima: los finiquitos y recibos de solo vacaciones o aguinaldo traen NumDiasPagados = 0.001 (el mínimo que
+    /// acepta el SAT) y darían millones.
+    /// </summary>
     public static decimal? Calcular(XElement? nomina)
     {
         if (nomina is null)
             return null;
 
         decimal dias = Numero(Atributo(nomina, "NumDiasPagados")) ?? 0;
-        if (dias <= 0)
+        if (dias < 1)
             return null;
 
         decimal sueldos = Hijo(nomina, "Percepciones")?.Elements()
