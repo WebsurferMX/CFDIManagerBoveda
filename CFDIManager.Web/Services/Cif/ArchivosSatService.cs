@@ -404,15 +404,38 @@ public sealed class ArchivosSatService
             Path.Combine(Carpeta(empresaId), "declaraciones", "declaraciones.json"),
             JsonSerializer.Serialize(lista.OrderByDescending(x => x.Ejercicio).ThenByDescending(x => x.Periodo).ToList(), OpcionesJson));
 
-    /// <summary>"Cantidad a pagar: $ 12,345" / "Total a pagar 12,345.00" / "Importe a pagar".</summary>
+    /// <summary>
+    /// Total a pagar del acuse. El acuse trae una "Cantidad a pagar" por concepto (ISR, retenciones, IVA…) y el total
+    /// solo en la sección Línea de captura. PdfPig no respeta el orden visual: la etiqueta y su número pueden quedar
+    /// separados ("LINEA DE IMPORTE TOTAL 0426 142A 9300 4885 3461 $32,107"), así que no basta con tomar la primera
+    /// "Cantidad a pagar" (era solo el primer concepto, o nada).
+    /// </summary>
     private static decimal? Importe(string mayusculas)
     {
-        Match m = Regex.Match(mayusculas, @"(?:CANTIDAD|TOTAL|IMPORTE)\s+A\s+PAGAR:?\s*\$?\s*([\d,]+(?:\.\d{1,2})?)");
+        // 1. Importe total de la línea de captura (con o sin los 5 bloques de la línea entre la etiqueta y el monto).
+        Match captura = Regex.Match(mayusculas, @"IMPORTE\s+TOTAL(?:\s+A\s+PAGAR:?)?\s+(?:[0-9A-Z]{4}\s+){0,5}\$\s*([\d,]+(?:\.\d{1,2})?)");
 
-        return m.Success && decimal.TryParse(m.Groups[1].Value.Replace(",", ""), NumberStyles.Number, CultureInfo.InvariantCulture, out decimal valor)
-            ? valor
-            : null;
+        if (captura.Success)
+            return Numero(captura.Groups[1].Value);
+
+        // 2. Sin sección de línea de captura no hay nada que pagar: todos los conceptos quedaron en 0 o a favor.
+        if (Regex.IsMatch(mayusculas, @"CANTIDAD\s+A\s+PAGAR") && !Regex.IsMatch(mayusculas, @"SECCION\s+LINEA\s+DE\s+CAPTURA"))
+            return 0;
+
+        // 3. Suma de las cantidades por concepto, solo si cada etiqueta trae su número a un lado.
+        MatchCollection conceptos = Regex.Matches(mayusculas, @"CANTIDAD\s+A\s+PAGAR:?\s*(?:\$\s*)?([\d,]+(?:\.\d{1,2})?)?");
+
+        if (conceptos.Count > 0 && conceptos.All(c => c.Groups[1].Success))
+            return conceptos.Sum(c => Numero(c.Groups[1].Value) ?? 0);
+
+        // 4. Otros formatos: "Total a pagar 12,345.00" / "Importe a pagar".
+        Match total = Regex.Match(mayusculas, @"(?:TOTAL|IMPORTE)\s+A\s+PAGAR:?\s*\$?\s*([\d,]+(?:\.\d{1,2})?)");
+
+        return total.Success ? Numero(total.Groups[1].Value) : null;
     }
+
+    private static decimal? Numero(string valor) =>
+        decimal.TryParse(valor.Replace(",", ""), NumberStyles.Number, CultureInfo.InvariantCulture, out decimal v) ? v : null;
 
     /// <summary>Importe que sigue a la primera etiqueta que aparezca ("ISR CAUSADO DEL EJERCICIO 1,234,567").</summary>
     private static decimal? ImporteDe(string mayusculas, params string[] etiquetas)

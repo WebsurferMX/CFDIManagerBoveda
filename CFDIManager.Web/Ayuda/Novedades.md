@@ -3,6 +3,15 @@
 Lo nuevo de CFDI Manager, de lo más reciente a lo más antiguo. La versión que tienes instalada aparece en el menú
 del usuario → **Acerca de**.
 
+## 19 de diciembre de 2026
+
+### Total a pagar de las declaraciones
+
+- En **Declaraciones mensuales y anual**, la columna **A pagar** muestra ahora el importe total de la línea de captura
+  del acuse. Antes tomaba solo el primer impuesto de la declaración o quedaba vacía.
+- Si la declaración no tiene nada que pagar (todo en cero o a favor), aparece $0.00.
+- Los acuses que ya estaban cargados se corrigieron; no hace falta volver a subirlos.
+
 ## 18 de diciembre de 2026
 
 ### Indicadores económicos en la intranet
