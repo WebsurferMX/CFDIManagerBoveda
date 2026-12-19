@@ -798,6 +798,19 @@ app.MapGet(
         return Results.File(a.Contenido, a.Tipo, a.Nombre);
     });
 
+// Indicadores económicos de Riesgo fiscal (los mismos de la cinta de SharePoint) para la cinta de la CGA Intranet.
+// Mismas reglas que el resumen: solo desde este equipo y con la clave.
+app.MapGet(
+    "/interno/intranet/indicadores",
+    (HttpContext http, CFDIManager.Web.Services.Intranet.ResumenIntranetService resumen,
+     CFDIManager.Web.Services.Indicadores.IndicadoresEconomicosService indicadores) =>
+    {
+        if (!resumen.Autorizado(http))
+            return Results.NotFound();
+
+        return Results.Json(CFDIManager.Web.Services.Indicadores.IntranetSharePointService.Renglones(indicadores.Leer(), DateTime.Today));
+    });
+
 app.MapRazorComponents<App>()
    .AddInteractiveServerRenderMode();
 
