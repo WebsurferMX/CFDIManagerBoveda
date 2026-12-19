@@ -5,13 +5,14 @@ using Velopack.Sources;
 namespace CFDIManager.Escritorio;
 
 /// <summary>
-/// Actualizaciones desde GitHub Releases del repositorio público (las publica herramientas\Publicar-Escritorio.ps1
-/// -Subir). Se revisa al iniciar, cada 6 horas y desde la bandeja; la nueva versión se baja sola y se instala al salir
+/// Actualizaciones desde GitHub Releases del repositorio público de descargas (las publica
+/// herramientas\Publicar-Escritorio.ps1 -Subir). Hasta la 0.1.19 se buscaban en el repositorio del código
+/// (CFDIManagerBoveda); la 0.1.20 se publicó en los dos para pasar a las apps instaladas al de descargas. Se revisa al iniciar, cada 6 horas y desde la bandeja; la nueva versión se baja sola y se instala al salir
 /// o desde la bandeja. Cada revisión queda en %LocalAppData%\CFDIManagerEscritorio\actualizaciones.log.
 /// </summary>
 public sealed class Actualizaciones
 {
-    private const string Repositorio = "https://github.com/WebsurferMX/CFDIManagerBoveda";
+    private const string Repositorio = "https://github.com/WebsurferMX/CFDIManager-Descargas";
 
     /// <summary>Solo pruebas: CFDI_ESCRITORIO_ACTUALIZACIONES = carpeta con los paquetes (publish\Releases) en vez de GitHub.</summary>
     private static readonly string? CarpetaPrueba = Environment.GetEnvironmentVariable("CFDI_ESCRITORIO_ACTUALIZACIONES");

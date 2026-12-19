@@ -14,6 +14,9 @@
     Escribe las notas en la versión ya publicada en GitHub (escritorio-v{Version}). Sirve para llenar las notas de
     versiones anteriores. Usa GITHUB_TOKEN o el acceso con el que se hace git push en este equipo.
 
+.PARAMETER Repositorio
+    Repositorio de GitHub con las versiones (por omisión el de descargas, WebsurferMX/CFDIManager-Descargas).
+
 .EXAMPLE
     pwsh -File .\herramientas\Notas-Version.ps1 -Version 0.1.19
     pwsh -File .\herramientas\Notas-Version.ps1 -Version 0.1.19 -Subir
@@ -21,7 +24,8 @@
 param(
     [Parameter(Mandatory)][string]$Version,
     [switch]$Subir,
-    [string]$Token
+    [string]$Token,
+    [string]$Repositorio = "WebsurferMX/CFDIManager-Descargas"
 )
 
 $ErrorActionPreference = "Stop"
@@ -29,7 +33,7 @@ $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $raiz = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $archivo = "CFDIManager.Web/Ayuda/Novedades.md"
-$api = "https://api.github.com/repos/WebsurferMX/CFDIManagerBoveda"
+$api = "https://api.github.com/repos/$Repositorio"
 
 function Get-Etiquetas {
     git -C $raiz fetch --tags --quiet origin 2>$null

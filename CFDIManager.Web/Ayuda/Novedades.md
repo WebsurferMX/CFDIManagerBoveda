@@ -12,6 +12,13 @@ del usuario → **Acerca de**.
 - Si la declaración no tiene nada que pagar (todo en cero o a favor), aparece $0.00.
 - Los acuses que ya estaban cargados se corrigieron; no hace falta volver a subirlos.
 
+### Actualizaciones de la app de escritorio
+
+- La app de escritorio busca ahora sus actualizaciones en un sitio nuevo, separado del código del programa. No hay que
+  hacer nada: esta versión se instala sola como siempre y las siguientes llegan del sitio nuevo.
+- El instalador para una PC nueva está en
+  [CFDIManager-Descargas](https://github.com/WebsurferMX/CFDIManager-Descargas/releases/latest).
+
 ## 18 de diciembre de 2026
 
 ### Indicadores económicos en la intranet

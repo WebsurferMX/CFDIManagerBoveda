@@ -12,9 +12,14 @@
     la toman, solo las estables.
 
 .PARAMETER Subir
-    Publica la versión en GitHub Releases (WebsurferMX/CFDIManagerBoveda) con la etiqueta escritorio-v{Version};
-    de ahí se actualizan las apps instaladas. Las notas de la versión salen de Ayuda\Novedades.md (Notas-Version.ps1). Usa el acceso a GitHub con el que se hace git push en este equipo, o el
+    Publica la versión en GitHub Releases del repositorio público de descargas (WebsurferMX/CFDIManager-Descargas)
+    con la etiqueta escritorio-v{Version}; de ahí se actualizan las apps instaladas. La misma etiqueta se crea en el
+    repositorio del código (para las notas de la siguiente versión). Las notas de la versión salen de Ayuda\Novedades.md (Notas-Version.ps1). Usa el acceso a GitHub con el que se hace git push en este equipo, o el
     token de la variable GITHUB_TOKEN si está definida.
+
+.PARAMETER Puente
+    Con -Subir, publica también en el repositorio del código (WebsurferMX/CFDIManagerBoveda), donde buscan las apps
+    0.1.19 y anteriores. Solo para la versión puente (0.1.20) que las pasa al repositorio de descargas.
 
 .EXAMPLE
     pwsh -File .\herramientas\Publicar-Escritorio.ps1
@@ -23,7 +28,8 @@
 param(
     [string]$Version,
     [string]$Pgsql,
-    [switch]$Subir
+    [switch]$Subir,
+    [switch]$Puente
 )
 
 $ErrorActionPreference = "Stop"
@@ -31,7 +37,10 @@ $raiz = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $proyecto = Join-Path $raiz "CFDIManager.Escritorio\CFDIManager.Escritorio.csproj"
 $carpeta = Join-Path $raiz "publish\Escritorio"
 $versiones = Join-Path $raiz "publish\Releases"
-$repositorio = "https://github.com/WebsurferMX/CFDIManagerBoveda"
+# Descargas (público): instaladores y actualizaciones. Anterior: el repositorio del código, donde buscaban hasta la 0.1.19.
+$repositorio = "https://github.com/WebsurferMX/CFDIManager-Descargas"
+$repositorioAnterior = "https://github.com/WebsurferMX/CFDIManagerBoveda"
+$destinos = @($repositorio) + @(if ($Puente) { $repositorioAnterior })
 
 $propiedades = Join-Path $raiz "Directory.Build.props"
 
@@ -70,14 +79,17 @@ if ($Subir -and -not $token) {
 # GitHub no deja publicar dos veces la misma versión: se revisa antes de compilar.
 if ($Subir) {
     $etiqueta = "escritorio-v$Version"
-    try {
-        Invoke-RestMethod "https://api.github.com/repos/WebsurferMX/CFDIManagerBoveda/releases/tags/$etiqueta" `
-            -Headers @{ Authorization = "Bearer $token"; "User-Agent" = "Publicar-Escritorio" } | Out-Null
-        throw "La versión $Version ya está publicada ($etiqueta). Sube VersionPrefix (o la etiqueta) en Directory.Build.props o usa -Version."
-    }
-    catch [Microsoft.PowerShell.Commands.HttpResponseException] {
-        if ($_.Exception.Response.StatusCode.value__ -ne 404) { throw }
-        # 404: la versión no existe todavía, se puede publicar.
+    foreach ($destino in $destinos) {
+        $api = $destino -replace '^https://github.com/', 'https://api.github.com/repos/'
+        try {
+            Invoke-RestMethod "$api/releases/tags/$etiqueta" `
+                -Headers @{ Authorization = "Bearer $token"; "User-Agent" = "Publicar-Escritorio" } | Out-Null
+            throw "La versión $Version ya está publicada en $destino ($etiqueta). Sube VersionPrefix (o la etiqueta) en Directory.Build.props o usa -Version."
+        }
+        catch [Microsoft.PowerShell.Commands.HttpResponseException] {
+            if ($_.Exception.Response.StatusCode.value__ -ne 404) { throw }
+            # 404: la versión no existe todavía, se puede publicar.
+        }
     }
 }
 
@@ -162,12 +174,26 @@ try {
     Write-Host ("Instalador: {0} ({1:N0} MB)" -f $setup.FullName, ($setup.Length / 1MB))
 
     if ($Subir) {
-        Write-Host "Publicando en GitHub Releases (escritorio-v$Version)..."
-        dotnet vpk upload github --repoUrl $repositorio --token $token -o $versiones `
-            --publish --releaseName "CFDI Manager Escritorio $Version" --tag "escritorio-v$Version" @(if ($preliminar) { "--pre" })
-        if ($LASTEXITCODE -ne 0) { throw "Falló la publicación en GitHub." }
-        & (Join-Path $PSScriptRoot "Notas-Version.ps1") -Version $Version -Subir -Token $token
-        Write-Host "Publicada: $repositorio/releases/tag/escritorio-v$Version"
+        foreach ($destino in $destinos) {
+            Write-Host "Publicando en GitHub Releases de $destino (escritorio-v$Version)..."
+            dotnet vpk upload github --repoUrl $destino --token $token -o $versiones `
+                --publish --releaseName "CFDI Manager Escritorio $Version" --tag "escritorio-v$Version" @(if ($preliminar) { "--pre" })
+            if ($LASTEXITCODE -ne 0) { throw "Falló la publicación en $destino." }
+        }
+
+        # Etiqueta en el repositorio del código: Notas-Version.ps1 compara Novedades.md entre etiquetas escritorio-v….
+        # Con -Puente ya la creó la publicación en ese repositorio.
+        git -C $raiz fetch --tags --quiet origin 2>$null
+        if (-not (git -C $raiz tag -l "escritorio-v$Version")) {
+            git -C $raiz tag "escritorio-v$Version"
+            git -C $raiz push origin "escritorio-v$Version"
+            if ($LASTEXITCODE -ne 0) { throw "No se pudo subir la etiqueta escritorio-v$Version al repositorio del código." }
+        }
+
+        foreach ($destino in $destinos) {
+            & (Join-Path $PSScriptRoot "Notas-Version.ps1") -Version $Version -Subir -Token $token -Repositorio ($destino -replace '^https://github.com/', '')
+            Write-Host "Publicada: $destino/releases/tag/escritorio-v$Version"
+        }
     }
 }
 finally {

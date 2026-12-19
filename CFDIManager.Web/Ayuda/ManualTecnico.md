@@ -14,7 +14,9 @@ directamente de la carpeta `Documentacion` del repositorio.
 | `CFDIManager.Escritorio` | App de Windows: WPF + WebView2 que abre la web de un servidor (modo Servidor) o la corre en la misma PC con PostgreSQL portátil (modo Local). Instalador y actualizaciones con Velopack |
 
 Código en GitHub `WebsurferMX/CFDIManagerBoveda` (rama `main`, **repositorio público**: nunca se suben contraseñas,
-`appsettings.Production.json`, Storage ni respaldos). La solución es `CFDIManager.slnx`.
+`appsettings.Production.json`, Storage ni respaldos). La solución es `CFDIManager.slnx`. Los instaladores y las
+actualizaciones de la app de escritorio están, desde la 0.1.20, en el repositorio público aparte
+`WebsurferMX/CFDIManager-Descargas`, para poder hacer privado el del código.
 
 Bibliotecas principales: QuestPDF (PDF y la imagen del resumen; licencia Community mientras la facturación anual sea
 menor a 1 millón de USD), ClosedXML (Excel), MailKit (correo), PdfPig (lectura de la constancia fiscal), QRCoder,

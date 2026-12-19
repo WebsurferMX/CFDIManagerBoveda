@@ -39,7 +39,12 @@ Plan y decisiones: https://claude.ai/artifact/5Bqjxfgbw5pP3DztupzRjU
    Usa el acceso de `git push` de este equipo (o `GITHUB_TOKEN` si está definida). Antes de compilar revisa en GitHub
    que esa versión no esté publicada; si ya existe, se detiene y pide subir `VersionPrefix` (o la etiqueta). Sin `-Subir` solo arma el
    instalador en `publish\Releases` para probarlo (la carpeta se vacía en cada corrida).
-3. Queda en GitHub Releases con la etiqueta `escritorio-v<versión>`. Las apps instaladas la encuentran sola (un minuto
+3. Queda en GitHub Releases del repositorio público de descargas
+   [`WebsurferMX/CFDIManager-Descargas`](https://github.com/WebsurferMX/CFDIManager-Descargas/releases) con la etiqueta
+   `escritorio-v<versión>`; la misma etiqueta se crea en el repositorio del código para las notas de la siguiente
+   versión. Hasta la 0.1.19 las versiones se publicaban en el repositorio del código (`CFDIManagerBoveda`) y ahí las
+   buscaban las apps; la **0.1.20** es la versión puente: se publicó en los dos (`-Subir -Puente`) y ya busca en el de
+   descargas. Con todas las PC en 0.1.20 o más, el repositorio del código puede hacerse privado. Las apps instaladas la encuentran sola (un minuto
    después de abrirlas, cada 6 horas o con "Buscar actualizaciones" de la bandeja), la bajan y se instala al salir o
    desde el ícono de la bandeja ("Instalar la versión…"). Cerrar la ventana no cierra la app (queda en la bandeja): para
    que revise al abrir hay que usar Salir. Cada revisión queda en
