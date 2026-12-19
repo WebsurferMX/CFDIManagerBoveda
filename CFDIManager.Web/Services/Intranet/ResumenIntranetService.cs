@@ -10,7 +10,7 @@ namespace CFDIManager.Web.Services.Intranet;
 
 /// <summary>
 /// Resumen para la CGA Intranet (https://intranet.cga.bar, en este mismo servidor): opiniones de cumplimiento, Buzón
-/// Tributario y vencimientos de e.firma y CSD de las empresas que el usuario tiene asignadas.
+/// Tributario, vencimientos de e.firma y CSD y acuses de declaraciones (mensuales, anual y DIOT) de las empresas que el usuario tiene asignadas.
 /// La intranet inicia sesión con la cuenta de Microsoft 365 y pide el resumen por correo; aquí se busca al usuario
 /// activo con ese correo y se aplican las mismas reglas que en la app (el Administrador ve todas las empresas).
 /// Solo responde a peticiones desde este equipo y con la clave Intranet:ClaveResumen de la configuración.
@@ -74,6 +74,7 @@ public sealed class ResumenIntranetService(
                 CsdVence = c?.CsdVence,
                 EfirmaArchivos = ArchivosCertificado(e.Rfc, c, csd: false) is not null,
                 CsdArchivos = ArchivosCertificado(e.Rfc, c, csd: true) is not null,
+                Declaraciones = Acuses(e.EmpresaId),
             });
         }
 
@@ -86,6 +87,22 @@ public sealed class ResumenIntranetService(
             Empresas = filas.OrderBy(f => f.Nombre, StringComparer.CurrentCultureIgnoreCase).ToList(),
         };
     }
+
+    /// <summary>Acuses guardados en Empresas → Declaraciones, del más reciente al más antiguo.</summary>
+    private List<AcuseResumenIntranet> Acuses(long empresaId) => archivos.ObtenerDeclaraciones(empresaId)
+        .OrderByDescending(d => d.Ejercicio).ThenByDescending(d => d.Periodo).ThenByDescending(d => d.FechaPresentacion ?? d.Cargada)
+        .Select(d => new AcuseResumenIntranet
+        {
+            Id = d.Id,
+            Tipo = d.Tipo,
+            Ejercicio = d.Ejercicio,
+            Periodo = d.Periodo,
+            TipoDeclaracion = d.TipoDeclaracion,
+            Presentada = d.FechaPresentacion,
+            ImporteAPagar = d.ImporteAPagar,
+            TienePdf = archivos.RutaDeclaracion(empresaId, d.Id) is not null,
+        })
+        .ToList();
 
     private List<EmpresaDto> EmpresasDe(UsuarioDto usuario) => usuario.Rol == Roles.Administrador
         ? repo.ObtenerEmpresasActivas()
@@ -125,6 +142,7 @@ public sealed class ResumenIntranetService(
 
     /// <summary>
     /// Archivo de una empresa para la intranet: "opinion-sat", "opinion-imss", "buzon" (con archivo = carpeta/archivo.pdf),
+    /// "declaracion" (con archivo = Id del acuse en declaraciones.json),
     /// o "efirma" / "csd": ZIP con el .cer y el .key, sin la contraseña (como Descargar e.firma y Descargar CSD en la app).
     /// Solo de empresas que el usuario con ese correo tiene asignadas; queda en la bitácora a su nombre.
     /// </summary>
@@ -170,6 +188,7 @@ public sealed class ResumenIntranetService(
                 "opinion-sat" => archivos.RutaOpinion(empresaId, "SAT"),
                 "opinion-imss" => archivos.RutaOpinion(empresaId, "IMSS"),
                 "buzon" when archivo is not null => RutaBuzon(empresaId, archivo),
+                "declaracion" when archivo is not null => archivos.RutaDeclaracion(empresaId, archivo),
                 _ => null
             };
             if (ruta is null)
@@ -179,6 +198,7 @@ public sealed class ResumenIntranetService(
             {
                 "opinion-sat" => $"Opinion SAT {rfc}.pdf",
                 "opinion-imss" => $"Opinion IMSS {rfc}.pdf",
+                "declaracion" => NombreAcuse(rfc, archivos.ObtenerDeclaraciones(empresaId).First(d => d.Id == archivo)),
                 _ => $"Buzon {rfc} {Path.GetFileName(ruta)}"
             };
             resultado = (File.ReadAllBytes(ruta), nombre, "application/pdf");
@@ -187,6 +207,15 @@ public sealed class ResumenIntranetService(
         Bitacora.Registrar(TipoMovimiento.Salida, "Intranet", clave is "efirma" or "csd" ? "Descargar certificado" : "Descargar PDF",
             resultado.Value.Nombre, empresaId, usuario: (usuario.UsuarioId, usuario.NombreParaMostrar));
         return resultado;
+    }
+
+    /// <summary>"Acuse DIOT 2026-03 RFC.pdf", "Acuse anual 2025 RFC.pdf"; con " complementaria" si lo es.</summary>
+    private static string NombreAcuse(string rfc, DeclaracionSatDto d)
+    {
+        string periodo = d.Tipo == "ANUAL" ? $"{d.Ejercicio}" : $"{d.Ejercicio}-{d.Periodo:00}";
+        string tipo = d.Tipo switch { "ANUAL" => "anual", "DIOT" => "DIOT", _ => "mensual" };
+        string compl = d.TipoDeclaracion.StartsWith("COMPL", StringComparison.OrdinalIgnoreCase) ? " complementaria" : "";
+        return $"Acuse {tipo} {periodo}{compl} {rfc}.pdf";
     }
 }
 
@@ -213,6 +242,24 @@ public sealed class EmpresaResumenIntranet
     public bool EfirmaArchivos { get; set; }
     /// <summary>Hay .cer y .key del CSD guardados para descargar desde la intranet.</summary>
     public bool CsdArchivos { get; set; }
+    /// <summary>Acuses guardados en Empresas → Declaraciones.</summary>
+    public List<AcuseResumenIntranet> Declaraciones { get; set; } = [];
+}
+
+public sealed class AcuseResumenIntranet
+{
+    /// <summary>Id en declaraciones.json; se pide con clave "declaracion".</summary>
+    public string Id { get; set; } = "";
+    /// <summary>MENSUAL, ANUAL o DIOT.</summary>
+    public string Tipo { get; set; } = "";
+    public int Ejercicio { get; set; }
+    /// <summary>1-12; 0 en la anual.</summary>
+    public int Periodo { get; set; }
+    /// <summary>Normal o Complementaria, si el acuse lo dice.</summary>
+    public string TipoDeclaracion { get; set; } = "";
+    public DateTime? Presentada { get; set; }
+    public decimal? ImporteAPagar { get; set; }
+    public bool TienePdf { get; set; }
 }
 
 public sealed class OpinionResumenIntranet
