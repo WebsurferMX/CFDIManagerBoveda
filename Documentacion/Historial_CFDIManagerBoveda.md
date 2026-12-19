@@ -898,7 +898,7 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | Números de las donas | Pedido del usuario: el total del centro casi no se veía. Los `<text>` salen de `Texto()` como `MarkupString` y no llevan el atributo de aislamiento de Blazor, así que `.dona-total`, `.valor`, `.categoria` y `.eje` nunca se aplicaban (también en la cascada y el IVA por mes). Ahora van con `::deep` en `Home.razor.css`; el total sube a 26px. | 7e0d52a |
 | Relieve 3D | Pedido del usuario: `Dona()` dibuja sombra proyectada bajo el anillo, volumen de tubo (gradiente radial), luz de arriba hacia abajo y el centro hundido. Ids de `defs` por grupo (EMITIDOS / RECIBIDOS). | 7e0d52a |
 | Prueba | Compila; el SVG de la dona revisado en una captura de Chrome sin interfaz. Publicado en el servidor el 19/12. | — |
-| Tooltip de Indicadores | Pedido del usuario: el post-it (`data-tip`) de los botones del título de Indicadores Económicos se cortaba porque `.rd-panel` tenía `overflow: hidden`. Ahora el panel no recorta (las esquinas las redondean el título y el pie) y en el título el tooltip se alinea a la derecha del botón. Aplica a todos los paneles del Dashboard de riesgo. | — |
+| Tooltip de Indicadores | Pedido del usuario: el post-it (`data-tip`) de los botones del título de Indicadores Económicos se cortaba porque `.rd-panel` tenía `overflow: hidden`. Ahora el panel no recorta (las esquinas las redondean el título y el pie) y en el título el tooltip se alinea a la derecha del botón. Aplica a todos los paneles del Dashboard de riesgo. Publicado el 19/12. | 82df99a |
 
 ## Dónde está cada cosa
 
