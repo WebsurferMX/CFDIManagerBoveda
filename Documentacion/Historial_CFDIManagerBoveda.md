@@ -880,6 +880,16 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | Advertencia | Pedido del usuario: `AvisoTipoCambioTarjeta.razor` avisa en amarillo mientras el aviso automático está apagado. | 4fb4a55 |
 | Color de la tarjeta | Se confundía con Correo de prueba porque no tenía estilo: las reglas de las tarjetas estaban en el CSS aislado de `CuentaCorreoPanel` y Blazor no las aplica a un componente hijo. Ahora van con `::deep` bajo `.config-page`, y la tarjeta tiene su franja y su encabezado verdes. | 4fb4a55 |
 | Prueba | Compila; el CSS generado aplica las reglas a la tarjeta hija. Sin probar en el navegador. | — |
+### 18/12: indicadores económicos en la intranet de SharePoint
+
+| Tema | Qué se hizo | Commit |
+|---|---|---|
+| Pedido | La intranet (sitio ACCloudIntranet) debe mostrar los indicadores de CFDI Manager y actualizarse cada que se actualizan. El servidor solo se alcanza en la red local, así que CFDI Manager los empuja a SharePoint en lugar de que SharePoint los consulte. | — |
+| Publicación | `IntranetSharePointService.cs`: al terminar `ActualizarAsync`, crea o actualiza un elemento por indicador en la lista "Indicadores" por Microsoft Graph (credenciales de cliente). El resultado queda en `PublicadoIntranet` / `ErrorIntranet` de `indicadores.json`. | 86aac42 |
+| Configuración | Modal de Indicadores del Dashboard de riesgo: sitio, inquilino, aplicación y secreto (cifrado con Data Protection). | 86aac42 |
+| Entra ID | App "CFDI Manager – Intranet" (13e5c516-…) con `Sites.Selected` y acceso `manage` solo a ACCloudIntranet, dado con `Grant-PnPAzureADAppSitePermission`. La lista la creó Claude a mano porque el primer envío dio 403; la causa real era que el permiso del sitio no había quedado. | — |
+| Intranet | Elemento web SPFx `indicadores-economicos-cga` (proyecto en `Documents\ACCloud Intranet\indicadores-cga`, fuera de este repositorio): tarjeta y cinta que leen la lista cada 5 minutos. Instalado en el catálogo del inquilino y puesto en la página de inicio. | — |
+| Prueba | Publicado en el servidor; la lista tiene los 7 indicadores del 18/12 y la página los muestra. | — |
 
 ## Dónde está cada cosa
 
