@@ -785,6 +785,19 @@ app.MapGet(
             : Results.Json(new { encontrado = false }, statusCode: StatusCodes.Status404NotFound);
     });
 
+// PDF (opinión SAT o IMSS, o documento del Buzón) o ZIP de e.firma / CSD de una empresa del usuario, para la CGA
+// Intranet. Mismas reglas que el resumen.
+app.MapGet(
+    "/interno/intranet/pdf",
+    (string? correo, long empresaId, string? clave, string? archivo, HttpContext http,
+     CFDIManager.Web.Services.Intranet.ResumenIntranetService resumen) =>
+    {
+        if (!resumen.Autorizado(http) || resumen.ObtenerArchivo(correo ?? "", empresaId, clave ?? "", archivo) is not { } a)
+            return Results.NotFound();
+
+        return Results.File(a.Contenido, a.Tipo, a.Nombre);
+    });
+
 app.MapRazorComponents<App>()
    .AddInteractiveServerRenderMode();
 
