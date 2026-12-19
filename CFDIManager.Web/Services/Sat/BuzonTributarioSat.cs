@@ -14,6 +14,12 @@ public sealed class ComunicadoBuzon
     public string Texto { get; set; } = "";
     public string Detalle { get; set; } = "";
 
+    /// <summary>
+    /// El detalle con formato (párrafos, negritas, tablas), ya limpio con <see cref="HtmlBuzon"/>; "" en los guardados
+    /// antes del 19/12/2026, que solo tienen <see cref="Detalle"/>.
+    /// </summary>
+    public string DetalleHtml { get; set; } = "";
+
     /// <summary>PDF del comunicado (comunicados/….pdf), o null si el SAT no trae o no se pudo bajar.</summary>
     public string? Archivo { get; set; }
 
@@ -82,9 +88,14 @@ public sealed class BuzonTributarioSat
         foreach ((ComunicadoBuzon c, DateTime visto) in fuentes)
         {
             if (todas.TryGetValue(c.Clave, out ComunicadoBuzon? ya))
+            {
                 ya.Guardada = ya.Guardada is DateTime g && g <= visto ? g : visto;
+                // Las guardadas antes del formato lo toman de una consulta nueva en que la invitación siga en el buzón.
+                if (ya.DetalleHtml == "")
+                    ya.DetalleHtml = c.DetalleHtml;
+            }
             else
-                todas[c.Clave] = new ComunicadoBuzon { Fecha = c.Fecha, Texto = c.Texto, Detalle = c.Detalle, Guardada = visto };
+                todas[c.Clave] = new ComunicadoBuzon { Fecha = c.Fecha, Texto = c.Texto, Detalle = c.Detalle, DetalleHtml = c.DetalleHtml, Guardada = visto };
         }
 
         Invitaciones = todas.Values.OrderByDescending(c => c.Fecha ?? DateTime.MinValue).ToList();

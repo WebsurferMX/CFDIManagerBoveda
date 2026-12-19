@@ -111,10 +111,7 @@
                                                 {
                                                     <span class="marca-invitacion" data-tip="Se guarda en Invitaciones aunque el SAT la quite de Comunicados"><i class="bi bi-envelope-paper-fill"></i> Invitación guardada</span>
                                                 }
-                                                @if (c.Detalle != "")
-                                                {
-                                                    <small>@c.Detalle</small>
-                                                }
+                                                @DetalleComunicado(c)
                                             </td>
                                             <td class="text-end">
                                                 @if (c.Archivo is string archivo)
@@ -156,10 +153,7 @@
                                             <td class="col-fecha text-nowrap">@(c.Fecha?.ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
                                             <td class="col-empresa">
                                                 <strong>@c.Texto</strong>
-                                                @if (c.Detalle != "")
-                                                {
-                                                    <small>@c.Detalle</small>
-                                                }
+                                                @DetalleComunicado(c)
                                             </td>
                                             <td class="text-nowrap">
                                                 @if (sigue)
@@ -277,6 +271,22 @@
                 </tbody>
             </table>
         </div>
+    };
+
+    /// <summary>
+    /// Detalle de un comunicado. Las invitaciones con formato guardado se ven como en el SAT (párrafos, negritas y la
+    /// tabla de diferencias); las demás y las guardadas antes del formato, como texto.
+    /// </summary>
+    private static RenderFragment DetalleComunicado(ComunicadoBuzon c) => __builder =>
+    {
+        if (c.EsInvitacion && c.DetalleHtml != "")
+        {
+            <div class="comunicado-sat">@((MarkupString)c.DetalleHtml)</div>
+        }
+        else if (c.Detalle != "")
+        {
+            <small>@c.Detalle</small>
+        }
     };
 
     private RenderFragment Vacio(string texto) => @<div class="buzon-vacio"><i class="bi bi-inbox"></i>@texto</div>;

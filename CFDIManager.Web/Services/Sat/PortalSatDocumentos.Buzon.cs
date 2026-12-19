@@ -84,13 +84,18 @@ public sealed partial class PortalSatDocumentos
             Match fecha = Regex.Match(mensaje, @"(\d{2})/([a-z]{3})/(\d{4}) (\d{2}):(\d{2})", RegexOptions.IgnoreCase);
             Match texto = Regex.Match(mensaje, @"\d{2}/[a-z]{3}/\d{4} \d{2}:\d{2} hrs\.? (.+)", RegexOptions.IgnoreCase);
 
+            // El detalle es una tabla con una celda de margen (3%) y otra con el contenido; esa se guarda con formato.
+            HtmlNode? celda = detalle?.SelectSingleNode(".//td");
+            HtmlNode? contenido = celda?.SelectSingleNode("./table//tr[1]/td[last()]") ?? celda;
+
             var comunicado = new ComunicadoBuzon
             {
                 Fecha = fecha.Success ? FechaComunicado(fecha) : null,
                 Texto = texto.Success ? texto.Groups[1].Value.Trim() : mensaje,
                 // El SAT pega el UUID con "emitido(s)": se separa.
-                Detalle = Regex.Replace(detalle?.SelectSingleNode(".//td") is HtmlNode td ? Texto(td) : "",
-                    @"([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})(?=emitid[ao]s?\b)", "$1 ", RegexOptions.IgnoreCase)
+                Detalle = Regex.Replace(celda is not null ? Texto(celda) : "",
+                    @"([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})(?=emitid[ao]s?\b)", "$1 ", RegexOptions.IgnoreCase),
+                DetalleHtml = HtmlBuzon.Limpiar(contenido)
             };
 
             if (href != "" && !href.StartsWith("javascript:", StringComparison.OrdinalIgnoreCase) && Uri.TryCreate(r.Url, href, out Uri? pdf))

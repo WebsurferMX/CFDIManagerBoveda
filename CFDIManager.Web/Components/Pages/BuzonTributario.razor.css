@@ -60,3 +60,36 @@ html[data-theme="dark"] .buzon-progreso { color: #9aa6b8; }
 }
 
 html[data-theme="dark"] .marca-invitacion { color: #c4b5fd; }
+
+/* Invitación con el formato del SAT: recuadro gris, párrafos justificados, negritas y la tabla de diferencias con
+   bordes. El HTML viene de HtmlBuzon (sin estilos del SAT) y entra como MarkupString: por eso ::deep. */
+.comunicado-sat {
+    max-width: 62rem;
+    margin-top: .45rem;
+    padding: .9rem 1.1rem;
+    border: 1px solid #d9dde3;
+    border-radius: .4rem;
+    background: #f1f2f4;
+    color: #111827;
+    font-size: .82rem;
+    line-height: 1.4;
+    white-space: normal;
+}
+
+.comunicado-sat ::deep p { margin: 0 0 .6rem; }
+.comunicado-sat ::deep p:last-child { margin-bottom: 0; }
+.comunicado-sat ::deep .al-centro { text-align: center; }
+.comunicado-sat ::deep .al-derecha { text-align: right; }
+.comunicado-sat ::deep .al-justificado { text-align: justify; }
+.comunicado-sat ::deep ol,
+.comunicado-sat ::deep ul { margin: 0 0 .6rem; padding-left: 1.4rem; }
+
+.comunicado-sat ::deep table { width: 100%; margin: .4rem 0 .8rem; border-collapse: collapse; background: #fff; font-size: inherit; }
+.comunicado-sat ::deep td,
+.comunicado-sat ::deep th { padding: .15rem .4rem; border: 1px solid #111827; text-align: center; vertical-align: middle; }
+.comunicado-sat ::deep tr:first-child td { font-weight: 700; }
+
+html[data-theme="dark"] .comunicado-sat { border-color: #34465b; background: #17202d; color: #dbe3ef; }
+html[data-theme="dark"] .comunicado-sat ::deep table { background: #121a26; }
+html[data-theme="dark"] .comunicado-sat ::deep td,
+html[data-theme="dark"] .comunicado-sat ::deep th { border-color: #5b6b82; }
