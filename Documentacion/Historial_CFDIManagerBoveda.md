@@ -895,9 +895,9 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 
 | Tema | Qué se hizo | Commit |
 |---|---|---|
-| Números de las donas | Pedido del usuario: el total del centro casi no se veía. Los `<text>` salen de `Texto()` como `MarkupString` y no llevan el atributo de aislamiento de Blazor, así que `.dona-total`, `.valor`, `.categoria` y `.eje` nunca se aplicaban (también en la cascada y el IVA por mes). Ahora van con `::deep` en `Home.razor.css`; el total sube a 26px. | — |
-| Relieve 3D | Pedido del usuario: `Dona()` dibuja sombra proyectada bajo el anillo, volumen de tubo (gradiente radial), luz de arriba hacia abajo y el centro hundido. Ids de `defs` por grupo (EMITIDOS / RECIBIDOS). | — |
-| Prueba | Compila; el SVG de la dona revisado en una captura de Chrome sin interfaz. Sin probar en la app publicada. | — |
+| Números de las donas | Pedido del usuario: el total del centro casi no se veía. Los `<text>` salen de `Texto()` como `MarkupString` y no llevan el atributo de aislamiento de Blazor, así que `.dona-total`, `.valor`, `.categoria` y `.eje` nunca se aplicaban (también en la cascada y el IVA por mes). Ahora van con `::deep` en `Home.razor.css`; el total sube a 26px. | 7e0d52a |
+| Relieve 3D | Pedido del usuario: `Dona()` dibuja sombra proyectada bajo el anillo, volumen de tubo (gradiente radial), luz de arriba hacia abajo y el centro hundido. Ids de `defs` por grupo (EMITIDOS / RECIBIDOS). | 7e0d52a |
+| Prueba | Compila; el SVG de la dona revisado en una captura de Chrome sin interfaz. Publicado en el servidor el 19/12. | — |
 
 ## Dónde está cada cosa
 
