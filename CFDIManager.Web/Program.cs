@@ -183,6 +183,7 @@ builder.Services.AddSingleton<CFDIManager.Web.Services.Cif.ConstanciaFiscalServi
 
 // Opiniones de cumplimiento y acuses de declaraciones de cada empresa (Empresas → General / Declaraciones).
 builder.Services.AddSingleton<CFDIManager.Web.Services.Cif.ArchivosSatService>();
+builder.Services.AddScoped<CFDIManager.Web.Services.Intranet.ResumenIntranetService>();
 // Tasas efectivas de ISR del SAT por actividad contra la de la empresa (Dashboard de riesgo fiscal).
 builder.Services.AddSingleton<CFDIManager.Web.Services.Indicadores.TasasEfectivasIsrService>();
 builder.Services.AddScoped<CFDIManager.Web.Services.Cif.DiotBovedaService>();
@@ -769,6 +770,20 @@ api.MapGet(
         logos.Leer(rfc) is byte[] imagen
             ? Results.File(imagen, logos.TipoContenido(rfc)!)
             : Results.NotFound());
+
+// Resumen para la CGA Intranet (mismo servidor). Sin cookie de sesión: solo desde este equipo y con la clave
+// Intranet:ClaveResumen; si no, 404 como si no existiera. Ver ResumenIntranetService.
+app.MapGet(
+    "/interno/intranet/resumen",
+    (string? correo, HttpContext http, CFDIManager.Web.Services.Intranet.ResumenIntranetService resumen) =>
+    {
+        if (!resumen.Autorizado(http))
+            return Results.NotFound();
+
+        return resumen.Obtener(correo ?? "") is { } datos
+            ? Results.Json(datos)
+            : Results.Json(new { encontrado = false }, statusCode: StatusCodes.Status404NotFound);
+    });
 
 app.MapRazorComponents<App>()
    .AddInteractiveServerRenderMode();

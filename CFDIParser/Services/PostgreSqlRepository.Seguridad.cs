@@ -163,6 +163,11 @@ public partial class PostgreSqlRepository
     public UsuarioDto? ObtenerUsuarioPorNombre(string nombreUsuarioNormalizado) =>
         ObtenerUsuarioDonde("u.nombre_usuario_normalizado = @valor", nombreUsuarioNormalizado);
 
+    /// <summary>Usuario activo con ese correo (sin distinguir mayúsculas). Lo usa la CGA Intranet, que inicia sesión
+    /// con la cuenta de Microsoft 365.</summary>
+    public UsuarioDto? ObtenerUsuarioActivoPorCorreo(string correo) =>
+        ObtenerUsuarioDonde("u.activo AND lower(u.email) = lower(@valor) ORDER BY u.usuario_id LIMIT 1", correo.Trim());
+
     private UsuarioDto? ObtenerUsuarioDonde(string condicion, object valor)
     {
         using var cn = new NpgsqlConnection(_connectionString);
