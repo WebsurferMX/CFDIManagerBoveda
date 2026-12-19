@@ -48,7 +48,7 @@
                     <span class="chip chip-success"><i class="bi bi-check-circle"></i>@Mensaje</span>
                 }
                 <div class="ms-auto botones d-flex gap-2">
-                    <button class="boton principal" @onclick="DescargarNominaX" disabled="@(Importando || Descargando)">
+                    <button class="boton principal" @onclick="DescargarNominaX" disabled="@Ocupado">
                         @if (Descargando)
                         {
                             <span class="spinner-border spinner-border-sm"></span>
@@ -59,9 +59,20 @@
                         }
                         @(Descargando ? "Descargando de NominaX…" : "Descargar de NominaX")
                     </button>
-                    <label class="boton mb-0 @(Importando || Descargando ? "disabled" : "")" title="Reporte Datos Generales del Empleado de NominaX">
+                    <button class="boton" @onclick="LeerDeRecibos" disabled="@Ocupado" data-tip="Último recibo de nómina de cada trabajador en la bóveda; no cambia a los importados de NominaX o CSV">
+                        @if (LeyendoRecibos)
+                        {
+                            <span class="spinner-border spinner-border-sm"></span>
+                        }
+                        else
+                        {
+                            <i class="bi bi-receipt"></i>
+                        }
+                        @(LeyendoRecibos ? "Leyendo recibos…" : "Leer de los recibos")
+                    </button>
+                    <label class="boton mb-0 @(Ocupado ? "disabled" : "")" title="Reporte Datos Generales del Empleado de NominaX">
                         <i class="bi bi-upload"></i>@(Importando ? "Importando…" : "Importar CSV")
-                        <InputFile class="d-none" accept=".csv,text/csv" OnChange="Importar" disabled="@(Importando || Descargando)" />
+                        <InputFile class="d-none" accept=".csv,text/csv" OnChange="Importar" disabled="@Ocupado" />
                     </label>
                     <a class="boton" href="configuracion/empresas?tab=Nominax" title="Empresas → Acceso NOMINAX">
                         <i class="bi bi-gear"></i>NominaX
@@ -104,13 +115,26 @@
                             {
                                 <tr class="@(e.Activo ? "" : "text-body-secondary")">
                                     <td>@e.NumEmpleado</td>
-                                    <td>@e.Nombre</td>
+                                    <td>
+                                        @e.Nombre
+                                        @if (EmpleadosNominaService.DeRecibos(e))
+                                        {
+                                            <span class="badge bg-secondary-subtle text-secondary-emphasis ms-1" title="Leído del recibo de nómina del @e.Datos.GetValueOrDefault("ULTIMO RECIBO")">Recibos</span>
+                                        }
+                                    </td>
                                     <td class="font-monospace">@e.Rfc</td>
                                     <td class="font-monospace">@e.Curp</td>
                                     <td class="font-monospace">@e.Nss</td>
                                     <td>@e.Puesto</td>
                                     <td>@e.FechaIngreso?.ToString("dd/MM/yyyy")</td>
-                                    <td class="text-end">@Dinero(e.SalarioDiario)</td>
+                                    @if (e.SalarioDiario is null && Estimado(e) is decimal estimado)
+                                    {
+                                        <td class="text-end text-body-secondary fst-italic" title="Estimado: sueldos entre días pagados del último recibo">@Dinero(estimado)</td>
+                                    }
+                                    else
+                                    {
+                                        <td class="text-end">@Dinero(e.SalarioDiario)</td>
+                                    }
                                     <td class="text-end">@Dinero(e.SalarioIntegrado)</td>
                                     <td class="text-center">@(e.Activo ? "Sí" : "No")</td>
                                 </tr>
@@ -133,6 +157,8 @@
     private bool Cargando;
     private bool Importando;
     private bool Descargando;
+    private bool LeyendoRecibos;
+    private bool Ocupado => Importando || Descargando || LeyendoRecibos;
     private string? Mensaje;
     private string? Error;
 
@@ -225,6 +251,35 @@
             Descargando = false;
         }
     }
+
+    private async Task LeerDeRecibos()
+    {
+        LeyendoRecibos = true;
+        Mensaje = null;
+        Error = null;
+
+        try
+        {
+            long empresaId = EmpresaContext.EmpresaId;
+            string rfc = EmpresaContext.Rfc;
+            LecturaEmpleadosRecibos r = await Task.Run(() => Empleados.LeerDeRecibos(empresaId, rfc));
+            Mensaje = $"Recibos: {r.Nuevos:N0} nuevos · {r.Actualizados:N0} actualizados"
+                + (r.Omitidos > 0 ? $" · {r.Omitidos:N0} ya importados de NominaX o CSV" : "")
+                + (r.Ilegibles > 0 ? $" · {r.Ilegibles:N0} XML sin leer" : "");
+            await Cargar();
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+        finally
+        {
+            LeyendoRecibos = false;
+        }
+    }
+
+    private static decimal? Estimado(EmpleadoNominaDto e) =>
+        decimal.TryParse(e.Datos.GetValueOrDefault(EmpleadosNominaService.SalarioDiarioEstimado), NumberStyles.Number, CultureInfo.InvariantCulture, out decimal v) ? v : null;
 
     private static string Dinero(decimal? v) => v is decimal d ? d.ToString("C2", Mx) : "";
 

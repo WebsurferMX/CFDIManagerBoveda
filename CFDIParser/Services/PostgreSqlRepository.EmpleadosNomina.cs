@@ -148,4 +148,29 @@ public partial class PostgreSqlRepository
             rfcs.Add(dr.GetString(0));
         return rfcs;
     }
+
+    /// <summary>
+    /// Último recibo de nómina vigente (no cancelado) que la empresa le timbró a cada trabajador, por fecha de pago
+    /// (o de emisión si no está leída): RFC del trabajador en mayúsculas, fecha y ruta del XML.
+    /// </summary>
+    public List<(string Rfc, DateTime Fecha, string RutaXml)> ObtenerUltimosRecibosNomina(long empresaId)
+    {
+        using var conn = new NpgsqlConnection(_connectionString);
+        conn.Open();
+
+        using var cmd = new NpgsqlCommand(@"
+            SELECT DISTINCT ON (UPPER(r.rfc)) UPPER(r.rfc), COALESCE(c.fecha_pago_nomina, c.fecha_emision::date), c.ruta_xml
+            FROM cfdi c
+            JOIN personas_fiscales r ON r.persona_id = c.receptor_id
+            WHERE c.empresa_id = @empresa AND c.clasificacion = 'EMITIDO' AND c.tipo_cfdi = 'N'
+              AND COALESCE(c.ruta_xml, '') <> '' AND COALESCE(c.estado_sat, '') NOT ILIKE 'cancel%'
+            ORDER BY UPPER(r.rfc), COALESCE(c.fecha_pago_nomina, c.fecha_emision::date) DESC, c.fecha_emision DESC;", conn);
+        cmd.Parameters.AddWithValue("empresa", empresaId);
+
+        var lista = new List<(string, DateTime, string)>();
+        using var dr = cmd.ExecuteReader();
+        while (dr.Read())
+            lista.Add((dr.GetString(0), dr.GetDateTime(1), dr.GetString(2)));
+        return lista;
+    }
 }

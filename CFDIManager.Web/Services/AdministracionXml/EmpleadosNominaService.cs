@@ -9,12 +9,16 @@ namespace CFDIManager.Web.Services.AdministracionXml;
 /// <summary>Resultado de importar el catálogo de trabajadores.</summary>
 public sealed record ImportacionEmpleadosNomina(int Empleados, int ConSalarioDiario, int ConRecibos, string NombreEmpresaArchivo);
 
+/// <summary>Resultado de leer el catálogo de los recibos: nuevos, actualizados, omitidos (ya importados de NominaX o CSV) e ilegibles.</summary>
+public sealed record LecturaEmpleadosRecibos(int Nuevos, int Actualizados, int Omitidos, int Ilegibles);
+
 /// <summary>Salario Diario de un recibo: del catálogo importado o, si el trabajador no está, calculado con el XML.</summary>
 public sealed record SalarioDiarioRecibo(decimal Valor, bool Calculado);
 
 /// <summary>
 /// Catálogo de trabajadores con su Salario Diario, importado del reporte "Datos Generales del Empleado" de NominaX
-/// (CSV). El CFDI de nómina 1.2 solo trae el SBC y el SDI; el Salario Diario sale de aquí.
+/// (CSV) o, sin NominaX, leído de los recibos de la bóveda. El CFDI de nómina 1.2 solo trae el SBC y el SDI; el
+/// Salario Diario sale de NominaX o del CSV.
 /// </summary>
 public class EmpleadosNominaService
 {
@@ -106,6 +110,91 @@ public class EmpleadosNominaService
             empleados.Values.Count(e => e.SalarioDiario > 0),
             empleados.Keys.Count(conRecibos.Contains),
             empresaArchivo);
+    }
+
+    /// <summary>Llave de <see cref="EmpleadoNominaDto.Datos"/> que marca a un trabajador leído de los recibos (no de NominaX ni CSV).</summary>
+    public const string Origen = "ORIGEN";
+    public const string OrigenRecibos = "RECIBOS CFDI";
+
+    /// <summary>Llave de <see cref="EmpleadoNominaDto.Datos"/> con el Salario Diario estimado del último recibo.</summary>
+    public const string SalarioDiarioEstimado = "SALARIO DIARIO ESTIMADO";
+
+    public static bool DeRecibos(EmpleadoNominaDto e) => e.Datos.GetValueOrDefault(Origen) == OrigenRecibos;
+
+    /// <summary>
+    /// Para empresas sin NominaX: llena el catálogo con el último recibo de nómina vigente de cada trabajador en la
+    /// bóveda (nombre, CURP, número, NSS, registro patronal, puesto, departamento, fecha de ingreso y SDI). No toca a
+    /// los trabajadores importados de NominaX o CSV; los leídos antes de los recibos se actualizan. El Salario Diario no
+    /// viene en el XML: se guarda vacío (los cálculos lo siguen estimando por recibo) y la estimación del último recibo
+    /// queda en <see cref="SalarioDiarioEstimado"/> solo para mostrarla. Activo: con recibo en los 60 días anteriores
+    /// al último recibo de la empresa.
+    /// </summary>
+    public LecturaEmpleadosRecibos LeerDeRecibos(long empresaId, string rfcPatron)
+    {
+        List<EmpleadoNominaDto> catalogo = _repo.ObtenerEmpleadosNomina([rfcPatron]);
+        var existentes = catalogo.Select(e => e.Rfc).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var importados = catalogo.Where(e => !DeRecibos(e)).Select(e => e.Rfc).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var recibos = _repo.ObtenerUltimosRecibosNomina(empresaId);
+        if (recibos.Count == 0)
+            throw new InvalidOperationException("La empresa no tiene recibos de nómina vigentes en la bóveda.");
+
+        DateTime ultimo = recibos.Max(r => r.Fecha);
+        var empleados = new List<EmpleadoNominaDto>();
+        int ilegibles = 0;
+
+        foreach (var (rfc, fecha, ruta) in recibos.Where(r => !importados.Contains(r.Rfc)))
+        {
+            XElement raiz;
+            try
+            {
+                raiz = XDocument.Load(ruta).Root!;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Xml.XmlException or ArgumentException)
+            {
+                ilegibles++;
+                continue;
+            }
+
+            XElement? nomina = raiz.Descendants().FirstOrDefault(x => x.Name.LocalName == "Nomina");
+            XElement? receptor = Hijo(nomina, "Receptor");
+            if (nomina is null || receptor is null)
+            {
+                ilegibles++;
+                continue;
+            }
+
+            var datos = new Dictionary<string, string>
+            {
+                [Origen] = OrigenRecibos,
+                ["ULTIMO RECIBO"] = fecha.ToString("yyyy-MM-dd", Inv)
+            };
+            if (Calcular(nomina) is decimal estimado)
+                datos[SalarioDiarioEstimado] = estimado.ToString(Inv);
+
+            empleados.Add(new EmpleadoNominaDto
+            {
+                RfcPatron = rfcPatron,
+                Rfc = rfc,
+                Curp = Atributo(receptor, "Curp").ToUpperInvariant(),
+                NumEmpleado = Atributo(receptor, "NumEmpleado"),
+                Nombre = Atributo(Hijo(raiz, "Receptor"), "Nombre").ToUpperInvariant(),
+                Nss = Atributo(receptor, "NumSeguridadSocial"),
+                RegistroPatronal = Atributo(Hijo(nomina, "Emisor"), "RegistroPatronal"),
+                Departamento = Atributo(receptor, "Departamento"),
+                Puesto = Atributo(receptor, "Puesto"),
+                FechaIngreso = Fecha(Atributo(receptor, "FechaInicioRelLaboral")),
+                Activo = fecha >= ultimo.AddDays(-60),
+                SalarioIntegrado = Numero(Atributo(receptor, "SalarioDiarioIntegrado")),
+                Datos = datos
+            });
+        }
+
+        if (empleados.Count > 0)
+            _repo.GuardarEmpleadosNomina(rfcPatron, empleados);
+
+        int nuevos = empleados.Count(e => !existentes.Contains(e.Rfc));
+        return new LecturaEmpleadosRecibos(nuevos, empleados.Count - nuevos, recibos.Count(r => importados.Contains(r.Rfc)), ilegibles);
     }
 
     /// <summary>Trabajadores importados de la empresa y RFC de los que tienen recibos en la bóveda pero no están en el catálogo.</summary>
