@@ -194,6 +194,31 @@ public sealed class IntranetSharePointService(IHttpClientFactory http, IServiceS
         return true;
     }
 
+    /// <summary>
+    /// Cliente de Graph ya autenticado con la app de la intranet y el Id del sitio, para otros envíos (p. ej. los
+    /// pendientes de cada contador). null si no hay conexión configurada.
+    /// </summary>
+    internal async Task<(HttpClient Cliente, string SitioId)?> GraphAsync(CancellationToken ct)
+    {
+        ConexionIntranet conexion = Conexion();
+
+        if (conexion.Inquilino == "" || conexion.Cliente == "" || conexion.Sitio == "" || Secreto() is not string secreto)
+            return null;
+
+        HttpClient cliente = http.CreateClient();
+        cliente.Timeout = TimeSpan.FromSeconds(60);
+        cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            await TokenAsync(cliente, conexion.Inquilino, conexion.Cliente, secreto, ct));
+
+        Uri sitio = new(conexion.Sitio);
+        JsonNode sitioGraph = await EnviarAsync(cliente, HttpMethod.Get, $"{Graph}/sites/{sitio.Host}:{sitio.AbsolutePath}", null, ct);
+        return (cliente, sitioGraph["id"]!.GetValue<string>());
+    }
+
+    /// <summary>Petición a Graph con el mismo manejo de errores que los indicadores.</summary>
+    internal static Task<JsonNode> GraphEnviarAsync(HttpClient cliente, HttpMethod metodo, string url, JsonNode? cuerpo, CancellationToken ct) =>
+        EnviarAsync(cliente, metodo, url, cuerpo, ct);
+
     /// <summary>La lista "Indicadores" del sitio; si no existe la crea con sus columnas.</summary>
     private static async Task<string> ListaAsync(HttpClient cliente, string sitioId, CancellationToken ct)
     {

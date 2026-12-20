@@ -184,6 +184,9 @@ builder.Services.AddSingleton<CFDIManager.Web.Services.Cif.ConstanciaFiscalServi
 // Opiniones de cumplimiento y acuses de declaraciones de cada empresa (Empresas → General / Declaraciones).
 builder.Services.AddSingleton<CFDIManager.Web.Services.Cif.ArchivosSatService>();
 builder.Services.AddScoped<CFDIManager.Web.Services.Intranet.ResumenIntranetService>();
+// "Mis pendientes" de cada contador en la intranet de SharePoint (biblioteca Pendientes), cada 30 minutos.
+builder.Services.AddSingleton<CFDIManager.Web.Services.Intranet.PendientesIntranetService>();
+builder.Services.AddHostedService<CFDIManager.Web.Services.Intranet.PendientesIntranetHostedService>();
 // Tasas efectivas de ISR del SAT por actividad contra la de la empresa (Dashboard de riesgo fiscal).
 builder.Services.AddSingleton<CFDIManager.Web.Services.Indicadores.TasasEfectivasIsrService>();
 builder.Services.AddScoped<CFDIManager.Web.Services.Cif.DiotBovedaService>();
