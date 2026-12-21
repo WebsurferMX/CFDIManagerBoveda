@@ -920,6 +920,8 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | inpc.json en SharePoint | Estaba hecho pero sin commit: al publicar los indicadores, `IntranetSharePointService` sube también la serie completa del INPC a `Indicadores/inpc.json` en la biblioteca del sitio. De ahí lee el INPC la calculadora de recargos de SharePoint. | bf99fc5 |
 | Endpoint | `/interno/intranet/inpc` en `Program.cs`: la serie de `indicadores.json` con el mismo formato que el `inpc.json` de SharePoint (`{ actualizado, inpc: [{ mes, valor }] }`). Mismas reglas que el resumen: solo desde este equipo y con la clave. Detalle en `CGAIntranet\Documentacion\Bitacora_CGAIntranet.md`. | 8f9f994 |
 | Prueba | Compila. Sin publicar en el servidor: hasta entonces la calculadora de la CGA Intranet pide el INPC a mano. | — |
+| Publicación | El usuario publicó el servicio; `/interno/intranet/inpc` responde 200 con la clave (95 meses) y 404 sin ella, y la calculadora de recargos de la CGA Intranet ya toma el INPC sola. | — |
+| Ramas | El servicio se había publicado desde la rama local `intranet-pendientes`, que no estaba en GitHub. `main` se pasó a esa rama (avance directo) y se subió (bda7776). Se borraron las ramas ya contenidas en `main`: `intranet-pendientes`, `intranet-declaraciones`, `intranet-indicadores` (locales) y `vista-pdf-relacionados` (local y en GitHub). El repositorio queda solo con `main`. Detalle de los tres repositorios en `CGAIntranet\Documentacion\Bitacora_CGAIntranet.md`. | — |
 
 ## Dónde está cada cosa
 
