@@ -191,6 +191,21 @@ public sealed class IntranetSharePointService(IHttpClientFactory http, IServiceS
                 await EnviarAsync(cliente, HttpMethod.Post, elementos, new JsonObject { ["fields"] = campos }, ct);
         }
 
+        // Serie completa del INPC para la calculadora de actualización y recargos de la intranet: Indicadores/inpc.json en
+        // la biblioteca de documentos del sitio (la pueden leer todos los usuarios de la intranet).
+        List<ValorIndicador> inpc = datos.Series.GetValueOrDefault(IndicadoresEconomicosService.Inpc) ?? [];
+        if (inpc.Count > 0)
+        {
+            JsonObject serie = new()
+            {
+                ["actualizado"] = actualizado,
+                ["inpc"] = new JsonArray(inpc.OrderBy(v => v.Fecha)
+                    .Select(v => (JsonNode)new JsonObject { ["mes"] = v.Fecha.ToString("yyyy-MM", CultureInfo.InvariantCulture), ["valor"] = (double)v.Valor })
+                    .ToArray())
+            };
+            await EnviarAsync(cliente, HttpMethod.Put, $"{Graph}/sites/{sitioId}/drive/root:/Indicadores/inpc.json:/content", serie, ct);
+        }
+
         return true;
     }
 
