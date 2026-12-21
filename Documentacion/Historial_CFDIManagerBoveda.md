@@ -918,7 +918,7 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 |---|---|---|
 | Pedido | La CGA Intranet (`Desktop\CGAIntranet`) ahora tiene las Calculadoras de la intranet de SharePoint; la de recargos necesita la serie del INPC. | — |
 | inpc.json en SharePoint | Estaba hecho pero sin commit: al publicar los indicadores, `IntranetSharePointService` sube también la serie completa del INPC a `Indicadores/inpc.json` en la biblioteca del sitio. De ahí lee el INPC la calculadora de recargos de SharePoint. | bf99fc5 |
-| Endpoint | `/interno/intranet/inpc` en `Program.cs`: la serie de `indicadores.json` con el mismo formato que el `inpc.json` de SharePoint (`{ actualizado, inpc: [{ mes, valor }] }`). Mismas reglas que el resumen: solo desde este equipo y con la clave. Detalle en `CGAIntranet\Documentacion\Bitacora_CGAIntranet.md`. | Pendiente |
+| Endpoint | `/interno/intranet/inpc` en `Program.cs`: la serie de `indicadores.json` con el mismo formato que el `inpc.json` de SharePoint (`{ actualizado, inpc: [{ mes, valor }] }`). Mismas reglas que el resumen: solo desde este equipo y con la clave. Detalle en `CGAIntranet\Documentacion\Bitacora_CGAIntranet.md`. | 8f9f994 |
 | Prueba | Compila. Sin publicar en el servidor: hasta entonces la calculadora de la CGA Intranet pide el INPC a mano. | — |
 
 ## Dónde está cada cosa
