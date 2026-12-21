@@ -912,6 +912,15 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | README | Pedido del usuario: el repositorio no tenía README. `README.md` en la raíz con el logo, qué incluye, tecnología, estructura, formas de instalación y un índice de manuales y guías. Sin RFC, direcciones ni contraseñas porque el repositorio es público. | 47594ec |
 | Repositorio de descargas | Pedido del usuario: poder hacer privado el repositorio del código sin romper las actualizaciones de la app de escritorio, que las buscaba sin token en los Releases de `CFDIManagerBoveda`. Nuevo repositorio público `WebsurferMX/CFDIManager-Descargas` (solo instaladores y README). `Actualizaciones.cs` busca ahí; `Publicar-Escritorio.ps1` publica ahí, crea la etiqueta `escritorio-v…` en el repositorio del código (la usa `Notas-Version.ps1`) y con `-Puente` publica también en `CFDIManagerBoveda`; `Notas-Version.ps1` recibe `-Repositorio`. Versión puente **0.1.20** armada desde una copia limpia de f66aa31 y publicada en los dos repositorios (Setup 117 MB, sin delta); los dos `releases.win.json` anuncian la 0.1.20 sin iniciar sesión y la app solo contiene la dirección nueva. El código puede hacerse privado cuando todas las PC tengan 0.1.20 o más; antes, la CGA Intranet debe leer las notas de versión del repositorio de descargas. | f66aa31 |
 
+### 21/12: serie del INPC para las Calculadoras de la CGA Intranet
+
+| Tema | Qué se hizo | Commit |
+|---|---|---|
+| Pedido | La CGA Intranet (`Desktop\CGAIntranet`) ahora tiene las Calculadoras de la intranet de SharePoint; la de recargos necesita la serie del INPC. | — |
+| inpc.json en SharePoint | Estaba hecho pero sin commit: al publicar los indicadores, `IntranetSharePointService` sube también la serie completa del INPC a `Indicadores/inpc.json` en la biblioteca del sitio. De ahí lee el INPC la calculadora de recargos de SharePoint. | bf99fc5 |
+| Endpoint | `/interno/intranet/inpc` en `Program.cs`: la serie de `indicadores.json` con el mismo formato que el `inpc.json` de SharePoint (`{ actualizado, inpc: [{ mes, valor }] }`). Mismas reglas que el resumen: solo desde este equipo y con la clave. Detalle en `CGAIntranet\Documentacion\Bitacora_CGAIntranet.md`. | Pendiente |
+| Prueba | Compila. Sin publicar en el servidor: hasta entonces la calculadora de la CGA Intranet pide el INPC a mano. | — |
+
 ## Dónde está cada cosa
 
 | Qué | Dónde |

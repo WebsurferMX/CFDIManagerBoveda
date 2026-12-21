@@ -821,6 +821,27 @@ app.MapGet(
         return Results.Json(CFDIManager.Web.Services.Indicadores.IntranetSharePointService.Renglones(indicadores.Leer(), DateTime.Today));
     });
 
+// Serie mensual del INPC para la calculadora de actualización y recargos de la CGA Intranet: el mismo formato que el
+// inpc.json que se sube a SharePoint ({ actualizado, inpc: [{ mes: "yyyy-MM", valor }] }). Mismas reglas que el resumen.
+app.MapGet(
+    "/interno/intranet/inpc",
+    (HttpContext http, CFDIManager.Web.Services.Intranet.ResumenIntranetService resumen,
+     CFDIManager.Web.Services.Indicadores.IndicadoresEconomicosService indicadores) =>
+    {
+        if (!resumen.Autorizado(http))
+            return Results.NotFound();
+
+        CFDIManager.Web.Services.Indicadores.IndicadoresGuardados datos = indicadores.Leer();
+        List<CFDIManager.Web.Services.Indicadores.ValorIndicador> serie =
+            datos.Series.GetValueOrDefault(CFDIManager.Web.Services.Indicadores.IndicadoresEconomicosService.Inpc) ?? [];
+        return Results.Json(new
+        {
+            actualizado = datos.Actualizado,
+            inpc = serie.OrderBy(v => v.Fecha)
+                .Select(v => new { mes = v.Fecha.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture), valor = (double)v.Valor }),
+        });
+    });
+
 app.MapRazorComponents<App>()
    .AddInteractiveServerRenderMode();
 
