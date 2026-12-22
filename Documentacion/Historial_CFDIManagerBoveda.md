@@ -927,9 +927,10 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 
 | Tema | Qué se hizo | Commit |
 |---|---|---|
-| Reintentos | Pedido por el usuario: cuando el SAT corta la conexión, reintentar 2 o 3 veces antes de mostrar el error. Nuevo `Services\Sat\ReintentoConexionSat.cs` (DelegatingHandler): ante `HttpRequestException` o `IOException` sin cancelación repite la petición hasta 3 veces en total (pausas de 2 y 5 s), con copia del cuerpo; lee el cuerpo dentro del manejador para que también se reintente el corte a media respuesta. No reintenta el tiempo agotado ni la cancelación. Se aplica a los portales con captcha (`Redirecciones`, por salto: constancia, opinión, buzón, contabilidad, visor de nómina, declaraciones), a `PortalSatCiec` y a los clientes `SatDescargaMasiva` y `SatListados`. SAT Móvil queda igual (ya tiene su aviso y no repite la contraseña). | *sin commit* |
-| Mensaje | Si los 3 intentos fallan, el error dice "El portal del SAT no respondió; intenta de nuevo en unos minutos." en lugar del texto técnico en inglés (las pantallas ya muestran `ex.Message`). | *sin commit* |
-| Prueba | Compila. Prueba con un manejador simulado: 2 cortes → responde al tercer intento; 5 cortes → 3 llamadas y el mensaje en español. Sin publicar en el servidor. | — |
+| Reintentos | Pedido por el usuario: cuando el SAT corta la conexión, reintentar 2 o 3 veces antes de mostrar el error. Nuevo `Services\Sat\ReintentoConexionSat.cs` (DelegatingHandler): ante `HttpRequestException` o `IOException` sin cancelación repite la petición hasta 3 veces en total (pausas de 2 y 5 s), con copia del cuerpo; lee el cuerpo dentro del manejador para que también se reintente el corte a media respuesta. No reintenta el tiempo agotado ni la cancelación. Se aplica a los portales con captcha (`Redirecciones`, por salto: constancia, opinión, buzón, contabilidad, visor de nómina, declaraciones), a `PortalSatCiec` y a los clientes `SatDescargaMasiva` y `SatListados`. SAT Móvil queda igual (ya tiene su aviso y no repite la contraseña). | `5fa50ba` |
+| Mensaje | Si los 3 intentos fallan, el error dice "El portal del SAT no respondió; intenta de nuevo en unos minutos." en lugar del texto técnico en inglés (las pantallas ya muestran `ex.Message`). | `5fa50ba` |
+| Prueba | Compila. Prueba con un manejador simulado: 2 cortes → responde al tercer intento; 5 cortes → 3 llamadas y el mensaje en español. | — |
+| Publicación | Servicio publicado con `Actualizar-Servicio.ps1` (22/12): detenido en 1 s, copiado a `C:\CFDIManager`, Running y responde en el puerto 5000. | — |
 
 ## Dónde está cada cosa
 
