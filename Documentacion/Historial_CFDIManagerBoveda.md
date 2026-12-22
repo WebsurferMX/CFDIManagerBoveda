@@ -952,7 +952,7 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | Tema | Qué se hizo | Commit |
 |---|---|---|
 | Causa | El botón "Entrar a CFDI Manager" solo salía con la Dirección de la aplicación de Herramientas → Correo (`configuracion_correo.url_aplicacion`), que estaba vacía. | — |
-| Cambio | `CuentasUsuarioService.UrlLogin`: sin esa dirección usa la que tiene abierta el administrador (`NavigationManager.BaseUri`, p. ej. `http://192.168.1.201:5000`) + `/cuenta/login`; si es localhost no pone enlace. La dirección configurada sigue mandando. | *sin commit* |
+| Cambio | `CuentasUsuarioService.UrlLogin`: sin esa dirección usa la que tiene abierta el administrador (`NavigationManager.BaseUri`, p. ej. `http://192.168.1.201:5000`) + `/cuenta/login`; si es localhost no pone enlace. La dirección configurada sigue mandando. | `d10655a` |
 
 ## Dónde está cada cosa
 
