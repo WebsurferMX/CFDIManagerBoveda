@@ -169,7 +169,10 @@ public sealed class PendientesIntranetService(
                     empresas = r.Empresas.Count,
                     rojos = pendientes.Count(p => p.Nivel == "rojo"),
                     pendientes = pendientes.Select(p => new { empresa = p.Empresa, rfc = p.Rfc, categoria = p.Categoria, nivel = p.Nivel, titulo = p.Titulo, detalle = p.Detalle }),
-                })!;
+                    // Resumen completo (el mismo de /interno/intranet/resumen): lo usa la pestaña CFDI Manager de la
+                    // CGA Intranet, que pinta Mis empresas con misempresas.js. En camelCase, igual que el endpoint.
+                    resumen = r,
+                }, JsonSerializerOptions.Web)!;
 
                 string nombre = correo + ".json";
                 JsonNode item = await IntranetSharePointService.GraphEnviarAsync(cliente, HttpMethod.Put,

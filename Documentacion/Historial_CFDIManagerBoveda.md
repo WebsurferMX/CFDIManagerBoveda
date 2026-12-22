@@ -932,6 +932,14 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | Prueba | Compila. Prueba con un manejador simulado: 2 cortes → responde al tercer intento; 5 cortes → 3 llamadas y el mensaje en español. | — |
 | Publicación | Servicio publicado con `Actualizar-Servicio.ps1` (22/12): detenido en 1 s, copiado a `C:\CFDIManager`, Running y responde en el puerto 5000. | — |
 
+### 22/12: el resumen completo en el archivo de Pendientes (pestaña CFDI Manager de SharePoint)
+
+| Tema | Qué se hizo | Commit |
+|---|---|---|
+| Pedido | Replicar "Mis empresas" de la CGA Intranet (`intranet.pruebas.bar`) en una pestaña "CFDI Manager" de la intranet de SharePoint, con las descargas enlazadas a la CGA Intranet. | — |
+| Cambio | `PendientesIntranetService`: el `{correo}.json` que se sube a la biblioteca Pendientes cada 30 min lleva ahora también `resumen` (el mismo objeto de `/interno/intranet/resumen`, en camelCase con `JsonSerializerOptions.Web`). Los campos de antes no cambian, así que la web part Mis pendientes sigue igual. El archivo solo lo lee su dueño (se comparte de lectura a cada usuario). | (este) |
+| Prueba | Compila. Hay que publicar el servicio (`Actualizar-Servicio.ps1`); los archivos se rehacen en la siguiente vuelta de 30 min. Detalle en `CGAIntranet\Documentacion\Bitacora_CGAIntranet.md`. | — |
+
 ## Dónde está cada cosa
 
 | Qué | Dónde |
