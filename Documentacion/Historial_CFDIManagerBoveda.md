@@ -940,6 +940,13 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | Cambio | `PendientesIntranetService`: el `{correo}.json` que se sube a la biblioteca Pendientes cada 30 min lleva ahora también `resumen` (el mismo objeto de `/interno/intranet/resumen`, en camelCase con `JsonSerializerOptions.Web`). Los campos de antes no cambian, así que la web part Mis pendientes sigue igual. El archivo solo lo lee su dueño (se comparte de lectura a cada usuario). | `55f807d` |
 | Prueba | Compila. Hay que publicar el servicio (`Actualizar-Servicio.ps1`); los archivos se rehacen en la siguiente vuelta de 30 min. Detalle en `CGAIntranet\Documentacion\Bitacora_CGAIntranet.md`. | — |
 
+### 22/12: exclusiones de Windows Defender en el servidor
+
+| Tema | Qué se hizo | Commit |
+|---|---|---|
+| Revisión de memoria | Uso de unos 12.5 GB de 31.8 GB, sin eventos de falta de memoria. CFDIManager.Web usaba 681 MB (pico de 1 GB). Defender (MsMpEng) llegó a 1.3 GB porque escaneaba los XML y los datos de Postgres. | — |
+| Exclusiones | Carpetas `C:\CFDIManagerDatos` y `C:\Program Files\PostgreSQL\18\data`, y el proceso `C:\Program Files\PostgreSQL\18\bin\postgres.exe`, agregados con `Add-MpPreference` (configuración del equipo, no del repositorio). | — |
+
 ## Dónde está cada cosa
 
 | Qué | Dónde |
