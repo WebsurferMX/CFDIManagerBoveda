@@ -109,10 +109,14 @@ else
         proteccion.ProtectKeysWithDpapi(protectToLocalMachine: ModoApp.Escritorio);
 }
 
+// Si el SAT corta la conexión se reintenta hasta 3 veces y luego se avisa en español (ReintentoConexionSat).
+builder.Services.AddTransient<CFDIManager.Web.Services.Sat.ReintentoConexionSat>();
+
 // Los paquetes de la descarga masiva pueden pesar decenas de MB.
 builder.Services.AddHttpClient(
     "SatDescargaMasiva",
-    cliente => cliente.Timeout = TimeSpan.FromMinutes(10));
+    cliente => cliente.Timeout = TimeSpan.FromMinutes(10))
+    .AddHttpMessageHandler<CFDIManager.Web.Services.Sat.ReintentoConexionSat>();
 
 // Ruta XML general (AppSettings:CarpetaXml): cada empresa usa <ruta>\RFC.
 builder.Services.AddSingleton<RutaXmlService>();
@@ -122,7 +126,8 @@ builder.Services.AddScoped<ImportacionCfdiService>();
 // EFOS / EDOS: Listado completo del artículo 69-B (≈4.5 MB desde el portal del SAT).
 builder.Services.AddHttpClient(
     "SatListados",
-    cliente => cliente.Timeout = TimeSpan.FromMinutes(3));
+    cliente => cliente.Timeout = TimeSpan.FromMinutes(3))
+    .AddHttpMessageHandler<CFDIManager.Web.Services.Sat.ReintentoConexionSat>();
 
 builder.Services.AddScoped<IEfosSatService, EfosSatService>();
 

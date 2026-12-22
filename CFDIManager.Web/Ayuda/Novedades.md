@@ -3,6 +3,14 @@
 Lo nuevo de CFDI Manager, de lo más reciente a lo más antiguo. La versión que tienes instalada aparece en el menú
 del usuario → **Acerca de**.
 
+## 22 de diciembre de 2026
+
+### Cortes de conexión con el SAT
+
+- Cuando el portal del SAT corta la conexión, CFDI Manager vuelve a intentarlo solo (hasta 3 veces) antes de avisar.
+- Si aun así no responde, el aviso dice "El portal del SAT no respondió; intenta de nuevo en unos minutos." en lugar
+  de un texto técnico en inglés.
+
 ## 19 de diciembre de 2026
 
 ### Total a pagar de las declaraciones

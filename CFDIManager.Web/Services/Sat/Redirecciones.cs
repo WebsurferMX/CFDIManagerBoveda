@@ -1,8 +1,9 @@
 namespace CFDIManager.Web.Services.Sat;
 
 /// <summary>Para los portales del SAT con captcha: el HttpClient se crea con AllowAutoRedirect = false y este manejador
-/// sigue los redireccionamientos como el navegador, anotando cada salto (método, URL, estado, Location) para el diagnóstico.</summary>
-internal sealed class Redirecciones(HttpClientHandler interno, List<string> bitacora) : DelegatingHandler(interno)
+/// sigue los redireccionamientos como el navegador, anotando cada salto (método, URL, estado, Location) para el diagnóstico.
+/// Cada salto pasa por ReintentoConexionSat: si el SAT corta la conexión se repite ese salto, no toda la cadena.</summary>
+internal sealed class Redirecciones(HttpClientHandler interno, List<string> bitacora) : DelegatingHandler(new ReintentoConexionSat(interno))
 {
     private static readonly HashSet<string> NoSeCopian = new(StringComparer.OrdinalIgnoreCase) { "Origin", "Referer", "Cookie", "Host" };
 

@@ -594,7 +594,7 @@ public sealed class PortalSatCiec : IDisposable
             AutomaticDecompression = DecompressionMethods.All
         };
 
-        var cliente = new HttpClient(manejador) { Timeout = TimeSpan.FromMinutes(2) };
+        var cliente = new HttpClient(new ReintentoConexionSat(manejador)) { Timeout = TimeSpan.FromMinutes(2) };
 
         cliente.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36");
         cliente.DefaultRequestHeaders.AcceptLanguage.ParseAdd("es-MX,es;q=0.9");

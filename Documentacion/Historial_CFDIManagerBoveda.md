@@ -923,6 +923,14 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | Publicación | El usuario publicó el servicio; `/interno/intranet/inpc` responde 200 con la clave (95 meses) y 404 sin ella, y la calculadora de recargos de la CGA Intranet ya toma el INPC sola. | — |
 | Ramas | El servicio se había publicado desde la rama local `intranet-pendientes`, que no estaba en GitHub. `main` se pasó a esa rama (avance directo) y se subió (bda7776). Se borraron las ramas ya contenidas en `main`: `intranet-pendientes`, `intranet-declaraciones`, `intranet-indicadores` (locales) y `vista-pdf-relacionados` (local y en GitHub). El repositorio queda solo con `main`. Detalle de los tres repositorios en `CGAIntranet\Documentacion\Bitacora_CGAIntranet.md`. | — |
 
+### 22/12: reintentos cuando el SAT corta la conexión
+
+| Tema | Qué se hizo | Commit |
+|---|---|---|
+| Reintentos | Pedido por el usuario: cuando el SAT corta la conexión, reintentar 2 o 3 veces antes de mostrar el error. Nuevo `Services\Sat\ReintentoConexionSat.cs` (DelegatingHandler): ante `HttpRequestException` o `IOException` sin cancelación repite la petición hasta 3 veces en total (pausas de 2 y 5 s), con copia del cuerpo; lee el cuerpo dentro del manejador para que también se reintente el corte a media respuesta. No reintenta el tiempo agotado ni la cancelación. Se aplica a los portales con captcha (`Redirecciones`, por salto: constancia, opinión, buzón, contabilidad, visor de nómina, declaraciones), a `PortalSatCiec` y a los clientes `SatDescargaMasiva` y `SatListados`. SAT Móvil queda igual (ya tiene su aviso y no repite la contraseña). | *sin commit* |
+| Mensaje | Si los 3 intentos fallan, el error dice "El portal del SAT no respondió; intenta de nuevo en unos minutos." en lugar del texto técnico en inglés (las pantallas ya muestran `ex.Message`). | *sin commit* |
+| Prueba | Compila. Prueba con un manejador simulado: 2 cortes → responde al tercer intento; 5 cortes → 3 llamadas y el mensaje en español. Sin publicar en el servidor. | — |
+
 ## Dónde está cada cosa
 
 | Qué | Dónde |
