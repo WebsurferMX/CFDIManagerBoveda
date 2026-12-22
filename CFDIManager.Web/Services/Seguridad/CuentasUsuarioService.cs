@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using CFDIManager.Web.Services.Correo;
 using CFDIParser.Models;
 using CFDIParser.Services;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Identity;
 
 namespace CFDIManager.Web.Services.Seguridad;
@@ -11,7 +12,8 @@ namespace CFDIManager.Web.Services.Seguridad;
 public sealed class CuentasUsuarioService(
     UserManager<UsuarioDto> userManager,
     PostgreSqlRepository repo,
-    CorreoService correo)
+    CorreoService correo,
+    NavigationManager navegacion)
 {
     // Sin caracteres que se confunden al dictarlos o copiarlos (0/O, 1/l/I).
     private const string Mayusculas = "ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -143,10 +145,27 @@ public sealed class CuentasUsuarioService(
             .ToList();
     }
 
-    private static string? UrlLogin(ConfiguracionCorreoDto configuracion) =>
-        string.IsNullOrWhiteSpace(configuracion.UrlAplicacion)
-            ? null
-            : configuracion.UrlAplicacion.TrimEnd('/') + "/cuenta/login";
+    // La dirección de Herramientas → Correo; sin ella, la que usa el administrador ahora
+    // (salvo localhost, que no le sirve a quien recibe el correo).
+    private string? UrlLogin(ConfiguracionCorreoDto configuracion)
+    {
+        string? baseUrl = configuracion.UrlAplicacion;
+
+        if (string.IsNullOrWhiteSpace(baseUrl))
+        {
+            try
+            {
+                var actual = new Uri(navegacion.BaseUri);
+                baseUrl = actual.IsLoopback ? null : actual.GetLeftPart(UriPartial.Authority);
+            }
+            catch (InvalidOperationException)
+            {
+                baseUrl = null; // Fuera de una sesión de Blazor no hay dirección actual.
+            }
+        }
+
+        return string.IsNullOrWhiteSpace(baseUrl) ? null : baseUrl.Trim().TrimEnd('/') + "/cuenta/login";
+    }
 
     private static void Verificar(IdentityResult resultado)
     {

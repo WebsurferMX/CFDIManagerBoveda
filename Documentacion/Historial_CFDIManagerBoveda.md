@@ -947,6 +947,13 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | Revisión de memoria | Uso de unos 12.5 GB de 31.8 GB, sin eventos de falta de memoria. CFDIManager.Web usaba 681 MB (pico de 1 GB). Defender (MsMpEng) llegó a 1.3 GB porque escaneaba los XML y los datos de Postgres. | — |
 | Exclusiones | Carpetas `C:\CFDIManagerDatos` y `C:\Program Files\PostgreSQL\18\data`, y el proceso `C:\Program Files\PostgreSQL\18\bin\postgres.exe`, agregados con `Add-MpPreference` (configuración del equipo, no del repositorio). | — |
 
+### 22/12: enlace para entrar en los correos de restablecimiento y bienvenida
+
+| Tema | Qué se hizo | Commit |
+|---|---|---|
+| Causa | El botón "Entrar a CFDI Manager" solo salía con la Dirección de la aplicación de Herramientas → Correo (`configuracion_correo.url_aplicacion`), que estaba vacía. | — |
+| Cambio | `CuentasUsuarioService.UrlLogin`: sin esa dirección usa la que tiene abierta el administrador (`NavigationManager.BaseUri`, p. ej. `http://192.168.1.201:5000`) + `/cuenta/login`; si es localhost no pone enlace. La dirección configurada sigue mandando. | *sin commit* |
+
 ## Dónde está cada cosa
 
 | Qué | Dónde |
