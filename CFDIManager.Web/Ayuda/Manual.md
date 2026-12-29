@@ -1236,7 +1236,7 @@ esas facturas según la sucursal, para subirlas a SINUBE. Solo aparece en las em
 1. Elige el periodo (**Desde** y **Hasta**) y da clic en **Analizar**.
 2. Marca las series a convertir y da clic en **Generar XML Azulejeras**.
 3. En **Importación a SINUBE**, **Revisar en SINUBE** y después **Subir a SINUBE**. La subida sigue aunque cambies de
-   pantalla o cierres la app; al volver ves el avance o el resultado.
+   pantalla o cierres la app; al volver ves el avance o, una sola vez, el resultado.
 
 ## Problemas frecuentes
 

@@ -328,6 +328,17 @@
                         {
                             <BarraProgreso Texto="Subiendo XML a SINUBE…" Actual="@Procesados" Total="@Envio?.Total" Icono="bi-cloud-arrow-up-fill" Clase="mb-3" />
                         }
+                        else if (Envio is not null)
+                        {
+                            <BarraProgreso Texto="@TextoFinal" Actual="@Procesados" Total="@Envio.Total" Activo="false" Clase="mb-3">
+                                <Acciones>
+                                    @if (!RevisandoFinal)
+                                    {
+                                        <button type="button" class="btn-close" title="Quitar resultado" aria-label="Quitar resultado" @onclick="QuitarResultado"></button>
+                                    }
+                                </Acciones>
+                            </BarraProgreso>
+                        }
 
                         @* Totales del envío y de SINUBE junto a la barra de progreso: no se mueven aunque la bitácora crezca. *@
                         @if (Envios.Count > 0)
@@ -574,8 +585,17 @@
         RevisionSinube Revision,
         bool AnticiposConCodigoGenerico);
 
+    // Solo cuando el resultado final ya se pintó en el navegador (no corre en el prerender).
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (Envio is not null && ReferenceEquals(_revisado, Envio))
+            Envio.Visto = true;
+    }
+
     private void MostrarEnvio()
     {
+        EnviosSinube.QuitarVistos(EmpresaContext.EmpresaId);
+
         if (EmpresaContext.EmpresaActiva is not EmpresaDto empresa ||
             EnviosSinube.Obtener(empresa.EmpresaId, EnvioSinubeSegundoPlano.Azulejeras) is not { } envio ||
             envio.Solicitud.Contexto is not ContextoPantalla c)
@@ -642,6 +662,12 @@
             EnviosSinube.Quitar(Envio);
 
         SoltarEnvio();
+    }
+
+    private void QuitarResultado()
+    {
+        Error = null;
+        OlvidarEnvio();
     }
 
     private void SoltarEnvio()
@@ -980,6 +1006,9 @@
     {
         <TarjetaTotal Ancho="kpi-celda" Tono="@tono" Titulo="@titulo" Valor="@valor" Icono="@icono" Detalle="@detalle" />
     };
+
+    private string TextoFinal =>
+        $"{(Envio is { Completo: true } ? "Envío terminado" : "Envío detenido")}: {Contar("OK"):N0} subidos, {Descartados:N0} descartados";
 
     private int Contar(string estatus) => Envios.Count(e => e.Estatus == estatus);
 
