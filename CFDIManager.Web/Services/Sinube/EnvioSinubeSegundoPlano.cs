@@ -72,6 +72,9 @@ public sealed class EnvioSinubeSegundoPlano(
             internal set => _terminado = value;
         }
 
+        /// <summary>Su resultado final ya se mostró en pantalla: al volver a entrar no se repite.</summary>
+        public bool Visto { get; set; }
+
         /// <summary>Terminó de recorrer todos los archivos.</summary>
         public bool Completo => Terminado && !Detenido && Error is null;
 
@@ -153,6 +156,13 @@ public sealed class EnvioSinubeSegundoPlano(
     {
         if (trabajo.Terminado)
             _trabajos.TryRemove(KeyValuePair.Create((trabajo.Solicitud.Empresa.EmpresaId, trabajo.Solicitud.Origen), trabajo));
+    }
+
+    /// <summary>Olvida los envíos terminados de la empresa cuyo resultado ya se vio.</summary>
+    public void QuitarVistos(long empresaId)
+    {
+        foreach (Trabajo t in _trabajos.Values.Where(t => t.Visto && t.Solicitud.Empresa.EmpresaId == empresaId))
+            Quitar(t);
     }
 
     /// <summary>Copia para el envío: lo que se cambie después en la pantalla no lo afecta.</summary>

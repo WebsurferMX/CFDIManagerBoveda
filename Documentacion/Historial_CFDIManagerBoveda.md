@@ -954,6 +954,14 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | Causa | El botón "Entrar a CFDI Manager" solo salía con la Dirección de la aplicación de Herramientas → Correo (`configuracion_correo.url_aplicacion`), que estaba vacía. | — |
 | Cambio | `CuentasUsuarioService.UrlLogin`: sin esa dirección usa la que tiene abierta el administrador (`NavigationManager.BaseUri`, p. ej. `http://192.168.1.201:5000`) + `/cuenta/login`; si es localhost no pone enlace. La dirección configurada sigue mandando. Servicio publicado el 22/12 | `d10655a` |
 
+### 29/12: resultado del envío que se quedaba en Importación a SINUBE
+
+| Tema | Qué se hizo | Commit |
+|---|---|---|
+| Causa | La pantalla recuperaba siempre el último envío de la empresa, aunque ya se hubiera visto; los vencidos solo se quitaban al iniciar otro. | — |
+| Cambio | Un envío terminado se muestra una vez: al pintarse queda como `Visto` y `QuitarVistos` lo olvida al volver a entrar o a la empresa. Los que están en curso se reconectan igual. Al terminar, la barra dice "Envío terminado: N insertados, N con error" y tiene una X para quitar el resultado. XML Azulejeras no cambia. | *sin commit* |
+| Los 56 por subir de CAM251127SG5 | No es de la pantalla: SINUBE rechazó 53 notas de crédito porque el certificado no tiene rango de folios para sus series, y 3 facturas porque no traen folio. | — |
+
 ## Dónde está cada cosa
 
 | Qué | Dónde |

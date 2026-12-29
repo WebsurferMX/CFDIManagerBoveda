@@ -3,6 +3,14 @@
 Lo nuevo de CFDI Manager, de lo más reciente a lo más antiguo. La versión que tienes instalada aparece en el menú
 del usuario → **Acerca de**.
 
+## 29 de diciembre de 2026
+
+### Importación a SINUBE abre limpia
+
+- El resultado de un envío terminado se muestra una sola vez. Al volver a entrar, la pantalla abre sin él; si el envío
+  sigue en curso, ves su avance como antes.
+- Al terminar, el aviso dice cuántos se insertaron y cuántos quedaron con error, y se quita con la **X**.
+
 ## 22 de diciembre de 2026
 
 ### Cortes de conexión con el SAT

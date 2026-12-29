@@ -228,8 +228,15 @@
 
                 @if (Total > 0)
                 {
-                    <BarraProgreso Texto="@($"Archivos procesados, insertados: {Contar("OK")}")" Actual="@Procesados" Total="@Total"
-                                   Icono="bi-cloud-arrow-up-fill" Activo="@Enviando" Clase="mt-3" />
+                    <BarraProgreso Texto="@TextoAvance" Actual="@Procesados" Total="@Total"
+                                   Icono="bi-cloud-arrow-up-fill" Activo="@Enviando" Clase="mt-3">
+                        <Acciones>
+                            @if (!Enviando)
+                            {
+                                <button type="button" class="btn-close" title="Quitar resultado" aria-label="Quitar resultado" @onclick="OlvidarEnvio"></button>
+                            }
+                        </Acciones>
+                    </BarraProgreso>
                 }
 
                 @* Totales del envío y de SINUBE junto a la barra de progreso: no se mueven aunque la lista crezca. *@
@@ -245,7 +252,7 @@
                                 <KpiMini Titulo="Nómina (no se sube)" Valor="@Contar("NOMINA").ToString("N0")" Icono="bi-people" Tono="teal" />
                                 <KpiMini Titulo="IEPS" Valor="@Contar("IEPS").ToString("N0")" Icono="bi-exclamation-triangle" Tono="ambar" />
                             }
-                            <KpiMini Titulo="Errores / inválidos" Valor="@((Contar("ERROR") + Contar("INVALIDO") + Contar("FOLIO")).ToString("N0"))" Icono="bi-x-octagon" Tono="rojo" />
+                            <KpiMini Titulo="Errores / inválidos" Valor="@ConError.ToString("N0")" Icono="bi-x-octagon" Tono="rojo" />
                         </div>
 
                         @if (RevisandoFinal || Revision is not null)
@@ -394,9 +401,18 @@
         Cargar();
     }
 
+    // Solo cuando el resultado final ya se pintó en el navegador (no corre en el prerender).
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (Envio is not null && ReferenceEquals(_revisado, Envio))
+            Envio.Visto = true;
+    }
+
     private void Cargar()
     {
-        // Abre en la pestaña del envío en curso (o del último que terminó).
+        EnviosSinube.QuitarVistos(EmpresaContext.EmpresaId);
+
+        // Abre en la pestaña del envío en curso (o del último que terminó y no se ha visto).
         if (EnviosSinube.Ultimo(EmpresaContext.EmpresaId, Pestanas.Select(p => p.Clave)) is { } ultimo)
             Tab = ultimo.Solicitud.Origen;
 
@@ -1062,6 +1078,20 @@
         finally
         {
             CargandoFoliadores = false;
+        }
+    }
+
+    private int ConError => Contar("ERROR") + Contar("INVALIDO") + Contar("FOLIO");
+
+    private string TextoAvance
+    {
+        get
+        {
+            if (Enviando)
+                return $"Archivos procesados, insertados: {Contar("OK"):N0}";
+
+            string fin = Envio is { Completo: true } ? "Envío terminado" : "Envío detenido";
+            return $"{fin}: {Contar("OK"):N0} insertados, {ConError:N0} con error";
         }
     }
 
