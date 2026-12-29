@@ -960,7 +960,7 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 |---|---|---|
 | Causa | La pantalla recuperaba siempre el último envío de la empresa, aunque ya se hubiera visto; los vencidos solo se quitaban al iniciar otro. | — |
 | Cambio | Un envío terminado se muestra una vez: al pintarse queda como `Visto` y `QuitarVistos` lo olvida al volver a entrar o a la empresa. Los que están en curso se reconectan igual. Al terminar, la barra dice "Envío terminado: N insertados, N con error" y tiene una X para quitar el resultado. XML Azulejeras no cambia. Servicio publicado el 29/12. | `b58026f` |
-| XML Azulejeras | Mismo cambio, pedido por el usuario: el resultado terminado se muestra una vez; al terminar queda la barra "Envío terminado: N subidos, N descartados" con X. Al abrir limpia hay que volver a Analizar y Generar. | *sin commit* |
+| XML Azulejeras | Mismo cambio, pedido por el usuario: el resultado terminado se muestra una vez; al terminar queda la barra "Envío terminado: N subidos, N descartados" con X. Al abrir limpia hay que volver a Analizar y Generar. | `295f042` |
 | Los 56 por subir de CAM251127SG5 | No es de la pantalla: SINUBE rechazó 53 notas de crédito porque el certificado no tiene rango de folios para sus series, y 3 facturas porque no traen folio. | — |
 
 ## Dónde está cada cosa
