@@ -968,6 +968,7 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | Tema | Qué se hizo | Commit |
 |---|---|---|
 | Botón Correo en Certificados digitales | Pedido del usuario: "poner el boton correo en la e-firma como en la constancia de situacion fiscal". Abre el mismo cuadro de envío con el ZIP de Descargar e.firma (`.cer` y `.key`, sin contraseña; `ZipFiel` se usa en ambos). No propone los destinatarios del último envío de documentos ni los guarda, porque lleva la llave privada; en la bitácora de correos queda con tipo "e.firma". Servicio publicado el 30/12. | `639a4db` |
+| Asunto del correo de la e.firma | Pedido del usuario: primero la empresa, "DEFRAK INTEGRATED SERVICES · e.firma". Solo en la e.firma; la constancia y las opiniones quedan igual. El usuario confirmó el envío real: el ZIP llega con el `.cer` y el `.key`. | *sin commit* |
 | Componente `BotonCorreo` | Pedido del usuario: que el botón sea reutilizable. `Components/Shared/BotonCorreo.razor` (texto, título, deshabilitado, clase y OnClick) sustituye al fragmento del panel y se usa en e.firma, constancia y las dos opiniones. | `639a4db` |
 
 ## Dónde está cada cosa
