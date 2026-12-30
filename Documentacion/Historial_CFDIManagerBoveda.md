@@ -967,7 +967,7 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 
 | Tema | Qué se hizo | Commit |
 |---|---|---|
-| Botón Correo en Certificados digitales | Pedido del usuario: "poner el boton correo en la e-firma como en la constancia de situacion fiscal". Abre el mismo cuadro de envío con el ZIP de Descargar e.firma (`.cer` y `.key`, sin contraseña; `ZipFiel` se usa en ambos). No propone los destinatarios del último envío de documentos ni los guarda, porque lleva la llave privada; en la bitácora de correos queda con tipo "e.firma". | `639a4db` |
+| Botón Correo en Certificados digitales | Pedido del usuario: "poner el boton correo en la e-firma como en la constancia de situacion fiscal". Abre el mismo cuadro de envío con el ZIP de Descargar e.firma (`.cer` y `.key`, sin contraseña; `ZipFiel` se usa en ambos). No propone los destinatarios del último envío de documentos ni los guarda, porque lleva la llave privada; en la bitácora de correos queda con tipo "e.firma". Servicio publicado el 30/12. | `639a4db` |
 | Componente `BotonCorreo` | Pedido del usuario: que el botón sea reutilizable. `Components/Shared/BotonCorreo.razor` (texto, título, deshabilitado, clase y OnClick) sustituye al fragmento del panel y se usa en e.firma, constancia y las dos opiniones. | `639a4db` |
 
 ## Dónde está cada cosa
