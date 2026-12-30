@@ -963,6 +963,13 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | XML Azulejeras | Mismo cambio, pedido por el usuario: el resultado terminado se muestra una vez; al terminar queda la barra "Envío terminado: N subidos, N descartados" con X. Al abrir limpia hay que volver a Analizar y Generar. Servicio publicado el 29/12. | `295f042` |
 | Los 56 por subir de CAM251127SG5 | No es de la pantalla: SINUBE rechazó 53 notas de crédito porque el certificado no tiene rango de folios para sus series, y 3 facturas porque no traen folio. | — |
 
+### 30/12: e.firma por correo
+
+| Tema | Qué se hizo | Commit |
+|---|---|---|
+| Botón Correo en Certificados digitales | Pedido del usuario: "poner el boton correo en la e-firma como en la constancia de situacion fiscal". Abre el mismo cuadro de envío con el ZIP de Descargar e.firma (`.cer` y `.key`, sin contraseña; `ZipFiel` se usa en ambos). No propone los destinatarios del último envío de documentos ni los guarda, porque lleva la llave privada; en la bitácora de correos queda con tipo "e.firma". | *sin commit* |
+| Componente `BotonCorreo` | Pedido del usuario: que el botón sea reutilizable. `Components/Shared/BotonCorreo.razor` (texto, título, deshabilitado, clase y OnClick) sustituye al fragmento del panel y se usa en e.firma, constancia y las dos opiniones. | *sin commit* |
+
 ## Dónde está cada cosa
 
 | Qué | Dónde |

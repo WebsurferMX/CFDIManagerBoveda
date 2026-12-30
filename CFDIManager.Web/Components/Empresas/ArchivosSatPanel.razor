@@ -53,6 +53,10 @@
                     <span class="as-badge @(TieneCiec ? "ok" : "ninguno")">@(TieneCiec ? "Configurada" : "Sin CIEC")</span>
                 </div>
             </div>
+            @if (TieneFiel)
+            {
+                <div class="botones as-botones-fiel"><BotonCorreo Deshabilitado="@(Cargando != "")" Titulo="Enviar la e.firma (.cer y .key) por correo" OnClick='() => AbrirCorreo("fiel")' /></div>
+            }
             <div class="as-vista as-certificado">
                 @if (Certificado is null)
                 {
@@ -183,7 +187,7 @@
                     </label>
                     @if (TieneCif)
                     {
-                        @BotonCorreo("cif")
+                        <BotonCorreo Deshabilitado="@(Cargando != "")" OnClick='() => AbrirCorreo("cif")' />
                     }
                 </div>
                 @if (CaptchaDocumento == PortalSatDocumentos.Constancia)
@@ -220,7 +224,7 @@
                     @CargarPdf("SAT")
                     @if (OpinionSat is not null)
                     {
-                        @BotonCorreo("opinion-sat")
+                        <BotonCorreo Deshabilitado="@(Cargando != "")" OnClick='() => AbrirCorreo("opinion-sat")' />
                     }
                 </div>
                 @if (CaptchaDocumento == PortalSatDocumentos.Opinion)
@@ -250,7 +254,7 @@
                     @CargarPdf("IMSS")
                     @if (OpinionImss is not null)
                     {
-                        @BotonCorreo("opinion-imss")
+                        <BotonCorreo Deshabilitado="@(Cargando != "")" OnClick='() => AbrirCorreo("opinion-imss")' />
                     }
                 </div>
                 @Vista(OpinionImss is null ? null : Url("opinion-imss"), OpinionImss?.Cargada, "Opinión de cumplimiento IMSS")
@@ -265,8 +269,8 @@
                    Datos="DatosCorreo"
                    EmpresaId="EmpresaId"
                    Titulo="Enviar documentos por correo"
-                   Tipo="Documentos SAT"
-                   ClaveDestinatarios="@($"correo_archivos_sat:{EmpresaId}")"
+                   Tipo="@(CorreoFiel ? "e.firma" : "Documentos SAT")"
+                   ClaveDestinatarios="@(CorreoFiel ? null : $"correo_archivos_sat:{EmpresaId}")"
                    OnCerrar="() => AdjuntosCorreo = []"
                    OnEnviado="t => Aviso = t" />
 
@@ -316,12 +320,10 @@
     private string AsuntoCorreo = "";
     private string MensajeCorreo = "";
 
-    private RenderFragment BotonCorreo(string clave) => @<button type="button" class="boton" disabled="@(Cargando != "")" @onclick="() => AbrirCorreo(clave)"
-                                                                   title="Enviar este documento por correo">
-        <i class="bi bi-envelope-fill icono-correo"></i> Correo
-    </button>;
+    /// <summary>El envío abierto es el de la e.firma: lleva la llave privada, así que no propone ni recuerda destinatarios.</summary>
+    private bool CorreoFiel;
 
-    /// <summary>Abre el envío con el documento de la ficha del botón (cif, opinion-sat u opinion-imss).</summary>
+    /// <summary>Abre el envío con el documento de la ficha del botón (fiel, cif, opinion-sat u opinion-imss).</summary>
     private void AbrirCorreo(string clave)
     {
         Error = "";
@@ -330,8 +332,24 @@
         string rfc = Rfc.Trim().ToUpperInvariant();
         var documentos = new List<(string Clave, AdjuntoCorreo Adjunto, string Etiqueta, string Valor)>();
 
+        CorreoFiel = clave == "fiel";
+
         try
         {
+            if (CorreoFiel)
+            {
+                if (ZipFiel(rfc) is not byte[] zip)
+                {
+                    Error = SinArchivosFiel;
+                    return;
+                }
+
+                documentos.Add(("fiel",
+                    new AdjuntoCorreo($"{rfc} e.firma.zip", "application/zip", zip),
+                    "e.firma",
+                    FechaVencimientoFiel is DateTime vence ? $"Vence {vence:dd/MM/yyyy}" : ".cer y .key"));
+            }
+
             if (clave == "cif" && Cif is not null && Constancias.RutaPdf(EmpresaId) is string rutaCif)
             {
                 documentos.Add(("cif",
@@ -351,7 +369,7 @@
                     opinion.Sentido + (opinion.FechaEmision is DateTime f ? $" · emitida {f:dd/MM/yyyy}" : "")));
             }
         }
-        catch (IOException ex)
+        catch (Exception ex)
         {
             Error = $"No se pudo leer un documento: {ex.Message}";
             return;
@@ -473,8 +491,31 @@
         <line x1="4" y1="10" x2="8" y2="10" stroke="#4a7cc0" />
     </svg>;
 
+    private const string SinArchivosFiel = "No se encontraron los archivos de la e.firma; vuelve a cargarlos en Accesos SAT.";
+
+    /// <summary>ZIP con el .cer y el .key de la e.firma ({RFC}.cer y {RFC}.key), sin la contraseña; null si falta alguno.</summary>
+    private byte[]? ZipFiel(string rfc)
+    {
+        if (CertificadosFiel.Leer(CertificadosEmpresa.RutaCer(rfc)) is not byte[] cer ||
+            CertificadosFiel.Leer(CertificadosEmpresa.RutaKey(rfc)) is not byte[] key)
+            return null;
+
+        using var memoria = new MemoryStream();
+
+        using (var zip = new System.IO.Compression.ZipArchive(memoria, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach ((string nombre, byte[] datos) in new[] { ($"{rfc}.cer", cer), ($"{rfc}.key", key) })
+            {
+                using Stream s = zip.CreateEntry(nombre).Open();
+                s.Write(datos);
+            }
+        }
+
+        return memoria.ToArray();
+    }
+
     /// <summary>
-    /// ZIP con el .cer y el .key de la e.firma ({RFC}.cer y {RFC}.key), sin la contraseña. Se baja por
+    /// Descarga el ZIP de la e.firma. Se baja por
     /// /api/descargas con un token de un solo uso del mismo usuario y el temporal se borra al bajarlo.
     /// </summary>
     private async Task DescargarFiel()
@@ -486,10 +527,9 @@
         {
             string rfc = Rfc.Trim().ToUpperInvariant();
 
-            if (CertificadosFiel.Leer(CertificadosEmpresa.RutaCer(rfc)) is not byte[] cer ||
-                CertificadosFiel.Leer(CertificadosEmpresa.RutaKey(rfc)) is not byte[] key)
+            if (ZipFiel(rfc) is not byte[] zip)
             {
-                Error = "No se encontraron los archivos de la e.firma; vuelve a cargarlos en Accesos SAT.";
+                Error = SinArchivosFiel;
                 return;
             }
 
@@ -497,14 +537,7 @@
             Directory.CreateDirectory(carpeta);
             string ruta = Path.Combine(carpeta, $"{Guid.NewGuid():N}.zip");
 
-            using (var zip = System.IO.Compression.ZipFile.Open(ruta, System.IO.Compression.ZipArchiveMode.Create))
-            {
-                foreach ((string nombre, byte[] datos) in new[] { ($"{rfc}.cer", cer), ($"{rfc}.key", key) })
-                {
-                    using Stream s = zip.CreateEntry(nombre).Open();
-                    await s.WriteAsync(datos);
-                }
-            }
+            await File.WriteAllBytesAsync(ruta, zip);
 
             string usuario = (await Acceso.ObtenerUsuarioActualAsync()).Identity?.Name ?? "";
             string token = Descargas.Registrar(ruta, $"{rfc} e.firma.zip", borrar: true, usuario);

@@ -128,7 +128,8 @@ cambiados de la carpeta de la empresa; clasifica emitido o recibido por el RFC d
   (estilos `wc-*`). Se relee al cambiar de empresa y también cuando cambian RFC, `TieneFiel` o la vigencia (alta o
   reemplazo de la e.firma). **Descargar e.firma** (`DescargarFiel`) arma un ZIP con `<RFC>.cer` y `<RFC>.key` (sin la
   contraseña) en `DescargasTemporales.CarpetaTemporal` y lo baja por `GET /api/descargas/{token}`: token de un solo
-  uso, del mismo usuario, y el temporal se borra al bajarlo. Disponible para todo usuario que ve la empresa.
+  uso, del mismo usuario, y el temporal se borra al bajarlo. **Correo** adjunta el mismo ZIP (`ZipFiel`) en
+  `EnviarCorreoModal`, sin proponer ni recordar destinatarios. Disponible para todo usuario que ve la empresa.
 - **Empresa activa** (`Components\Layout\EmpresaSelector.razor`): al abrir, la lista se desplaza a la empresa activa
   (`wwwroot\js\listas.js`, `mostrarOpcionLista`: mueve solo el `ul`, centrada al abrir y lo justo con ↑ ↓) y la marca
   en amarillo (`li.activa`). En Empresas, `EditarEmpresa` vuelve activa la empresa que se abre (si está activa).

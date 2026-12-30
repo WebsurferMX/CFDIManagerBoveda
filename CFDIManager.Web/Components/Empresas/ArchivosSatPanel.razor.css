@@ -500,11 +500,15 @@ html[data-theme="dark"] .as-vista-vacia { color: #6b7a90; }
     gap: 0.25rem;
 }
 
-.archivos-sat .boton {
+/* ::deep: también los que vienen de un componente (BotonCorreo). */
+.archivos-sat ::deep .boton {
     padding: 0 0.45rem;
     gap: 0.25rem;
     font-size: 0.75rem;
 }
+
+/* Correo de la e.firma: renglón propio, alineado con los de arriba. */
+.as-botones-fiel { padding: .1rem .85rem .7rem; }
 
 /* Descargar e.firma (encabezado de Certificados digitales): degradado verde azulado, como la ficha. */
 .archivos-sat .boton.as-boton-fiel,

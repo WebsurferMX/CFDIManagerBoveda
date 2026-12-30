@@ -1,0 +1,18 @@
+@* Botón "Correo" de las fichas (sobre de color y texto). La pantalla abre su EnviarCorreoModal en OnClick.
+   Estilos globales .boton e .icono-correo en wwwroot/css/tarjetas.css. *@
+<button type="button" class="boton @Clase" title="@Titulo" disabled="@Deshabilitado" @onclick="OnClick">
+    <i class="bi bi-envelope-fill icono-correo"></i> @Texto
+</button>
+
+@code {
+    [Parameter] public string Texto { get; set; } = "Correo";
+
+    /// <summary>Texto al pasar el mouse.</summary>
+    [Parameter] public string Titulo { get; set; } = "Enviar este documento por correo";
+
+    [Parameter] public bool Deshabilitado { get; set; }
+
+    [Parameter] public string? Clase { get; set; }
+
+    [Parameter] public EventCallback OnClick { get; set; }
+}

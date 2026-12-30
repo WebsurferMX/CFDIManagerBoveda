@@ -3,6 +3,13 @@
 Lo nuevo de CFDI Manager, de lo más reciente a lo más antiguo. La versión que tienes instalada aparece en el menú
 del usuario → **Acerca de**.
 
+## 30 de diciembre de 2026
+
+### e.firma por correo
+
+- En **Empresas** → **General**, la ficha Certificados digitales tiene el botón **Correo**: envía el `.cer` y el `.key`
+  en un ZIP, sin la contraseña. Los destinatarios se escriben cada vez.
+
 ## 29 de diciembre de 2026
 
 ### Importación a SINUBE y XML Azulejeras abren limpias

@@ -121,7 +121,8 @@ situación fiscal**, **Opinión de cumplimiento SAT** y **Opinión de cumplimien
   y muestra el certificado como la ventana **Certificado** de Windows, con sus pestañas **General**, **Detalles** y
   **Ruta de certificación**. **Instalar certificado...** descarga el `.cer`; al abrirlo, Windows ofrece instalarlo.
 - **Descargar e.firma** (arriba de la ficha) baja en un ZIP los dos archivos de la e.firma, el `.cer` y el `.key`,
-  con el RFC como nombre. La contraseña no va en el ZIP.
+  con el RFC como nombre. La contraseña no va en el ZIP. **Correo** envía ese mismo ZIP; ahí los destinatarios se
+  escriben cada vez.
 
 En la lista de **Empresas**, al abrir una empresa para modificarla, esa empresa pasa a ser la **Empresa activa** del
 encabezado.
