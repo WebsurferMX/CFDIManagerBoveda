@@ -569,9 +569,9 @@
                                 @if (elegido)
                                 {
                                     <div class="lados-correo">
-                                        <button type="button" @onclick='() => PrepararCorreo(tipo, "EMITIDO")'>Emitidos</button>
-                                        <button type="button" @onclick='() => PrepararCorreo(tipo, "RECIBIDO")'>Recibidos</button>
-                                        <button type="button" title="Emitidos y recibidos" @onclick='() => PrepararCorreo(tipo, "AMBOS")'>Ambos</button>
+                                        <button type="button" class="tono-azul" @onclick='() => PrepararCorreo(tipo, "EMITIDO")'>Emitidos</button>
+                                        <button type="button" class="tono-verde" @onclick='() => PrepararCorreo(tipo, "RECIBIDO")'>Recibidos</button>
+                                        <button type="button" class="tono-morado" title="Emitidos y recibidos" @onclick='() => PrepararCorreo(tipo, "AMBOS")'>Ambos</button>
                                     </div>
                                 }
                             }

@@ -809,15 +809,15 @@ td.ajusta { white-space: normal; }
 
 .lados-correo button {
     padding: .15rem .3rem;
-    border: 1px solid var(--bs-border-color);
+    border: 1px solid var(--tono);
     border-radius: .35rem;
-    background: transparent;
-    color: var(--bs-body-color);
+    background: var(--tono-fondo);
+    color: var(--tono-texto);
     font-size: .72rem;
     cursor: pointer;
 }
 
-.lados-correo button:hover { border-color: var(--bs-primary); color: var(--bs-primary); }
+.lados-correo button:hover { background: var(--tono); color: #fff; }
 
 .lados-correo button:focus-visible {
     outline: 2px solid var(--mud-palette-primary);

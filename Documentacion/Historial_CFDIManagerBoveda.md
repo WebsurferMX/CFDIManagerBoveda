@@ -980,6 +980,7 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | Administración de XML: menú Exportar a Excel | Pedido del usuario: los reportes de "Nvo. reporte de" pasan a Herramientas, en un submenú de Exportar a Excel junto con Resumen General. Los permisos por usuario no cambian (con solo Resumen General, el menú trae solo ese). La lista también decidía el adjunto de Enviar por correo: ahora se elige en su submenú. Servicio publicado el 30/12. | `cc01c93` |
 | Administración de XML: línea de los submenús | Pedido del usuario: la línea que une las opciones de Exportar a Excel y Enviar por correo termina en la última. Servicio publicado el 30/12. | `0192d86` |
 | Administración de XML: reportes en Enviar por correo | Aviso del usuario: "faltan reportes". La lista desplegable los escondía y no estaba Resumen General. Ahora el submenú los muestra todos; al elegir uno salen Emitidos / Recibidos / Ambos. Resumen General pide las empresas y se envía sin la imagen ni los datos de la empresa activa. Servicio publicado el 30/12. | `8a33178` |
+| Administración de XML: color en Enviar por correo | Pedido del usuario: Emitidos en azul, Recibidos en verde y Ambos en morado, con los tonos de la pantalla. | *sin commit* |
 
 ## Dónde está cada cosa
 
