@@ -1,3 +1,4 @@
+using System.Globalization;
 using CFDIParser.Models;
 using CFDIParser.Services;
 
@@ -104,18 +105,43 @@ public sealed class DescargaCiecService : IDisposable
     /// <summary>CFDI del periodo, día por día, marcando los que ya están en CFDI Manager.</summary>
     public Task<List<CfdiPortalSat>> BuscarAsync(
         EmpresaDto empresa, bool recibidos, DateTime desde, DateTime hasta, string estado, string rfcContraparte,
-        IProgress<string>? progreso, Action<string>? aviso, CancellationToken ct = default) =>
+        IProgress<string>? progreso, Action<string>? aviso, CancellationToken ct = default, bool retenciones = false) =>
         Bitacora.RegistrarAsync(TipoMovimiento.Entrada, "Descargas SAT", "Buscar CFDI en el portal del SAT", empresa.EmpresaId,
-            () => BuscarAsyncSinBitacora(empresa, recibidos, desde, hasta, estado, rfcContraparte, progreso, aviso, ct),
-            detalle: r => $"{r.Count} CFDI",
-            datos: $"{(recibidos ? "Recibidos" : "Emitidos")} del {desde:dd/MM/yyyy} al {hasta:dd/MM/yyyy}");
+            () => BuscarAsyncSinBitacora(empresa, recibidos, desde, hasta, estado, rfcContraparte, progreso, aviso, ct, retenciones),
+            detalle: r => $"{r.Count} {(retenciones ? "retenciones" : "CFDI")}",
+            datos: $"{(retenciones ? "Retenciones: " : "")}{(recibidos ? "Recibidos" : "Emitidos")} del {desde:dd/MM/yyyy} al {hasta:dd/MM/yyyy}");
 
-    private async Task<List<CfdiPortalSat>> BuscarAsyncSinBitacora(EmpresaDto empresa, bool recibidos, DateTime desde, DateTime hasta, string estado, string rfcContraparte, IProgress<string>? progreso, Action<string>? aviso, CancellationToken ct)
+    private async Task<List<CfdiPortalSat>> BuscarAsyncSinBitacora(EmpresaDto empresa, bool recibidos, DateTime desde, DateTime hasta, string estado, string rfcContraparte, IProgress<string>? progreso, Action<string>? aviso, CancellationToken ct, bool retenciones)
     {
         ValidarSesion(empresa);
 
         if (hasta < desde)
             throw new InvalidOperationException("La fecha final debe ser igual o posterior a la inicial.");
+
+        string contraparte = rfcContraparte.Trim().ToUpperInvariant();
+
+        if (retenciones)
+        {
+            List<CfdiPortalSat> encontradas;
+
+            try
+            {
+                encontradas = await _portal.ConsultarRetencionesAsync(recibidos, desde, hasta, estado, contraparte, progreso, aviso, ct);
+            }
+            catch (SesionSatExpiradaException)
+            {
+                // Vuelve a salir el captcha.
+                EmpresaSesion = null;
+                throw;
+            }
+
+            HashSet<string> existentes = _repo.ObtenerUuidsRetenciones(empresa.EmpresaId);
+
+            foreach (CfdiPortalSat retencion in encontradas)
+                retencion.YaImportado = existentes.Contains(retencion.Uuid);
+
+            return encontradas;
+        }
 
         var resultado = new List<CfdiPortalSat>();
         int dias = (hasta.Date - desde.Date).Days + 1;
@@ -125,7 +151,7 @@ public sealed class DescargaCiecService : IDisposable
             DateTime dia = desde.Date.AddDays(i);
             progreso?.Report($"Consultando {dia:dd/MM/yyyy} ({i + 1} de {dias})… {resultado.Count} CFDI encontrados");
 
-            resultado.AddRange(await _portal.ConsultarDiaAsync(recibidos, dia, estado, rfcContraparte.Trim().ToUpperInvariant(), aviso, ct));
+            resultado.AddRange(await _portal.ConsultarDiaAsync(recibidos, dia, estado, contraparte, aviso, ct));
         }
 
         foreach (CfdiPortalSat cfdi in resultado)
@@ -148,6 +174,7 @@ public sealed class DescargaCiecService : IDisposable
         ValidarSesion(empresa);
 
         var resultado = new ResultadoDescargaCiec();
+        DateTime consultado = DateTime.Now;
         string carpetaTemporal = CarpetaStorage.Ruta("Temporal", Guid.NewGuid().ToString("N"));
 
         Directory.CreateDirectory(carpetaTemporal);
@@ -224,6 +251,13 @@ public sealed class DescargaCiecService : IDisposable
                 // La limpieza temporal no debe ocultar el resultado.
             }
         }
+
+        // El XML no dice si la retención está cancelada; el portal sí.
+        _repo.AplicarEstadoRetenciones(empresa.EmpresaId, consultado, cfdis
+            .Where(c => c.Retencion && c.YaImportado && c.Estado != "")
+            .Select(c => (c.Uuid, c.Cancelado ? "Cancelado" : "Vigente",
+                DateTime.TryParse(c.FechaCancelacion, CultureInfo.GetCultureInfo("es-MX"), DateTimeStyles.None, out DateTime f) ? f : (DateTime?)null))
+            .ToList());
 
         return resultado;
     }

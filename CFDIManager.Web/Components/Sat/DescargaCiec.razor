@@ -46,6 +46,13 @@ else
                     <FechaInput @bind-Valor="Hasta" />
                 </div>
                 <div class="campo c2">
+                    <label>Documento</label>
+                    <select @bind="Documento" @bind:after="CambiarDocumento" disabled="@Ocupado">
+                        <option value="cfdi">CFDI</option>
+                        <option value="retenciones">Retenciones e Información de Pagos</option>
+                    </select>
+                </div>
+                <div class="campo c2">
                     <label>Descargar</label>
                     <select @bind="Tipo">
                         <option value="emitidos">Emitidos</option>
@@ -100,7 +107,7 @@ else
 
     @if (Resultados.Count > 0)
     {
-        <Ficha Titulo="@($"{Resultados.Count:N0} CFDI")" Icono="bi-list-check" Color="#15803d" SinPadding="true">
+        <Ficha Titulo="@($"{Resultados.Count:N0} {Unidad}")" Icono="bi-list-check" Color="#15803d" SinPadding="true">
             <Extra>
                 <span class="chip chip-warning">@Resultados.Count(r => !r.YaImportado) sin importar</span>
                 <span class="chip chip-secondary">@Resultados.Count(r => r.UrlXml == "") sin XML disponible</span>
@@ -132,7 +139,7 @@ else
                     <tbody>
                         @foreach (CfdiPortalSat c in Resultados.Take(1000))
                         {
-                            bool cancelado = c.Estado.Contains("Cancel", StringComparison.OrdinalIgnoreCase);
+                            bool cancelado = c.Cancelado;
                             <tr>
                                 <td class="uuid">@c.Uuid</td>
                                 <td class="num">@c.FechaEmision</td>
@@ -174,6 +181,9 @@ else
 
     private DateTime Desde;
     private DateTime Hasta;
+    private string Documento = "cfdi";
+    private bool Retenciones => Documento == "retenciones";
+    private string Unidad => Retenciones ? "retenciones" : "CFDI";
     private string Tipo = "emitidos";
     private string Estado = "-1";
     private string RfcContraparte = "";
@@ -228,6 +238,14 @@ else
         TieneCiec = EmpresaContext.TieneEmpresaActiva && Repo.ObtenerEmpresaSat(EmpresaContext.EmpresaId)?.TieneCiec == true;
     }
 
+    private void CambiarDocumento()
+    {
+        Resultados = new();
+        Avisos = new();
+        Mensaje = "";
+        MensajeError = false;
+    }
+
     private void SesionIniciada()
     {
         Mensaje = "Sesión iniciada en el SAT.";
@@ -244,9 +262,9 @@ else
 
             Resultados = await Ciec.BuscarAsync(
                 EmpresaContext.EmpresaActiva!, Tipo == "recibidos", Desde, Hasta, Estado, RfcContraparte,
-                progreso, a => Avisos.Add(a), ct);
+                progreso, a => Avisos.Add(a), ct, Retenciones);
 
-            Mensaje = $"{Resultados.Count} CFDI en el SAT del {Desde:dd/MM/yyyy} al {Hasta:dd/MM/yyyy}; {PorDescargar.Count} por descargar.";
+            Mensaje = $"{Resultados.Count} {Unidad} en el SAT del {Desde:dd/MM/yyyy} al {Hasta:dd/MM/yyyy}; {PorDescargar.Count} por descargar.";
         });
     }
 

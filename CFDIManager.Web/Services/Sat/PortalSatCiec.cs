@@ -22,6 +22,14 @@ public sealed class CfdiPortalSat
     /// <summary>Liga RecuperaCfdi.aspx del XML; vacía si el SAT no permite descargarlo (p. ej. recibido cancelado).</summary>
     public string UrlXml { get; init; } = "";
 
+    /// <summary>Viene del portal de Retenciones e Información de Pagos, no del de facturas.</summary>
+    public bool Retencion { get; init; }
+
+    /// <summary>Solo la da el portal de retenciones.</summary>
+    public string FechaCancelacion { get; init; } = "";
+
+    public bool Cancelado => Estado.Contains("Cancel", StringComparison.OrdinalIgnoreCase);
+
     public bool YaImportado { get; set; }
 }
 
@@ -31,7 +39,7 @@ public sealed class CfdiPortalSat
 /// captcha y formularios ASP.NET del portal). Cada consulta del portal regresa máximo 500 CFDI,
 /// por eso se consulta por día y, si llega al tope, por rangos de horas.
 /// </summary>
-public sealed class PortalSatCiec : IDisposable
+public sealed partial class PortalSatCiec : IDisposable
 {
     private const string UrlLogin = "https://cfdiau.sat.gob.mx/nidp/wsfed/ep?id=SATUPCFDiCon&sid=0&option=credential&sid=0";
     private const string UrlPortal = "https://portalcfdi.facturaelectronica.sat.gob.mx/";
@@ -193,15 +201,22 @@ public sealed class PortalSatCiec : IDisposable
         if (cfdi.UrlXml == "")
             throw new InvalidOperationException("El SAT no permite descargar este XML desde el portal.");
 
-        using HttpResponseMessage r = await _http.GetAsync(new Uri(new Uri(UrlPortal), cfdi.UrlXml), ct);
+        if (cfdi.Retencion)
+            await ValidarDescargaRetencionAsync(ct);
+
+        using HttpResponseMessage r = await _http.GetAsync(new Uri(new Uri(cfdi.Retencion ? UrlRetenciones : UrlPortal), cfdi.UrlXml), ct);
 
         if (EsLogin(r))
             throw new SesionSatExpiradaException();
 
         string xml = await r.Content.ReadAsStringAsync(ct);
 
-        if (!xml.Contains("Comprobante", StringComparison.Ordinal))
+        // Una retención es <retenciones:Retenciones>; basta "Retenciones" no sirve: también sale en las páginas del portal.
+        if (!xml.Contains(cfdi.Retencion ? ":Retenciones" : "Comprobante", StringComparison.Ordinal))
         {
+            if (cfdi.Retencion)
+                Diagnostico("ret-4-descarga.txt", $"HTTP {(int)r.StatusCode} {r.Content.Headers.ContentType}\n{xml}");
+
             // Lo que haya contestado el portal (aviso, límite, error), como texto corto para mostrarlo.
             string texto = System.Text.RegularExpressions.Regex.Replace(
                 System.Text.RegularExpressions.Regex.Replace(xml, "<(script|style)[^>]*>.*?</\\1>", " ",
