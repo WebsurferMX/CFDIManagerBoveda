@@ -95,7 +95,9 @@ public class EstadoDescargaAutomaticaSat
 ///    cada CFDI mientras sigue vigente (el SAT no entrega recibidos ya cancelados) y se recuperan los que el
 ///    SAT publica con retraso. Las descargas automáticas importan solo los UUID que no están en la bóveda;
 /// 4. los primeros DescargaAutomaticaSat:DiasCierre días del mes (3) lanza el cierre del mes anterior
-///    (CierreMesSatService) si todavía no se hizo.
+///    (CierreMesSatService) si todavía no se hizo;
+/// 5. una vez al día pide los metadatos de Retenciones e Información de Pagos y, si traen alguna que no está en la
+///    bóveda, su XML (ver <see cref="RetencionesAsync"/>).
 /// </summary>
 public class DescargaAutomaticaSatHostedService : BackgroundService
 {
@@ -323,7 +325,7 @@ public class DescargaAutomaticaSatHostedService : BackgroundService
         foreach ((bool recibidos, bool metadatos) in Tipos(sat))
         {
             List<SolicitudSatDto> cubiertas = automaticas
-                .Where(s => s.Recibidos == recibidos && s.Metadatos == metadatos && CubrePeriodo(s))
+                .Where(s => !s.Retenciones && s.Recibidos == recibidos && s.Metadatos == metadatos && CubrePeriodo(s))
                 .ToList();
 
             foreach ((DateTime inicio, DateTime fin) in PeriodosFaltantes(desde, ayer, cubiertas))
@@ -439,8 +441,101 @@ public class DescargaAutomaticaSatHostedService : BackgroundService
                 _log.LogInformation("Estado SAT de {Cantidad} CFDI de {Rfc} tomado de los metadatos.", conEstado, empresa.Rfc);
         }
 
+        // 6. Retenciones e Información de Pagos.
+        await RetencionesAsync(empresa, sat, descargas, automaticas, resultado, forzarVentana ? DateTime.Now : horarioVigente, forzarVentana, _log, ct);
+
         resultado.Pendientes = automaticas.Count(s => s.Pendiente);
     }
+
+    /// <summary>
+    /// Casi ninguna empresa tiene retenciones: se piden solo los metadatos, una vez al día, y el XML únicamente si
+    /// traen alguna que no está en la bóveda. Los metadatos cubren el ejercicio en curso (y siempre los últimos
+    /// <see cref="DiasRetenciones"/> días, para que en enero siga entrando diciembre), así también se ven las
+    /// cancelaciones. Los ejercicios anteriores se piden a mano en Descargas SAT.
+    /// </summary>
+    internal static async Task RetencionesAsync(
+        EmpresaDto empresa,
+        EmpresaSatDto sat,
+        ISatDescargaService descargas,
+        List<SolicitudSatDto> automaticas,
+        ResultadoDescargaAutomatica resultado,
+        DateTime? horario,
+        bool forzar,
+        ILogger log,
+        CancellationToken ct)
+    {
+        DateTime hoy = DateTime.Today;
+        DateTime desde = new[] { new DateTime(hoy.Year, 1, 1), hoy.AddDays(-DiasRetenciones) }.Min();
+
+        if (sat.DescargaDesde is DateTime primero && primero.Date > desde)
+            desde = primero.Date;
+
+        foreach ((bool recibidos, _) in Tipos(sat).Where(t => !t.Metadatos))
+        {
+            ct.ThrowIfCancellationRequested();
+
+            List<SolicitudSatDto> previas = automaticas
+                .Where(s => s.Retenciones && s.Recibidos == recibidos)
+                .OrderByDescending(s => s.Creada)
+                .ToList();
+
+            try
+            {
+                // Metadatos: si la de hoy falló, se intenta otra vez en el siguiente horario.
+                bool pedida = previas.Any(s => s.Metadatos && (s.Creada >= horario || (s.Creada.Date == hoy && CubrePeriodo(s))));
+
+                if (forzar || (horario is not null && !pedida))
+                    await PedirAsync(desde, DateTime.Now.AddMinutes(-5), metadatos: true);
+
+                // XML de lo que falte, una vez por cada lista de metadatos.
+                if (previas.FirstOrDefault(s => s.Metadatos && s.Estado == "Descargada") is not { } lista ||
+                    previas.Any(s => !s.Metadatos && s.Creada >= lista.Creada))
+                    continue;
+
+                // El SAT no entrega el XML de las recibidas canceladas.
+                List<DateTime> faltan = descargas.LeerMetadatos(empresa, lista.Id)
+                    .Where(m => !m.YaImportado && !(recibidos && m.Estatus == "Cancelado"))
+                    .Select(m => m.Fecha.Date)
+                    .ToList();
+
+                if (faltan.Count > 0)
+                    await PedirAsync(faltan.Min(), faltan.Max().AddDays(1).AddSeconds(-1), metadatos: false);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                log.LogWarning(ex, "No se pudieron pedir las retenciones {Tipo} de {Rfc}", recibidos ? "recibidas" : "emitidas", empresa.Rfc);
+                resultado.Aviso = $"Retenciones: {ex.Message}";
+            }
+
+            async Task PedirAsync(DateTime inicio, DateTime fin, bool metadatos)
+            {
+                SolicitudSatDto nueva = await descargas.CrearSolicitudAsync(
+                    empresa,
+                    new ParametrosSolicitudSat
+                    {
+                        FechaInicial = inicio,
+                        FechaFinal = fin,
+                        Recibidos = recibidos,
+                        Metadatos = metadatos,
+                        Retenciones = true
+                    },
+                    ct,
+                    automatica: true);
+
+                automaticas.Add(nueva);
+                resultado.SolicitudesNuevas++;
+
+                if (nueva.Estado == "Rechazada" && !CubrePeriodo(nueva))
+                    resultado.Aviso = $"{nueva.Descripcion}: {nueva.Mensaje}";
+            }
+        }
+    }
+
+    private const int DiasRetenciones = 31;
 
     /// <summary>Emitidos y Recibidos (XML) y, si se pidió, sus metadatos.</summary>
     private static IEnumerable<(bool Recibidos, bool Metadatos)> Tipos(

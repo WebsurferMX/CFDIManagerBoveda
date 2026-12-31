@@ -11,6 +11,7 @@
 @inject EmpresaContext EmpresaContext
 @inject PostgreSqlRepository Repo
 @inject RetencionesArchivos Archivos
+@inject RepresentacionRetencionService Pdf
 @inject DescargasTemporales Descargas
 @inject AccesoEmpresasService Acceso
 @inject IJSRuntime JS
@@ -82,7 +83,9 @@
                         <input placeholder="UUID, RFC, nombre o folio" @bind="Busqueda" @bind:event="oninput" />
                     </div>
                     <button type="button" class="boton" disabled="@(Activa is null)" @onclick="DescargarXml"><i class="bi bi-filetype-xml"></i>Descargar XML</button>
-                    <button type="button" class="boton" disabled="@(Visibles.Count == 0)" @onclick="DescargarZip"><i class="bi bi-file-earmark-zip"></i>ZIP</button>
+                    <button type="button" class="boton" disabled="@(Activa is null)" @onclick="AbrirPdf"><i class="bi bi-filetype-pdf"></i>Ver PDF</button>
+                    <button type="button" class="boton" disabled="@(Visibles.Count == 0)" @onclick="() => DescargarZip(false)"><i class="bi bi-file-earmark-zip"></i>ZIP de XML</button>
+                    <button type="button" class="boton" disabled="@(Visibles.Count == 0)" @onclick="() => DescargarZip(true)"><i class="bi bi-file-earmark-zip"></i>ZIP de PDF</button>
                 </Extra>
                 <ChildContent>
                     <div class="tabla-scroll">
@@ -178,15 +181,23 @@
         }
     }
 
-    private async Task DescargarZip()
+    private async Task AbrirPdf()
+    {
+        if (Activa is { } r)
+            await JS.InvokeVoidAsync("open", $"/api/empresa/{EmpresaContext.EmpresaId}/retencion/{r.RetencionId}/pdf", "_blank");
+    }
+
+    private async Task DescargarZip(bool pdf)
     {
         Error = "";
 
         try
         {
-            var (zip, faltantes) = Archivos.Zip(EmpresaContext.Rfc, Visibles);
+            string rfc = EmpresaContext.Rfc;
+            List<RetencionDto> lista = Visibles;
+            var (zip, faltantes) = await Task.Run(() => Archivos.Zip(rfc, lista, pdf ? Pdf.Generar : null));
             string usuario = (await Acceso.ObtenerUsuarioActualAsync()).Identity?.Name ?? "";
-            string token = Descargas.Registrar(zip, $"Retenciones_{EmpresaContext.Rfc}.zip", true, usuario);
+            string token = Descargas.Registrar(zip, $"Retenciones_{rfc}{(pdf ? "_PDF" : "")}.zip", true, usuario);
             await JS.InvokeVoidAsync("descargarUrl", $"/api/descargas/{token}");
 
             if (faltantes > 0)

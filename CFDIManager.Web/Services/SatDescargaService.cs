@@ -384,7 +384,8 @@ public class SatDescargaService : ISatDescargaService
 
         if (solicitud.Retenciones)
         {
-            await AplicarEstadoRetencionesAsync(empresa);
+            // Con metadatos nuevos basta aplicar esos; un XML nuevo puede estar en cualquiera de los anteriores.
+            await AplicarEstadoRetencionesAsync(empresa, solicitud.Metadatos ? solicitud.Id : null);
         }
 
         return solicitud;
@@ -394,10 +395,10 @@ public class SatDescargaService : ISatDescargaService
     /// El XML no dice si la retención está cancelada: se toma de los metadatos ya descargados, sin importar si
     /// llegaron antes o después que el XML (la base conserva el estado de la consulta más reciente).
     /// </summary>
-    private async Task AplicarEstadoRetencionesAsync(EmpresaDto empresa)
+    private async Task AplicarEstadoRetencionesAsync(EmpresaDto empresa, string? soloSolicitud)
     {
         foreach (SolicitudSatDto s in (await LeerTodasAsync(empresa.EmpresaId))
-                     .Where(s => s.Retenciones && s.Metadatos && s.Estado == "Descargada")
+                     .Where(s => s.Retenciones && s.Metadatos && s.Estado == "Descargada" && (soloSolicitud is null || s.Id == soloSolicitud))
                      .OrderBy(s => s.Creada))
         {
             _repo.AplicarEstadoRetenciones(
@@ -601,7 +602,9 @@ public class SatDescargaService : ISatDescargaService
 
             // Ventanas que se traslapan: lo que ya está en la bóveda ni se extrae ni se vuelve a importar.
             // Un solo query; la base guarda UUID en mayúsculas y minúsculas, por eso se compara en mayúsculas.
-            HashSet<string>? existentes = soloNuevos ? _repo.ObtenerUuidsEmpresa(empresa.EmpresaId) : null;
+            HashSet<string>? existentes = !soloNuevos ? null
+                : solicitud.Retenciones ? _repo.ObtenerUuidsRetenciones(empresa.EmpresaId)
+                : _repo.ObtenerUuidsEmpresa(empresa.EmpresaId);
 
             for (int i = 0; i < xmls.Count; i++)
             {

@@ -659,12 +659,16 @@ la empresa emitió o recibió. Se bajan en **Descargas SAT** eligiendo ese **Doc
 
 1. Filtra por emitidas o recibidas, ejercicio, clave de retención, o escribe un UUID, RFC, nombre o folio.
 2. Da clic en un renglón para ver su detalle y los datos del complemento.
-3. **Descargar XML** baja el renglón elegido y **ZIP**, todas las del filtro.
+3. **Descargar XML** y **Ver PDF** son del renglón elegido; **ZIP de XML** y **ZIP de PDF** llevan todas las del filtro.
+
+La descarga automática pide una vez al día las del ejercicio en curso (en enero, también las de diciembre). Las de
+ejercicios anteriores se piden a mano en **Descargas SAT**.
 
 El ejercicio es el del periodo de la retención, no el de su expedición. Las canceladas no entran en los totales; el
 **Estado SAT** sale de los **Metadatos**, y sin ellos dice "Sin validar".
 
-También están en **Administración de XML**, pestaña **Retenciones**, por fecha de expedición. No se cuentan en **Todos**.
+También están en **Administración de XML**, pestaña **Retenciones**, por fecha de expedición. La
+pestaña solo aparece si hay retenciones en el periodo, y no se cuentan en **Todos**.
 
 ## Administración de XML
 

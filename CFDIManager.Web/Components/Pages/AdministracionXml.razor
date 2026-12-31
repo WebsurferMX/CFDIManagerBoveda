@@ -20,6 +20,7 @@
 @inject CFDIManager.Web.Services.Storage.EstadoSincronizacionStorage Sincronizacion
 @inject RutaXmlService Rutas
 @inject RetencionesArchivos ArchivosRetenciones
+@inject RepresentacionRetencionService PdfRetenciones
 @inject PeriodoTrabajoService Periodo
 @inject CFDIManager.Web.Services.Sat.EstadoDescargaAutomaticaSat DescargaSat
 @inject CFDIManager.Web.Services.AdministracionXml.ValidacionSatSegundoPlano ValidacionesSat
@@ -139,8 +140,11 @@
                     }
                     else if (RetencionActiva is not null)
                     {
-                        <div class="vista-previa solo-xml">
+                        <div class="vista-previa">
                             <pre class="vista-xml" title="Doble clic para abrir el XML" @ondblclick="AbrirXml">@XmlVista</pre>
+                            <div class="vista-pdf-marco" title="Doble clic para abrir el PDF" @ondblclick="GenerarPdf">
+                                <img class="vista-pdf" src="@UrlRetencion("vista")" alt="Representación impresa" loading="lazy" />
+                            </div>
                         </div>
                     }
                     else
@@ -192,8 +196,8 @@
                 <div class="pestanas">
                     @foreach (var (clave, titulo, cantidad) in Pestanas)
                     {
-                        // Igual que la tarjeta: Nómina 1.1 solo si el filtro trae alguna (o si es la pestaña abierta).
-                        if (clave == "nomina11" && cantidad == 0 && Pestana != clave)
+                        // Igual que la tarjeta: Nómina 1.1 y Retenciones solo si el filtro trae alguna (o si es la pestaña abierta).
+                        if (clave is "nomina11" or "retenciones" && cantidad == 0 && Pestana != clave)
                         {
                             continue;
                         }
@@ -583,6 +587,7 @@
                     <div class="d-flex flex-wrap gap-2 mb-3">
                         <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Download"
                                    OnClick="DescargarXmlRetencion">Descargar XML</MudButton>
+                        <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.PictureAsPdf" OnClick="GenerarPdf">Ver PDF</MudButton>
                     </div>
                     <pre class="codigo">@TextoXml</pre>
                     break;
@@ -967,7 +972,7 @@
     /// En la pestaña Retenciones solo las que saben trabajar con ellas: las demás actúan sobre la tabla cfdi y
     /// tomarían todos los CFDI del periodo.
     /// </summary>
-    private static readonly string[] HerramientasRetenciones = ["xml-abrir-xml", "xml-importar", "xml-zip-xml", "xml-externos", "xml-direccion-datos"];
+    private static readonly string[] HerramientasRetenciones = ["xml-abrir-xml", "xml-generar-pdf", "xml-importar", "xml-zip-xml", "xml-zip-pdf", "xml-externos", "xml-direccion-datos"];
 
     private List<Tarea> HerramientasVisibles =>
         EnRetenciones ? HerramientasPermitidas.Where(t => HerramientasRetenciones.Contains(t.Clave)).ToList() : HerramientasPermitidas;
@@ -1368,7 +1373,10 @@
         }
     }
 
-    private async Task DescargarZipRetenciones()
+    private string UrlRetencion(string tipo) =>
+        $"/api/empresa/{EmpresaContext.EmpresaId}/retencion/{RetencionActiva?.RetencionId}/{tipo}";
+
+    private async Task DescargarZipRetenciones(bool pdf = false)
     {
         if (Retenciones.Count == 0)
         {
@@ -1378,9 +1386,11 @@
 
         try
         {
-            var (zip, faltantes) = ArchivosRetenciones.Zip(EmpresaContext.Rfc, Retenciones);
+            string rfc = EmpresaContext.Rfc;
+            List<RetencionDto> lista = Retenciones;
+            var (zip, faltantes) = await Task.Run(() => ArchivosRetenciones.Zip(rfc, lista, pdf ? PdfRetenciones.Generar : null));
             string usuario = (await Acceso.ObtenerUsuarioActualAsync()).Identity?.Name ?? "";
-            string token = Descargas.Registrar(zip, $"Retenciones_{EmpresaContext.Rfc}.zip", true, usuario);
+            string token = Descargas.Registrar(zip, $"Retenciones_{rfc}{(pdf ? "_PDF" : "")}.zip", true, usuario);
             await JS.InvokeVoidAsync("descargarUrl", $"/api/descargas/{token}");
 
             if (faltantes > 0)
@@ -1834,12 +1844,13 @@
                 f.Pestana = "";
             }
 
-            var (dias, totales, pag, filas, retenciones) = await Task.Run(() =>
+            var (dias, totales, pag, filas, retenciones, hayRetenciones) = await Task.Run(() =>
             {
                 // El número de cada día sigue a la pestaña, la búsqueda y "Filtrar".
                 List<(int Dia, int Cantidad)> d = new();
                 AdminXmlTotalesDto? t = totalesActuales;
                 List<RetencionDto> ret = retencionesActuales;
+                bool hay = true;
 
                 if (completa)
                 {
@@ -1851,6 +1862,11 @@
 
                     if (enRetenciones)
                     {
+                        hay = FiltrarRetenciones(todas, new AdminXmlFiltroDto
+                        {
+                            EmpresaId = f.EmpresaId, Clasificacion = f.Clasificacion, Anio = f.Anio, Meses = f.Meses, Acumular = f.Acumular
+                        }).Count > 0;
+
                         List<int> elegidos = f.Dias;
                         f.Dias = new();
                         ILookup<int, RetencionDto> porDia = FiltrarRetenciones(todas, f).ToLookup(r => r.FechaExpedicion.Day);
@@ -1863,7 +1879,7 @@
 
                 int paginas = Math.Max(1, ((t?.EnPestana ?? 0) + TamanoPagina - 1) / TamanoPagina);
                 int p = Math.Clamp(pagina, 0, paginas - 1);
-                return (d, t, p, enRetenciones ? new List<AdminXmlFilaDto>() : Repo.BuscarAdministracionXml(f, p, TamanoPagina), ret);
+                return (d, t, p, enRetenciones ? new List<AdminXmlFilaDto>() : Repo.BuscarAdministracionXml(f, p, TamanoPagina), ret, hay);
             });
 
             if (turno != _consulta)
@@ -1878,6 +1894,14 @@
                 Totales = totales;
                 Retenciones = retenciones;
                 _faltanTotales = false;
+
+                // Sin retenciones en el periodo la pestaña desaparece; si solo no coincide la búsqueda, se queda.
+                if (enRetenciones && !hayRetenciones)
+                {
+                    Pestana = "";
+                    await Consultar();
+                    return;
+                }
             }
 
             Pagina = pag;
@@ -2630,6 +2654,15 @@
 
     private async Task GenerarPdf()
     {
+        if (EnRetenciones)
+        {
+            if (RetencionActiva is null)
+                Avisar("Selecciona una retención en la tabla.", error: true);
+            else
+                await JS.InvokeVoidAsync("open", UrlRetencion("pdf"), "_blank");
+            return;
+        }
+
         if (!RequiereActiva()) return;
         await JS.InvokeVoidAsync("open", UrlCfdi(ActivaId, "pdf"), "_blank");
     }
@@ -2686,6 +2719,11 @@
 
     private Task DescargarZipPdf()
     {
+        if (EnRetenciones)
+        {
+            return DescargarZipRetenciones(pdf: true);
+        }
+
         AdminXmlFiltroDto f = FiltroAccion();
         return Ejecutar("ZIP de PDF", (p, ct) => Admin.ZipPdfAsync(EmpresaContext.EmpresaActiva!, f, p, ct), recargar: false,
             alTerminar: r => BajarZip(r, borrar: true));

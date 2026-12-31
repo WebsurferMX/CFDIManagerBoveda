@@ -99,13 +99,14 @@ public static class XmlRetencionParser
     private static XElement? ElementoComplemento(XElement raiz) =>
         Hijos(raiz, "Complemento").Elements().FirstOrDefault(e => e.Name.LocalName != "TimbreFiscalDigital");
 
-    private static IEnumerable<XElement> Hijos(XElement padre, string nombre) =>
+    public static IEnumerable<XElement> Hijos(XElement padre, string nombre) =>
         padre.Elements().Where(e => e.Name.LocalName == nombre);
 
-    private static XElement? Hijo(XElement? padre, string nombre) =>
+    public static XElement? Hijo(XElement? padre, string nombre) =>
         padre is null ? null : Hijos(padre, nombre).FirstOrDefault();
 
-    private static string Atributo(XElement? elemento, params string[] nombres) =>
+    /// <summary>El primero de los nombres que exista (sin distinguir mayúsculas); vacío si no está.</summary>
+    public static string Atributo(XElement? elemento, params string[] nombres) =>
         elemento?.Attributes()
             .FirstOrDefault(a => nombres.Contains(a.Name.LocalName, StringComparer.OrdinalIgnoreCase))?
             .Value.Trim() ?? "";
@@ -114,7 +115,7 @@ public static class XmlRetencionParser
         int.TryParse(valor, NumberStyles.Integer, CultureInfo.InvariantCulture, out int n) ? n : 0;
 
     /// <summary>Un importe ausente es 0; uno ilegible es error, para no guardar totales equivocados.</summary>
-    private static decimal Importe(XElement elemento, string nombre)
+    public static decimal Importe(XElement elemento, string nombre)
     {
         string valor = Atributo(elemento, nombre);
 

@@ -234,6 +234,7 @@ builder.Services.AddScoped<CFDIManager.Web.Services.Sat.DescargaArchivosSatServi
 builder.Services.AddSingleton<CatalogoLogosService>();
 
 builder.Services.AddScoped<RepresentacionImpresaService>();
+builder.Services.AddScoped<RepresentacionRetencionService>();
 builder.Services.AddSingleton<HtmlPdfService>();
 
 builder.Services.AddScoped<AdministracionXmlService>();
@@ -720,6 +721,39 @@ api.MapGet(
     "/empresa/{empresaId:long}/cfdi/{cfdiId:long}/vista",
     (long empresaId, long cfdiId, AdministracionXmlService admin) =>
         Results.File(admin.GenerarVistaPdf(new EmpresaDto { EmpresaId = empresaId }, cfdiId), "image/png"));
+
+// PDF de una retención (tabla aparte de los CFDI) y su primera página como imagen.
+api.MapGet(
+    "/empresa/{empresaId:long}/retencion/{retencionId:long}/{tipo:regex(^(pdf|vista)$)}",
+    (long empresaId, long retencionId, string tipo, bool? descargar, PostgreSqlRepository repo,
+     RetencionesArchivos archivos, RepresentacionRetencionService pdf, HttpContext http) =>
+    {
+        if (repo.ObtenerRetenciones(empresaId).FirstOrDefault(x => x.RetencionId == retencionId) is not { } r)
+            return Results.NotFound();
+
+        string ruta;
+
+        try
+        {
+            ruta = archivos.Ruta(r.Clasificacion == "EMITIDO" ? r.RfcEmisor : r.RfcReceptor, r);
+        }
+        catch (FileNotFoundException ex)
+        {
+            throw new InvalidOperationException(ex.Message);
+        }
+
+        if (tipo == "vista")
+            return Results.File(pdf.GenerarImagen(ruta), "image/png");
+
+        byte[] contenido = pdf.Generar(ruta);
+        Bitacora.Registrar(descargar == true ? TipoMovimiento.Salida : TipoMovimiento.Consulta, "Retenciones",
+            $"{(descargar == true ? "Descargar" : "Abrir")} PDF", $"UUID {r.Uuid}", empresaId);
+
+        var disposicion = new Microsoft.Net.Http.Headers.ContentDispositionHeaderValue(descargar == true ? "attachment" : "inline");
+        disposicion.SetHttpFileName(RepresentacionRetencionService.NombreArchivo(r));
+        http.Response.Headers.ContentDisposition = disposicion.ToString();
+        return Results.File(contenido, "application/pdf");
+    });
 
 // Archivo armado por la pantalla (ZIP de XML o PDF); el token es de un solo uso y del mismo usuario.
 api.MapGet(

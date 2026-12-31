@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using CFDIManager.Web.Services.AdministracionXml;
 using CFDIParser.Models;
 
 namespace CFDIManager.Web.Services;
@@ -17,11 +18,13 @@ public sealed class RetencionesArchivos(RutaXmlService rutas)
     }
 
     /// <summary>ZIP en Storage\Temporal (se borra al descargarlo). Regresa su ruta y cuántos XML faltaron.</summary>
-    public (string Zip, int Faltantes) Zip(string rfcEmpresa, IEnumerable<RetencionDto> retenciones)
+    /// <param name="pdf">Si se indica, en vez de los XML van sus PDF (recibe la ruta del XML).</param>
+    public (string Zip, int Faltantes) Zip(string rfcEmpresa, IEnumerable<RetencionDto> retenciones, Func<string, byte[]>? pdf = null)
     {
         string zip = CarpetaStorage.Ruta("Temporal", $"retenciones-{Guid.NewGuid():N}.zip");
         Directory.CreateDirectory(Path.GetDirectoryName(zip)!);
         int faltantes = 0;
+        var nombres = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         using ZipArchive archivo = ZipFile.Open(zip, ZipArchiveMode.Create);
 
@@ -29,7 +32,23 @@ public sealed class RetencionesArchivos(RutaXmlService rutas)
         {
             try
             {
-                archivo.CreateEntryFromFile(Ruta(rfcEmpresa, r), $"{r.Uuid}.xml");
+                string xml = Ruta(rfcEmpresa, r);
+
+                if (pdf is null)
+                {
+                    archivo.CreateEntryFromFile(xml, $"{r.Uuid}.xml");
+                    continue;
+                }
+
+                byte[] contenido = pdf(xml);
+                string nombre = RepresentacionRetencionService.NombreArchivo(r);
+
+                // Mismo emisor, folio y receptor en dos ejercicios: el segundo lleva su UUID.
+                if (!nombres.Add(nombre))
+                    nombre = $"{Path.GetFileNameWithoutExtension(nombre)}-{r.Uuid}.pdf";
+
+                using Stream entrada = archivo.CreateEntry(nombre, CompressionLevel.Fastest).Open();
+                entrada.Write(contenido);
             }
             catch (FileNotFoundException)
             {

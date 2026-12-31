@@ -142,7 +142,7 @@ public class RepresentacionImpresaService
     /// <summary>QR de verificación del SAT del CFDI (PNG).</summary>
     public static byte[] Qr(CfdiDto c) => GenerarQr(UrlVerificacion(c));
 
-    private static byte[] GenerarQr(string texto)
+    internal static byte[] GenerarQr(string texto)
     {
         using var generador = new QRCodeGenerator();
         using QRCodeData datos = generador.CreateQrCode(texto, QRCodeGenerator.ECCLevel.M);

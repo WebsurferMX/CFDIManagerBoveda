@@ -9,7 +9,11 @@ del usuario → **Acerca de**.
 
 - En **Descargas SAT**, **Documento** permite pedir **Retenciones e Información de Pagos** con la e.firma, emitidas o
   recibidas, en XML o metadatos.
-- **Administración de XML** tiene la pestaña **Retenciones**, con su XML y el detalle del complemento.
+- La **descarga automática** las pide una vez al día, las del ejercicio en curso. Las de ejercicios anteriores se piden
+  a mano en **Descargas SAT**.
+- **Administración de XML** tiene la pestaña **Retenciones**, con su XML y el detalle del complemento. Solo aparece si
+  hay retenciones en el periodo.
+- Tienen **PDF**, uno por uno o todas en un ZIP.
 - La opción nueva **Retenciones** del menú las consulta por ejercicio y clave, con los totales de ISR e IVA retenidos.
 - También se pueden importar a mano en **Importaciones**. No se suman a los totales de los CFDI, la DIOT ni el IVA.
 
