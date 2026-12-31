@@ -543,7 +543,7 @@
                         <div class="submenu">
                             @if (PuedeResumenGeneral)
                             {
-                                <button type="button" class="subherramienta" @onclick="AbrirResumenGeneral">Resumen General</button>
+                                <button type="button" class="subherramienta" @onclick="() => AbrirResumenGeneral(porCorreo: false)">Resumen General</button>
                             }
                             @if (PuedeExportar)
                             {
@@ -557,18 +557,24 @@
                     else if (abierto && t.Clave == "xml-enviar-correo")
                     {
                         <div class="submenu">
-                            @if (ReportesVisibles.Count > 0)
+                            @if (PuedeResumenGeneral)
                             {
-                                <select class="reporte-correo" aria-label="Reporte que se adjunta" title="Reporte que se adjunta" @bind="TipoReporte">
-                                    @foreach (var (tipo, nombre) in ReportesVisibles)
-                                    {
-                                        <option value="@tipo">@nombre</option>
-                                    }
-                                </select>
+                                <button type="button" class="subherramienta" @onclick="() => AbrirResumenGeneral(porCorreo: true)">Resumen General</button>
                             }
-                            <button type="button" class="subherramienta" @onclick='() => PrepararCorreo("EMITIDO")'>Emitidos</button>
-                            <button type="button" class="subherramienta" @onclick='() => PrepararCorreo("RECIBIDO")'>Recibidos</button>
-                            <button type="button" class="subherramienta" @onclick='() => PrepararCorreo("AMBOS")'>Emitidos y Recibidos</button>
+                            @foreach (var (tipo, nombre) in ReportesVisibles)
+                            {
+                                bool elegido = ReporteCorreo == tipo;
+                                <button type="button" class="subherramienta @(elegido ? "elegida" : "")" aria-expanded="@(elegido ? "true" : "false")"
+                                        @onclick='() => ReporteCorreo = elegido ? "" : tipo'>@nombre</button>
+                                @if (elegido)
+                                {
+                                    <div class="lados-correo">
+                                        <button type="button" @onclick='() => PrepararCorreo(tipo, "EMITIDO")'>Emitidos</button>
+                                        <button type="button" @onclick='() => PrepararCorreo(tipo, "RECIBIDO")'>Recibidos</button>
+                                        <button type="button" title="Emitidos y recibidos" @onclick='() => PrepararCorreo(tipo, "AMBOS")'>Ambos</button>
+                                    </div>
+                                }
+                            }
                         </div>
                     }
                 }
@@ -926,7 +932,7 @@
                             {
                                 <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
                             }
-                            Generar Excel (@ElegidasResumen.Count)
+                            @(ResumenPorCorreo ? "Enviar por correo" : "Generar Excel") (@ElegidasResumen.Count)
                         </MudButton>
                     </div>
                     break;
@@ -938,8 +944,8 @@
 
 <EnviarCorreoModal Visible="AdjuntosCorreo.Count > 0"
                    Adjuntos="AdjuntosCorreo"
-                   AsuntoSugerido="@($"Reporte de XML {EmpresaContext.NombreEmpresa}")"
-                   Datos="@([("Empresa", EmpresaContext.NombreEmpresa), ("RFC", EmpresaContext.Rfc)])"
+                   AsuntoSugerido="@CorreoAsunto"
+                   Datos="CorreoDatos"
                    EmpresaId="EmpresaContext.EmpresaId"
                    Imagen="ImagenCorreo"
                    ImagenEscala="CFDIManager.Web.Services.AdministracionXml.ResumenImagen.Escala"
@@ -1022,7 +1028,6 @@
                 _ => herramientas.Contains(t)
             })
             .ToList();
-        AjustarTipoReporte();
     }
 
     // Reportes permitidos que aplican al filtro: emisor en recibidos o receptor en emitidos; por mes con varios meses;
@@ -1048,16 +1053,6 @@
         }
 
         return Exportar(tipo);
-    }
-
-    private void AjustarTipoReporte()
-    {
-        List<(string Tipo, string Nombre)> visibles = ReportesVisibles;
-
-        if (visibles.Count > 0 && !visibles.Any(r => r.Tipo == TipoReporte))
-        {
-            TipoReporte = visibles.Any(r => r.Tipo == "general") ? "general" : visibles[0].Tipo;
-        }
     }
 
     private static Func<Task> Sincrona(Action accion) => () =>
@@ -1087,6 +1082,8 @@
     // Reporte en Excel listo para enviar por correo (mientras tenga archivos, el diálogo está abierto).
     private List<CFDIManager.Web.Services.Correo.AdjuntoCorreo> AdjuntosCorreo = [];
     private byte[]? ImagenCorreo;
+    private string CorreoAsunto = "";
+    private List<(string, string)> CorreoDatos = [];
 
     // ---------- Enviar CFDI: PDF (formato SINUBE) y XML, un correo por contraparte ----------
     private const int MaximoEnvioCfdi = 200;
@@ -1232,19 +1229,24 @@
     /// <summary>Herramienta con el submenú abierto (Exportar a Excel o Enviar por correo); uno a la vez.</summary>
     private string MenuAbierto = "";
 
-    private void AlternarMenu(string clave) => MenuAbierto = MenuAbierto == clave ? "" : clave;
+    /// <summary>Reporte elegido en el menú Enviar por correo: muestra Emitidos / Recibidos / Ambos.</summary>
+    private string ReporteCorreo = "";
+
+    private void AlternarMenu(string clave)
+    {
+        MenuAbierto = MenuAbierto == clave ? "" : clave;
+        ReporteCorreo = "";
+    }
 
     /// <param name="lados">"EMITIDO", "RECIBIDO" o "AMBOS": qué reportes van adjuntos (Emitidos siempre primero).</param>
-    private async Task PrepararCorreo(string lados)
+    private async Task PrepararCorreo(string reporte, string lados)
     {
         MenuAbierto = "";
 
-        // El correo adjunta el reporte elegido: debe ser uno de los asignados al usuario.
-        AjustarTipoReporte();
-
-        if (!ReportesVisibles.Any(r => r.Tipo == TipoReporte))
+        // Debe ser uno de los asignados al usuario.
+        if (!ReportesVisibles.Any(r => r.Tipo == reporte))
         {
-            Avisar("No tienes asignado ningún reporte para adjuntar.", error: true);
+            Avisar("No tienes asignado ese reporte.", error: true);
             return;
         }
 
@@ -1252,7 +1254,6 @@
         {
             const string tipoExcel = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
             EmpresaDto empresa = EmpresaContext.EmpresaActiva!;
-            string reporte = TipoReporte;
             List<CFDIManager.Web.Services.Correo.AdjuntoCorreo> adjuntos = [];
 
             foreach (string lado in lados == "AMBOS" ? new[] { "EMITIDO", "RECIBIDO" } : new[] { lados })
@@ -1298,6 +1299,8 @@
             bool claroCorreo = await JS.InvokeAsync<string>("cfdiTheme.current") == "light";
             ImagenCorreo = await GenerarImagenResumen(empresa, "debajo", claroCorreo);
 
+            CorreoAsunto = $"Reporte de XML {EmpresaContext.NombreEmpresa}";
+            CorreoDatos = [("Empresa", EmpresaContext.NombreEmpresa), ("RFC", EmpresaContext.Rfc)];
             AdjuntosCorreo = adjuntos;
         }
         catch (Exception ex)
@@ -1319,8 +1322,6 @@
     private string Busqueda = "";
     private string Filtrar = "";
     private string Pestana = "";
-    /// <summary>El que adjunta Enviar por correo.</summary>
-    private string TipoReporte = "general";
 
     // ---------- tabla ----------
     private List<AdminXmlFilaDto> Filas = new();
@@ -1837,8 +1838,6 @@
 
     private Task Consultar()
     {
-        // Agrupado por mes solo aplica con varios meses (o acumulado); el elegido debe estar entre los visibles.
-        AjustarTipoReporte();
         Marcadas.Clear();
         TodoElFiltro = false;
         _faltanTotales = true;
@@ -1964,11 +1963,6 @@
     {
         Clasificacion = c;
 
-        // Por emisor solo aplica a recibidos y por receptor a emitidos.
-        if (TipoReporte is "agrupado:emisor" or "agrupado:receptor")
-        {
-            TipoReporte = c == "RECIBIDO" ? "agrupado:emisor" : "agrupado:receptor";
-        }
 
         return CargarOpciones();
     }
@@ -2569,12 +2563,14 @@
     private HashSet<long> ElegidasResumen = [];
     private string BuscarEmpresaResumen = "";
     private bool GenerandoResumen;
+    private bool ResumenPorCorreo;
 
     private IEnumerable<EmpresaDto> EmpresasResumenVisibles => VistaEmpresas.Buscar(EmpresasResumen, BuscarEmpresaResumen);
 
-    private async Task AbrirResumenGeneral()
+    private async Task AbrirResumenGeneral(bool porCorreo)
     {
         MenuAbierto = "";
+        ResumenPorCorreo = porCorreo;
 
         if (Anio is null)
         {
@@ -2633,8 +2629,23 @@
             });
 
             string meses = MesesElegidos.Count > 0 ? "_" + string.Join("-", MesesElegidos.Order().Select(m => m.ToString("00"))) : "";
-            await JS.DescargarArchivoAsync($"Resumen_General_{Anio}{meses}.xlsx",
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Convert.ToBase64String(contenido));
+            string nombre = $"Resumen_General_{Anio}{meses}.xlsx";
+            const string tipoExcel = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+            if (ResumenPorCorreo)
+            {
+                // Puede ser de varias empresas: sin la imagen ni los datos de la activa.
+                ImagenCorreo = null;
+                CorreoAsunto = $"Resumen General {periodo}";
+                CorreoDatos = empresas.Count == 1
+                    ? [("Empresa", empresas[0].NombreParaMostrar), ("RFC", empresas[0].Rfc), ("Periodo", periodo)]
+                    : [("Empresas", empresas.Count.ToString("N0")), ("Periodo", periodo)];
+                CerrarModal();
+                AdjuntosCorreo = [new(nombre, tipoExcel, contenido)];
+                return;
+            }
+
+            await JS.DescargarArchivoAsync(nombre, tipoExcel, Convert.ToBase64String(contenido));
         }
         catch (Exception ex)
         {
