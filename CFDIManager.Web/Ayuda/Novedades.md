@@ -17,6 +17,8 @@ del usuario → **Acerca de**.
   **Columnas**.
 - **Enviar CFDI** también manda retenciones: el PDF y el XML, un correo por receptor.
 - El correo de **Enviar CFDI** muestra el nombre y el RFC del **receptor**, en retenciones y en los demás CFDI.
+- **Enviar CFDI** tiene **Todos en un solo correo**: manda juntos los comprobantes de varios receptores a los correos que
+  escribas. Abajo se ve cuántos CFDI van en cuántos correos.
 - Los ZIP de XML y PDF llevan solo las marcadas; sin marcas, todas las del filtro.
 
 ## 30 de diciembre de 2026

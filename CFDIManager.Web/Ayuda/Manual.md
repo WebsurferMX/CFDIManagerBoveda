@@ -718,7 +718,7 @@ El panel **Herramientas**, a la derecha de la pantalla:
 | **Exportar a Excel** → **Resumen General** | Eliges cuáles de tus empresas incluir (vienen todas marcadas) y genera un Excel con una hoja por empresa (la hoja lleva su RFC): cantidad, subtotal y total por tipo de comprobante del periodo elegido, con una tabla de emitidos y otra de recibidos |
 | **Imagen del resumen** | Una imagen con los totales para pegar en un correo o en WhatsApp |
 | **Enviar por correo** | Abre un menú con los mismos reportes: elige uno y después **Emitidos**, **Recibidos** o **Ambos**; se manda en Excel con la imagen del resumen. En **Resumen General** eliges las empresas y se manda solo el Excel |
-| **Enviar CFDI** | Manda a cada cliente o proveedor el PDF y XML de sus comprobantes (hasta 200 a la vez) |
+| **Enviar CFDI** | Manda a cada cliente o proveedor el PDF y XML de sus comprobantes (hasta 200 a la vez), un correo por cada uno. Con **Todos en un solo correo** van todos juntos a los correos que escribas en **Para** |
 | **Abrir XML** / **Generar PDF** | El XML o el PDF del renglón elegido |
 | **Valida Estado SAT** | Revisa en el SAT si siguen vigentes |
 | **Localizar XML** | Abre el Explorador de Windows con el archivo marcado |

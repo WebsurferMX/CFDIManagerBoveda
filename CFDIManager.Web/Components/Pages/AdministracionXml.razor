@@ -781,6 +781,19 @@
                     else
                     {
                         <CFDIManager.Web.Components.Correo.RemitenteEnvio Remitente="@RemitenteEnvio" Propia="CuentaPropiaEnvio" Clase="mb-2" />
+                        @if (GruposEnvio.Count > 1)
+                        {
+                            <MudSwitch T="bool" @bind-Value="EnvioJunto" Disabled="@EnviandoCfdi" Size="Size.Small" Color="Color.Primary"
+                                       Label="Todos en un solo correo" Class="mb-2" />
+                        }
+                        @if (EnvioJunto)
+                        {
+                            <div class="d-flex align-items-center gap-2 mb-3">
+                                <MudTextField T="string" @bind-Value="ParaJunto" Disabled="@EnviandoCfdi" Label="Para"
+                                              Variant="Variant.Outlined" Margin="Margin.Dense" />
+                                @ResultadoEnvio(ResultadoJunto)
+                            </div>
+                        }
                         <MudSimpleTable Dense="true" Elevation="0" Outlined="true" Class="mb-3">
                             <thead>
                                 <tr>
@@ -788,8 +801,11 @@
                                     <th>Para</th>
                                     <th class="num">CFDI</th>
                                     <th class="num">Total</th>
-                                    <th style="min-width: 18rem">Correo</th>
-                                    <th></th>
+                                    @if (!EnvioJunto)
+                                    {
+                                        <th style="min-width: 18rem">Correo</th>
+                                        <th></th>
+                                    }
                                 </tr>
                             </thead>
                             <tbody>
@@ -803,24 +819,18 @@
                                         </td>
                                         <td class="num small" title="@string.Join(", ", g.Cfdis.Select(x => $"{x.Serie}{x.Folio}"))">@g.Cfdis.Count</td>
                                         <td class="num small">@g.Total.ToString("C2")</td>
-                                        <td class="correos">
-                                            <MudTextField T="string" @bind-Value="g.Para" Placeholder="Sin correo en SINUBE" Disabled="@EnviandoCfdi"
-                                                          Variant="Variant.Outlined" Margin="Margin.Dense"
-                                                          HelperText="@(g.Origen == "SINUBE" ? "Del catálogo de clientes de SINUBE" : "SINUBE no tiene correo para este cliente")" />
-                                            <MudTextField T="string" @bind-Value="g.Adicionales" Placeholder="Correos adicionales" Disabled="@EnviandoCfdi"
-                                                          Variant="Variant.Outlined" Margin="Margin.Dense"
-                                                          HelperText="Adicionales: se recuerdan para este RFC; si los dejas vacíos, se borran" />
-                                        </td>
-                                        <td class="small">
-                                            @if (g.Resultado == "Enviado")
-                                            {
-                                                <MudChip T="string" Size="Size.Small" Color="Color.Success">Enviado</MudChip>
-                                            }
-                                            else if (g.Resultado != "")
-                                            {
-                                                <span class="mal">@g.Resultado</span>
-                                            }
-                                        </td>
+                                        @if (!EnvioJunto)
+                                        {
+                                            <td class="correos">
+                                                <MudTextField T="string" @bind-Value="g.Para" Placeholder="Sin correo en SINUBE" Disabled="@EnviandoCfdi"
+                                                              Variant="Variant.Outlined" Margin="Margin.Dense"
+                                                              HelperText="@(g.Origen == "SINUBE" ? "Del catálogo de clientes de SINUBE" : "SINUBE no tiene correo para este cliente")" />
+                                                <MudTextField T="string" @bind-Value="g.Adicionales" Placeholder="Correos adicionales" Disabled="@EnviandoCfdi"
+                                                              Variant="Variant.Outlined" Margin="Margin.Dense"
+                                                              HelperText="Adicionales: se recuerdan para este RFC; si los dejas vacíos, se borran" />
+                                            </td>
+                                            <td class="small">@ResultadoEnvio(g.Resultado)</td>
+                                        }
                                     </tr>
                                 }
                             </tbody>
@@ -866,15 +876,15 @@
                         </div>
 
                         <div class="d-flex align-items-center gap-2">
-                            <span class="small secundario">PDF y XML de cada CFDI · un correo por destinatario</span>
+                            <span class="small secundario">PDF y XML de cada CFDI · @GruposPorEnviar.Sum(g => g.Cfdis.Count) CFDI en @CorreosPorEnviar correo(s)@(EnvioJunto ? "" : ", uno por destinatario")</span>
                             <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="ms-auto" OnClick="EnviarCfdis"
-                                       Disabled="@(EnviandoCfdi || !GruposEnvio.Any(g => g.Enviar && g.Resultado != "Enviado"))"
+                                       Disabled="@(EnviandoCfdi || CorreosPorEnviar == 0)"
                                        StartIcon="@(EnviandoCfdi ? null : Icons.Material.Filled.Send)">
                                 @if (EnviandoCfdi)
                                 {
                                     <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
                                 }
-                                Enviar @GruposEnvio.Count(g => g.Enviar && g.Resultado != "Enviado") correo(s)
+                                Enviar @CorreosPorEnviar correo(s)
                             </MudButton>
                         </div>
                     }
@@ -1109,6 +1119,29 @@
     private bool CopiaParaMiEnvio;
     private string MensajeEnvio = "Buen día:\nTe envío los comprobantes fiscales (PDF y XML) adjuntos.\nSaludos.";
 
+    // "Todos en un solo correo": los CFDI de todas las contrapartes a los correos de ParaJunto.
+    private bool EnvioJunto;
+    private string ParaJunto = "";
+    private string ResultadoJunto = "";
+
+    private IEnumerable<GrupoEnvioCfdi> GruposPorEnviar => EnvioJunto
+        ? GruposEnvio.Where(g => g.Enviar && ResultadoJunto != "Enviado")
+        : GruposEnvio.Where(g => g.Enviar && g.Resultado != "Enviado");
+
+    private int CorreosPorEnviar => EnvioJunto ? Math.Min(1, GruposPorEnviar.Count()) : GruposPorEnviar.Count();
+
+    private static RenderFragment ResultadoEnvio(string resultado) =>
+        @<text>
+            @if (resultado == "Enviado")
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Success">Enviado</MudChip>
+            }
+            else if (resultado != "")
+            {
+                <span class="mal small">@resultado</span>
+            }
+        </text>;
+
     private static string ClaveCcEnvio(long empresaId) => $"correo_cfdi_cc:{empresaId}";
 
     // Formatos de impresión de SINUBE (su plantilla vigente); "" es el formato propio. Se recuerdan por empresa.
@@ -1158,6 +1191,9 @@
         }
 
         GruposEnvio = [];
+        EnvioJunto = false;
+        ResultadoJunto = "";
+        ParaJunto = EnvioCfdi.CorreosJunto(empresa);
         // CC que la empresa usa siempre (p. ej. sus propios correos de ventas): el último capturado.
         CcEnvio = Repo.ObtenerConfiguracionApp(ClaveCcEnvio(empresa.EmpresaId)) ?? "";
 
@@ -1220,7 +1256,29 @@
                 Repo.GuardarConfiguracionApp(ClaveFormatoEnvio(empresa.EmpresaId, SinubeDatosService.FormatoPago), FormatoPagoEnvio);
         }
 
-        foreach (GrupoEnvioCfdi g in GruposEnvio.Where(g => g.Enviar && g.Resultado != "Enviado"))
+        if (EnvioJunto)
+        {
+            ResultadoJunto = "Enviando…";
+            StateHasChanged();
+
+            try
+            {
+                GrupoEnvioCfdi junto = EnvioCfdiService.Juntar(GruposEnvio.Where(g => g.Enviar), ParaJunto);
+                await EnvioCfdi.EnviarAsync(empresa, junto, cc, MensajeEnvio, enviadoPor, formatoCfdi, formatoPago, UsuarioEnvio);
+                ResultadoJunto = "Enviado";
+                Avisar($"{junto.Cfdis.Count} CFDI enviados en un solo correo.");
+            }
+            catch (Exception ex)
+            {
+                ResultadoJunto = ex.Message;
+                Avisar("No se envió el correo.", error: true);
+            }
+
+            EnviandoCfdi = false;
+            return;
+        }
+
+        foreach (GrupoEnvioCfdi g in GruposPorEnviar.ToList())
         {
             g.Resultado = "Enviando…";
             StateHasChanged();

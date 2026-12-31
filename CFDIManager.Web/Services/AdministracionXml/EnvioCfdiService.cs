@@ -16,6 +16,9 @@ public sealed class GrupoEnvioCfdi
     public string Nombre { get; init; } = "";
     public List<AdminXmlFilaDto> Cfdis { get; init; } = [];
 
+    /// <summary>Las contrapartes que se juntaron en este correo ("Todos en un solo correo"); vacío en el envío normal.</summary>
+    public IReadOnlyList<GrupoEnvioCfdi> Partes { get; init; } = [];
+
     /// <summary>Correo(s) del catálogo de clientes de SINUBE, separados por coma (editables, no se guardan).</summary>
     public string Para { get; set; } = "";
 
@@ -63,6 +66,25 @@ public class EnvioCfdiService(
 {
     /// <summary>TipoCfdi con que viajan aquí las Retenciones e Información de Pagos (no es un tipo del SAT).</summary>
     public const string TipoRetencion = "RET";
+
+    /// <summary>Con qué se recuerda el destinatario de "Todos en un solo correo" (en lugar del RFC de la contraparte).</summary>
+    private const string ClaveJunto = "TODOS";
+
+    /// <summary>Último destinatario de "Todos en un solo correo" en la empresa.</summary>
+    public string CorreosJunto(EmpresaDto empresa) => repo.ObtenerConfiguracionApp(ClaveCorreo(empresa.EmpresaId, ClaveJunto)) ?? "";
+
+    /// <summary>Un solo correo con los CFDI de varias contrapartes, solo para los correos indicados (no los de cada una).</summary>
+    public static GrupoEnvioCfdi Juntar(IEnumerable<GrupoEnvioCfdi> grupos, string correos)
+    {
+        List<GrupoEnvioCfdi> partes = grupos.ToList();
+        return new GrupoEnvioCfdi
+        {
+            Clave = ClaveJunto,
+            Cfdis = partes.SelectMany(g => g.Cfdis).ToList(),
+            Partes = partes,
+            Adicionales = correos
+        };
+    }
 
     private static string ClaveCorreo(long empresaId, string clave) => $"correo_cfdi:{empresaId}:{clave.Trim().ToUpperInvariant()}";
 
@@ -220,15 +242,17 @@ public class EnvioCfdiService(
             throw new InvalidOperationException("Escribe al menos un correo.");
 
         var adjuntos = new List<AdjuntoCorreo>();
-        ClienteSinube? s = grupo.Sinube;
-        var cliente = new DatosClientePdf(
-            grupo.NombreComercial, s?.CodigoAux ?? "", RefBancaria: s?.RefBancaria ?? "", Correo: s?.Email ?? "",
-            Fiscal: s?.Fiscal, Envio: s?.Envio, Emisor: grupo.DireccionEmisor);
-
         var mesesRevisados = new HashSet<DateTime>();
 
-        foreach (AdminXmlFilaDto x in grupo.Cfdis)
+        // Cada PDF lleva los datos de SINUBE de su propia contraparte, también cuando van juntas.
+        IReadOnlyList<GrupoEnvioCfdi> partes = grupo.Partes.Count > 0 ? grupo.Partes : [grupo];
+        foreach (var (parte, x) in partes.SelectMany(p => p.Cfdis.Select(x => (p, x))))
         {
+            ClienteSinube? s = parte.Sinube;
+            var cliente = new DatosClientePdf(
+                parte.NombreComercial, s?.CodigoAux ?? "", RefBancaria: s?.RefBancaria ?? "", Correo: s?.Email ?? "",
+                Fiscal: s?.Fiscal, Envio: s?.Envio, Emisor: parte.DireccionEmisor);
+
             string ruta = RutaXmlLocal.Resolver(x.RutaXml);
             if (!File.Exists(ruta))
                 throw new FileNotFoundException($"No se encontró el XML de {Nombre(x)}.");
@@ -243,6 +267,9 @@ public class EnvioCfdiService(
             adjuntos.Add(new AdjuntoCorreo($"{nombre}.xml", "application/xml", xml));
         }
 
+        if (adjuntos.Sum(a => (long)a.Contenido.Length) > CorreoService.LimiteAdjuntosBytes)
+            throw new InvalidOperationException("Los adjuntos superan 20 MB; envía menos comprobantes por correo.");
+
         string emisor = empresa.NombreParaMostrar;
         bool sonRetenciones = grupo.Cfdis.All(x => x.TipoCfdi == TipoRetencion);
         string asunto = grupo.Cfdis.Count == 1
@@ -250,11 +277,7 @@ public class EnvioCfdiService(
             : $"{grupo.Cfdis.Count} {(sonRetenciones ? "retenciones" : "CFDI")} · {emisor}";
 
         var parrafos = mensaje.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
-        List<(string, string)> datos = DatosReceptor(grupo.Cfdis);
-        foreach (AdminXmlFilaDto x in grupo.Cfdis.Take(20))
-            datos.Add(($"{Tipo(x.TipoCfdi)} {Folio(x)}", $"{(x.TipoCfdi == "P" ? x.MontoTotalPagos ?? 0 : x.Total):C2} · {x.FechaEmision:dd/MM/yyyy}"));
-        if (grupo.Cfdis.Count > 20)
-            datos.Add(("…", $"{grupo.Cfdis.Count - 20} más en los adjuntos"));
+        List<(string, string)> datos = DatosComprobantes(grupo);
 
         (string html, string texto) = PlantillaCorreo.Construir(new PlantillaCorreo.Contenido
         {
@@ -308,6 +331,26 @@ public class EnvioCfdiService(
         }
 
         return File.Exists(archivo) ? archivo : null;
+    }
+
+    /// <summary>Tarjeta del correo: el receptor y los comprobantes; si van varias contrapartes, cada renglón dice de quién es.</summary>
+    internal static List<(string, string)> DatosComprobantes(GrupoEnvioCfdi grupo)
+    {
+        const int maximo = 20;
+        IReadOnlyList<GrupoEnvioCfdi> partes = grupo.Partes.Count > 0 ? grupo.Partes : [grupo];
+        List<(string, string)> datos = DatosReceptor(grupo.Cfdis);
+
+        foreach (var (parte, x) in partes.SelectMany(p => p.Cfdis.Select(x => (p, x))).Take(maximo))
+        {
+            string deQuien = partes.Count > 1 ? $"{(parte.Nombre.Trim() is { Length: > 0 } n ? n : parte.Rfc)} · " : "";
+            datos.Add(($"{Tipo(x.TipoCfdi)} {Folio(x)}",
+                $"{deQuien}{(x.TipoCfdi == "P" ? x.MontoTotalPagos ?? 0 : x.Total):C2} · {x.FechaEmision:dd/MM/yyyy}"));
+        }
+
+        if (grupo.Cfdis.Count > maximo)
+            datos.Add(("…", $"{grupo.Cfdis.Count - maximo} más en los adjuntos"));
+
+        return datos;
     }
 
     /// <summary>
