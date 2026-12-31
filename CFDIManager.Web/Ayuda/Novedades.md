@@ -18,6 +18,8 @@ del usuario → **Acerca de**.
 
 ### Administración de XML
 
+- **Exportar a Excel** es ahora un menú de **Herramientas** con el **Resumen General** y todos los reportes: un clic
+  descarga el que elijas. Sustituye a la lista **Nvo. reporte de**. En **Enviar por correo** eliges el reporte ahí mismo.
 - Las pestañas sin comprobantes ya no se muestran. El resumen de abajo sigue mostrando los totales por tipo.
 
 ### e.firma por correo

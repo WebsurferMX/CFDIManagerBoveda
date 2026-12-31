@@ -166,20 +166,6 @@
                                   Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Clearable="true" />
                 </div>
 
-                @* Solo los reportes asignados al usuario (Configuración → Usuarios → Reportes de XML). *@
-                @if (ReportesVisibles.Count > 0 && !EnRetenciones)
-                {
-                    <div class="campo reporte">
-                        <MudSelect T="string" @bind-Value="TipoReporte" Label="Nvo. reporte de" Variant="Variant.Outlined" Margin="Margin.Dense"
-                                   Dense="true">
-                            @foreach (var (tipo, nombre) in ReportesVisibles)
-                            {
-                                <MudSelectItem Value="@tipo">@nombre</MudSelectItem>
-                            }
-                        </MudSelect>
-                    </div>
-                }
-
                 <div class="progreso" role="progressbar" aria-label="Progreso del proceso">
                     <MudProgressLinear Value="@(Proceso is { Total: > 0 } p ? (p.Hechos * 100.0 / p.Total) : 0)" Striped="EnProceso"
                                        Color="Color.Primary" Class="barra" />
@@ -543,16 +529,43 @@
                 @foreach (Tarea t in HerramientasVisibles)
                 {
                     var (tono, accion) = AccionesHerramientas[t.Clave];
-                    <button type="button" class="herramienta" @onclick="accion" aria-expanded="@(t.Clave == "xml-enviar-correo" ? MenuCorreoAbierto.ToString().ToLowerInvariant() : null)">
+                    bool esMenu = t.Clave is "xml-exportar-excel" or "xml-enviar-correo";
+                    bool abierto = MenuAbierto == t.Clave;
+                    <button type="button" class="herramienta" @onclick="accion" aria-expanded="@(esMenu ? abierto.ToString().ToLowerInvariant() : null)">
                         <span class="ic tono-@tono"><i class="bi @t.Icono"></i></span>@t.Nombre
-                        @if (t.Clave == "xml-enviar-correo")
+                        @if (esMenu)
                         {
-                            <i class="bi @(MenuCorreoAbierto ? "bi-chevron-up" : "bi-chevron-down") ms-auto flecha"></i>
+                            <i class="bi @(abierto ? "bi-chevron-up" : "bi-chevron-down") ms-auto flecha"></i>
                         }
                     </button>
-                    @if (t.Clave == "xml-enviar-correo" && MenuCorreoAbierto)
+                    @if (abierto && t.Clave == "xml-exportar-excel")
                     {
                         <div class="submenu">
+                            @if (PuedeResumenGeneral)
+                            {
+                                <button type="button" class="subherramienta" @onclick="AbrirResumenGeneral">Resumen General</button>
+                            }
+                            @if (PuedeExportar)
+                            {
+                                @foreach (var (tipo, nombre) in ReportesVisibles)
+                                {
+                                    <button type="button" class="subherramienta" @onclick="() => ExportarReporte(tipo)">@nombre</button>
+                                }
+                            }
+                        </div>
+                    }
+                    else if (abierto && t.Clave == "xml-enviar-correo")
+                    {
+                        <div class="submenu">
+                            @if (ReportesVisibles.Count > 0)
+                            {
+                                <select class="reporte-correo" aria-label="Reporte que se adjunta" title="Reporte que se adjunta" @bind="TipoReporte">
+                                    @foreach (var (tipo, nombre) in ReportesVisibles)
+                                    {
+                                        <option value="@tipo">@nombre</option>
+                                    }
+                                </select>
+                            }
                             <button type="button" class="subherramienta" @onclick='() => PrepararCorreo("EMITIDO")'>Emitidos</button>
                             <button type="button" class="subherramienta" @onclick='() => PrepararCorreo("RECIBIDO")'>Recibidos</button>
                             <button type="button" class="subherramienta" @onclick='() => PrepararCorreo("AMBOS")'>Emitidos y Recibidos</button>
@@ -942,10 +955,9 @@
     // Panel derecho: el texto, el icono y el orden salen de Tareas.HerramientasXml; aquí el color y la acción de cada uno.
     private Dictionary<string, (string Tono, Func<Task> Accion)> AccionesHerramientas => new()
     {
-        ["xml-exportar-excel"] = ("verde", ExportarReporteElegido),
+        ["xml-exportar-excel"] = ("verde", Sincrona(() => AlternarMenu("xml-exportar-excel"))),
         ["xml-imagen-resumen"] = ("morado", Sincrona(() => { ImagenParaCopiar = null; AbrirModal("imagen"); })),
-        ["xml-resumen-general"] = ("verde", AbrirResumenGeneral),
-        ["xml-enviar-correo"] = ("azul", Sincrona(() => MenuCorreoAbierto = !MenuCorreoAbierto)),
+        ["xml-enviar-correo"] = ("azul", Sincrona(() => AlternarMenu("xml-enviar-correo"))),
         ["xml-enviar-cfdi"] = ("verde", PrepararEnvioCfdi),
         ["xml-abrir-xml"] = ("azul", Sincrona(AbrirXml)),
         ["xml-generar-pdf"] = ("rojo", GenerarPdf),
@@ -964,9 +976,11 @@
     };
 
     // Botones y reportes que el usuario tiene asignados (Administrador: todos); se calculan al abrir la página.
-    // Sin ningún reporte, "Exportar a Excel" no tiene qué exportar y no se muestra.
+    // "Exportar a Excel" es un menú con los reportes y el Resumen General: sin ninguno de los dos no se muestra.
     private List<Tarea> HerramientasPermitidas = new();
     private List<Tarea> ReportesPermitidos = new();
+    private bool PuedeExportar;
+    private bool PuedeResumenGeneral;
 
     /// <summary>
     /// En la pestaña Retenciones solo las que saben trabajar con ellas: las demás actúan sobre la tabla cfdi y
@@ -997,8 +1011,16 @@
         }
 
         ReportesPermitidos = await SoloPermitidas(Tareas.ReportesXml);
-        HerramientasPermitidas = (await SoloPermitidas(Tareas.HerramientasXml))
-            .Where(t => t.Clave != "xml-exportar-excel" || ReportesPermitidos.Count > 0)
+        List<Tarea> herramientas = await SoloPermitidas(Tareas.HerramientasXml);
+        PuedeExportar = ReportesPermitidos.Count > 0 && herramientas.Any(t => t.Clave == "xml-exportar-excel");
+        PuedeResumenGeneral = herramientas.Any(t => t.Clave == "xml-resumen-general");
+        HerramientasPermitidas = Tareas.HerramientasXml
+            .Where(t => t.Clave switch
+            {
+                "xml-exportar-excel" => PuedeExportar || PuedeResumenGeneral,
+                "xml-resumen-general" => false,
+                _ => herramientas.Contains(t)
+            })
             .ToList();
         AjustarTipoReporte();
     }
@@ -1015,17 +1037,17 @@
             .ToList();
 
     // Revisa otra vez el permiso: el reporte elegido debe estar entre los visibles del usuario.
-    private Task ExportarReporteElegido()
+    private Task ExportarReporte(string tipo)
     {
-        AjustarTipoReporte();
+        MenuAbierto = "";
 
-        if (!ReportesVisibles.Any(r => r.Tipo == TipoReporte))
+        if (!PuedeExportar || !ReportesVisibles.Any(r => r.Tipo == tipo))
         {
             Avisar("No tienes asignado ese reporte.", error: true);
             return Task.CompletedTask;
         }
 
-        return Exportar(TipoReporte);
+        return Exportar(tipo);
     }
 
     private void AjustarTipoReporte()
@@ -1207,12 +1229,15 @@
         Avisar($"{enviados} de {GruposEnvio.Count(g => g.Enviar)} correo(s) enviados.", error: enviados < GruposEnvio.Count(g => g.Enviar));
     }
 
-    private bool MenuCorreoAbierto;
+    /// <summary>Herramienta con el submenú abierto (Exportar a Excel o Enviar por correo); uno a la vez.</summary>
+    private string MenuAbierto = "";
+
+    private void AlternarMenu(string clave) => MenuAbierto = MenuAbierto == clave ? "" : clave;
 
     /// <param name="lados">"EMITIDO", "RECIBIDO" o "AMBOS": qué reportes van adjuntos (Emitidos siempre primero).</param>
     private async Task PrepararCorreo(string lados)
     {
-        MenuCorreoAbierto = false;
+        MenuAbierto = "";
 
         // El correo adjunta el reporte elegido: debe ser uno de los asignados al usuario.
         AjustarTipoReporte();
@@ -1294,6 +1319,7 @@
     private string Busqueda = "";
     private string Filtrar = "";
     private string Pestana = "";
+    /// <summary>El que adjunta Enviar por correo.</summary>
     private string TipoReporte = "general";
 
     // ---------- tabla ----------
@@ -2548,6 +2574,8 @@
 
     private async Task AbrirResumenGeneral()
     {
+        MenuAbierto = "";
+
         if (Anio is null)
         {
             Avisar("Elige un año.", error: true);

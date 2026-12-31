@@ -168,11 +168,11 @@ public static class Tareas
         new("xml-direccion-datos", "Dirección de datos", GrupoHerramientasXml, "bi-hdd-network", "", Todos)
     ];
 
-    /// <summary>Grupo de los reportes de "Nvo. reporte de" de Administración de XML en Configuración → Usuarios.</summary>
+    /// <summary>Grupo de los reportes del menú Exportar a Excel de Administración de XML en Configuración → Usuarios.</summary>
     public const string GrupoReportesXml = "Reportes de XML";
 
     /// <summary>
-    /// Reportes de la lista "Nvo. reporte de" (Exportar a Excel) de Administración de XML. La ruta es el tipo de
+    /// Reportes del menú Exportar a Excel de Administración de XML (y los que adjunta Enviar por correo). La ruta es el tipo de
     /// reporte que recibe AdministracionXmlService.GenerarExcel; "agrupado:contraparte" es por emisor en recibidos y
     /// por receptor en emitidos.
     /// </summary>
