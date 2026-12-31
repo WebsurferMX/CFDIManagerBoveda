@@ -12,6 +12,12 @@ del usuario → **Acerca de**.
 - **Revisar faltantes** dice cuánto falta sin subir nada; **Subir ahora** lo sube al momento.
 - Cada carga deja su reporte en pantalla y en Excel, y lo manda por correo a quien indiques.
 
+### Empresas: indicadores que filtran
+
+- En **Empresas**, clic en un indicador (**Activas**, **e.firma vigente**, **e.firma por vencer**, **Sin e.firma o
+  vencida**, **Con opinión SAT**) deja solo esas empresas en la lista, en **Periodo de trabajo** y en **Descarga SAT**.
+  Otro clic, o clic en **Empresas**, las muestra todas.
+
 ### Retenciones con CIEC
 
 - En **Descargas SAT**, la pestaña **Con CIEC** tiene **Documento**: elige **Retenciones e Información de Pagos** para

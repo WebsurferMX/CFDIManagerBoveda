@@ -1023,6 +1023,12 @@ html[data-theme="dark"] :is(.kpis-medianos .kpi-mini, .kpi-mini.kpi-mediano) {
     box-shadow: 0 .3rem .7rem rgb(0 0 0 / 45%), inset 0 1px 0 rgb(255 255 255 / 6%);
 }
 
+/* KPI que filtra (KpiMini con OnClick): es un <button>; el puesto lleva contorno de su tono. */
+.kpi-clic { font: inherit; line-height: 1.15; text-align: left; cursor: pointer; transition: transform .15s ease; }
+.kpi-clic:hover { transform: translateY(-1px); }
+.kpi-clic.activo { outline: 2px solid var(--k); outline-offset: 1px; }
+.kpi-clic:focus-visible { outline: 3px solid var(--k); outline-offset: 2px; }
+
 /* ---------- Lista de empresas con casillas (Periodo de trabajo, Descarga SAT): letra y renglones de la lista de Empresas ---------- */
 
 .lista-empresas-marco {

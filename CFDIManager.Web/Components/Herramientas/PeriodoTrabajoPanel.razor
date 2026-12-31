@@ -81,6 +81,9 @@
     /// <summary>Empresas que se listan (Herramientas: activas; Empresas: las que el usuario puede ver).</summary>
     [Parameter, EditorRequired] public List<EmpresaDto> Empresas { get; set; } = [];
 
+    /// <summary>Filtro de los KPI de Empresas; al cambiar se desmarcan las que ya no se ven.</summary>
+    [Parameter] public FiltroEmpresas? Filtro { get; set; }
+
     /// <summary>Se avisa después de guardar, con los ids de las empresas cambiadas.</summary>
     [Parameter] public EventCallback<IReadOnlyCollection<long>> Aplicado { get; set; }
 
@@ -94,6 +97,17 @@
 
     // Búsqueda y orden comunes en VistaEmpresas; como Descarga SAT, alfabético por razón social.
     private readonly VistaEmpresas Vista = new();
+
+    protected override void OnParametersSet()
+    {
+        if (Vista.Filtro != Filtro)
+        {
+            Vista.Filtro = Filtro;
+
+            if (Filtro is not null)
+                Elegidas.IntersectWith(Empresas.Where(Filtro.Incluye).Select(e => e.EmpresaId));
+        }
+    }
 
 
     // Un color por mes en la cápsula del periodo actual (fondo, texto), para distinguirlos de un vistazo.

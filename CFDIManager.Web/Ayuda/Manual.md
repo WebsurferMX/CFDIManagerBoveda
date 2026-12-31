@@ -239,7 +239,8 @@ dice cuántas empresas tiene el panel del despacho y en qué página está esta.
 ### Revisar la empresa
 
 Arriba de la lista, una franja de indicadores cuenta las empresas, las activas, las que tienen e.firma vigente, por
-vencer o faltante y las que tienen opinión del SAT. Al pasar el mouse por los botones de acciones se ve qué hace cada
+vencer o faltante y las que tienen opinión del SAT. Clic en un indicador deja solo esas empresas en la lista, en
+**Periodo de trabajo** y en **Descarga SAT**; otro clic en el mismo, o en **Empresas**, las muestra todas. Al pasar el mouse por los botones de acciones se ve qué hace cada
 uno.
 
 En la lista de **Empresas** cada renglón muestra si tiene e.firma (**FIEL OK**, **Sin FIEL** o **FIEL de otro RFC**),
@@ -251,7 +252,7 @@ varios separados por coma), el RFC, el nombre y, para el Administrador, el usuar
 **Empresa** o **Usuarios** ordena la lista; otro clic la invierte. Lo mismo en las demás listas de empresas
 (Periodo de trabajo, Descarga SAT) y en el selector de empresa de arriba.
 
-Los botones **PDF** y **Excel**, junto al buscador, bajan la lista como se ve (con la búsqueda y el orden): RFC,
+Los botones **PDF** y **Excel**, junto al buscador, bajan la lista como se ve (con el filtro, la búsqueda y el orden): RFC,
 empresa, regímenes, opinión SAT y su fecha, estado y vencimiento de la e.firma, CIEC, usuarios asignados (solo el
 Administrador) y si está activa.
 

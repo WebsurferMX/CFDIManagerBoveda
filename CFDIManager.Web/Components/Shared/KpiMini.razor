@@ -4,26 +4,50 @@
    <span class="kpi-mini-texto"><span class="kpi-mini-titulo">…</span><span class="kpi-mini-valor">…</span></span></div>
    Tamaño mediano: Tamano="mediano", la clase kpi-mediano o el contenedor kpis-medianos. *@
 
-<div class="kpi-mini k-@Tono @(Tamano == "mediano" ? "kpi-mediano" : "")" title="@(Ayuda ?? $"{Titulo}: {Valor}" + (string.IsNullOrEmpty(Detalle) ? "" : $" · {Detalle}"))">
-    @if (IconoContenido is not null)
-    {
-        <span class="kpi-mini-ic kpi-mini-logo">@IconoContenido</span>
-    }
-    else
-    {
-        <span class="kpi-mini-ic"><i class="bi @Icono"></i></span>
-    }
-    <span class="kpi-mini-texto">
-        <span class="kpi-mini-titulo">@Titulo</span>
-        <span class="kpi-mini-valor">@Valor</span>
-        @if (!string.IsNullOrEmpty(Detalle))
-        {
-            <span class="kpi-mini-detalle">@Detalle</span>
-        }
-    </span>
-</div>
+@if (OnClick.HasDelegate)
+{
+    <button type="button" class="@Clase kpi-clic @(Activo ? "activo" : "")" title="@Tooltip" aria-pressed="@(Activo ? "true" : "false")" @onclick="OnClick">
+        @Contenido
+    </button>
+}
+else
+{
+    <div class="@Clase" title="@Tooltip">
+        @Contenido
+    </div>
+}
 
 @code {
+    private string Clase => $"kpi-mini k-{Tono} {(Tamano == "mediano" ? "kpi-mediano" : "")}";
+
+    private string Tooltip => Ayuda ?? $"{Titulo}: {Valor}" + (string.IsNullOrEmpty(Detalle) ? "" : $" · {Detalle}");
+
+    private RenderFragment Contenido =>
+        @<text>
+            @if (IconoContenido is not null)
+            {
+                <span class="kpi-mini-ic kpi-mini-logo">@IconoContenido</span>
+            }
+            else
+            {
+                <span class="kpi-mini-ic"><i class="bi @Icono"></i></span>
+            }
+            <span class="kpi-mini-texto">
+                <span class="kpi-mini-titulo">@Titulo</span>
+                <span class="kpi-mini-valor">@Valor</span>
+                @if (!string.IsNullOrEmpty(Detalle))
+                {
+                    <span class="kpi-mini-detalle">@Detalle</span>
+                }
+            </span>
+        </text>;
+
+    /// <summary>Con clic, el KPI es un botón (por ejemplo, para filtrar la lista).</summary>
+    [Parameter] public EventCallback OnClick { get; set; }
+
+    /// <summary>Su filtro está puesto.</summary>
+    [Parameter] public bool Activo { get; set; }
+
     [Parameter, EditorRequired] public string Titulo { get; set; } = "";
     [Parameter, EditorRequired] public string Valor { get; set; } = "";
     [Parameter] public string Icono { get; set; } = "bi-hash";

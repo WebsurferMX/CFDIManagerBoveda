@@ -3,6 +3,9 @@ using CFDIParser.Models;
 
 namespace CFDIManager.Web.Services;
 
+/// <summary>Filtro con nombre que se suma a la búsqueda (los KPI de Empresas).</summary>
+public sealed record FiltroEmpresas(string Nombre, Func<EmpresaDto, bool> Incluye);
+
 /// <summary>
 /// Búsqueda y orden de una lista de empresas, igual en todas las pantallas (Empresas, Periodo de trabajo,
 /// Descarga SAT, Herramientas, Analizar SINUBE, Resumen de XML, Usuarios y el selector del encabezado).
@@ -30,6 +33,9 @@ public sealed class VistaEmpresas
     /// <summary>Texto del cuadro de búsqueda.</summary>
     public string Busqueda { get; set; } = "";
 
+    /// <summary>Se aplica junto con la búsqueda; null: todas.</summary>
+    public FiltroEmpresas? Filtro { get; set; }
+
     /// <summary>Columna por la que se ordena.</summary>
     public string Orden { get; private set; }
 
@@ -55,9 +61,9 @@ public sealed class VistaEmpresas
     public List<EmpresaDto> Aplicar(IEnumerable<EmpresaDto> empresas, Func<EmpresaDto, string, bool>? tambien = null) =>
         Ordenadas(Filtrar(empresas, tambien));
 
-    /// <summary>Solo la búsqueda, en el orden en que llegan.</summary>
+    /// <summary>Solo la búsqueda y el filtro, en el orden en que llegan.</summary>
     public IEnumerable<EmpresaDto> Filtrar(IEnumerable<EmpresaDto> empresas, Func<EmpresaDto, string, bool>? tambien = null) =>
-        Buscar(empresas, Busqueda, tambien);
+        Buscar(Filtro is null ? empresas : empresas.Where(Filtro.Incluye), Busqueda, tambien);
 
     /// <summary>Para listas sin orden por encabezado (selectores): número(s), RFC, nombre corto o razón social.</summary>
     public static IEnumerable<EmpresaDto> Buscar(IEnumerable<EmpresaDto> empresas, string? busqueda, Func<EmpresaDto, string, bool>? tambien = null)
@@ -107,6 +113,8 @@ public sealed class VistaEmpresas
     /// <summary>Razón social; si falta, el nombre corto.</summary>
     public static string RazonSocial(EmpresaDto e) => string.IsNullOrWhiteSpace(e.RazonSocial) ? e.NombreParaMostrar : e.RazonSocial;
 
-    /// <summary>Subtítulo de los PDF/Excel de una lista: "Búsqueda: …" o null.</summary>
-    public string? Subtitulo => Busqueda.Trim() is { Length: > 0 } b ? $"Búsqueda: {b}" : null;
+    /// <summary>Subtítulo de los PDF/Excel de una lista: "e.firma por vencer · Búsqueda: …" o null.</summary>
+    public string? Subtitulo =>
+        string.Join(" · ", new[] { Filtro?.Nombre, Busqueda.Trim() is { Length: > 0 } b ? $"Búsqueda: {b}" : null }.OfType<string>())
+            is { Length: > 0 } texto ? texto : null;
 }
