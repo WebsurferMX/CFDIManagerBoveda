@@ -16,6 +16,7 @@ del usuario → **Acerca de**.
 - La pestaña **Retenciones** tiene casillas para marcar, se ordena por cualquier columna y permite elegir las
   **Columnas**.
 - **Enviar CFDI** también manda retenciones: el PDF y el XML, un correo por receptor.
+- El correo de **Enviar CFDI** muestra el nombre y el RFC del **receptor**, en retenciones y en los demás CFDI.
 - Los ZIP de XML y PDF llevan solo las marcadas; sin marcas, todas las del filtro.
 
 ## 30 de diciembre de 2026

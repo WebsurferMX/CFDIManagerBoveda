@@ -250,7 +250,7 @@ public class EnvioCfdiService(
             : $"{grupo.Cfdis.Count} {(sonRetenciones ? "retenciones" : "CFDI")} · {emisor}";
 
         var parrafos = mensaje.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
-        var datos = new List<(string, string)>();
+        List<(string, string)> datos = DatosReceptor(grupo.Cfdis);
         foreach (AdminXmlFilaDto x in grupo.Cfdis.Take(20))
             datos.Add(($"{Tipo(x.TipoCfdi)} {Folio(x)}", $"{(x.TipoCfdi == "P" ? x.MontoTotalPagos ?? 0 : x.Total):C2} · {x.FechaEmision:dd/MM/yyyy}"));
         if (grupo.Cfdis.Count > 20)
@@ -308,6 +308,32 @@ public class EnvioCfdiService(
         }
 
         return File.Exists(archivo) ? archivo : null;
+    }
+
+    /// <summary>
+    /// Receptor de los comprobantes para la tarjeta del correo. Si no es el mismo en todos (público en general con
+    /// varios nombres) no se pone ninguno: cada PDF trae el suyo.
+    /// </summary>
+    internal static List<(string, string)> DatosReceptor(IReadOnlyCollection<AdminXmlFilaDto> cfdis)
+    {
+        var receptores = cfdis
+            .Select(x => (Rfc: x.RfcReceptor.Trim().ToUpperInvariant(), Nombre: x.NombreReceptor.Trim()))
+            .DistinctBy(r => (r.Rfc, r.Nombre.ToUpperInvariant()))
+            .ToList();
+
+        // Con RFC propio, un nombre escrito distinto en otro comprobante sigue siendo el mismo receptor.
+        if (receptores.Count == 0 || receptores.Count > 1 &&
+            (receptores.Any(r => r.Rfc is "" or "XAXX010101000" or "XEXX010101000") || receptores.Select(r => r.Rfc).Distinct().Count() > 1))
+            return [];
+
+        var (rfc, nombre) = receptores[^1];
+        var datos = new List<(string, string)>();
+
+        if (nombre != "")
+            datos.Add(("Receptor", nombre));
+
+        datos.Add(("RFC del receptor", rfc == "" ? "Extranjero" : rfc));
+        return datos;
     }
 
     private static string Folio(AdminXmlFilaDto x) =>
