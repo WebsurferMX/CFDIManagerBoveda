@@ -978,6 +978,7 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | Retenciones: pestaña | Pedido del usuario: solo aparece si el filtro trae retenciones. Al cambiar a un periodo sin ellas regresa a Todos; si solo no coincide la búsqueda, se queda. Servicio publicado el 30/12. | `bf1616c` |
 | Administración de XML: pestañas vacías | Pedido del usuario: como Retenciones, ninguna pestaña vacía se muestra (salvo Todos); el resumen de abajo dice cuáles están en ceros. Si la abierta queda vacía al cambiar de periodo, regresa a Todos; con búsqueda, Filtrar o día elegido se queda. Servicio publicado el 30/12. | `27ba732` |
 | Administración de XML: menú Exportar a Excel | Pedido del usuario: los reportes de "Nvo. reporte de" pasan a Herramientas, en un submenú de Exportar a Excel junto con Resumen General. Los permisos por usuario no cambian (con solo Resumen General, el menú trae solo ese). La lista también decidía el adjunto de Enviar por correo: ahora se elige en su submenú. Servicio publicado el 30/12. | `cc01c93` |
+| Administración de XML: línea de los submenús | Pedido del usuario: la línea que une las opciones de Exportar a Excel y Enviar por correo termina en la última. | *sin commit* |
 
 ## Dónde está cada cosa
 
