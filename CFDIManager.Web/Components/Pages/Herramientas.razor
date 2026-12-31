@@ -32,7 +32,7 @@
             <span class="eyebrow">Configuración</span>
             <h1>
                 Herramientas
-                <i class="bi bi-info-circle ayuda" title="Periodo de trabajo, descarga automática del SAT, cancelados sin XML, ubicación de Storage, respaldos, correo del sistema y re-sincronización con la bóveda."></i>
+                <i class="bi bi-info-circle ayuda" title="Periodo de trabajo, descarga automática del SAT, subida automática a SINUBE de Grupo BH, cancelados sin XML, ubicación de Storage, respaldos, correo del sistema y re-sincronización con la bóveda."></i>
             </h1>
         </div>
         <div class="encabezado-derecha">
@@ -184,6 +184,11 @@
                     </div>
                 </div>
             </div>
+        }
+
+        @if (Tab == "grupobh")
+        {
+            <GrupoBhPanel />
         }
 
         @if (Tab == "cancelados")
@@ -843,6 +848,7 @@
     [
         ("periodo", "Periodo de trabajo", "bi-calendar3", "#2563eb"),
         ("sat", "Descarga SAT", "bi-cloud-arrow-down", "#9d2449"),
+        ("grupobh", "Grupo BH", "bi-buildings", "#ea580c"),
         ("cancelados", "Recuperar cancelados", "bi-file-earmark-x", "#dc2626"),
         ("storage", "Storage", "bi-hdd", "#0d9488"),
         ("respaldo", "Respaldo", "bi-shield-check", "#16a34a"),

@@ -1163,6 +1163,29 @@ se indica qué serie usar en su lugar.
 **Nómina** (marcada de inicio). En **Facturas de clientes** no se suben; la tarjeta **Nómina (no se sube)** dice
 cuántos hay en el periodo.
 
+### Subida automática de Grupo BH
+
+En **Herramientas** → **Grupo BH** (solo Administrador) se programa la subida de las siete empresas del grupo:
+
+1. Enciende **Clientes** y **Proveedores** en las empresas que se van a subir.
+2. Elige la **Hora**, el **Periodo** y, si quieres recibir el reporte, los correos en **Enviar reporte a**.
+3. Da clic en **Revisar faltantes** para ver cuánto falta; no sube nada.
+4. Enciende el interruptor de arriba. Al lado del correo aparece la **Próxima** carga. Todo se guarda al cambiarlo.
+
+**Subir ahora** hace la carga al momento, aunque el interruptor esté apagado. Si el servidor estaba apagado a la hora
+elegida, la carga empieza cuando vuelve a encender. Si alguien está subiendo a mano la misma empresa, espera hasta 30
+minutos a que termine.
+
+El **Reporte** muestra por empresa, lado y mes cuántos había por subir y cuántos se subieron. En **Por revisar** quedan:
+
+| Resultado | Qué pasó |
+|---|---|
+| ERROR, INVALIDO, IEPS | SINUBE lo rechazó o el XML no pasó la validación; el mensaje dice por qué. Se intenta de nuevo en la siguiente carga |
+| EXISTE | SINUBE dice que ya lo tiene. En proveedores puede ser otro comprobante con el mismo folio |
+| FOLIO | Otro comprobante ocupa ese folio y no hay serie alterna libre |
+| SIN UUID | Está marcado como ya en SINUBE, pero SINUBE no lo tiene con su UUID |
+| BORRADO | Se subió y alguien lo borró en SINUBE. No se vuelve a subir solo: hazlo en **Importación a SINUBE** |
+
 ### Conciliación SINUBE
 
 Cruza por UUID lo que tiene el SAT, los XML de CFDI Manager y lo registrado en SINUBE:

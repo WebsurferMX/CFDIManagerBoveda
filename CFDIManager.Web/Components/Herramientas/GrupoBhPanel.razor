@@ -1,0 +1,332 @@
+@implements IDisposable
+
+@using CFDIManager.Web.Services
+@using CFDIManager.Web.Services.Sinube
+@using CFDIManager.Web.Services.Sinube.GrupoBh
+@using CFDIParser.Models
+@using CFDIParser.Services
+
+@inject CargaGrupoBhService Carga
+@inject EnvioSinubeSegundoPlano EnviosSinube
+@inject PostgreSqlRepository Repo
+@inject Dialogos Dialogos
+@inject IJSRuntime JS
+
+@* Subida automática a SINUBE de las empresas de Grupo BH: horario, empresas incluidas y reporte. Pestaña de Herramientas. *@
+<div class="d-flex flex-column gap-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="seccion-tab"><i class="bi bi-buildings"></i> Grupo BH · Subida automática a SINUBE</div>
+        <div class="form-check form-switch m-0">
+            <input class="form-check-input" type="checkbox" role="switch" id="bhActiva" @bind="Config.Activa" @bind:after="Guardar" />
+            <label class="form-check-label fw-semibold" for="bhActiva">@(Config.Activa ? "Encendida" : "Apagada")</label>
+        </div>
+    </div>
+
+    @if (Error is not null)
+    {
+        <Aviso Tipo="TipoDialogo.Peligro" Texto="@Error" OnCerrar="() => Error = null" Clase="mb-0" />
+    }
+
+    <div class="d-flex flex-wrap gap-3 align-items-end">
+        <div>
+            <label class="form-label" for="bhHora">Hora (todos los días)</label>
+            <input id="bhHora" type="time" class="form-control" @bind="Config.Hora" @bind:after="Guardar" />
+        </div>
+        <div>
+            <label class="form-label" for="bhMeses">Periodo</label>
+            <select id="bhMeses" class="form-select" value="@(Config.MesAnterior ? "2" : "1")" @onchange="CambiarMeses">
+                <option value="2">Mes en curso y anterior</option>
+                <option value="1">Solo mes en curso</option>
+            </select>
+        </div>
+        <div class="flex-grow-1" style="min-width: 16rem; max-width: 34rem">
+            <label class="form-label" for="bhCorreos">Enviar reporte a</label>
+            <input id="bhCorreos" class="form-control" placeholder="correo@empresa.com, otro@empresa.com" @bind="Config.Correos" @bind:after="Guardar" />
+        </div>
+        @if (Proxima is DateTime proxima)
+        {
+            <span class="chip chip-info mb-1"><i class="bi bi-clock"></i> Próxima: @proxima.ToString("dd/MM/yyyy HH:mm")</span>
+        }
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>RFC</th><th>Empresa</th><th>Acceso a SINUBE</th><th>Clientes</th><th>Proveedores</th></tr>
+            </thead>
+            <tbody>
+                @foreach (EmpresaDto e in Empresas)
+                {
+                    string? falta = Faltantes.GetValueOrDefault(e.EmpresaId);
+                    <tr>
+                        <td class="font-monospace">@e.Rfc</td>
+                        <td><strong>@e.NombreParaMostrar</strong></td>
+                        <td>
+                            @if (falta is null)
+                            {
+                                <span class="chip chip-success">Capturado</span>
+                            }
+                            else
+                            {
+                                <span class="chip chip-danger" title="@falta">Falta</span>
+                            }
+                        </td>
+                        @foreach (bool clientes in new[] { true, false })
+                        {
+                            <td>
+                                <div class="form-check form-switch m-0">
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                           aria-label="@($"{(clientes ? "Clientes" : "Proveedores")} de {e.NombreParaMostrar}")"
+                                           checked="@Config.Incluye(e.EmpresaId, clientes)"
+                                           @onchange="ev => Incluir(e.EmpresaId, clientes, ev.Value is true)" />
+                                </div>
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+        @if (Carga.EnCurso)
+        {
+            <button type="button" class="boton" @onclick="Carga.Detener"><i class="bi bi-stop-circle"></i> Detener</button>
+            <span class="small"><span class="spinner-border spinner-border-sm me-2"></span>@TextoAvance</span>
+        }
+        else
+        {
+            <button type="button" class="boton" disabled="@(!HayIncluidas)" @onclick="() => Iniciar(CargaGrupoBhService.Revision)">
+                <i class="bi bi-search"></i> Revisar faltantes
+            </button>
+            <button type="button" class="boton principal" disabled="@(!HayIncluidas)" @onclick="SubirAhora">
+                <i class="bi bi-cloud-arrow-up"></i> Subir ahora
+            </button>
+        }
+    </div>
+
+    @if (Historial.Count > 0)
+    {
+        <div class="d-flex flex-wrap gap-2 align-items-end">
+            <div>
+                <label class="form-label" for="bhCorrida">Reporte</label>
+                <select id="bhCorrida" class="form-select" value="@CorridaId" @onchange="ElegirCorrida">
+                    @foreach (CorridaGrupoBhDto c in Historial)
+                    {
+                        <option value="@c.CorridaId">@c.Inicio.ToString("dd/MM/yyyy HH:mm") · @c.Origen · @c.Estado</option>
+                    }
+                </select>
+            </div>
+            @if (Reporte is not null)
+            {
+                <button type="button" class="boton exito" @onclick="DescargarExcel"><i class="bi bi-file-earmark-excel"></i> Excel</button>
+                @if (Reporte.Correo != "")
+                {
+                    <span class="chip @(Reporte.Correo.StartsWith("Enviado") ? "chip-success" : "chip-danger") mb-1"><i class="bi bi-envelope"></i> @Reporte.Correo</span>
+                }
+            }
+        </div>
+    }
+
+    @if (Reporte is { } r)
+    {
+        <div class="kpis-mini">
+            <KpiMini Titulo="Por subir" Valor="@r.PorSubir.ToString("N0")" Icono="bi-cloud-arrow-up" Tono="ambar" />
+            <KpiMini Titulo="Subidos" Valor="@r.Subidos.ToString("N0")" Icono="bi-cloud-check" Tono="verde" />
+            <KpiMini Titulo="Por revisar" Valor="@r.PorRevisar.ToString("N0")" Icono="bi-exclamation-octagon" Tono="@(r.PorRevisar > 0 ? "rojo" : "gris")" />
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Empresa</th><th>Lado</th><th>Periodo</th>
+                        <th class="text-end">XML</th><th class="text-end">Ya en SINUBE</th><th class="text-end">Por subir</th>
+                        <th class="text-end">Subidos</th><th class="text-end">Por revisar</th><th>Aviso</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (FilaGrupoBh f in r.Filas)
+                    {
+                        <tr>
+                            <td title="@f.Rfc"><strong>@f.Empresa</strong></td>
+                            <td>@f.Lado</td>
+                            <td>@f.Periodo.ToString("MM/yyyy")</td>
+                            <td class="text-end">@f.Xml.ToString("N0")</td>
+                            <td class="text-end">@f.YaEnSinube.ToString("N0")</td>
+                            <td class="text-end">@f.PorSubir.ToString("N0")</td>
+                            <td class="text-end">@f.Subidos.ToString("N0")</td>
+                            <td class="text-end">
+                                @if (f.PorRevisar > 0)
+                                {
+                                    <span class="chip chip-danger">@f.PorRevisar.ToString("N0")</span>
+                                }
+                                else
+                                {
+                                    <text>0</text>
+                                }
+                            </td>
+                            <td>@f.Aviso</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (r.PorRevisar > 0)
+        {
+            <div class="table-responsive" style="max-height: 24rem">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Resultado</th><th>Empresa</th><th>Lado</th><th>Serie y folio</th><th>RFC</th><th>Nombre</th><th>Mensaje</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (FilaGrupoBh f in r.Filas)
+                        {
+                            foreach (DetalleGrupoBh d in f.Detalle.Where(d => d.RequiereRevision))
+                            {
+                                <tr>
+                                    <td><span class="chip chip-warning">@d.Estatus</span></td>
+                                    <td>@f.Empresa</td>
+                                    <td>@f.Lado</td>
+                                    <td title="@d.Uuid">@d.Serie @d.Folio</td>
+                                    <td class="font-monospace">@d.Rfc</td>
+                                    <td>@d.Nombre</td>
+                                    <td>@d.Mensaje</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private ConfiguracionGrupoBh Config = new();
+    private DateTime? Proxima;
+    private List<EmpresaDto> Empresas = [];
+
+    // Por empresa, lo que falta de su acceso a SINUBE.
+    private Dictionary<long, string?> Faltantes = [];
+
+    private List<CorridaGrupoBhDto> Historial = [];
+    private long CorridaId;
+    private ReporteGrupoBh? Reporte;
+    private string? Error;
+    private bool _enCurso;
+
+    private bool HayIncluidas => Empresas.Any(e => Config.Incluye(e.EmpresaId, true) || Config.Incluye(e.EmpresaId, false));
+
+    private string TextoAvance =>
+        Carga.EnvioActual is { } envio ? $"{Carga.Paso}: {envio.Avance().Procesados:N0} de {envio.Total:N0}" : Carga.Paso;
+
+    protected override void OnInitialized()
+    {
+        Config = Carga.Leer();
+        Proxima = Carga.Proxima();
+        Empresas = Carga.Empresas();
+        Faltantes = Empresas.ToDictionary(e => e.EmpresaId, e => Repo.ObtenerConfiguracionSinube(e.EmpresaId) is { } c
+            ? SinubeService.FaltanDatos(c, requierePassword: true)
+            : "Sin acceso a SINUBE capturado.");
+        _enCurso = Carga.EnCurso;
+        CargarHistorial(0);
+        Carga.Cambio += Refrescar;
+        EnviosSinube.Cambio += EnvioCambio;
+    }
+
+    private void CargarHistorial(long corridaId)
+    {
+        Historial = Carga.Historial();
+        CorridaId = corridaId > 0 ? corridaId : Historial.FirstOrDefault()?.CorridaId ?? 0;
+        Reporte = CorridaId > 0 ? Carga.Reporte(CorridaId) : null;
+    }
+
+    private void Guardar()
+    {
+        Error = null;
+
+        try
+        {
+            Carga.Guardar(Config);
+            Proxima = Carga.Proxima();
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+    }
+
+    private void CambiarMeses(ChangeEventArgs e)
+    {
+        Config.MesAnterior = e.Value as string == "2";
+        Guardar();
+    }
+
+    private void Incluir(long empresaId, bool clientes, bool incluir)
+    {
+        HashSet<long> lado = clientes ? Config.Clientes : Config.Proveedores;
+
+        if (incluir) lado.Add(empresaId); else lado.Remove(empresaId);
+        Guardar();
+    }
+
+    private async Task SubirAhora()
+    {
+        int empresas = Empresas.Count(e => Config.Incluye(e.EmpresaId, true) || Config.Incluye(e.EmpresaId, false));
+
+        if (await Dialogos.ConfirmarAsync("Subir a SINUBE", $"¿Subir ahora a SINUBE lo que falta de {empresas} empresa(s)?", TipoDialogo.Pregunta, "Subir"))
+            Iniciar(CargaGrupoBhService.Manual);
+    }
+
+    private void Iniciar(string origen)
+    {
+        if (Carga.Iniciar(origen) is null)
+            Error = "Ya hay una carga de Grupo BH en curso.";
+    }
+
+    private void ElegirCorrida(ChangeEventArgs e)
+    {
+        if (long.TryParse(e.Value as string, out long id))
+            CargarHistorial(id);
+    }
+
+    private async Task DescargarExcel()
+    {
+        if (Reporte is not null)
+            await JS.DescargarArchivoAsync(ReporteGrupoBhExcel.Nombre(Reporte), ReporteGrupoBhExcel.TipoContenido,
+                Convert.ToBase64String(ReporteGrupoBhExcel.Generar(Reporte)));
+    }
+
+    private void Refrescar() => _ = InvokeAsync(() =>
+    {
+        // Mientras corre se ve la que va avanzando; al terminar, su resultado.
+        if (Carga.EnCurso || _enCurso)
+            CargarHistorial(0);
+
+        _enCurso = Carga.EnCurso;
+        StateHasChanged();
+    });
+
+    private int _porPintar;
+
+    private void EnvioCambio(long empresaId)
+    {
+        // Si ya hay un repintado en espera, ese toma también este avance.
+        if (Carga.EnvioActual?.Solicitud.Empresa.EmpresaId != empresaId || Interlocked.Exchange(ref _porPintar, 1) == 1)
+            return;
+
+        _ = InvokeAsync(() =>
+        {
+            Interlocked.Exchange(ref _porPintar, 0);
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose()
+    {
+        Carga.Cambio -= Refrescar;
+        EnviosSinube.Cambio -= EnvioCambio;
+    }
+}

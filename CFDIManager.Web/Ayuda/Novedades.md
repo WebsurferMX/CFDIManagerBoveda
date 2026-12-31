@@ -5,6 +5,13 @@ del usuario → **Acerca de**.
 
 ## 31 de diciembre de 2026
 
+### Grupo BH: subida automática a SINUBE
+
+- **Herramientas** tiene la pestaña **Grupo BH**: sube a SINUBE, a la hora que elijas, lo que falta de las siete empresas
+  del grupo. Se enciende por empresa, por separado para clientes y proveedores.
+- **Revisar faltantes** dice cuánto falta sin subir nada; **Subir ahora** lo sube al momento.
+- Cada carga deja su reporte en pantalla y en Excel, y lo manda por correo a quien indiques.
+
 ### Retenciones con CIEC
 
 - En **Descargas SAT**, la pestaña **Con CIEC** tiene **Documento**: elige **Retenciones e Información de Pagos** para

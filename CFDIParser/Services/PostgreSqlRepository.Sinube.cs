@@ -52,6 +52,15 @@ public partial class PostgreSqlRepository
 
             ALTER TABLE empresas_sinube ADD COLUMN IF NOT EXISTS foliador_llave TEXT NOT NULL DEFAULT '';
             ALTER TABLE empresas_sinube ADD COLUMN IF NOT EXISTS foliador_nombre TEXT NOT NULL DEFAULT '';
+            CREATE TABLE IF NOT EXISTS grupo_bh_corridas (
+                corrida_id BIGSERIAL PRIMARY KEY,
+                inicio TIMESTAMP NOT NULL DEFAULT NOW(),
+                fin TIMESTAMP,
+                origen TEXT NOT NULL,
+                estado TEXT NOT NULL,
+                reporte JSONB NOT NULL DEFAULT '{}'
+            );
+
             ALTER TABLE empresas_sinube ADD COLUMN IF NOT EXISTS serie_alterna_pagos TEXT NOT NULL DEFAULT '';
             ALTER TABLE empresas_sinube ADD COLUMN IF NOT EXISTS serie_alterna_azulejeras TEXT NOT NULL DEFAULT '';
             ALTER TABLE empresas_sinube ADD COLUMN IF NOT EXISTS serie_alterna_proveedores TEXT NOT NULL DEFAULT '';", cn);

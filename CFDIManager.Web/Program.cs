@@ -283,6 +283,11 @@ builder.Services.AddHttpClient(
 
 builder.Services.AddScoped<CFDIManager.Web.Services.Sinube.SinubeDatosService>();
 
+// Qué falta por subir a SINUBE: Importación a SINUBE y la carga automática de Grupo BH.
+builder.Services.AddScoped<CFDIManager.Web.Services.Sinube.RevisionSinubeService>();
+builder.Services.AddSingleton<CFDIManager.Web.Services.Sinube.GrupoBh.CargaGrupoBhService>();
+builder.Services.AddHostedService<CFDIManager.Web.Services.Sinube.GrupoBh.CargaGrupoBhHostedService>();
+
 builder.Services.AddScoped<CFDIManager.Web.Services.Sinube.SatMetadatosService>();
 
 builder.Services.AddScoped<CFDIManager.Web.Services.Sat.RecuperarCanceladosService>();

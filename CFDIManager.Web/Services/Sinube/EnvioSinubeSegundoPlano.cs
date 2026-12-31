@@ -80,6 +80,9 @@ public sealed class EnvioSinubeSegundoPlano(
 
         internal CancellationTokenSource Cancelacion { get; init; } = new();
 
+        /// <summary>Termina con el envío; no lanza: el resultado queda en Error y Detenido.</summary>
+        public Task Tarea { get; internal set; } = Task.CompletedTask;
+
         /// <summary>Copia de los resultados: el envío sigue agregando mientras la pantalla los pinta.</summary>
         public (List<SinubeEnvioDto> Envios, int Procesados) Avance()
         {
@@ -140,7 +143,7 @@ public sealed class EnvioSinubeSegundoPlano(
         }
 
         // Task.Run hereda Bitacora.Actual: cada CFDI queda a nombre de quien inició el envío.
-        _ = Task.Run(() => EnviarAsync(trabajo));
+        trabajo.Tarea = Task.Run(() => EnviarAsync(trabajo));
         Notificar(empresaId);
         return trabajo;
     }
