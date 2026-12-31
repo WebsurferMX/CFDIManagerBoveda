@@ -982,6 +982,14 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | Administración de XML: reportes en Enviar por correo | Aviso del usuario: "faltan reportes". La lista desplegable los escondía y no estaba Resumen General. Ahora el submenú los muestra todos; al elegir uno salen Emitidos / Recibidos / Ambos. Resumen General pide las empresas y se envía sin la imagen ni los datos de la empresa activa. Servicio publicado el 30/12. | `8a33178` |
 | Administración de XML: color en Enviar por correo | Pedido del usuario: Emitidos en azul, Recibidos en verde y Ambos en morado, con los tonos de la pantalla. Servicio publicado el 30/12. | `797d13d` |
 
+### 31/12: retenciones con CIEC
+
+| Tema | Qué se hizo | Commit |
+|---|---|---|
+| 404 "Error no controlado" al pedir retenciones | Reportado por el usuario. No es del programa: desde el 30/12 entre 20:46 y 21:16 la descarga masiva del SAT rechaza todas las solicitudes, también las de CFDI y en todas las empresas (igual que el 22/12 de 1:00 a 9:00, que se quitó solo). Mientras tanto, los XML se bajan de SINUBE y se suben en Importaciones. | — |
+| Con CIEC: Documento CFDI / Retenciones | Pedido del usuario. `PortalSatCiec.AbrirRetencionesAsync` entra a `prodretencioncontribuyente.clouda.sat.gob.mx` con la sesión ya abierta en `cfdiau`; sin otro captcha (confirmado por el usuario). Su pantalla no es la de facturas: pide los renglones en JSON a `buscaRetenciones` y cada uno trae la liga de su XML (`PortalSatCiec.Retenciones.cs`). Emitidas en un solo rango, recibidas por mes o día; si llegan a 500 se parten. La descarga aplica también el estado (vigente o cancelada). Servicio publicado el 31/12. Confirmado con TMO110707ID7: 22 retenciones del 30 y 31/12 (folios 11 a 32), iguales a la lista del SAT en receptor, operación y retenido. Después se ajustó el estado ("Activo" del portal pasa a "Vigente", por la clave `Estatus`), sin publicar. Faltan por ver una recibida y una cancelada reales. Lo que responde el SAT queda en `Storage\Diagnostico\SatCiec\ret-*`. | *sin commit* |
+| Retenciones en Administración de XML: marcar, ordenar, columnas y enviar | Pedido del usuario. `TablaRetenciones` lleva casillas (Ctrl y Shift + clic, y todas), orden por columna y columnas ocultables, con su propia clave en el navegador; la pantalla Retenciones también gana el orden. Enviar CFDI acepta retenciones (`EnvioCfdiService.TipoRetencion`): PDF propio y XML, un correo por receptor; los extranjeros o con RFC genérico se separan también por nombre. ZIP y totales siguen las marcas. Probado sin enviar correos; servicio sin publicar. | *sin commit* |
+
 ## Dónde está cada cosa
 
 | Qué | Dónde |

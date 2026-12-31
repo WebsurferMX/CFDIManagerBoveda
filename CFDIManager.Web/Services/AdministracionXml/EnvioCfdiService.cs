@@ -9,6 +9,10 @@ namespace CFDIManager.Web.Services.AdministracionXml;
 public sealed class GrupoEnvioCfdi
 {
     public string Rfc { get; init; } = "";
+
+    /// <summary>Con qué se recuerdan los correos adicionales: el RFC o, si no identifica a nadie, RFC y nombre.</summary>
+    public string Clave { get; init; } = "";
+
     public string Nombre { get; init; } = "";
     public List<AdminXmlFilaDto> Cfdis { get; init; } = [];
 
@@ -53,9 +57,14 @@ public class EnvioCfdiService(
     SinubeDatosService datosSinube,
     AdendasSinubeService adendas,
     RutaXmlService rutas,
+    RepresentacionRetencionService pdfRetencion,
+    RetencionesArchivos archivosRetencion,
     ILogger<EnvioCfdiService> log)
 {
-    private static string ClaveCorreo(long empresaId, string rfc) => $"correo_cfdi:{empresaId}:{rfc.Trim().ToUpperInvariant()}";
+    /// <summary>TipoCfdi con que viajan aquí las Retenciones e Información de Pagos (no es un tipo del SAT).</summary>
+    public const string TipoRetencion = "RET";
+
+    private static string ClaveCorreo(long empresaId, string clave) => $"correo_cfdi:{empresaId}:{clave.Trim().ToUpperInvariant()}";
 
     /// <summary>Formatos de impresión de facturas y pagos de SINUBE de la empresa (vacío si no tiene SINUBE o no responde).</summary>
     public async Task<List<FormatoImpresionSinube>> FormatosAsync(EmpresaDto empresa, CancellationToken ct = default)
@@ -96,9 +105,27 @@ public class EnvioCfdiService(
         return await htmlPdf.ConvertirAsync(html, ct);
     }
 
-    public async Task<List<GrupoEnvioCfdi>> PrepararAsync(EmpresaDto empresa, IReadOnlyCollection<long> ids, CancellationToken ct = default)
+    public Task<List<GrupoEnvioCfdi>> PrepararAsync(EmpresaDto empresa, IReadOnlyCollection<long> ids, CancellationToken ct = default) =>
+        PrepararAsync(empresa, repo.ObtenerSeleccionAdministracionXml(new AdminXmlFiltroDto { EmpresaId = empresa.EmpresaId, Ids = ids.ToList() }), ct);
+
+    public Task<List<GrupoEnvioCfdi>> PrepararAsync(EmpresaDto empresa, IEnumerable<RetencionDto> retenciones, CancellationToken ct = default) =>
+        PrepararAsync(empresa, retenciones.Select(r => new AdminXmlFilaDto
+        {
+            CfdiId = r.RetencionId,
+            TipoCfdi = TipoRetencion,
+            Uuid = r.Uuid,
+            Folio = r.Folio,
+            FechaEmision = r.FechaExpedicion,
+            RfcEmisor = r.RfcEmisor,
+            NombreEmisor = r.NombreEmisor,
+            RfcReceptor = r.RfcReceptor,
+            NombreReceptor = r.NombreReceptor,
+            Total = r.Operacion,
+            RutaXml = archivosRetencion.Ruta(empresa.Rfc, r)
+        }).ToList(), ct);
+
+    private async Task<List<GrupoEnvioCfdi>> PrepararAsync(EmpresaDto empresa, List<AdminXmlFilaDto> filas, CancellationToken ct)
     {
-        List<AdminXmlFilaDto> filas = repo.ObtenerSeleccionAdministracionXml(new AdminXmlFiltroDto { EmpresaId = empresa.EmpresaId, Ids = ids.ToList() });
         string rfcEmpresa = empresa.Rfc.Trim().ToUpperInvariant();
 
         // Emitidos: el receptor; recibidos: el emisor (en un traslado propio, la misma empresa).
@@ -107,11 +134,19 @@ public class EnvioCfdiService(
                 ? (x.RfcReceptor.Trim().ToUpperInvariant(), x.NombreReceptor)
                 : (x.RfcEmisor.Trim().ToUpperInvariant(), x.NombreEmisor);
 
+        // Un extranjero no trae RFC y el genérico lo comparten muchos: sus retenciones se separan también por nombre,
+        // para no mandar a uno las de otro.
+        string Clave(AdminXmlFilaDto x) =>
+            Contraparte(x) is var (rfc, nombre) && x.TipoCfdi == TipoRetencion && rfc is "" or "XAXX010101000" or "XEXX010101000"
+                ? $"{rfc}|{nombre.Trim().ToUpperInvariant()}"
+                : rfc;
+
         var grupos = filas
-            .GroupBy(x => Contraparte(x).Rfc)
+            .GroupBy(Clave)
             .Select(g => new GrupoEnvioCfdi
             {
-                Rfc = g.Key,
+                Rfc = Contraparte(g.First()).Rfc,
+                Clave = g.Key,
                 Nombre = Contraparte(g.First()).Nombre,
                 Cfdis = g.OrderBy(x => x.FechaEmision).ToList()
             })
@@ -139,7 +174,7 @@ public class EnvioCfdiService(
             g.DireccionEmisor = direccionEmpresa;
 
             // Primero el correo del catálogo de clientes de SINUBE (público en general no está ahí).
-            if (conSinube && g.Rfc is not ("XAXX010101000" or "XEXX010101000"))
+            if (conSinube && g.Rfc is not ("" or "XAXX010101000" or "XEXX010101000"))
             {
                 try
                 {
@@ -161,7 +196,7 @@ public class EnvioCfdiService(
             }
 
             // Además, los adicionales que se dejaron la última vez para ese RFC.
-            g.Adicionales = repo.ObtenerConfiguracionApp(ClaveCorreo(empresa.EmpresaId, g.Rfc)) ?? "";
+            g.Adicionales = repo.ObtenerConfiguracionApp(ClaveCorreo(empresa.EmpresaId, g.Clave)) ?? "";
         }
 
         return grupos;
@@ -201,15 +236,18 @@ public class EnvioCfdiService(
             string nombre = Nombre(x);
             // Con adenda de SINUBE, el cliente recibe ese XML (mismo timbre); el PDF sale de la copia del SAT.
             byte[] xml = await File.ReadAllBytesAsync(await XmlConAdendaAsync(empresa, x, mesesRevisados, ct) ?? ruta, ct);
-            byte[] archivoPdf = await GenerarPdfAsync(ruta, cliente, formatoCfdi, formatoPago, ct);
+            byte[] archivoPdf = x.TipoCfdi == TipoRetencion
+                ? await Task.Run(() => pdfRetencion.Generar(ruta), ct)
+                : await GenerarPdfAsync(ruta, cliente, formatoCfdi, formatoPago, ct);
             adjuntos.Add(new AdjuntoCorreo($"{nombre}.pdf", "application/pdf", archivoPdf));
             adjuntos.Add(new AdjuntoCorreo($"{nombre}.xml", "application/xml", xml));
         }
 
         string emisor = empresa.NombreParaMostrar;
+        bool sonRetenciones = grupo.Cfdis.All(x => x.TipoCfdi == TipoRetencion);
         string asunto = grupo.Cfdis.Count == 1
-            ? $"CFDI {Folio(grupo.Cfdis[0])} · {emisor}"
-            : $"{grupo.Cfdis.Count} CFDI · {emisor}";
+            ? $"{(sonRetenciones ? "Retención" : "CFDI")} {Folio(grupo.Cfdis[0])} · {emisor}"
+            : $"{grupo.Cfdis.Count} {(sonRetenciones ? "retenciones" : "CFDI")} · {emisor}";
 
         var parrafos = mensaje.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
         var datos = new List<(string, string)>();
@@ -241,7 +279,7 @@ public class EnvioCfdiService(
         }, cancelacion: ct);
 
         // Los adicionales se recuerdan tal como quedaron (vacío los borra).
-        repo.GuardarConfiguracionApp(ClaveCorreo(empresa.EmpresaId, grupo.Rfc), string.Join(", ", adicionales));
+        repo.GuardarConfiguracionApp(ClaveCorreo(empresa.EmpresaId, grupo.Clave), string.Join(", ", adicionales));
     }
 
     /// <summary>
@@ -250,7 +288,7 @@ public class EnvioCfdiService(
     /// </summary>
     private async Task<string?> XmlConAdendaAsync(EmpresaDto empresa, AdminXmlFilaDto x, HashSet<DateTime> revisados, CancellationToken ct)
     {
-        if (x.TipoCfdi is "P" or "N" || !string.Equals(x.RfcEmisor.Trim(), empresa.Rfc.Trim(), StringComparison.OrdinalIgnoreCase))
+        if (x.TipoCfdi is "P" or "N" or TipoRetencion || !string.Equals(x.RfcEmisor.Trim(), empresa.Rfc.Trim(), StringComparison.OrdinalIgnoreCase))
             return null;
 
         DateTime mes = new(x.FechaEmision.Year, x.FechaEmision.Month, 1);
@@ -280,6 +318,6 @@ public class EnvioCfdiService(
 
     private static string Tipo(string t) => t switch
     {
-        "I" => "Factura", "E" => "Nota de crédito", "P" => "Pago", "T" => "Traslado", "N" => "Nómina", _ => "CFDI"
+        "I" => "Factura", "E" => "Nota de crédito", "P" => "Pago", "T" => "Traslado", "N" => "Nómina", TipoRetencion => "Retención", _ => "CFDI"
     };
 }

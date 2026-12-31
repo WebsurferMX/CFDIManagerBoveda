@@ -293,6 +293,9 @@ Los XML recibidos que están cancelados no los entrega el SAT; consúltalos pidi
 La pestaña **Con CIEC (portal SAT)** busca en el portal del SAT (máximo 500 CFDI por consulta). Para periodos largos
 conviene la descarga con e.firma.
 
+En **Documento** elige **CFDI** o **Retenciones e Información de Pagos**. Las retenciones se buscan con la misma sesión,
+sin otro captcha, y al descargarlas quedan en la pantalla **Retenciones** con su estado (vigente o cancelada).
+
 ## Usuarios y permisos
 
 Solo el **Administrador** entra a **Usuarios**. Da clic en **Nuevo usuario**. La ficha está en pestañas; cada una
@@ -700,7 +703,10 @@ Las herramientas trabajan sobre los renglones **marcados**; si no marcas ninguno
 - <kbd>Shift</kbd> + clic marca un rango.
 - La casilla del encabezado marca todo el filtro, en todas las páginas.
 
-Con **Columnas** eliges qué columnas ver.
+Con **Columnas** eliges qué columnas ver. Un clic en el encabezado de una columna ordena por ella; otro invierte el orden.
+
+La pestaña **Retenciones** funciona igual: sus marcas valen para **Enviar CFDI** y los ZIP de XML y PDF, y guarda sus
+propias columnas.
 
 ### Herramientas
 

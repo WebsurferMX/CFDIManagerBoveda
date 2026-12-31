@@ -3,6 +3,21 @@
 Lo nuevo de CFDI Manager, de lo más reciente a lo más antiguo. La versión que tienes instalada aparece en el menú
 del usuario → **Acerca de**.
 
+## 31 de diciembre de 2026
+
+### Retenciones con CIEC
+
+- En **Descargas SAT**, la pestaña **Con CIEC** tiene **Documento**: elige **Retenciones e Información de Pagos** para
+  buscarlas y descargarlas del portal del SAT, emitidas o recibidas. Sirve también cuando la descarga con e.firma no
+  responde.
+
+### Retenciones en Administración de XML
+
+- La pestaña **Retenciones** tiene casillas para marcar, se ordena por cualquier columna y permite elegir las
+  **Columnas**.
+- **Enviar CFDI** también manda retenciones: el PDF y el XML, un correo por receptor.
+- Los ZIP de XML y PDF llevan solo las marcadas; sin marcas, todas las del filtro.
+
 ## 30 de diciembre de 2026
 
 ### Retenciones e Información de Pagos

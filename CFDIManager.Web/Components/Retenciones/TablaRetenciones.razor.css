@@ -19,6 +19,17 @@
 }
 
 .tabla-retenciones td { border-bottom: 1px solid #edf1f6; }
+
+/* Orden y casillas, como en la rejilla de CFDI. */
+.tabla-retenciones th.ordenable { cursor: pointer; user-select: none; }
+.tabla-retenciones th.ordenable:hover,
+.tabla-retenciones th.ordenada { color: var(--bs-primary); }
+.tabla-retenciones th.ordenable .bi { margin-left: 2px; font-size: .62rem; opacity: .35; }
+.tabla-retenciones th.ordenada .bi { opacity: 1; }
+.tabla-retenciones .sel { width: 34px; padding: 0 .25rem; }
+.tabla-retenciones ::deep .sel .mud-checkbox { margin: 0; }
+.tabla-retenciones ::deep .sel .mud-button-root { padding: 2px; }
+
 .tabla-retenciones tbody tr { cursor: default; }
 .tabla-retenciones tbody tr:hover > td { background: #f8fafc; }
 .tabla-retenciones tbody tr.activa > td { background: #e8f0fd; }
@@ -39,6 +50,8 @@
 .estado.cancelado { border-color: var(--bs-danger-border-subtle); background: var(--bs-danger-bg-subtle); color: var(--bs-danger-text-emphasis); }
 
 html[data-theme="dark"] .tabla-retenciones thead th { border-bottom-color: #2a3b52; background: #17202d; color: #b3c0d1; }
+html[data-theme="dark"] .tabla-retenciones thead th.ordenable:hover,
+html[data-theme="dark"] .tabla-retenciones thead th.ordenada { color: var(--bs-primary); }
 html[data-theme="dark"] .tabla-retenciones td { border-bottom-color: #22324a; }
 html[data-theme="dark"] .tabla-retenciones tbody tr:hover > td { background: #16243a; }
 html[data-theme="dark"] .tabla-retenciones tbody tr.activa > td { background: #1b2d4a; }

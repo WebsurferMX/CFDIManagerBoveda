@@ -1,53 +1,57 @@
 @using CFDIParser.Models
+@using MudBlazor
 
-@* Tabla de Retenciones e Información de Pagos: Administración de XML (pestaña Retenciones) y la consulta Retenciones. *@
+@* Tabla de Retenciones e Información de Pagos: Administración de XML (pestaña Retenciones) y la consulta Retenciones.
+   Con Marcadas lleva casillas; el orden de las columnas lo guarda la propia tabla. *@
 <table class="tabla-retenciones">
     <thead>
         <tr>
-            <th>Folio</th>
-            <th>UUID</th>
-            <th>Estado SAT</th>
-            <th>Retención</th>
-            <th>Periodo</th>
-            <th>Fecha expedición</th>
-            <th>RFC emisor</th>
-            <th>Nombre emisor</th>
-            <th>RFC receptor</th>
-            <th>Nombre receptor</th>
-            <th class="num">Operación</th>
-            <th class="num">Gravado</th>
-            <th class="num">Exento</th>
-            <th class="num">ISR retenido</th>
-            <th class="num">IVA retenido</th>
-            <th class="num">Total retenido</th>
+            @if (Marcadas is not null)
+            {
+                <th class="sel">
+                    <MudCheckBox T="bool" Value="@(Retenciones.Count > 0 && Retenciones.All(r => Marcadas.Contains(r.RetencionId)))" ValueChanged="MarcarTodas"
+                                 Size="Size.Small" Dense="true" title="Seleccionar todas las del filtro" />
+                </th>
+            }
+            @foreach (Columna c in Visibles)
+            {
+                <th class="ordenable @(c.Numero ? "num" : "") @(Orden == c.Clave ? "ordenada" : "")"
+                    title="Ordenar por @c.Titulo" @onclick="() => Ordenar(c.Clave)">
+                    @c.Titulo
+                    <i class="bi @(Orden != c.Clave ? "bi-chevron-expand" : Descendente ? "bi-caret-down-fill" : "bi-caret-up-fill")"></i>
+                </th>
+            }
         </tr>
     </thead>
     <tbody>
-        @foreach (RetencionDto r in Retenciones)
+        @foreach (RetencionDto r in Ordenadas)
         {
             <tr @key="r.RetencionId" class="@(r.RetencionId == Activa?.RetencionId ? "activa" : "")"
-                @onclick="() => ActivaChanged.InvokeAsync(r)" @ondblclick="() => Abrir.InvokeAsync(r)">
-                <td>@r.Folio</td>
-                <td>@r.Uuid</td>
-                <td><span class="estado @ClaseEstado(r)" title="@(r.FechaCancelacion is DateTime c ? $"Cancelada el {c:dd/MM/yyyy}" : "")">@(r.EstadoSat == "" ? "Sin validar" : r.EstadoSat)</span></td>
-                <td title="@r.Descripcion">@r.Clave · @r.ClaveNombre</td>
-                <td>@Periodo(r)</td>
-                <td>@r.FechaExpedicion.ToString("dd/MM/yyyy HH:mm:ss")</td>
-                <td>@r.RfcEmisor</td>
-                <td>@r.NombreEmisor</td>
-                <td>@(r.ReceptorExtranjero ? "Extranjero" : r.RfcReceptor)</td>
-                <td>@r.NombreReceptor</td>
-                <td class="num">@r.Operacion.ToString("N2")</td>
-                <td class="num">@r.Gravado.ToString("N2")</td>
-                <td class="num">@r.Exento.ToString("N2")</td>
-                <td class="num">@r.IsrRetenido.ToString("N2")</td>
-                <td class="num">@r.IvaRetenido.ToString("N2")</td>
-                <td class="num">@r.Retenido.ToString("N2")</td>
+                title="@(Marcadas is null ? null : "Ctrl + clic marca o desmarca · Shift + clic marca un rango")"
+                @onclick="e => ClicFila(r, e)" @ondblclick="() => Abrir.InvokeAsync(r)">
+                @if (Marcadas is not null)
+                {
+                    <td class="sel" @onclick:stopPropagation="true" @ondblclick:stopPropagation="true">
+                        <MudCheckBox T="bool" Value="@Marcadas.Contains(r.RetencionId)" ValueChanged="v => Marcar(r.RetencionId, v)"
+                                     Size="Size.Small" Dense="true" />
+                    </td>
+                }
+                @foreach (Columna c in Visibles)
+                {
+                    @if (c.Clave == "estado_sat")
+                    {
+                        <td><span class="estado @ClaseEstado(r)" title="@(r.FechaCancelacion is DateTime f ? $"Cancelada el {f:dd/MM/yyyy}" : "")">@c.Valor(r)</span></td>
+                    }
+                    else
+                    {
+                        <td class="@(c.Numero ? "num" : "")" title="@(c.Clave == "retencion" ? r.Descripcion : null)">@c.Valor(r)</td>
+                    }
+                }
             </tr>
         }
         @if (Retenciones.Count == 0)
         {
-            <tr><td colspan="16" class="sin-filas"><i class="bi bi-inbox"></i> Sin retenciones para este filtro.</td></tr>
+            <tr><td colspan="@(Visibles.Count + (Marcadas is null ? 0 : 1))" class="sin-filas"><i class="bi bi-inbox"></i> Sin retenciones para este filtro.</td></tr>
         }
     </tbody>
 </table>
@@ -59,6 +63,115 @@
 
     /// <summary>Doble clic en un renglón.</summary>
     [Parameter] public EventCallback<RetencionDto> Abrir { get; set; }
+
+    /// <summary>Ids marcados; la tabla agrega y quita sobre este mismo conjunto. Sin él no hay casillas.</summary>
+    [Parameter] public HashSet<long>? Marcadas { get; set; }
+    [Parameter] public EventCallback MarcadasChanged { get; set; }
+
+    /// <summary>Claves de <see cref="Columnas"/> que no se muestran.</summary>
+    [Parameter] public IReadOnlySet<string>? Ocultas { get; set; }
+
+    /// <param name="Orden">Valor por el que se ordena.</param>
+    public sealed record Columna(string Clave, string Titulo, Func<RetencionDto, string> Valor, Func<RetencionDto, object?> Orden, bool Numero = false);
+
+    public static readonly IReadOnlyList<Columna> Columnas =
+    [
+        // El folio casi siempre es número: 9 va antes que 10.
+        new("folio", "Folio", r => r.Folio, r => r.Folio.Length > 0 && r.Folio.All(char.IsAsciiDigit) ? r.Folio.TrimStart('0').PadLeft(40, '0') : r.Folio),
+        Texto("uuid", "UUID", r => r.Uuid),
+        Texto("estado_sat", "Estado SAT", r => r.EstadoSat == "" ? "Sin validar" : r.EstadoSat),
+        Texto("retencion", "Retención", r => $"{r.Clave} · {r.ClaveNombre}"),
+        new("periodo", "Periodo", Periodo, r => r.Ejercicio * 10000 + r.MesInicial * 100 + r.MesFinal),
+        new("fecha", "Fecha expedición", r => r.FechaExpedicion.ToString("dd/MM/yyyy HH:mm:ss"), r => r.FechaExpedicion),
+        Texto("rfc_emisor", "RFC emisor", r => r.RfcEmisor),
+        Texto("nombre_emisor", "Nombre emisor", r => r.NombreEmisor),
+        Texto("rfc_receptor", "RFC receptor", r => r.ReceptorExtranjero ? "Extranjero" : r.RfcReceptor),
+        Texto("nombre_receptor", "Nombre receptor", r => r.NombreReceptor),
+        Importe("operacion", "Operación", r => r.Operacion),
+        Importe("gravado", "Gravado", r => r.Gravado),
+        Importe("exento", "Exento", r => r.Exento),
+        Importe("isr", "ISR retenido", r => r.IsrRetenido),
+        Importe("iva", "IVA retenido", r => r.IvaRetenido),
+        Importe("retenido", "Total retenido", r => r.Retenido)
+    ];
+
+    private static Columna Texto(string clave, string titulo, Func<RetencionDto, string> valor) => new(clave, titulo, valor, valor);
+
+    private static Columna Importe(string clave, string titulo, Func<RetencionDto, decimal> valor) =>
+        new(clave, titulo, r => valor(r).ToString("N2"), r => valor(r), true);
+
+    private List<Columna> Visibles => Columnas.Where(c => Ocultas?.Contains(c.Clave) != true).ToList();
+
+    // Sin columna elegida, como llegan: por fecha de expedición descendente.
+    private string Orden = "";
+    private bool Descendente;
+    private long _ancla;
+
+    private static readonly Comparer<object?> Comparador = Comparer<object?>.Create((a, b) =>
+        a is string x && b is string y ? StringComparer.CurrentCultureIgnoreCase.Compare(x, y) : Comparer<object?>.Default.Compare(a, b));
+
+    private IReadOnlyList<RetencionDto> Ordenadas =>
+        Columnas.FirstOrDefault(c => c.Clave == Orden) is not { } c ? Retenciones
+        : Descendente ? Retenciones.OrderByDescending(c.Orden, Comparador).ToList()
+        : Retenciones.OrderBy(c.Orden, Comparador).ToList();
+
+    /// <summary>Primer clic ascendente, segundo descendente, tercero regresa al orden por omisión.</summary>
+    private void Ordenar(string clave)
+    {
+        if (Orden != clave)
+            (Orden, Descendente) = (clave, false);
+        else if (!Descendente)
+            Descendente = true;
+        else
+            (Orden, Descendente) = ("", false);
+    }
+
+    private Task MarcarTodas(bool todas)
+    {
+        Marcadas!.Clear();
+
+        if (todas)
+            Marcadas.UnionWith(Retenciones.Select(r => r.RetencionId));
+
+        return MarcadasChanged.InvokeAsync();
+    }
+
+    private Task Marcar(long id, bool marcada)
+    {
+        if (marcada) Marcadas!.Add(id); else Marcadas!.Remove(id);
+        _ancla = id;
+        return MarcadasChanged.InvokeAsync();
+    }
+
+    /// <summary>Clic: renglón activo. Ctrl + clic: marca o desmarca. Shift + clic: marca el rango desde el último renglón.</summary>
+    private async Task ClicFila(RetencionDto r, MouseEventArgs e)
+    {
+        if (Marcadas is not null && (e.ShiftKey || e.CtrlKey || e.MetaKey))
+        {
+            List<long> ids = Ordenadas.Select(x => x.RetencionId).ToList();
+            int desde = ids.IndexOf(_ancla), hasta = ids.IndexOf(r.RetencionId);
+
+            if (e.ShiftKey && desde >= 0)
+            {
+                Marcadas.UnionWith(ids.GetRange(Math.Min(desde, hasta), Math.Abs(desde - hasta) + 1));
+            }
+            else
+            {
+                if (!Marcadas.Remove(r.RetencionId))
+                    Marcadas.Add(r.RetencionId);
+
+                _ancla = r.RetencionId;
+            }
+
+            await MarcadasChanged.InvokeAsync();
+        }
+        else
+        {
+            _ancla = r.RetencionId;
+        }
+
+        await ActivaChanged.InvokeAsync(r);
+    }
 
     /// <summary>"12/2026" o "01–03/2026".</summary>
     public static string Periodo(RetencionDto r) =>

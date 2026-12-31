@@ -197,7 +197,8 @@
                 <div class="rejilla @(Consultando ? "consultando" : "")" aria-busy="@(Consultando ? "true" : "false")">
                     @if (EnRetenciones)
                     {
-                        <TablaRetenciones Retenciones="Retenciones" Activa="RetencionActiva" ActivaChanged="ElegirRetencion" Abrir="AbrirXml" />
+                        <TablaRetenciones Retenciones="Retenciones" Activa="RetencionActiva" ActivaChanged="ElegirRetencion" Abrir="AbrirXml"
+                                          Marcadas="MarcadasRetenciones" MarcadasChanged="StateHasChanged" Ocultas="OcultasRetenciones" />
                     }
                     else
                     {
@@ -270,7 +271,14 @@
                     {
                         <span><b>@(Filas.Count == 0 ? 0 : Pagina * TamanoPagina + 1)–@(Pagina * TamanoPagina + Filas.Count)</b> de <b>@((Totales?.EnPestana ?? 0).ToString("N0"))</b> en el filtro</span>
                     }
-                    @if (TodoElFiltro)
+                    @if (EnRetenciones)
+                    {
+                        @if (MarcadasRetenciones.Count > 0)
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Primary">@MarcadasRetenciones.Count marcadas</MudChip>
+                        }
+                    }
+                    else if (TodoElFiltro)
                     {
                         <MudChip T="string" Size="Size.Small" Color="Color.Primary">todo el filtro marcado</MudChip>
                     }
@@ -288,10 +296,10 @@
                 }
 
                 <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Success" Class="importe">
-                    Vigente <b>$@((EnRetenciones ? Retenciones.Where(r => r.EstadoSat != "Cancelado").Sum(r => r.Operacion) : TotalesKpi?.Vigente ?? 0).ToString("N2"))</b>
+                    Vigente <b>$@((EnRetenciones ? RetencionesAccion.Where(r => r.EstadoSat != "Cancelado").Sum(r => r.Operacion) : TotalesKpi?.Vigente ?? 0).ToString("N2"))</b>
                 </MudChip>
                 <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error" Class="importe">
-                    Cancelado <b>$@((EnRetenciones ? Retenciones.Where(r => r.EstadoSat == "Cancelado").Sum(r => r.Operacion) : TotalesKpi?.Cancelado ?? 0).ToString("N2"))</b>
+                    Cancelado <b>$@((EnRetenciones ? RetencionesAccion.Where(r => r.EstadoSat == "Cancelado").Sum(r => r.Operacion) : TotalesKpi?.Cancelado ?? 0).ToString("N2"))</b>
                 </MudChip>
 
                 <span class="flex-grow-1"></span>
@@ -310,7 +318,7 @@
                 </div>
 
                 <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined" Color="Color.Default">
-                    <MudButton StartIcon="@Icons.Material.Filled.ViewColumn" Disabled="EnRetenciones" OnClick='() => AbrirModal("columnas")'>Columnas</MudButton>
+                    <MudButton StartIcon="@Icons.Material.Filled.ViewColumn" OnClick='() => AbrirModal("columnas")'>Columnas</MudButton>
                     <MudButton StartIcon="@(MostrarDetalles ? Icons.Material.Filled.ExpandMore : Icons.Material.Filled.ExpandLess)"
                                OnClick="() => MostrarDetalles = !MostrarDetalles">@(MostrarDetalles ? "Ocultar detalles" : "Mostrar detalles")</MudButton>
                 </MudButtonGroup>
@@ -347,11 +355,12 @@
                     }
                     @if (Retenciones.Count > 0)
                     {
-                        decimal retenido = Retenciones.Where(r => r.EstadoSat != "Cancelado").Sum(r => r.Retenido);
-                        <div class="kpi tono-teal" title="Retenciones: @Retenciones.Count.ToString("N0") · Total retenido $@retenido.ToString("N2")">
+                        List<RetencionDto> sumadas = RetencionesAccion;
+                        decimal retenido = sumadas.Where(r => r.EstadoSat != "Cancelado").Sum(r => r.Retenido);
+                        <div class="kpi tono-teal" title="Retenciones: @sumadas.Count.ToString("N0") · Total retenido $@retenido.ToString("N2")">
                             <span class="ic"><i class="bi bi-scissors"></i></span>
                             <div class="kpi-texto">
-                                <div class="kpi-titulo"><span class="kpi-nombre">Retenido</span><span class="cantidad">@Retenciones.Count.ToString("N0")</span></div>
+                                <div class="kpi-titulo"><span class="kpi-nombre">Retenido</span><span class="cantidad">@sumadas.Count.ToString("N0")</span></div>
                                 <div class="kpi-valor">$@retenido.ToString("N2")</div>
                             </div>
                         </div>
@@ -614,10 +623,12 @@
                 case "columnas":
                     <p class="secundario small">La selección se guarda en este navegador.</p>
                     <div class="columnas-elegir">
-                        @foreach (Columna c in Columnas)
+                        @foreach (var (clave, titulo) in EnRetenciones
+                            ? TablaRetenciones.Columnas.Select(c => (c.Clave, c.Titulo))
+                            : Columnas.Select(c => (c.Clave, c.Titulo)))
                         {
-                            <MudCheckBox T="bool" Value="@(!Ocultas.Contains(c.Clave))" ValueChanged="v => AlternarColumna(c.Clave, v)"
-                                         Label="@c.Titulo" Size="Size.Small" Dense="true" Color="Color.Primary" />
+                            <MudCheckBox T="bool" Value="@(!(EnRetenciones ? OcultasRetenciones : Ocultas).Contains(clave))" ValueChanged="v => AlternarColumna(clave, v)"
+                                         Label="@titulo" Size="Size.Small" Dense="true" Color="Color.Primary" />
                         }
                     </div>
                     break;
@@ -816,7 +827,7 @@
                         </MudSimpleTable>
 
                         <div class="formulario-envio mb-3">
-                            @if (GruposEnvio.Any(g => g.Cfdis.Any(x => x.TipoCfdi is not ("P" or "N"))))
+                            @if (GruposEnvio.Any(g => g.Cfdis.Any(x => x.TipoCfdi is not ("P" or "N" or EnvioCfdiService.TipoRetencion))))
                             {
                                 <MudSelect T="string" @bind-Value="FormatoCfdiEnvio" Disabled="@EnviandoCfdi" Label="Formato del PDF"
                                            Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
@@ -992,7 +1003,7 @@
     /// En la pestaña Retenciones solo las que saben trabajar con ellas: las demás actúan sobre la tabla cfdi y
     /// tomarían todos los CFDI del periodo.
     /// </summary>
-    private static readonly string[] HerramientasRetenciones = ["xml-abrir-xml", "xml-generar-pdf", "xml-importar", "xml-zip-xml", "xml-zip-pdf", "xml-externos", "xml-direccion-datos"];
+    private static readonly string[] HerramientasRetenciones = ["xml-enviar-cfdi", "xml-abrir-xml", "xml-generar-pdf", "xml-importar", "xml-zip-xml", "xml-zip-pdf", "xml-externos", "xml-direccion-datos"];
 
     private List<Tarea> HerramientasVisibles =>
         EnRetenciones ? HerramientasPermitidas.Where(t => HerramientasRetenciones.Contains(t.Clave)).ToList() : HerramientasPermitidas;
@@ -1127,7 +1138,12 @@
         if (EmpresaContext.EmpresaActiva is not EmpresaDto empresa)
             return;
 
-        List<long> ids = !TodoElFiltro && Marcadas.Count > 0 ? Marcadas.ToList() : Activa is not null ? [ActivaId] : [];
+        List<RetencionDto> retenciones = !EnRetenciones ? []
+            : MarcadasRetenciones.Count > 0 ? RetencionesAccion
+            : RetencionActiva is { } activa ? [activa] : [];
+        List<long> ids = EnRetenciones ? retenciones.Select(r => r.RetencionId).ToList()
+            : !TodoElFiltro && Marcadas.Count > 0 ? Marcadas.ToList() : Activa is not null ? [ActivaId] : [];
+        bool enviaRetenciones = EnRetenciones;
 
         if (ids.Count == 0)
         {
@@ -1162,8 +1178,9 @@
 
         try
         {
-            Task<List<FormatoImpresionSinube>> formatos = EnvioCfdi.FormatosAsync(empresa);
-            GruposEnvio = await EnvioCfdi.PrepararAsync(empresa, ids);
+            // Las retenciones salen siempre con su formato propio.
+            Task<List<FormatoImpresionSinube>> formatos = enviaRetenciones ? Task.FromResult(new List<FormatoImpresionSinube>()) : EnvioCfdi.FormatosAsync(empresa);
+            GruposEnvio = enviaRetenciones ? await EnvioCfdi.PrepararAsync(empresa, retenciones) : await EnvioCfdi.PrepararAsync(empresa, ids);
             FormatosEnvio = await formatos;
             FormatoCfdiEnvio = FormatoInicial(empresa.EmpresaId, SinubeDatosService.FormatoFactura);
             FormatoPagoEnvio = FormatoInicial(empresa.EmpresaId, SinubeDatosService.FormatoPago);
@@ -1197,7 +1214,7 @@
         FormatoImpresionSinube? formatoPago = FormatoElegido(FormatoPagoEnvio, SinubeDatosService.FormatoPago);
         if (FormatosEnvio.Count > 0)
         {
-            if (GruposEnvio.Any(g => g.Cfdis.Any(x => x.TipoCfdi is not ("P" or "N"))))
+            if (GruposEnvio.Any(g => g.Cfdis.Any(x => x.TipoCfdi is not ("P" or "N" or EnvioCfdiService.TipoRetencion))))
                 Repo.GuardarConfiguracionApp(ClaveFormatoEnvio(empresa.EmpresaId, SinubeDatosService.FormatoFactura), FormatoCfdiEnvio);
             if (GruposEnvio.Any(g => g.Cfdis.Any(x => x.TipoCfdi == "P")))
                 Repo.GuardarConfiguracionApp(ClaveFormatoEnvio(empresa.EmpresaId, SinubeDatosService.FormatoPago), FormatoPagoEnvio);
@@ -1344,6 +1361,11 @@
     /// <summary>Las del filtro (periodo, búsqueda y estado), en cualquier pestaña: dan el número de la pestaña.</summary>
     private List<RetencionDto> Retenciones = new();
     private RetencionDto? RetencionActiva;
+    private readonly HashSet<long> MarcadasRetenciones = new();
+
+    /// <summary>Las marcadas o, si no hay, todas las del filtro.</summary>
+    private List<RetencionDto> RetencionesAccion =>
+        EnRetenciones && MarcadasRetenciones.Count > 0 ? Retenciones.Where(r => MarcadasRetenciones.Contains(r.RetencionId)).ToList() : Retenciones;
 
     private static List<RetencionDto> FiltrarRetenciones(List<RetencionDto> todas, AdminXmlFiltroDto f)
     {
@@ -1414,7 +1436,7 @@
         try
         {
             string rfc = EmpresaContext.Rfc;
-            List<RetencionDto> lista = Retenciones;
+            List<RetencionDto> lista = RetencionesAccion;
             var (zip, faltantes) = await Task.Run(() => ArchivosRetenciones.Zip(rfc, lista, pdf ? PdfRetenciones.Generar : null));
             string usuario = (await Acceso.ObtenerUsuarioActualAsync()).Identity?.Name ?? "";
             string token = Descargas.Registrar(zip, $"Retenciones_{rfc}{(pdf ? "_PDF" : "")}.zip", true, usuario);
@@ -1650,6 +1672,7 @@
             MesesElegidos.Clear();
             DiasElegidos.Clear();
             Marcadas.Clear();
+            MarcadasRetenciones.Clear();
             TodoElFiltro = false;
             Filas = new();
             Retenciones = new();
@@ -1839,6 +1862,7 @@
     private Task Consultar()
     {
         Marcadas.Clear();
+        MarcadasRetenciones.Clear();
         TodoElFiltro = false;
         _faltanTotales = true;
         return Cargar(0);
@@ -2232,6 +2256,8 @@
     }
 
     private const string ClaveColumnasOcultas = "adminxml-columnas-ocultas";
+    private const string ClaveColumnasOcultasRetenciones = "adminxml-columnas-ocultas-retenciones";
+    private HashSet<string> OcultasRetenciones = new();
 
     // Las columnas visibles se recuerdan en el navegador; sin almacenamiento disponible se usan las de omisión.
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -2250,6 +2276,12 @@
                 Ocultas = guardadas.Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
                 StateHasChanged();
             }
+
+            if (await JS.InvokeAsync<string?>("localStorage.getItem", ClaveColumnasOcultasRetenciones) is { Length: > 0 } deRetenciones)
+            {
+                OcultasRetenciones = deRetenciones.Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
+                StateHasChanged();
+            }
         }
         catch (Exception)
         {
@@ -2259,11 +2291,12 @@
 
     private async Task AlternarColumna(string clave, bool visible)
     {
-        if (visible) Ocultas.Remove(clave); else Ocultas.Add(clave);
+        var (ocultas, guardarEn) = EnRetenciones ? (OcultasRetenciones, ClaveColumnasOcultasRetenciones) : (Ocultas, ClaveColumnasOcultas);
+        if (visible) ocultas.Remove(clave); else ocultas.Add(clave);
 
         try
         {
-            await JS.InvokeVoidAsync("localStorage.setItem", ClaveColumnasOcultas, string.Join(",", Ocultas));
+            await JS.InvokeVoidAsync("localStorage.setItem", guardarEn, string.Join(",", ocultas));
         }
         catch (Exception)
         {
