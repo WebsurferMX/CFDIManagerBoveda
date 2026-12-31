@@ -122,6 +122,7 @@ builder.Services.AddHttpClient(
 builder.Services.AddSingleton<RutaXmlService>();
 
 builder.Services.AddScoped<ImportacionCfdiService>();
+builder.Services.AddSingleton<RetencionesArchivos>();
 
 // EFOS / EDOS: Listado completo del artículo 69-B (≈4.5 MB desde el portal del SAT).
 builder.Services.AddHttpClient(
@@ -509,6 +510,15 @@ using (IServiceScope scope = app.Services.CreateScope())
     catch (Exception ex)
     {
         app.Logger.LogError(ex, "No se pudo crear la tabla del catálogo de proveedores de la DIOT.");
+    }
+
+    try
+    {
+        scope.ServiceProvider.GetRequiredService<PostgreSqlRepository>().AsegurarRetenciones();
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogError(ex, "No se pudo crear la tabla de retenciones.");
     }
 
     try

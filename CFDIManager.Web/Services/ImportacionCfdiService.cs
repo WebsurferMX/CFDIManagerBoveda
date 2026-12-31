@@ -48,6 +48,11 @@ public class ImportacionCfdiService
         bool enSitio = false,
         bool registrarContraparte = true)
     {
+        if (XmlRetencionParser.EsRetencion(rutaXml))
+        {
+            return ImportarRetencion(empresa, rutaXml, nombreArchivo, enSitio, registrarContraparte);
+        }
+
         CfdiDto? cfdi =
             null;
 
@@ -225,6 +230,11 @@ public class ImportacionCfdiService
         EmpresaDto empresa,
         string rutaXml)
     {
+        if (XmlRetencionParser.EsRetencion(rutaXml))
+        {
+            return ImportarRetencion(empresa, rutaXml, Path.GetFileName(rutaXml), enSitio: false, registrarContraparte: true);
+        }
+
         try
         {
             CfdiDto cfdi = _parser.Parse(rutaXml);
@@ -257,6 +267,107 @@ public class ImportacionCfdiService
         {
             return new ResultadoImportacionCfdi { Estatus = "ERROR", Detalle = ex.Message };
         }
+    }
+
+    /// <summary>
+    /// Retenciones e Información de Pagos: van a su propia tabla y a Storage\Retenciones\RFC\Emitidas|Recibidas\AAAA\MM,
+    /// fuera de la carpeta de XML que se sincroniza con los CFDI.
+    /// </summary>
+    private ResultadoImportacionCfdi ImportarRetencion(
+        EmpresaDto empresa,
+        string rutaXml,
+        string nombreArchivo,
+        bool enSitio,
+        bool registrarContraparte)
+    {
+        string uuid = "";
+
+        try
+        {
+            RetencionDto r = XmlRetencionParser.Parse(rutaXml);
+            uuid = r.Uuid;
+
+            string rfc = NormalizarRfc(empresa.Rfc);
+            string? clasificacion = r.RfcEmisor == rfc ? "EMITIDO" : r.RfcReceptor == rfc ? "RECIBIDO" : null;
+
+            if (clasificacion is null)
+            {
+                _repositorio.GuardarImportacion(nombreArchivo, uuid, "NO IDENTIFICADO", "El RFC activo no coincide con la retención.");
+
+                return new ResultadoImportacionCfdi
+                {
+                    Uuid = uuid,
+                    Estatus = "OMITIDO",
+                    Detalle = "El RFC de la empresa activa no coincide con el emisor ni con el receptor."
+                };
+            }
+
+            bool yaExistia = _repositorio.ExisteRetencion(empresa.EmpresaId, uuid);
+
+            if (!(enSitio && yaExistia))
+            {
+                r.Clasificacion = clasificacion;
+                r.RutaXml = _rutas.ArchivoRetencion(empresa.Rfc, r);
+
+                Directory.CreateDirectory(Path.GetDirectoryName(r.RutaXml)!);
+
+                if (!string.Equals(Path.GetFullPath(rutaXml), r.RutaXml, StringComparison.OrdinalIgnoreCase))
+                {
+                    File.Copy(rutaXml, r.RutaXml, overwrite: true);
+                }
+
+                _repositorio.GuardarRetencion(empresa.EmpresaId, r);
+                _repositorio.GuardarImportacion(nombreArchivo, uuid, yaExistia ? "ACTUALIZADO" : "CORRECTO", null);
+            }
+
+            return new ResultadoImportacionCfdi
+            {
+                Uuid = uuid,
+                Clasificacion = clasificacion,
+                Contraparte = registrarContraparte ? RegistrarRetencionEnContraparte(empresa, r, rutaXml, nombreArchivo) : "",
+                Estatus = enSitio && yaExistia ? "EXISTENTE" : yaExistia ? "ACTUALIZADO" : "CORRECTO",
+                YaExistia = yaExistia,
+                Detalle = yaExistia ? "La retención ya estaba registrada." : "La retención se importó correctamente."
+            };
+        }
+        catch (Exception ex)
+        {
+            try
+            {
+                _repositorio.GuardarImportacion(nombreArchivo, uuid, "ERROR", ex.Message);
+            }
+            catch
+            {
+                // El error original es el que se muestra.
+            }
+
+            return new ResultadoImportacionCfdi { Uuid = uuid, Estatus = "ERROR", Detalle = ex.Message };
+        }
+    }
+
+    /// <summary>Como <see cref="RegistrarEnContraparte"/>, para una retención entre empresas activas.</summary>
+    private string RegistrarRetencionEnContraparte(
+        EmpresaDto empresa,
+        RetencionDto r,
+        string rutaXml,
+        string nombreArchivo)
+    {
+        _empresasActivas ??= _repositorio.ObtenerEmpresasActivas();
+
+        EmpresaDto? contraparte =
+            _empresasActivas.FirstOrDefault(e =>
+                e.EmpresaId != empresa.EmpresaId &&
+                NormalizarRfc(e.Rfc) is var rfc &&
+                (rfc == r.RfcEmisor || rfc == r.RfcReceptor));
+
+        if (contraparte is null || _repositorio.ExisteRetencion(contraparte.EmpresaId, r.Uuid))
+        {
+            return "";
+        }
+
+        return ImportarRetencion(contraparte, rutaXml, nombreArchivo, enSitio: false, registrarContraparte: false).Estatus == "CORRECTO"
+            ? contraparte.Rfc
+            : "";
     }
 
     /// <summary>

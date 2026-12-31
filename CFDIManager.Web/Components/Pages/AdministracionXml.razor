@@ -7,6 +7,7 @@
 @using CFDIManager.Web.Services
 @using CFDIManager.Web.Services.AdministracionXml
 @using CFDIManager.Web.Services.Sinube
+@using CFDIManager.Web.Components.Retenciones
 @using Microsoft.AspNetCore.Components.Forms
 
 @inject EmpresaContext EmpresaContext
@@ -18,6 +19,7 @@
 @inject DescargasTemporales Descargas
 @inject CFDIManager.Web.Services.Storage.EstadoSincronizacionStorage Sincronizacion
 @inject RutaXmlService Rutas
+@inject RetencionesArchivos ArchivosRetenciones
 @inject PeriodoTrabajoService Periodo
 @inject CFDIManager.Web.Services.Sat.EstadoDescargaAutomaticaSat DescargaSat
 @inject CFDIManager.Web.Services.AdministracionXml.ValidacionSatSegundoPlano ValidacionesSat
@@ -135,6 +137,12 @@
                             </div>
                         </div>
                     }
+                    else if (RetencionActiva is not null)
+                    {
+                        <div class="vista-previa solo-xml">
+                            <pre class="vista-xml" title="Doble clic para abrir el XML" @ondblclick="AbrirXml">@XmlVista</pre>
+                        </div>
+                    }
                     else
                     {
                         <div class="vacio">
@@ -155,7 +163,7 @@
                 </div>
 
                 @* Solo los reportes asignados al usuario (Configuración → Usuarios → Reportes de XML). *@
-                @if (ReportesVisibles.Count > 0)
+                @if (ReportesVisibles.Count > 0 && !EnRetenciones)
                 {
                     <div class="campo reporte">
                         <MudSelect T="string" @bind-Value="TipoReporte" Label="Nvo. reporte de" Variant="Variant.Outlined" Margin="Margin.Dense"
@@ -197,6 +205,12 @@
                 </div>
 
                 <div class="rejilla @(Consultando ? "consultando" : "")" aria-busy="@(Consultando ? "true" : "false")">
+                    @if (EnRetenciones)
+                    {
+                        <TablaRetenciones Retenciones="Retenciones" Activa="RetencionActiva" ActivaChanged="ElegirRetencion" Abrir="AbrirXml" />
+                    }
+                    else
+                    {
                     <MudSimpleTable Dense="true" Hover="true" Elevation="0" Square="true">
                         <thead>
                             <tr>
@@ -251,13 +265,21 @@
                             }
                         </tbody>
                     </MudSimpleTable>
+                    }
                 </div>
             </MudPaper>
 
             <div class="pie">
                 <span class="conteo">
                     <i class="bi bi-files me-1"></i>
-                    <b>@(Filas.Count == 0 ? 0 : Pagina * TamanoPagina + 1)–@(Pagina * TamanoPagina + Filas.Count)</b> de <b>@((Totales?.EnPestana ?? 0).ToString("N0"))</b> en el filtro
+                    @if (EnRetenciones)
+                    {
+                        <span><b>@Retenciones.Count.ToString("N0")</b> en el filtro</span>
+                    }
+                    else
+                    {
+                        <span><b>@(Filas.Count == 0 ? 0 : Pagina * TamanoPagina + 1)–@(Pagina * TamanoPagina + Filas.Count)</b> de <b>@((Totales?.EnPestana ?? 0).ToString("N0"))</b> en el filtro</span>
+                    }
                     @if (TodoElFiltro)
                     {
                         <MudChip T="string" Size="Size.Small" Color="Color.Primary">todo el filtro marcado</MudChip>
@@ -268,7 +290,7 @@
                     }
                 </span>
 
-                @if (TotalPaginas > 1)
+                @if (TotalPaginas > 1 && !EnRetenciones)
                 {
                     <MudPagination Count="TotalPaginas" Selected="@(Pagina + 1)" SelectedChanged="p => IrPagina(p - 1)"
                                    ShowFirstButton="true" ShowLastButton="true" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
@@ -276,10 +298,10 @@
                 }
 
                 <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Success" Class="importe">
-                    Vigente <b>$@((TotalesKpi?.Vigente ?? 0).ToString("N2"))</b>
+                    Vigente <b>$@((EnRetenciones ? Retenciones.Where(r => r.EstadoSat != "Cancelado").Sum(r => r.Operacion) : TotalesKpi?.Vigente ?? 0).ToString("N2"))</b>
                 </MudChip>
                 <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error" Class="importe">
-                    Cancelado <b>$@((TotalesKpi?.Cancelado ?? 0).ToString("N2"))</b>
+                    Cancelado <b>$@((EnRetenciones ? Retenciones.Where(r => r.EstadoSat == "Cancelado").Sum(r => r.Operacion) : TotalesKpi?.Cancelado ?? 0).ToString("N2"))</b>
                 </MudChip>
 
                 <span class="flex-grow-1"></span>
@@ -298,7 +320,7 @@
                 </div>
 
                 <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined" Color="Color.Default">
-                    <MudButton StartIcon="@Icons.Material.Filled.ViewColumn" OnClick='() => AbrirModal("columnas")'>Columnas</MudButton>
+                    <MudButton StartIcon="@Icons.Material.Filled.ViewColumn" Disabled="EnRetenciones" OnClick='() => AbrirModal("columnas")'>Columnas</MudButton>
                     <MudButton StartIcon="@(MostrarDetalles ? Icons.Material.Filled.ExpandMore : Icons.Material.Filled.ExpandLess)"
                                OnClick="() => MostrarDetalles = !MostrarDetalles">@(MostrarDetalles ? "Ocultar detalles" : "Mostrar detalles")</MudButton>
                 </MudButtonGroup>
@@ -333,6 +355,17 @@
                             </div>
                         </div>
                     }
+                    @if (Retenciones.Count > 0)
+                    {
+                        decimal retenido = Retenciones.Where(r => r.EstadoSat != "Cancelado").Sum(r => r.Retenido);
+                        <div class="kpi tono-teal" title="Retenciones: @Retenciones.Count.ToString("N0") · Total retenido $@retenido.ToString("N2")">
+                            <span class="ic"><i class="bi bi-scissors"></i></span>
+                            <div class="kpi-texto">
+                                <div class="kpi-titulo"><span class="kpi-nombre">Retenido</span><span class="cantidad">@Retenciones.Count.ToString("N0")</span></div>
+                                <div class="kpi-valor">$@retenido.ToString("N2")</div>
+                            </div>
+                        </div>
+                    }
                     <div class="kpi tono-todos" title="Archivos XML: @t.Archivos.ToString("N0")">
                         <span class="ic"><i class="bi bi-files"></i></span>
                         <div class="kpi-texto">
@@ -343,7 +376,24 @@
                 </div>
             }
 
-            @if (MostrarDetalles)
+            @if (MostrarDetalles && EnRetenciones)
+            {
+                <div class="detalles">
+                    <MudPaper Elevation="1" Class="detalle-tablas">
+                        <div class="detalle-cuerpo">
+                            @if (RetencionActiva is { } retencion)
+                            {
+                                <DetalleRetencion Retencion="retencion" Rfc="@EmpresaContext.Rfc" />
+                            }
+                            else
+                            {
+                                <p class="secundario pa-3 mb-0">Selecciona una retención.</p>
+                            }
+                        </div>
+                    </MudPaper>
+                </div>
+            }
+            else if (MostrarDetalles)
             {
                 <div class="detalles @(VerRelacionados && Relacionados.Count > 0 ? "con-relacionados" : "")">
                     <MudPaper Elevation="1" Class="detalle-tablas">
@@ -482,11 +532,11 @@
         </section>
 
         @* Solo los botones que el usuario tiene asignados (Configuración → Usuarios → Herramientas de XML). *@
-        @if (HerramientasPermitidas.Count > 0)
+        @if (HerramientasVisibles.Count > 0)
         {
             <MudPaper Elevation="1" Class="herramientas">
                 <div class="seccion">Herramientas</div>
-                @foreach (Tarea t in HerramientasPermitidas)
+                @foreach (Tarea t in HerramientasVisibles)
                 {
                     var (tono, accion) = AccionesHerramientas[t.Clave];
                     <button type="button" class="herramienta" @onclick="accion" aria-expanded="@(t.Clave == "xml-enviar-correo" ? MenuCorreoAbierto.ToString().ToLowerInvariant() : null)">
@@ -525,6 +575,14 @@
                                    Href="@UrlCfdi(ActivaId, "xml", true)" Target="_blank">Descargar XML</MudButton>
                         <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.PictureAsPdf" OnClick="GenerarPdf">Ver PDF</MudButton>
                         <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.FolderOpen" OnClick="Localizar">Localizar en carpeta</MudButton>
+                    </div>
+                    <pre class="codigo">@TextoXml</pre>
+                    break;
+
+                case "xmlretencion":
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Download"
+                                   OnClick="DescargarXmlRetencion">Descargar XML</MudButton>
                     </div>
                     <pre class="codigo">@TextoXml</pre>
                     break;
@@ -905,6 +963,15 @@
     private List<Tarea> HerramientasPermitidas = new();
     private List<Tarea> ReportesPermitidos = new();
 
+    /// <summary>
+    /// En la pestaña Retenciones solo las que saben trabajar con ellas: las demás actúan sobre la tabla cfdi y
+    /// tomarían todos los CFDI del periodo.
+    /// </summary>
+    private static readonly string[] HerramientasRetenciones = ["xml-abrir-xml", "xml-importar", "xml-zip-xml", "xml-externos", "xml-direccion-datos"];
+
+    private List<Tarea> HerramientasVisibles =>
+        EnRetenciones ? HerramientasPermitidas.Where(t => HerramientasRetenciones.Contains(t.Clave)).ToList() : HerramientasPermitidas;
+
     private async Task CargarHerramientasPermitidas()
     {
         System.Security.Claims.ClaimsPrincipal usuario = await Acceso.ObtenerUsuarioActualAsync();
@@ -974,7 +1041,7 @@
 
     private string IconoModal => Modal switch
     {
-        "xml" => "bi-filetype-xml",
+        "xml" or "xmlretencion" => "bi-filetype-xml",
         "columnas" => "bi-layout-three-columns",
         "importar" => "bi-upload",
         "externos" => "bi-box-arrow-in-down",
@@ -1239,6 +1306,92 @@
     private long ActivaId;
     private AdminXmlFilaDto? Activa => Filas.FirstOrDefault(f => f.CfdiId == ActivaId);
 
+    // ---------- retenciones (tabla aparte: no son CFDI ni entran en "Todos") ----------
+    private bool EnRetenciones => Pestana == "retenciones";
+
+    /// <summary>Las del filtro (periodo, búsqueda y estado), en cualquier pestaña: dan el número de la pestaña.</summary>
+    private List<RetencionDto> Retenciones = new();
+    private RetencionDto? RetencionActiva;
+
+    private static List<RetencionDto> FiltrarRetenciones(List<RetencionDto> todas, AdminXmlFiltroDto f)
+    {
+        int ultimo = f.Meses.Count > 0 ? f.Meses.Max() : 12;
+
+        return todas
+            .Where(r => r.Clasificacion == f.Clasificacion)
+            .Where(r => f.Anio is null || r.FechaExpedicion.Year == f.Anio)
+            .Where(r => f.Meses.Count == 0 || (f.Acumular ? r.FechaExpedicion.Month <= ultimo : f.Meses.Contains(r.FechaExpedicion.Month)))
+            .Where(r => f.Dias.Count == 0 || f.Dias.Contains(r.FechaExpedicion.Day))
+            .Where(r => r.Contiene(f.Busqueda))
+            .Where(r => f.Filtrar switch
+            {
+                "" => true,
+                "vigentes" => r.EstadoSat == "Vigente",
+                "cancelados" => r.EstadoSat == "Cancelado",
+                "sinvalidar" => r.EstadoSat == "",
+                // Duplicados, PPD y relacionados no existen en retenciones.
+                _ => false
+            })
+            .ToList();
+    }
+
+    private void ElegirRetencion(RetencionDto? r)
+    {
+        RetencionActiva = r;
+
+        if (r is null)
+            return;
+
+        try
+        {
+            XmlVista = FormatearXml(File.ReadAllText(ArchivosRetenciones.Ruta(EmpresaContext.Rfc, r)));
+        }
+        catch (Exception ex)
+        {
+            XmlVista = ex.Message;
+        }
+    }
+
+    private async Task DescargarXmlRetencion()
+    {
+        if (RetencionActiva is not { } r)
+            return;
+
+        try
+        {
+            byte[] xml = await File.ReadAllBytesAsync(ArchivosRetenciones.Ruta(EmpresaContext.Rfc, r));
+            await JS.InvokeVoidAsync("descargarArchivoBase64", $"{r.Uuid}.xml", "application/xml", Convert.ToBase64String(xml));
+        }
+        catch (Exception ex)
+        {
+            Avisar(ex.Message, error: true);
+        }
+    }
+
+    private async Task DescargarZipRetenciones()
+    {
+        if (Retenciones.Count == 0)
+        {
+            Avisar("No hay retenciones en el filtro.", error: true);
+            return;
+        }
+
+        try
+        {
+            var (zip, faltantes) = ArchivosRetenciones.Zip(EmpresaContext.Rfc, Retenciones);
+            string usuario = (await Acceso.ObtenerUsuarioActualAsync()).Identity?.Name ?? "";
+            string token = Descargas.Registrar(zip, $"Retenciones_{EmpresaContext.Rfc}.zip", true, usuario);
+            await JS.InvokeVoidAsync("descargarUrl", $"/api/descargas/{token}");
+
+            if (faltantes > 0)
+                Avisar($"No se encontraron {faltantes:N0} XML; el ZIP lleva los demás.", error: true);
+        }
+        catch (Exception ex)
+        {
+            Avisar(ex.Message, error: true);
+        }
+    }
+
     // ---------- detalle ----------
     private bool MostrarDetalles = true;
     private string Det = "conceptos";
@@ -1283,7 +1436,8 @@
         ("nomina12", "Nómina 1.2", Totales?.Nominas12.Cantidad ?? 0),
         ("notascredito", "Notas de crédito", Totales?.NotasCredito.Cantidad ?? 0),
         ("traslados", "Traslados", Totales?.Traslados.Cantidad ?? 0),
-        ("pagos", "Pagos", Totales?.Pagos.Cantidad ?? 0)
+        ("pagos", "Pagos", Totales?.Pagos.Cantidad ?? 0),
+        ("retenciones", "Retenciones", Retenciones.Count)
     };
 
     /// <summary>Mismo color que el tipo tiene en el totalizador.</summary>
@@ -1294,6 +1448,7 @@
         "nomina11" or "nomina12" => "verde",
         "notascredito" => "mal",
         "traslados" => "ambar",
+        "retenciones" => "teal",
         _ => "todos"
     };
 
@@ -1460,6 +1615,7 @@
             Marcadas.Clear();
             TodoElFiltro = false;
             Filas = new();
+            Retenciones = new();
             Totales = null;
             await Seleccionar(null);
             await CargarOpciones();
@@ -1669,23 +1825,45 @@
         try
         {
             AdminXmlFiltroDto f = Filtro();
+            bool enRetenciones = EnRetenciones;
+            List<RetencionDto> retencionesActuales = Retenciones;
 
-            var (dias, totales, pag, filas) = await Task.Run(() =>
+            // Los totales y las cantidades de las demás pestañas siguen siendo los de los CFDI.
+            if (enRetenciones)
+            {
+                f.Pestana = "";
+            }
+
+            var (dias, totales, pag, filas, retenciones) = await Task.Run(() =>
             {
                 // El número de cada día sigue a la pestaña, la búsqueda y "Filtrar".
                 List<(int Dia, int Cantidad)> d = new();
                 AdminXmlTotalesDto? t = totalesActuales;
+                List<RetencionDto> ret = retencionesActuales;
 
                 if (completa)
                 {
                     d = conDias ? Repo.ObtenerDiasAdministracionXml(f) : new();
                     f.Dias.RemoveAll(x => !d.Any(y => y.Dia == x));
+
+                    List<RetencionDto> todas = Repo.ObtenerRetenciones(f.EmpresaId);
+                    ret = FiltrarRetenciones(todas, f);
+
+                    if (enRetenciones)
+                    {
+                        List<int> elegidos = f.Dias;
+                        f.Dias = new();
+                        ILookup<int, RetencionDto> porDia = FiltrarRetenciones(todas, f).ToLookup(r => r.FechaExpedicion.Day);
+                        f.Dias = elegidos;
+                        d = d.Select(x => (x.Dia, porDia[x.Dia].Count())).ToList();
+                    }
+
                     t = Repo.ObtenerTotalesAdministracionXml(f);
                 }
 
                 int paginas = Math.Max(1, ((t?.EnPestana ?? 0) + TamanoPagina - 1) / TamanoPagina);
                 int p = Math.Clamp(pagina, 0, paginas - 1);
-                return (d, t, p, Repo.BuscarAdministracionXml(f, p, TamanoPagina));
+                return (d, t, p, enRetenciones ? new List<AdminXmlFilaDto>() : Repo.BuscarAdministracionXml(f, p, TamanoPagina), ret);
             });
 
             if (turno != _consulta)
@@ -1698,6 +1876,7 @@
                 DiasDisponibles = dias;
                 DiasElegidos.RemoveWhere(d => !dias.Any(x => x.Dia == d));
                 Totales = totales;
+                Retenciones = retenciones;
                 _faltanTotales = false;
             }
 
@@ -1717,6 +1896,7 @@
 
         Consultando = false;
         Task seleccion = Seleccionar(Filas.FirstOrDefault());
+        ElegirRetencion(EnRetenciones ? Retenciones.FirstOrDefault() : null);
         StateHasChanged();
         await seleccion;
     }
@@ -2420,6 +2600,20 @@
 
     private void AbrirXml()
     {
+        if (EnRetenciones)
+        {
+            if (RetencionActiva is null)
+            {
+                Avisar("Selecciona una retención en la tabla.", error: true);
+                return;
+            }
+
+            TextoXml = XmlVista;
+            TituloModal = $"XML {RetencionActiva.Uuid}";
+            Modal = "xmlretencion";
+            return;
+        }
+
         if (!RequiereActiva()) return;
 
         try
@@ -2480,6 +2674,11 @@
     // El XML se queda guardado en Storage\ZIP\{RFC}; el de PDF se arma al vuelo y se borra al bajarlo.
     private Task DescargarZipXml()
     {
+        if (EnRetenciones)
+        {
+            return DescargarZipRetenciones();
+        }
+
         AdminXmlFiltroDto f = FiltroAccion();
         return Ejecutar("ZIP de XML", (p, ct) => Admin.ZipXmlAsync(EmpresaContext.EmpresaActiva!, f, p, ct), recargar: false,
             alTerminar: r => BajarZip(r, borrar: false));

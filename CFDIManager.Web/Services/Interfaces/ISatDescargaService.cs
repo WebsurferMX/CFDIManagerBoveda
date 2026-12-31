@@ -26,7 +26,8 @@ public interface ISatDescargaService
     Task<SolicitudSatDto> CrearSolicitudPorUuidAsync(
         EmpresaDto empresa,
         string uuid,
-        CancellationToken cancelacion = default);
+        CancellationToken cancelacion = default,
+        bool retenciones = false);
 
     Task<SolicitudSatDto> VerificarAsync(
         EmpresaDto empresa,

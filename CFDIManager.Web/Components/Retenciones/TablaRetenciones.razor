@@ -1,0 +1,73 @@
+@using CFDIParser.Models
+
+@* Tabla de Retenciones e Información de Pagos: Administración de XML (pestaña Retenciones) y la consulta Retenciones. *@
+<table class="tabla-retenciones">
+    <thead>
+        <tr>
+            <th>Folio</th>
+            <th>UUID</th>
+            <th>Estado SAT</th>
+            <th>Retención</th>
+            <th>Periodo</th>
+            <th>Fecha expedición</th>
+            <th>RFC emisor</th>
+            <th>Nombre emisor</th>
+            <th>RFC receptor</th>
+            <th>Nombre receptor</th>
+            <th class="num">Operación</th>
+            <th class="num">Gravado</th>
+            <th class="num">Exento</th>
+            <th class="num">ISR retenido</th>
+            <th class="num">IVA retenido</th>
+            <th class="num">Total retenido</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (RetencionDto r in Retenciones)
+        {
+            <tr @key="r.RetencionId" class="@(r.RetencionId == Activa?.RetencionId ? "activa" : "")"
+                @onclick="() => ActivaChanged.InvokeAsync(r)" @ondblclick="() => Abrir.InvokeAsync(r)">
+                <td>@r.Folio</td>
+                <td>@r.Uuid</td>
+                <td><span class="estado @ClaseEstado(r)" title="@(r.FechaCancelacion is DateTime c ? $"Cancelada el {c:dd/MM/yyyy}" : "")">@(r.EstadoSat == "" ? "Sin validar" : r.EstadoSat)</span></td>
+                <td title="@r.Descripcion">@r.Clave · @r.ClaveNombre</td>
+                <td>@Periodo(r)</td>
+                <td>@r.FechaExpedicion.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                <td>@r.RfcEmisor</td>
+                <td>@r.NombreEmisor</td>
+                <td>@(r.ReceptorExtranjero ? "Extranjero" : r.RfcReceptor)</td>
+                <td>@r.NombreReceptor</td>
+                <td class="num">@r.Operacion.ToString("N2")</td>
+                <td class="num">@r.Gravado.ToString("N2")</td>
+                <td class="num">@r.Exento.ToString("N2")</td>
+                <td class="num">@r.IsrRetenido.ToString("N2")</td>
+                <td class="num">@r.IvaRetenido.ToString("N2")</td>
+                <td class="num">@r.Retenido.ToString("N2")</td>
+            </tr>
+        }
+        @if (Retenciones.Count == 0)
+        {
+            <tr><td colspan="16" class="sin-filas"><i class="bi bi-inbox"></i> Sin retenciones para este filtro.</td></tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<RetencionDto> Retenciones { get; set; } = [];
+    [Parameter] public RetencionDto? Activa { get; set; }
+    [Parameter] public EventCallback<RetencionDto> ActivaChanged { get; set; }
+
+    /// <summary>Doble clic en un renglón.</summary>
+    [Parameter] public EventCallback<RetencionDto> Abrir { get; set; }
+
+    /// <summary>"12/2026" o "01–03/2026".</summary>
+    public static string Periodo(RetencionDto r) =>
+        r.MesInicial == r.MesFinal ? $"{r.MesFinal:00}/{r.Ejercicio}" : $"{r.MesInicial:00}–{r.MesFinal:00}/{r.Ejercicio}";
+
+    private static string ClaseEstado(RetencionDto r) => r.EstadoSat switch
+    {
+        "Vigente" => "vigente",
+        "Cancelado" => "cancelado",
+        _ => "sin-validar"
+    };
+}

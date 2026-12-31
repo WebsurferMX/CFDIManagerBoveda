@@ -5,6 +5,14 @@ del usuario → **Acerca de**.
 
 ## 30 de diciembre de 2026
 
+### Retenciones e Información de Pagos
+
+- En **Descargas SAT**, **Documento** permite pedir **Retenciones e Información de Pagos** con la e.firma, emitidas o
+  recibidas, en XML o metadatos.
+- **Administración de XML** tiene la pestaña **Retenciones**, con su XML y el detalle del complemento.
+- La opción nueva **Retenciones** del menú las consulta por ejercicio y clave, con los totales de ISR e IVA retenidos.
+- También se pueden importar a mano en **Importaciones**. No se suman a los totales de los CFDI, la DIOT ni el IVA.
+
 ### e.firma por correo
 
 - En **Empresas** → **General**, la ficha Certificados digitales tiene el botón **Correo**: envía el `.cer` y el `.key`

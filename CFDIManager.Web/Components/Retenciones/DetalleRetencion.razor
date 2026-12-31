@@ -1,0 +1,61 @@
+@using CFDIParser.Models
+@using CFDIParser.Services
+@inject RetencionesArchivos Archivos
+
+@* Datos de una retención que no caben en la tabla y los atributos de su complemento, leídos del XML. *@
+<div class="detalle-retencion">
+    <dl>
+        <dt>Descripción</dt><dd>@Texto(Retencion.Descripcion)</dd>
+        <dt>CURP receptor</dt><dd>@Texto(Retencion.CurpReceptor)</dd>
+        <dt>Fecha timbrado</dt><dd>@Texto(Retencion.FechaTimbrado?.ToString("dd/MM/yyyy HH:mm:ss"))</dd>
+        <dt>Versión</dt><dd>@Retencion.Version</dd>
+        <dt>IEPS retenido</dt><dd>@Retencion.IepsRetenido.ToString("N2")</dd>
+        @if (Retencion.FechaCancelacion is DateTime cancelada)
+        {
+            <dt>Cancelada</dt><dd>@cancelada.ToString("dd/MM/yyyy HH:mm:ss")</dd>
+        }
+    </dl>
+    <dl>
+        <dt>Complemento</dt><dd>@Texto(Retencion.Complemento)</dd>
+        @foreach (var (nombre, valor) in Complemento)
+        {
+            <dt>@nombre</dt><dd>@valor</dd>
+        }
+        @if (Error != "")
+        {
+            <dt>XML</dt><dd class="text-danger">@Error</dd>
+        }
+    </dl>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public RetencionDto Retencion { get; set; } = default!;
+
+    /// <summary>RFC de la empresa activa (su carpeta de retenciones).</summary>
+    [Parameter, EditorRequired] public string Rfc { get; set; } = "";
+
+    private List<(string Nombre, string Valor)> Complemento = [];
+    private string Error = "";
+    private long _leida;
+
+    protected override void OnParametersSet()
+    {
+        if (_leida == Retencion.RetencionId)
+            return;
+
+        _leida = Retencion.RetencionId;
+        Complemento = [];
+        Error = "";
+
+        try
+        {
+            Complemento = XmlRetencionParser.LeerComplemento(Archivos.Ruta(Rfc, Retencion));
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+    }
+
+    private static string Texto(string? valor) => string.IsNullOrWhiteSpace(valor) ? "—" : valor;
+}

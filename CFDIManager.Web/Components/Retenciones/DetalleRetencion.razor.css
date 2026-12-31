@@ -1,0 +1,4 @@
+.detalle-retencion { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: .4rem 2rem; padding: .7rem .9rem; font-size: .78rem; }
+.detalle-retencion dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .2rem .9rem; align-content: start; margin: 0; }
+.detalle-retencion dt { font-weight: 600; opacity: .7; }
+.detalle-retencion dd { margin: 0; overflow-wrap: anywhere; }

@@ -277,7 +277,7 @@ En **Descargas SAT**, pestaña **Con e.firma (descarga masiva)**:
 1. **Probar certificados** y **Probar conexión SAT** confirman que la e.firma funciona; el resultado sale en etiquetas
    verdes o rojas (CER, KEY, contraseña, RFC, vigencia).
 2. En **Nueva solicitud** elige **Fecha inicial**, **Fecha final**, **Emitidos** o **Recibidos**, y qué bajar:
-   **XML (CFDI)** o **Metadatos (lista y estatus)**.
+   **XML** o **Metadatos (lista y estatus)**. En **Documento** elige **CFDI** o **Retenciones e Información de Pagos**.
 3. Da clic en **Consultar SAT**.
 4. En **Solicitudes** sigue el estado. Con **Verificar cada minuto** marcado se revisa solo:
 
@@ -651,6 +651,20 @@ los CFDI cancelados. Es una estimación para planear; la declaración la hace tu
 La columna **Estado SAT** dice si el CFDI está vigente o cancelado según el SAT, y cuándo se revisó. Para revisar
 varios a la vez usa **Validar pendientes SAT**; con **Lote SAT** eliges cuántos revisa en cada vuelta. El avance se ve
 en la tarjeta **Validación SAT por lote** (vigentes, cancelados, no encontrados y errores).
+
+## Retenciones
+
+**Retenciones** muestra los CFDI de Retenciones e Información de Pagos (intereses, dividendos, pagos al extranjero…) que
+la empresa emitió o recibió. Se bajan en **Descargas SAT** eligiendo ese **Documento**, o se importan en **Importaciones**.
+
+1. Filtra por emitidas o recibidas, ejercicio, clave de retención, o escribe un UUID, RFC, nombre o folio.
+2. Da clic en un renglón para ver su detalle y los datos del complemento.
+3. **Descargar XML** baja el renglón elegido y **ZIP**, todas las del filtro.
+
+El ejercicio es el del periodo de la retención, no el de su expedición. Las canceladas no entran en los totales; el
+**Estado SAT** sale de los **Metadatos**, y sin ellos dice "Sin validar".
+
+También están en **Administración de XML**, pestaña **Retenciones**, por fecha de expedición. No se cuentan en **Todos**.
 
 ## Administración de XML
 

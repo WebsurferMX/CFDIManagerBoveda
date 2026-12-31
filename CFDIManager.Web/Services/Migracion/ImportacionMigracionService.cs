@@ -465,6 +465,8 @@ public sealed class ImportacionMigracionService(IConfiguration configuracion, ID
             foreach (string tabla in new[] { "sat_metadatos", "sat_metadatos_periodos", "sat_cierres", "sinube_envios", "diot_proveedores", "iva_saldo_inicial", "storage_archivos" })
                 await Tabla(tabla, f => PorEmpresa(f) && CambiarRutas(f));
 
+            await Tabla("retenciones", f => PorEmpresa(f) && CambiarRutas(f), ["retencion_id"]);
+
             await Tabla("sat_descargas", f =>
             {
                 long? origen = f.Id("empresa_id");

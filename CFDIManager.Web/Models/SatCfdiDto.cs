@@ -19,6 +19,9 @@ public class SatCfdiDto
 
     public decimal Monto { get; set; }
 
+    /// <summary>Solo en retenciones: monto total retenido.</summary>
+    public decimal Retenido { get; set; }
+
     /// <summary>Vigente o Cancelado.</summary>
     public string Estatus { get; set; } = "";
 

@@ -113,6 +113,10 @@ public partial class PostgreSqlRepository
             FROM cfdi
             WHERE empresa_id = @empresa_id
               AND " + ClasificacionAdminXml("cfdi") + @"
+            UNION
+            SELECT EXTRACT(YEAR FROM fecha_expedicion)::int
+            FROM retenciones
+            WHERE empresa_id = @empresa_id AND clasificacion = @clasificacion
             ORDER BY valor DESC;",
             cmd =>
             {
@@ -133,6 +137,11 @@ public partial class PostgreSqlRepository
               AND " + ClasificacionAdminXml("cfdi") + @"
               AND fecha_emision >= @inicio
               AND fecha_emision < @fin
+            UNION
+            SELECT EXTRACT(MONTH FROM fecha_expedicion)::int
+            FROM retenciones
+            WHERE empresa_id = @empresa_id AND clasificacion = @clasificacion
+              AND fecha_expedicion >= @inicio AND fecha_expedicion < @fin
             ORDER BY valor;",
             cmd =>
             {
@@ -196,7 +205,12 @@ public partial class PostgreSqlRepository
             WHERE empresa_id = @empresa_id
               AND " + ClasificacionAdminXml("cfdi") + @"
               AND fecha_emision >= @inicio
-              AND fecha_emision < @fin;", conn))
+              AND fecha_emision < @fin
+            UNION
+            SELECT EXTRACT(DAY FROM fecha_expedicion)::int
+            FROM retenciones
+            WHERE empresa_id = @empresa_id AND clasificacion = @clasificacion
+              AND fecha_expedicion >= @inicio AND fecha_expedicion < @fin;", conn))
         {
             cmd.Parameters.AddWithValue("@empresa_id", filtro.EmpresaId);
             cmd.Parameters.AddWithValue("@clasificacion", filtro.Clasificacion);

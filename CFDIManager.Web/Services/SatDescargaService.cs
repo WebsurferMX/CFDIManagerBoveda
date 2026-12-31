@@ -129,7 +129,7 @@ public class SatDescargaService : ISatDescargaService
         Bitacora.RegistrarAsync(TipoMovimiento.Salida, "Descargas SAT", "Solicitar CFDI al SAT", empresa.EmpresaId,
             () => CrearSolicitudAsyncSinBitacora(empresa, p, cancelacion, automatica, origen),
             detalle: s => $"{s.Estado} {s.IdSolicitudSat}".Trim(),
-            datos: $"{(p.Recibidos ? "Recibidos" : "Emitidos")}{(p.Metadatos ? " (metadatos)" : "")} del {p.FechaInicial:dd/MM/yyyy} al {p.FechaFinal:dd/MM/yyyy}",
+            datos: $"{(p.Retenciones ? "Retenciones: " : "")}{(p.Recibidos ? "Recibidos" : "Emitidos")}{(p.Metadatos ? " (metadatos)" : "")} del {p.FechaInicial:dd/MM/yyyy} al {p.FechaFinal:dd/MM/yyyy}",
             error: s => s.Estado == "Rechazada" ? s.Mensaje : null);
 
     private async Task<SolicitudSatDto> CrearSolicitudAsyncSinBitacora(EmpresaDto empresa, ParametrosSolicitudSat p, CancellationToken cancelacion, bool automatica, string origen)
@@ -158,6 +158,7 @@ public class SatDescargaService : ISatDescargaService
                 FechaFinal = ahora,
                 Recibidos = p.Recibidos,
                 Metadatos = p.Metadatos,
+                Retenciones = p.Retenciones,
                 TipoComprobante = p.TipoComprobante,
                 RfcContraparte = p.RfcContraparte
             };
@@ -165,7 +166,7 @@ public class SatDescargaService : ISatDescargaService
 
         using FielSat fiel = AbrirFiel(empresa);
 
-        SatDescargaMasivaCliente cliente = CrearCliente(fiel);
+        SatDescargaMasivaCliente cliente = CrearCliente(fiel, p.Retenciones);
 
         ResultadoSolicitudSat r =
             await cliente.SolicitarAsync(p, cancelacion);
@@ -185,6 +186,7 @@ public class SatDescargaService : ISatDescargaService
                     FechaFinal = p.FechaFinal,
                     Recibidos = p.Recibidos,
                     Metadatos = p.Metadatos,
+                    Retenciones = p.Retenciones,
                     TipoComprobante = p.TipoComprobante,
                     RfcContraparte = p.RfcContraparte
                 },
@@ -206,9 +208,10 @@ public class SatDescargaService : ISatDescargaService
             FechaFinal = p.FechaFinal,
             Recibidos = p.Recibidos,
             Metadatos = p.Metadatos,
+            Retenciones = p.Retenciones,
             Automatica = automatica,
             Origen = origen,
-            TipoComprobante = p.TipoComprobante,
+            TipoComprobante = p.Retenciones ? "" : p.TipoComprobante,
             RfcContraparte = (p.RfcContraparte ?? "").Trim().ToUpperInvariant(),
             Estado = r.Aceptada ? "Aceptada" : "Rechazada",
             Mensaje = $"{r.CodEstatus} {r.Mensaje}{ajuste}{recorte}".Trim()
@@ -224,14 +227,15 @@ public class SatDescargaService : ISatDescargaService
     public Task<SolicitudSatDto> CrearSolicitudPorUuidAsync(
         EmpresaDto empresa,
         string uuid,
-        CancellationToken cancelacion = default) =>
+        CancellationToken cancelacion = default,
+        bool retenciones = false) =>
         Bitacora.RegistrarAsync(TipoMovimiento.Salida, "Descargas SAT", "Solicitar CFDI al SAT", empresa.EmpresaId,
-            () => CrearSolicitudPorUuidAsyncSinBitacora(empresa, uuid, cancelacion),
+            () => CrearSolicitudPorUuidAsyncSinBitacora(empresa, uuid, cancelacion, retenciones),
             detalle: s => $"{s.Estado} {s.IdSolicitudSat}".Trim(),
-            datos: $"UUID {uuid}",
+            datos: $"{(retenciones ? "Retenciones: " : "")}UUID {uuid}",
             error: s => s.Estado == "Rechazada" ? s.Mensaje : null);
 
-    private async Task<SolicitudSatDto> CrearSolicitudPorUuidAsyncSinBitacora(EmpresaDto empresa, string uuid, CancellationToken cancelacion)
+    private async Task<SolicitudSatDto> CrearSolicitudPorUuidAsyncSinBitacora(EmpresaDto empresa, string uuid, CancellationToken cancelacion, bool retenciones)
     {
         if (!Guid.TryParse(uuid, out _))
         {
@@ -241,7 +245,7 @@ public class SatDescargaService : ISatDescargaService
         using FielSat fiel = AbrirFiel(empresa);
 
         ResultadoSolicitudSat r =
-            await CrearCliente(fiel).SolicitarPorUuidAsync(uuid, cancelacion);
+            await CrearCliente(fiel, retenciones).SolicitarPorUuidAsync(uuid, cancelacion);
 
         var solicitud = new SolicitudSatDto
         {
@@ -251,6 +255,7 @@ public class SatDescargaService : ISatDescargaService
             Creada = DateTime.Now,
             Actualizada = DateTime.Now,
             Uuid = uuid.Trim().ToUpperInvariant(),
+            Retenciones = retenciones,
             Estado = r.Aceptada ? "Aceptada" : "Rechazada",
             Mensaje = $"{r.CodEstatus} {r.Mensaje}".Trim()
         };
@@ -275,7 +280,7 @@ public class SatDescargaService : ISatDescargaService
         using FielSat fiel = AbrirFiel(empresa);
 
         ResultadoVerificacionSat v =
-            await CrearCliente(fiel).VerificarAsync(solicitud.IdSolicitudSat, cancelacion);
+            await CrearCliente(fiel, solicitud.Retenciones).VerificarAsync(solicitud.IdSolicitudSat, cancelacion);
 
         if (!v.Aceptada)
         {
@@ -322,7 +327,7 @@ public class SatDescargaService : ISatDescargaService
 
         using FielSat fiel = AbrirFiel(empresa);
 
-        SatDescargaMasivaCliente cliente = CrearCliente(fiel);
+        SatDescargaMasivaCliente cliente = CrearCliente(fiel, solicitud.Retenciones);
 
         string carpetaPaquetes =
             Path.Combine(CarpetaEmpresa(empresa.EmpresaId), "Paquetes");
@@ -377,7 +382,31 @@ public class SatDescargaService : ISatDescargaService
 
         await GuardarAsync(solicitud);
 
+        if (solicitud.Retenciones)
+        {
+            await AplicarEstadoRetencionesAsync(empresa);
+        }
+
         return solicitud;
+    }
+
+    /// <summary>
+    /// El XML no dice si la retención está cancelada: se toma de los metadatos ya descargados, sin importar si
+    /// llegaron antes o después que el XML (la base conserva el estado de la consulta más reciente).
+    /// </summary>
+    private async Task AplicarEstadoRetencionesAsync(EmpresaDto empresa)
+    {
+        foreach (SolicitudSatDto s in (await LeerTodasAsync(empresa.EmpresaId))
+                     .Where(s => s.Retenciones && s.Metadatos && s.Estado == "Descargada")
+                     .OrderBy(s => s.Creada))
+        {
+            _repo.AplicarEstadoRetenciones(
+                empresa.EmpresaId,
+                s.Creada,
+                LeerMetadatos(empresa, s.Id, marcarImportados: false)
+                    .Select(m => (m.Uuid, m.Estatus, m.FechaCancelacion))
+                    .ToList());
+        }
     }
 
     public async Task<List<SolicitudSatDto>> ListarSolicitudesAsync(
@@ -525,7 +554,16 @@ public class SatDescargaService : ISatDescargaService
             }
         }
 
-        if (marcarImportados)
+        if (marcarImportados && solicitud.Retenciones)
+        {
+            HashSet<string> existentes = _repo.ObtenerUuidsRetenciones(empresa.EmpresaId);
+
+            foreach (SatCfdiDto retencion in resultado)
+            {
+                retencion.YaImportado = existentes.Contains(retencion.Uuid);
+            }
+        }
+        else if (marcarImportados)
         {
             foreach (SatCfdiDto cfdi in resultado)
             {
@@ -628,13 +666,13 @@ public class SatDescargaService : ISatDescargaService
 
         string[] encabezado = renglones[0].Split('~');
 
-        int Columna(string nombre) =>
-            Array.FindIndex(encabezado, h => h.Trim().Equals(nombre, StringComparison.OrdinalIgnoreCase));
+        int Columna(params string[] nombres) =>
+            Array.FindIndex(encabezado, h => nombres.Contains(h.Trim(), StringComparer.OrdinalIgnoreCase));
 
         int cUuid = Columna("Uuid"), cRfcEmisor = Columna("RfcEmisor"), cNombreEmisor = Columna("NombreEmisor"),
             cRfcReceptor = Columna("RfcReceptor"), cNombreReceptor = Columna("NombreReceptor"),
-            cFecha = Columna("FechaEmision"), cMonto = Columna("Monto"), cEfecto = Columna("EfectoComprobante"),
-            cEstatus = Columna("Estatus"), cCancelacion = Columna("FechaCancelacion");
+            cFecha = Columna("FechaEmision"), cMonto = Columna("Monto", "MontoTotalOperacion"), cRetenido = Columna("MontoTotalRetenido"), cEfecto = Columna("EfectoComprobante"),
+            cEstatus = Columna("Estatus", "EstadoComprobante"), cCancelacion = Columna("FechaCancelacion");
 
         foreach (string renglon in renglones.Skip(1))
         {
@@ -658,7 +696,8 @@ public class SatDescargaService : ISatDescargaService
                 NombreReceptor = Valor(cNombreReceptor),
                 Fecha = DateTime.TryParse(Valor(cFecha), CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime f) ? f : default,
                 Monto = decimal.TryParse(Valor(cMonto), NumberStyles.Number, CultureInfo.InvariantCulture, out decimal m) ? m : 0,
-                Tipo = TiposComprobante.GetValueOrDefault(efecto, efecto),
+                Retenido = decimal.TryParse(Valor(cRetenido), NumberStyles.Number, CultureInfo.InvariantCulture, out decimal ret) ? ret : 0,
+                Tipo = cRetenido >= 0 ? "Retención" : TiposComprobante.GetValueOrDefault(efecto, efecto),
                 Estatus = Valor(cEstatus) == "0" ? "Cancelado" : "Vigente",
                 FechaCancelacion = DateTime.TryParse(Valor(cCancelacion), CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime fc) ? fc : null
             };
@@ -691,11 +730,12 @@ public class SatDescargaService : ISatDescargaService
     }
 
     private SatDescargaMasivaCliente CrearCliente(
-        FielSat fiel)
+        FielSat fiel,
+        bool retenciones = false)
     {
         HttpClient http = _httpFactory.CreateClient("SatDescargaMasiva");
 
-        return new SatDescargaMasivaCliente(fiel, http);
+        return new SatDescargaMasivaCliente(fiel, http, retenciones);
     }
 
     private string ResolverRuta(

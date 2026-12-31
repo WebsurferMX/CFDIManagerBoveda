@@ -115,15 +115,22 @@ else
                 </select>
             </div>
             <div class="campo c2">
+                <label>Documento</label>
+                <select @bind="Documento">
+                    <option value="cfdi">CFDI</option>
+                    <option value="retenciones">Retenciones e Información de Pagos</option>
+                </select>
+            </div>
+            <div class="campo c2">
                 <label>Qué</label>
                 <select @bind="QueDescargar">
-                    <option value="xml">XML (CFDI)</option>
+                    <option value="xml">XML</option>
                     <option value="metadatos">Metadatos (lista y estatus)</option>
                 </select>
             </div>
             <div class="campo c2">
                 <label>Comprobante</label>
-                <select @bind="TipoComprobante">
+                <select @bind="TipoComprobante" disabled="@(Documento == "retenciones")">
                     <option value="">Todos</option>
                     <option value="I">Ingreso</option>
                     <option value="E">Egreso</option>
@@ -298,6 +305,10 @@ else
                         <th>RFC receptor</th>
                         <th>Tipo</th>
                         <th class="text-end">Monto</th>
+                        @if (SolicitudMetadatos.Retenciones)
+                        {
+                            <th class="text-end">Retenido</th>
+                        }
                         <th>Estatus</th>
                         <th>En CFDI Manager</th>
                         <th></th>
@@ -313,6 +324,10 @@ else
                             <td title="@item.NombreReceptor">@item.RfcReceptor</td>
                             <td>@item.Tipo</td>
                             <td class="text-end num">@item.Monto.ToString("N2")</td>
+                            @if (SolicitudMetadatos.Retenciones)
+                            {
+                                <td class="text-end num">@item.Retenido.ToString("N2")</td>
+                            }
                             <td><span class="chip @(item.Estatus == "Cancelado" ? "chip-danger" : "chip-success")">@item.Estatus</span></td>
                             <td>@(item.YaImportado ? "✅" : "—")</td>
                             <td>
@@ -354,6 +369,9 @@ else
     private string TipoDescarga = "emitidos";
 
     private string QueDescargar = "xml";
+
+    // cfdi o retenciones (otros servidores del SAT; no tienen tipo de comprobante).
+    private string Documento = "cfdi";
 
     private string TipoComprobante = "";
 
@@ -520,7 +538,8 @@ else
                 FechaFinal = FechaFinal.Date.AddDays(1).AddSeconds(-1),
                 Recibidos = TipoDescarga == "recibidos",
                 Metadatos = QueDescargar == "metadatos",
-                TipoComprobante = TipoComprobante,
+                Retenciones = Documento == "retenciones",
+                TipoComprobante = Documento == "retenciones" ? "" : TipoComprobante,
                 RfcContraparte = RfcContraparte
             });
 
@@ -702,7 +721,8 @@ else
 
     private Task DescargarUno(SatCfdiDto cfdi) => Ejecutar(async () =>
     {
-        SolicitudSatDto s = await SatDescargaService.CrearSolicitudPorUuidAsync(EmpresaContext.EmpresaActiva!, cfdi.Uuid);
+        SolicitudSatDto s = await SatDescargaService.CrearSolicitudPorUuidAsync(EmpresaContext.EmpresaActiva!, cfdi.Uuid,
+            retenciones: SolicitudMetadatos?.Retenciones == true);
         Mensaje = $"Solicitud del XML {cfdi.Uuid}: {s.Estado}. {s.Mensaje}";
         MensajeError = s.Estado == "Rechazada";
     });
@@ -719,6 +739,7 @@ else
                 FechaFinal = m.FechaFinal,
                 Recibidos = m.Recibidos,
                 Metadatos = false,
+                Retenciones = m.Retenciones,
                 TipoComprobante = m.TipoComprobante,
                 RfcContraparte = m.RfcContraparte
             });

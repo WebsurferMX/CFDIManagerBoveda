@@ -27,6 +27,26 @@ public class RutaXmlService
                 : Path.Combine("Storage", "XML"));
 
     public string CarpetaEmpresa(
+        string rfc) =>
+        Path.Combine(CarpetaGeneral, CarpetaRfc(rfc));
+
+    /// <summary>
+    /// XML de Retenciones e Información de Pagos: Storage\Retenciones\RFC. Va fuera de la carpeta de CFDI porque esa
+    /// se sincroniza con la tabla cfdi.
+    /// </summary>
+    public string CarpetaRetenciones(string rfc) =>
+        CarpetaStorage.Ruta("Retenciones", CarpetaRfc(rfc));
+
+    /// <summary>RFC\Emitidas|Recibidas\AAAA\MM\UUID.xml, por fecha de expedición.</summary>
+    public string ArchivoRetencion(string rfcEmpresa, RetencionDto r) =>
+        Path.GetFullPath(Path.Combine(
+            CarpetaRetenciones(rfcEmpresa),
+            r.Clasificacion == "EMITIDO" ? "Emitidas" : "Recibidas",
+            r.FechaExpedicion.ToString("yyyy"),
+            r.FechaExpedicion.ToString("MM"),
+            $"{r.Uuid}.xml"));
+
+    private static string CarpetaRfc(
         string rfc)
     {
         string limpio = (rfc ?? "").Trim().ToUpperInvariant();
@@ -36,7 +56,7 @@ public class RutaXmlService
             limpio = limpio.Replace(caracter, '_');
         }
 
-        return Path.Combine(CarpetaGeneral, limpio);
+        return limpio;
     }
 
     public string CarpetaEmpresa(

@@ -61,6 +61,7 @@ public static class Tareas
         new("resumen", "Resumen", "Consulta", "bi-grid-1x2-fill", "", Todos, Fija: true, CoincidenciaExacta: true),
         new("cfdi-ingresos", "CFDI de ingresos", "Consulta", "bi-file-earmark-arrow-up-fill", "cfdi/emitidos", Todos),
         new("cfdi-egresos", "CFDI de egresos", "Consulta", "bi-file-earmark-arrow-down-fill", "cfdi/recibidos", Todos),
+        new("retenciones", "Retenciones", "Consulta", "bi-scissors", "cfdi/retenciones", Todos),
         new("administracion-xml", "Administración de XML", "Operación", "bi-folder2-open", "administracion-xml", Todos)
         {
             DivisorAntes = true,

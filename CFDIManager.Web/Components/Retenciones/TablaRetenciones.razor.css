@@ -1,0 +1,44 @@
+/* Mismo aspecto que la rejilla de Administración de XML; el desplazamiento lo lleva el contenedor. */
+.tabla-retenciones { width: 100%; border-collapse: collapse; }
+
+.tabla-retenciones th,
+.tabla-retenciones td { padding: .3rem .55rem; font-size: .74rem; text-align: left; white-space: nowrap; }
+
+.tabla-retenciones thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-block: .5rem;
+    border-bottom: 1px solid #d6e0ea;
+    background: #f4f7fa;
+    color: #475569;
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+}
+
+.tabla-retenciones td { border-bottom: 1px solid #edf1f6; }
+.tabla-retenciones tbody tr { cursor: default; }
+.tabla-retenciones tbody tr:hover > td { background: #f8fafc; }
+.tabla-retenciones tbody tr.activa > td { background: #e8f0fd; }
+.tabla-retenciones tbody tr.activa > td:first-child { box-shadow: inset 3px 0 0 var(--bs-primary); }
+.tabla-retenciones .num { text-align: right; font-variant-numeric: tabular-nums; }
+.tabla-retenciones .sin-filas { padding: 1.2rem; text-align: center; opacity: .7; }
+
+.estado {
+    display: inline-block;
+    padding: 0 .5rem;
+    border: 1px solid var(--bs-secondary-border-subtle);
+    border-radius: 999px;
+    background: var(--bs-secondary-bg-subtle);
+    color: var(--bs-secondary-text-emphasis);
+}
+
+.estado.vigente { border-color: var(--bs-success-border-subtle); background: var(--bs-success-bg-subtle); color: var(--bs-success-text-emphasis); }
+.estado.cancelado { border-color: var(--bs-danger-border-subtle); background: var(--bs-danger-bg-subtle); color: var(--bs-danger-text-emphasis); }
+
+html[data-theme="dark"] .tabla-retenciones thead th { border-bottom-color: #2a3b52; background: #17202d; color: #b3c0d1; }
+html[data-theme="dark"] .tabla-retenciones td { border-bottom-color: #22324a; }
+html[data-theme="dark"] .tabla-retenciones tbody tr:hover > td { background: #16243a; }
+html[data-theme="dark"] .tabla-retenciones tbody tr.activa > td { background: #1b2d4a; }

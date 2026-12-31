@@ -45,6 +45,7 @@ td.uuid { font-family: var(--bs-font-monospace); font-size: .74rem; }
 .tono-mal { --tono: var(--bs-danger); --tono-fondo: var(--bs-danger-bg-subtle); --tono-texto: var(--bs-danger-text-emphasis); --tono-borde: var(--bs-danger-border-subtle); }
 .tono-ambar { --tono: #b45309; --tono-fondo: var(--bs-warning-bg-subtle); --tono-texto: var(--bs-warning-text-emphasis); --tono-borde: var(--bs-warning-border-subtle); }
 .tono-morado { --tono: #7e22ce; --tono-fondo: #f3e8ff; --tono-texto: #6b21a8; --tono-borde: #e9d5ff; }
+.tono-teal { --tono: #0f766e; --tono-fondo: #ccfbf1; --tono-texto: #115e59; --tono-borde: #99f6e4; }
 .tono-todos { --tono: var(--bs-secondary); --tono-fondo: var(--bs-secondary-bg-subtle); --tono-texto: var(--bs-secondary-text-emphasis); --tono-borde: var(--bs-secondary-border-subtle); }
 
 /* ---------- filtros y vista previa ---------- */
@@ -211,6 +212,9 @@ td.uuid { font-family: var(--bs-font-monospace); font-size: .74rem; }
     min-width: 0;
     min-height: 0;
 }
+
+/* Retenciones: sin representación impresa. */
+.vista-previa.solo-xml { grid-template-columns: minmax(0, 1fr); }
 
 .vista-xml {
     width: 100%;
@@ -891,6 +895,7 @@ td.correos ::deep .mud-input-control + .mud-input-control { margin-top: .4rem; }
 
 /* El morado no tiene variables propias en Bootstrap 5.3: tonos para el modo oscuro. */
 html[data-theme="dark"] .tono-morado { --tono: #8b3fd1; --tono-fondo: #241640; --tono-texto: #d2b0f2; --tono-borde: #3f2470; }
+html[data-theme="dark"] .tono-teal { --tono: #14b8a6; --tono-fondo: #0b2f2c; --tono-texto: #99f6e4; --tono-borde: #155e57; }
 html[data-theme="dark"] .tono-ambar { --tono: #c2700f; }
 /* La hoja impresa se queda blanca también en modo oscuro. */
 html[data-theme="dark"] .vista-pdf-marco { border-color: #34465b; }

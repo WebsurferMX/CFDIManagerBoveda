@@ -144,7 +144,7 @@ public class SatMetadatosService(ISatDescargaService descargas, PostgreSqlReposi
 
             // Se retoma una solicitud de XML del mes que siga en proceso, si la hay.
             SolicitudSatDto? pendiente = (await descargas.ListarSolicitudesAsync(empresa.EmpresaId))
-                .Where(s => !s.Metadatos && s.Recibidos == recibidos && s.Uuid == "" && s.TipoComprobante == "" &&
+                .Where(s => !s.Retenciones && !s.Metadatos && s.Recibidos == recibidos && s.Uuid == "" && s.TipoComprobante == "" &&
                             s.RfcContraparte == "" && s.FechaInicial <= desde && s.FechaFinal >= Min(hasta, s.Creada.AddMinutes(-10)) &&
                             s.Estado is "Aceptada" or "En proceso" or "Terminada")
                 .MaxBy(s => s.Creada);
@@ -254,7 +254,7 @@ public class SatMetadatosService(ISatDescargaService descargas, PostgreSqlReposi
         DateTime finMes = desde.AddMonths(1).AddSeconds(-1);
 
         return (await descargas.ListarSolicitudesAsync(empresa.EmpresaId))
-            .Where(s => s.Metadatos && s.Recibidos == recibidos && s.Uuid == "" &&
+            .Where(s => !s.Retenciones && s.Metadatos && s.Recibidos == recibidos && s.Uuid == "" &&
                         s.TipoComprobante == "" && s.RfcContraparte == "" &&
                         s.FechaInicial <= desde && s.FechaFinal >= Min(finMes, s.Creada.AddMinutes(-10)))
             .ToList();

@@ -7,24 +7,25 @@ using System.Xml.Linq;
 namespace CFDIManager.Web.Services.Sat;
 
 /// <summary>
-/// Cliente del servicio web de Descarga Masiva del SAT (CFDI regulares).
+/// Cliente del servicio web de Descarga Masiva del SAT: CFDI regulares o, con <c>retenciones</c>,
+/// CFDI de Retenciones e Información de Pagos (mismo servicio en otros servidores).
 /// Mismo protocolo que la librería NodeCfdi usada en Mi Bóveda CFDI:
 /// autenticación con token, solicitud, verificación y descarga de paquetes,
 /// todo firmado con la e.firma.
 /// </summary>
 public sealed class SatDescargaMasivaCliente
 {
-    private const string UrlAutenticacion =
-        "https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/Autenticacion/Autenticacion.svc";
+    private string UrlAutenticacion =>
+        $"https://{_prefijo}descargamasivasolicitud.clouda.sat.gob.mx/Autenticacion/Autenticacion.svc";
 
-    private const string UrlSolicitud =
-        "https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/SolicitaDescargaService.svc";
+    private string UrlSolicitud =>
+        $"https://{_prefijo}descargamasivasolicitud.clouda.sat.gob.mx/SolicitaDescargaService.svc";
 
-    private const string UrlVerificacion =
-        "https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/VerificaSolicitudDescargaService.svc";
+    private string UrlVerificacion =>
+        $"https://{_prefijo}descargamasivasolicitud.clouda.sat.gob.mx/VerificaSolicitudDescargaService.svc";
 
-    private const string UrlDescarga =
-        "https://cfdidescargamasiva.clouda.sat.gob.mx/DescargaMasivaService.svc";
+    private string UrlDescarga =>
+        $"https://{_prefijo}descargamasiva.clouda.sat.gob.mx/DescargaMasivaService.svc";
 
     private const string NsDescarga =
         "http://DescargaMasivaTerceros.sat.gob.mx";
@@ -37,6 +38,8 @@ public sealed class SatDescargaMasivaCliente
 
     private readonly FielSat _fiel;
     private readonly HttpClient _http;
+    private readonly bool _retenciones;
+    private readonly string _prefijo;
 
     private string _token =
         "";
@@ -45,13 +48,20 @@ public sealed class SatDescargaMasivaCliente
 
     public SatDescargaMasivaCliente(
         FielSat fiel,
-        HttpClient http)
+        HttpClient http,
+        bool retenciones = false)
     {
         _fiel =
             fiel;
 
         _http =
             http;
+
+        _retenciones =
+            retenciones;
+
+        _prefijo =
+            retenciones ? "reten" : "cfdi";
     }
 
     /// <summary>Obtiene un token nuevo; sirve también para probar la conexión.</summary>
@@ -153,7 +163,8 @@ public sealed class SatDescargaMasivaCliente
                 ["EstadoComprobante"] = estado,
             };
 
-        if (!string.IsNullOrWhiteSpace(p.TipoComprobante))
+        // La solicitud del servicio de retenciones no define TipoComprobante.
+        if (!_retenciones && !string.IsNullOrWhiteSpace(p.TipoComprobante))
         {
             atributos["TipoComprobante"] =
                 p.TipoComprobante;
@@ -550,6 +561,9 @@ public sealed class ParametrosSolicitudSat
     public bool Recibidos { get; set; }
 
     public bool Metadatos { get; set; }
+
+    /// <summary>Retenciones e Información de Pagos en lugar de CFDI.</summary>
+    public bool Retenciones { get; set; }
 
     /// <summary>I, E, T, N, P o vacío para todos.</summary>
     public string TipoComprobante { get; set; } =

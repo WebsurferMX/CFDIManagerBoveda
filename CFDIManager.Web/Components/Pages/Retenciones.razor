@@ -1,0 +1,200 @@
+@page "/cfdi/retenciones"
+@attribute [Authorize(Policy = "Tarea:retenciones")]
+@implements IDisposable
+
+@using CFDIManager.Web.Components.Empresas
+@using CFDIManager.Web.Components.Retenciones
+@using CFDIManager.Web.Services.AdministracionXml
+@using CFDIParser.Models
+@using CFDIParser.Services
+
+@inject EmpresaContext EmpresaContext
+@inject PostgreSqlRepository Repo
+@inject RetencionesArchivos Archivos
+@inject DescargasTemporales Descargas
+@inject AccesoEmpresasService Acceso
+@inject IJSRuntime JS
+
+<PageTitle>Retenciones</PageTitle>
+
+<div class="pagina-fichas d-flex flex-column gap-3 pb-4" style="--acento: #0f766e">
+    <header class="encabezado mb-0">
+        <div>
+            <span class="eyebrow">CFDI</span>
+            <h1>Retenciones e Información de Pagos</h1>
+        </div>
+        @if (EmpresaContext.TieneEmpresaActiva)
+        {
+            <span class="empresa-chip" title="Empresa activa"><i class="bi bi-building"></i> @EmpresaContext.Rfc · @EmpresaContext.NombreEmpresa</span>
+        }
+    </header>
+
+    @if (Error != "")
+    {
+        <div class="alert alert-danger py-2 mb-0">@Error</div>
+    }
+
+    @if (!EmpresaContext.TieneEmpresaActiva)
+    {
+        <div class="alert alert-warning mb-0">Selecciona una empresa activa para consultar sus retenciones.</div>
+    }
+    else
+    {
+        <div class="kpis-mini">
+            <KpiMini Titulo="Retenciones" Valor="@Visibles.Count.ToString("N0")" Icono="bi-files" Tono="gris"
+                     Detalle="@(Canceladas > 0 ? $"{Canceladas:N0} canceladas, fuera de los totales" : null)" />
+            <KpiMini Titulo="Operación" Valor="@Suma(r => r.Operacion)" Icono="bi-cash-stack" Tono="azul" />
+            <KpiMini Titulo="Gravado" Valor="@Suma(r => r.Gravado)" Icono="bi-receipt" Tono="teal" />
+            <KpiMini Titulo="Exento" Valor="@Suma(r => r.Exento)" Icono="bi-receipt-cutoff" Tono="cian" />
+            <KpiMini Titulo="ISR retenido" Valor="@Suma(r => r.IsrRetenido)" Icono="bi-bank" Tono="violeta" />
+            <KpiMini Titulo="IVA retenido" Valor="@Suma(r => r.IvaRetenido)" Icono="bi-percent" Tono="ambar" />
+        </div>
+
+        <div class="fichas">
+            <Ficha Titulo="Retenciones" Icono="bi-scissors" Color="#0f766e" SinPadding="true">
+                <Extra>
+                    <div class="campo m-0">
+                        <select aria-label="Tipo" @bind="Clasificacion">
+                            <option value="">Emitidas y recibidas</option>
+                            <option value="EMITIDO">Emitidas</option>
+                            <option value="RECIBIDO">Recibidas</option>
+                        </select>
+                    </div>
+                    <div class="campo m-0">
+                        <select aria-label="Ejercicio" @bind="Ejercicio">
+                            <option value="0">Todos los ejercicios</option>
+                            @foreach (int a in Todas.Select(r => r.Ejercicio).Distinct().OrderDescending())
+                            {
+                                <option value="@a">@a</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="campo m-0">
+                        <select aria-label="Retención" @bind="Clave">
+                            <option value="">Todas las claves</option>
+                            @foreach (RetencionDto r in Todas.DistinctBy(r => r.Clave).OrderBy(r => r.Clave))
+                            {
+                                <option value="@r.Clave">@r.Clave · @r.ClaveNombre</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="campo m-0" style="width: 230px">
+                        <input placeholder="UUID, RFC, nombre o folio" @bind="Busqueda" @bind:event="oninput" />
+                    </div>
+                    <button type="button" class="boton" disabled="@(Activa is null)" @onclick="DescargarXml"><i class="bi bi-filetype-xml"></i>Descargar XML</button>
+                    <button type="button" class="boton" disabled="@(Visibles.Count == 0)" @onclick="DescargarZip"><i class="bi bi-file-earmark-zip"></i>ZIP</button>
+                </Extra>
+                <ChildContent>
+                    <div class="tabla-scroll">
+                        <TablaRetenciones Retenciones="Visibles" @bind-Activa="Seleccionada" Abrir="DescargarXml" />
+                    </div>
+                </ChildContent>
+            </Ficha>
+
+            @if (Activa is { } activa)
+            {
+                <Ficha Titulo="@($"Detalle · {activa.Uuid}")" Icono="bi-card-list" Color="#1d4ed8" SinPadding="true">
+                    <DetalleRetencion Retencion="activa" Rfc="@EmpresaContext.Rfc" />
+                </Ficha>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private List<RetencionDto> Todas = [];
+    private string Clasificacion = "";
+    private int Ejercicio;
+    private string Clave = "";
+    private string Busqueda = "";
+    private string Error = "";
+    private RetencionDto? Seleccionada;
+
+    private List<RetencionDto> Visibles =>
+        Todas.Where(r => Clasificacion == "" || r.Clasificacion == Clasificacion)
+            .Where(r => Ejercicio == 0 || r.Ejercicio == Ejercicio)
+            .Where(r => Clave == "" || r.Clave == Clave)
+            .Where(r => r.Contiene(Busqueda))
+            .ToList();
+
+    /// <summary>La elegida, si sigue en el filtro; si no, la primera.</summary>
+    private RetencionDto? Activa => Visibles is var lista && Seleccionada is { } s && lista.Contains(s) ? s : lista.FirstOrDefault();
+
+    private int Canceladas => Visibles.Count(r => r.EstadoSat == "Cancelado");
+
+    private string Suma(Func<RetencionDto, decimal> importe) =>
+        "$" + Visibles.Where(r => r.EstadoSat != "Cancelado").Sum(importe).ToString("N2");
+
+    protected override void OnInitialized()
+    {
+        EmpresaContext.OnChange += EmpresaCambio;
+        Cargar();
+    }
+
+    public void Dispose() => EmpresaContext.OnChange -= EmpresaCambio;
+
+    private void EmpresaCambio() => _ = InvokeAsync(() =>
+    {
+        Cargar();
+        StateHasChanged();
+    });
+
+    private void Cargar()
+    {
+        Todas = [];
+        Seleccionada = null;
+        Clave = "";
+        Ejercicio = 0;
+        Error = "";
+
+        if (!EmpresaContext.TieneEmpresaActiva)
+            return;
+
+        try
+        {
+            Todas = Repo.ObtenerRetenciones(EmpresaContext.EmpresaId);
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+    }
+
+    private async Task DescargarXml()
+    {
+        if (Activa is not { } r)
+            return;
+
+        Error = "";
+
+        try
+        {
+            byte[] xml = await File.ReadAllBytesAsync(Archivos.Ruta(EmpresaContext.Rfc, r));
+            await JS.InvokeVoidAsync("descargarArchivoBase64", $"{r.Uuid}.xml", "application/xml", Convert.ToBase64String(xml));
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+    }
+
+    private async Task DescargarZip()
+    {
+        Error = "";
+
+        try
+        {
+            var (zip, faltantes) = Archivos.Zip(EmpresaContext.Rfc, Visibles);
+            string usuario = (await Acceso.ObtenerUsuarioActualAsync()).Identity?.Name ?? "";
+            string token = Descargas.Registrar(zip, $"Retenciones_{EmpresaContext.Rfc}.zip", true, usuario);
+            await JS.InvokeVoidAsync("descargarUrl", $"/api/descargas/{token}");
+
+            if (faltantes > 0)
+                Error = $"No se encontraron {faltantes:N0} XML; el ZIP lleva los demás.";
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+    }
+}

@@ -43,6 +43,7 @@ public sealed class ExportacionMigracionService(IConfiguration configuracion, ID
         ("nomina_percepciones", "cfdi_id IN ({C})"),
         ("cfdi_verificados", "cfdi_id IN ({C})"),
         ("archivos_cfdi", "cfdi_id IN ({C})"),
+        ("retenciones", "empresa_id = ANY({E})"),
         ("sat_metadatos", "empresa_id = ANY({E})"),
         ("sat_metadatos_periodos", "empresa_id = ANY({E})"),
         ("sat_cierres", "empresa_id = ANY({E})"),

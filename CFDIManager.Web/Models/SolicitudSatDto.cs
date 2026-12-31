@@ -30,6 +30,9 @@ public class SolicitudSatDto
 
     public bool Metadatos { get; set; }
 
+    /// <summary>De Retenciones e Información de Pagos: se verifica y descarga en otros servidores del SAT.</summary>
+    public bool Retenciones { get; set; }
+
     /// <summary>La creó la descarga automática; sus periodos ya no se vuelven a pedir.</summary>
     public bool Automatica { get; set; }
 
@@ -88,11 +91,12 @@ public class SolicitudSatDto
         PaquetesDescargados.Count < Paquetes.Count;
 
     public string Descripcion =>
-        Uuid != ""
+        (Retenciones ? "Retenciones · " : "") +
+        (Uuid != ""
             ? $"XML del UUID {Uuid}"
             : $"{(Recibidos ? "Recibidos" : "Emitidos")} · {(Metadatos ? "Metadatos" : "XML")}" +
               (TipoComprobante != "" ? $" · {TipoComprobante}" : "") +
               (RfcContraparte != "" ? $" · {RfcContraparte}" : "") +
               (Automatica ? " · Automática" : "") +
-              (Origen != "" ? $" · {Origen}" : "");
+              (Origen != "" ? $" · {Origen}" : ""));
 }
