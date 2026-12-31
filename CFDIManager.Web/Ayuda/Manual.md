@@ -667,8 +667,8 @@ ejercicios anteriores se piden a mano en **Descargas SAT**.
 El ejercicio es el del periodo de la retención, no el de su expedición. Las canceladas no entran en los totales; el
 **Estado SAT** sale de los **Metadatos**, y sin ellos dice "Sin validar".
 
-También están en **Administración de XML**, pestaña **Retenciones**, por fecha de expedición. La
-pestaña solo aparece si hay retenciones en el periodo, y no se cuentan en **Todos**.
+También están en **Administración de XML**, pestaña **Retenciones**, por fecha de expedición. No se
+cuentan en **Todos**.
 
 ## Administración de XML
 
@@ -682,8 +682,8 @@ Es la pantalla para trabajar con los XML: buscarlos, revisarlos, sacar reportes,
 2. **Año** y **Mes**. Con <kbd>Ctrl</kbd> + clic eliges varios meses, o enciende **Acumular** para sumar los meses
    anteriores.
 3. **Día**: **Todo el mes** o un día (con <kbd>Ctrl</kbd> + clic, varios).
-4. Las pestañas de la tabla separan por tipo: **Facturas**, **Nómina 1.2**, **Notas de crédito**, **Traslados** y
-   **Pagos**.
+4. Las pestañas de la tabla separan por tipo: **Facturas**, **Nómina 1.2**, **Notas de crédito**, **Traslados**,
+   **Pagos** y **Retenciones**. Solo se ven las que tienen comprobantes; el resumen de abajo muestra los totales por tipo.
 5. En las pestañas de **Nómina** aparece además la **Fecha de pago** de cada recibo.
 6. **Buscar por** encuentra un UUID, RFC, nombre, serie o folio dentro de lo filtrado.
 7. **Filtrar** (abajo de la tabla) deja solo **Vigentes**, **Cancelados**, **Sin validar en SAT**, **Duplicados**,

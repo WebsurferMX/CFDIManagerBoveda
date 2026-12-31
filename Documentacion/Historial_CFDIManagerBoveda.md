@@ -976,6 +976,7 @@ Plan aprobado (modo Servidor y modo Local con Storage propio de la PC): https://
 | Retenciones: descarga automática | Pedido del usuario: automática sí, ejercicios anteriores a mano. `RetencionesAsync` en `DescargaAutomaticaSatHostedService`: una vez al día pide los metadatos del ejercicio en curso (mínimo 31 días, para que en enero entre diciembre; respeta Descargar desde) y solo si falta alguna pide su XML. Si el SAT falla, reintenta en el siguiente horario. Probada la lógica con un SAT simulado; el servicio de retenciones del SAT respondía "404 Error no controlado" a todo la noche del 30/12 (el de CFDI, bien). | `bf1616c` |
 | Retenciones: PDF | `RepresentacionRetencionService`, con el formato de SINUBE que dio el usuario y su mismo QR (`prodretencionverificacion`). Cambios: la cadena original es la del timbre (el formato traía la del comprobante), los sellos salen completos y "Folio SiNube" dice "Folio interno". Ver PDF, vista previa y ZIP de PDF en las dos pantallas. | `bf1616c` |
 | Retenciones: pestaña | Pedido del usuario: solo aparece si el filtro trae retenciones. Al cambiar a un periodo sin ellas regresa a Todos; si solo no coincide la búsqueda, se queda. Servicio publicado el 30/12. | `bf1616c` |
+| Administración de XML: pestañas vacías | Pedido del usuario: como Retenciones, ninguna pestaña vacía se muestra (salvo Todos); el resumen de abajo dice cuáles están en ceros. Si la abierta queda vacía al cambiar de periodo, regresa a Todos; con búsqueda, Filtrar o día elegido se queda. Sin publicar. | *sin commit* |
 
 ## Dónde está cada cosa
 
